@@ -1,0 +1,193 @@
+# Bloody A70 protocol
+
+## Verified device identities
+
+| State | VID:PID | Configuration usage | Firmware byte |
+| --- | --- | --- | --- |
+| Before the recovery | `09da:5575` | `ff32:04ed` | `0x0f` |
+| After the recovery | `09da:5575` | `ff32:04ec` | `0x13` |
+| After the second recovery | `09da:5575` | `ff32:04ef` | `0x13` |
+
+The Windows guest lists the vendor-defined HID collection at `MI_02&COL05`
+after recovery. The same unit previously appeared as `09da:d022` during the
+failure. The normal configuration code in the response to `0x02` was `0x04ec`
+before the recovery.
+
+Read-only probes verified device identity, brightness 3 and the raw slot
+table after the second recovery. The configuration family remained
+`0x04ec`. Write and backup behavior on the `ff32:04ef` interface is
+unverified.
+
+## Verified reads on macOS
+
+Use feature report ID `0x07` on USB interface 2. The tested macOS report length
+is 64 bytes, including the ID. To read a field, send a zero-filled report
+starting with the report ID and opcode, then request the reply with the same
+report ID. Check the returned length and both header bytes before parsing.
+Offsets in this document start at zero and include the report ID.
+
+| Opcode | Confirmed response fields on firmware `0x0f` and `0x13` |
+| --- | --- |
+| `0x1f` | Bytes 10–11 hold the configuration usage in little-endian order. Byte 12 is the firmware version. |
+| `0x11` | Byte 8 held the brightness level, which was 3 on the test unit. |
+| `0x02` | Bytes 20–21 held the firmware family code in little-endian order. Bytes 24–55 held sixteen slot/value pairs. Physical button mappings and action codes require further verification. |
+
+These are single read transactions. The observed slot pairs do not contain a
+restorable profile.
+
+## Memory backup on firmware `0x13`
+
+The feature reports below are 64 bytes with zero padding. Addresses count
+16-bit words. The reply echoes the eight-byte header, followed by 56 bytes of
+little-endian memory words.
+
+| Purpose | Request prefix |
+| --- | --- |
+| Read a memory window | `07 02 00 <address-hi> <address-lo> 60 00 00` |
+| Temporarily open reads | `07 25 00 00 52 49 18 22 01` |
+| Close reads | `07 25 00 00 52 49 18 22 00` |
+
+Read address `0x0200` before opening reads and after closing them. Its
+payload is all zero when closed and contains firmware bytes when open.
+The CLI advances 24 words per request, verifies the eight overlapping bytes
+where present, and compares two readings of the full range
+`0x0000–0x3fff`. It saves 32,768 bytes with no report headers. This format
+captures the memory exposed by HID. Restoration is unverified.
+
+## WorkShop 8 startup on Windows ARM64
+
+Captured on 2026-11-23 with the 32-bit WorkShop 8 process and firmware
+`0x13`. Windows used 64-byte buffers with `HidD_SetFeature` and
+`HidD_GetFeature`. The API returned success for the transactions below.
+All offsets include the report ID.
+
+* `07 1f` followed by 62 zero bytes returned a header beginning
+  `07 1f 00 00 00 00 00 00 00 22 ec 04 13`. This confirms the
+  configuration usage and firmware version fields on the recovered unit.
+* The application sent `07 11 00 00 80 00 00 00 03` with zero padding,
+  then `07 0a` with zero padding. The first report matches the brightness
+  write format documented for related Bloody mice. The startup trace alone
+  does not establish the effect of `0x0a` or persistence after unplugging.
+* The application requested `07 2f 00 24` and `07 2f 00 26`, both with
+  zero padding. Their responses echoed the first four bytes and began
+  their payload with `a4 a4 ff ff` and `a4 a4 a4 a4`, respectively.
+  The data behind these headers and its relationship to button assignments
+  remain to be verified.
+* Startup also sent opcode `0x0d`. Its field semantics require a
+  comparison with a controlled sensitivity change.
+
+## Brightness changes on firmware `0x13`
+
+On the WorkShop 8 lighting tab, the operator changed the level from maximum
+through the four choices and returned to maximum. The value at offset 8 in
+`07 11 00 00 80 00 00 00 <level>` followed `03 → 02 → 01 → 00 → 03`.
+All five observed brightness requests and their follow-up calls succeeded.
+Every report was 64 bytes. The rest of the brightness report was zero padding.
+
+For each change, WorkShop sent these three reports in order:
+
+| Request prefix | Meaning |
+| --- | --- |
+| `07 11 00 00 80 00 00 00 <level>` | Brightness request with level `0–3`. |
+| `07 0a` | Follow-up also observed at startup. Its function is unconfirmed. |
+| `07 03 03 0b` | Additional follow-up observed after GUI changes. Its function is unconfirmed. |
+
+WorkShop then exchanged `0x05`, `0x2f`, `0x0e`, `0x0f`, and `0x0c`.
+The capture does not determine which follow-up reports are required to apply
+the brightness or retain it after disconnecting the mouse.
+
+After the last GUI change, the native Windows ARM64 probe sent the zero-padded
+read request `07 11`, validated the reply header, and read level `3` from
+byte 8. The probe also verified configuration usage `0x04ec` and firmware
+version `0x13`.
+
+### Native confirmation on macOS
+
+Sending only `0x11` changed the readback from 3 to 2. Full flash dumps
+before and after the live change matched byte for byte. After the zero-padded
+`07 0a` report, a new dump showed one changed byte at offset `0x7c08`,
+the low byte of word `0x3e04`. Its value went from `03` to `02`.
+Restoring and saving 3 returned this flash byte to `03`. The CLI omits
+`07 03 03 0b` because `07 11` followed by `07 0a` was sufficient for
+readback and storage. The firmware's save routine writes the settings record
+starting at word `0x3e00`. It may commit other live settings in that record.
+
+## DPI on firmware `0x13`
+
+A controlled WorkShop test switched from 1000 × 1000 DPI to 3200 × 3200
+and back. The 64-byte feature transactions succeeded. WorkShop sent these
+zero-padded reports before saving the profile.
+
+| Displayed setting | Request prefix |
+| --- | --- |
+| 3200 × 3200 | `07 0d 00 00 00 00 00 00 04 04 40 40 48 11` |
+| 1000 × 1000 | `07 0d 00 00 00 00 00 00 04 00 40 40 16 11` |
+
+Byte 9 selects a preset by zero-based index for the observed transitions.
+Byte 12 carries that preset's sensitivity code in both examples. The other
+fields were constant. These measurements do not establish independent X and Y
+scaling or the mapping of codes to DPI outside the two measured values.
+
+WorkShop then read the header for word address `0x2400` with `07 2f 00 24`,
+entered write mode with `07 20 00 00 00 00 00 01`, and transferred eight
+chunks. The write requests start with
+`07 2f 79 24 <offset> 80 00 00`, where `offset` is
+`00, 10, 20, 30, 40, 50, 60, 70` in hex. Each carries 32 bytes at offsets
+8–39. WorkShop finalized the block with `07 2f 01 24 00 00 00 00 a4 a4`,
+sent `07 13 00 00 80 00 00 00 cc`, and left write mode with `07 20`.
+The purpose of the `0x13` follow-up remains unverified.
+
+The 256-byte upload decodes into 128 little-endian words:
+
+| Word index | Observed meaning |
+| --- | --- |
+| 0–1 | Header words `ffff ffff` in both uploads |
+| 2 | Sum of words at indices 4–127, modulo 65536 |
+| 3 | Sum of each word at indices 4–127 multiplied by its index, modulo 65536 |
+| 4 | `4` for the five presets in this profile |
+| 5 | Selected preset index, changed from `4` to `0` |
+| 6–20 | Triples `40 40 16`, `40 40 1a`, `40 40 23`, `40 40 2c`, `40 40 48` |
+| 30 | `0011`, also sent at byte 13 of the live report |
+
+The checksums changed from `92b3 98d6` to `92af 98c2`. Word 5 was
+the only changed data word. The first two words in each preset triple
+were `0040` for every preset. Their exact meaning remains unverified.
+
+## Side buttons and Reset on firmware `0x13`
+
+Changing the Back side button to F8 uploaded a 1,504-byte block starting
+at word address `0x2600`, with the same 16-word chunk format as DPI. The
+two checksum words were `8dbe e99c` and matched the DPI checksum formula.
+WorkShop sent two end reports, `07 2f 01 26 00 00 00 00 a4 a4` and
+`07 2f 01 26 01 00 00 00 a4 a4`, before leaving write mode. The default
+profile later read from flash was 1,280 bytes and verified with the same
+checksums. In both profiles the last indexed section plus ten words,
+rounded up to a multiple of 16 words, gave the verified block length.
+The uploaded profile contained the following paired action words:
+
+| Location in the F8 profile | Words | Action |
+| --- | --- | --- |
+| `0x26db–0x26dc` | `2141 2041` | F8 |
+| `0x26dd–0x26de` | `2510 2410` | Mouse Forward |
+| `0x273b–0x273c` | `2508 2408` | Mouse Back in the other table |
+
+In the later default button profile, the first table moved by 12 words
+and held `2508 2408` for Back and `2510 2410` for Forward. The first
+table starts 36 words after the index stored at word 11 of the block.
+Its first six words are the left, right and middle mouse action pairs.
+The inspector checks this prefix before decoding the next two pairs.
+The meanings of the different button tables remain unverified.
+
+The WorkShop Reset sent `07 2f 01 24` and `07 2f 01 26` with zero
+padding, read and saved brightness, then sent the restart command
+`07 00`. The first Mac dump after this showed word 0 cleared at both
+profile addresses. The uploaded contents, including the F8 pair, were
+still present. Firmware chooses its built-in DPI table at `0x1966` or
+button table at `0x199c` when the corresponding custom record's low
+marker byte is different from `a4`. The later dump had valid custom
+markers again and the Back assignment in the first table. It was taken
+after the mouse had run in WorkShop again.
+
+The [A60cir protocol notes](https://github.com/Vakarux12/bloody-sn8encode-re/blob/master/PROTOCOL.md)
+describe comparable reports. [Bloodless](https://github.com/jmcjm/Bloodless)
+documents the configuration of a different Bloody family.

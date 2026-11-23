@@ -1,117 +1,94 @@
-# bloody-a70
+# Bloody A70
 
-A C++26 application using CMake, precompiled headers and Conan
-2 by default, with optional vcpkg compatibility and selectable Apple Clang or
-Homebrew LLVM stable/trunk toolchains.
-
-## Conan 2
-
-Use the system-installed Conan 2.32.0 and CMake 4.4. Authenticate the private
-`tlr-private` remote before the first build; Conan downloads the private TLR
-recipes and their sources from Cloudsmith when they are absent from the cache.
-
-Select one stable compiler preset (Apple Clang is supported for headers only):
-
-```sh
-python3 external/cmake-helpers/conan/install.py --preset debug-native-apple-conan
-cmake --fresh --preset debug-native-apple-conan
-cmake --build --preset debug-native-apple-conan
-ctest --test-dir cmake-build-debug-native-apple-conan --output-on-failure
-```
-
-Set `CONAN` to an explicit Conan executable if it is not on PATH.
-Conan presets cover native/arm64/x86_64 and Debug/Release/RelWithDebInfo.
-Their build directories are independent of the existing vcpkg presets.
-The runtime baseline is macOS 26.0; compiler and SDK are resolved when installing.
-The installed Apple SDK and LLVM keg must stay available for a configured build.
-
-## Requirements
-
-- macOS on Apple Silicon;
-- CMake 4.4 or newer and Ninja;
-- vcpkg through `VCPKG_ROOT`;
-- GitHub access to the private `tirlarim/cmake-helpers` repository and vcpkg registry.
-
-```sh
-xcode-select --install
-brew install cmake ninja llvm lld
-```
-
-LLVM trunk follows the same coexistence model and contains Clang,
-`clang-scan-deps`, LLD, and the trunk libc++ runtimes:
-
-```sh
-brew tap tirlarim/llvm-trunk
-brew install --HEAD tirlarim/llvm-trunk/llvm-trunk
-```
-
-The presets resolve exact Cellar paths; the compiler currently selected by
-`PATH`, `ccache`, or `brew link` does not affect them.
-
-Shared presets, toolchains, vcpkg triplets, and compiler setup come from the
-pinned `cmake-helpers` submodule; this project does not keep local copies.
+A native macOS engine and command-line client for the A4Tech Bloody A70.
+See the [WorkShop 8 feature inventory](WORKSHOP_UI.md) and the
+[HID protocol notes](PROTOCOL.md) for the research from the C prototype.
 
 ## Build
 
-Choose one preset family:
+The project uses the shared CLion CMake presets, Apple Clang, Ninja, and
+vcpkg. Set `VCPKG_ROOT` to your vcpkg installation and initialize the
+pinned helpers submodule after cloning.
 
 ```sh
+git submodule update --init --recursive
 cmake --preset debug-native-apple
-cmake --preset debug-native-llvm
-cmake --preset debug-native-llvm-trunk
-cmake --preset debug-arm64-llvm-trunk
-cmake --preset debug-x86_64-llvm
-cmake --preset debug-x86_64-apple
+cmake --build --preset debug-native-apple
+ctest --test-dir cmake-build-debug-native-apple --output-on-failure
 ```
 
-Then use the preset with the same name, for example:
+## Check device status
 
 ```sh
-cmake --build --preset debug-x86_64-apple
-./cmake-build-debug-x86_64-apple/bloody_a70
+./cmake-build-debug-native-apple/bloody-a70 status
 ```
 
-The public preset matrix contains LLVM stable and Apple Clang for `native`,
-`arm64`, and `x86_64`, plus LLVM trunk for `native` and `arm64`. Every
-combination has `Debug`, `Release`, and `RelWithDebInfo`: 24 configure presets
-with matching build presets. The installed trunk compiler contains only the
-AArch64 backend, so its x86_64 presets are hidden.
+Running the CLI without arguments also shows the status.
 
-### Compile-time trace
+| Result | Meaning |
+| --- | --- |
+| `ready` | macOS can open the configuration interface and read a valid A70 identity. The CLI prints the USB product name, VID/PID, firmware family, firmware version, and configuration usage. |
+| `detected` | The device is present in the Mac's USB registry. The configuration interface or identity is unavailable. This was observed while the A70 was passed through to Windows. |
+| `bootloader` | The Mac sees the `09da:d022` USB ID. The CLI reports it from USB enumeration. |
+| No device visible | The Mac's USB registry has no matching device. |
 
-Create one chronological Perfetto timeline from a clean LLVM trunk build:
+The status command checks the known USB identities and uses two HID read
+requests to confirm a normal device. It sends no feature requests to the
+bootloader and changes no settings. Exit code 0 means the scan completed.
+Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 
-```sh
-build_preset=debug-native-llvm-trunk
-trace_dir="cmake-build-${build_preset}/CMakeFiles/project_core.dir"
-cmake --preset "$build_preset" --log-level=WARNING
-find "$trace_dir" -type f -name '*.json' \
-  ! -name CXXDependInfo.json ! -name CXXModules.json -exec trash {} +
-cmake --build --preset "$build_preset" \
-  --target project_core --clean-first -- --quiet
-./external/cmake-helpers/scripts/merge_clang_time_traces.py "$trace_dir" \
-  --output "cmake-build-${build_preset}/project-core-clang-trace.json"
-```
+## Architecture
 
-`enable_clang_time_trace(project_core)` directly enables trace generation for
-Clang builds; there is no cache toggle or separate trace preset. The shared
-merger orders tracks by compiler start time, rejects traces mixed from separate
-build sessions, and emits a minified JSON file for
-[Perfetto UI](https://ui.perfetto.dev/).
+The C++ engine target, `bloody_a70_engine`, owns USB discovery, HID access,
+and response validation. It calls IOKit and Core Foundation through their
+C interfaces and uses RAII for resource cleanup. The public status API
+returns C++ values. The CLI target consumes that API and formats the
+result using `fmt` from vcpkg.
 
-Each public compiler/architecture pair has its own vcpkg triplet and installed
-tree, which prevents architecture or ABI mixing between Apple Clang and the two
-Homebrew LLVM channels.
+The CLI links the engine in-process for now. A one-shot status request
+needs only the current process. The engine API is independent of command
+parsing and output. A future XPC service will own the engine for the UI
+and other graphical clients. The CLI can use the same service
+when shared device ownership or long-lived monitoring becomes necessary.
 
-The unsuffixed `*-native-llvm` preset names remain backward-compatible aliases
-for LLVM stable. LLVM trunk always has the explicit `-llvm-trunk` suffix.
+## TODO
 
-List all configure and build presets with:
+- [x] **Set up the C++ engine and CLI.** Verify USB discovery and HID
+  identification on an A70 connected to macOS.
+- [x] **Verify basic device operations in the C prototype.** Read button
+  slot data, get and set brightness, and verify a flash backup.
+- [ ] **Port the verified profile read path to C++.** Reuse the protocol
+  checks from the prototype before adding CPI controls.
+- [ ] **Read the saved CPI profile on macOS.** Show the preset values, their
+  enabled state where known, and the initial preset stored in flash. The
+  offline inspector already decodes the observed profile records.
+- [ ] **Select an existing CPI preset for the current session.** Use the
+  observed 1000 and 3200 CPI transitions as the first cases. Verify that the
+  mouse applies the selection on macOS and that flash stays byte-identical.
+- [ ] **Change the lighting effect.** Identify the modes WorkShop shows.
+  Verify the visible effect, brightness interaction, and persistence.
+- [ ] **Read and change simple sensitivity settings.** Start with reporting
+  rate and key response. Determine where pointer speed, scroll wheel steps,
+  and double-click speed are applied before deciding how to expose them on
+  macOS.
+- [ ] **Edit and save CPI presets.** Start by editing one value and restoring
+  it. Then cover enabling and disabling presets, separate X/Y values, and
+  sensor calibration. Confirm saved values after reconnecting.
+- [ ] **Remap one button at a time.** Identify the two side buttons, wheel
+  inputs, and the three top buttons. Verify one mouse action and one key
+  assignment, then restore that button's original action. Check the events
+  directly on macOS.
+- [ ] **Add key combinations, profile switching, and macros.** Start with
+  copy and paste on the side buttons. Then cover the two programming
+  templates, on-board profile selection, and simple macro storage. Use the
+  [UI inventory](WORKSHOP_UI.md) to track the controls covered.
+- [ ] **Implement native Reset and recovery.** Verify ordinary settings reset
+  and bootloader recovery as separate operations. WorkShop 8 on Windows is
+  the verified recovery path from `09da:d022`. A native restart left the
+  device in that mode. If recovery is needed again, record the successful
+  exchange. Verify the matching factory firmware and confirm the recovered
+  device appears as `09da:5575` with working movement and buttons.
 
-```sh
-cmake --list-presets
-cmake --build --list-presets
-```
-
-Known-good paths, template workarounds, and limitations that should wait for an
-upstream fix are indexed in [docs/compiler-notes](docs/compiler-notes/README.md).
+For each setting, record the initial value, change one control, and return
+it to the initial value. Document live behavior and whether it persists after
+reconnecting in [PROTOCOL.md](PROTOCOL.md).

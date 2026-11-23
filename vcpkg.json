@@ -1,19 +1,10 @@
 {
   "name": "bloody-a70",
-  "version-string": "1.0.0",
+  "version-string": "0.1.0",
   "dependencies": [
-    {
-      "name": "abseil",
-      "version>=": "20250814.1"
-    },
-    "backtrace",
     {
       "name": "fmt",
       "version>=": "12.1.0"
-    },
-    "logger",
-    "random",
-    "traitify",
-    "types"
+    }
   ]
 }

@@ -1,7 +1,4 @@
 {
   "version": 10,
-  "include": [
-    "external/cmake-helpers/presets/conan-headers.json",
-    "external/cmake-helpers/presets/macos-headers.json"
-  ]
+  "include": ["external/cmake-helpers/presets/macos-headers.json"]
 }
