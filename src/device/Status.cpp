@@ -14,7 +14,9 @@
 #include <algorithm>
 #include <array>
 #include <cerrno>
+#include <concepts>
 #include <fcntl.h>
+#include <functional>
 #include <limits.h>
 #include <limits>
 #include <string>
@@ -205,6 +207,7 @@ void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const De
 }
 
 template <typename Read>
+  requires std::invocable<const Read&, const HidDevice&, const DeviceProfile&>
 auto readSingleDevice(std::string_view operation, const Read& read) {
   const auto& profile = kDeviceProfile;
   auto statuses = enumerateUsbDevices(profile);
@@ -220,7 +223,7 @@ auto readSingleDevice(std::string_view operation, const Read& read) {
     throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
   }
   const HidDevice device(match->device, match->usage);
-  return read(device, profile);
+  return std::invoke(read, device, profile);
 }
 
 }  // namespace
@@ -281,8 +284,7 @@ std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
 }
 
 ButtonSlots readButtonSlots() {
-  return readSingleDevice(
-      "Reading button slots", [](const HidDevice& device, const DeviceProfile& profile) { return device.readButtonSlots(profile); });
+  return readSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
 }
 
 }  // namespace ob
