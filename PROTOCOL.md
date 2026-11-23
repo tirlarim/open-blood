@@ -112,6 +112,26 @@ Restoring and saving 3 returned this flash byte to `03`. The CLI omits
 readback and storage. The firmware's save routine writes the settings record
 starting at word `0x3e00`. It may commit other live settings in that record.
 
+The [macOS Python driver](https://github.com/azac/bloody-a70-macos/blob/69c5b52/driver.py#L14-L30)
+for USB ID `09da:518b` uses the same `07 11` and `07 0a` sequence for
+all four brightness levels.
+
+### Lighting effects in the button profile
+
+The [Python driver's effect sequences](https://github.com/azac/bloody-a70-macos/blob/69c5b52/driver.py#L32)
+upload a 528-word block starting at `0x2600`. The first button table starts
+at block offset `word[11] + 36`, as on the tested `09da:5575` device.
+Apart from the checksums, the four sequences differ only in the 14 words
+immediately before that table. The entire 14-word section in the verified
+640-word A70 backup matches the driver's `colors_neonglare` section.
+The archived dump contains that section at `0x26bb–0x26c8`.
+
+The two checksums validate the driver's Off, Constant, and Neon Glare
+blocks. For Breathing, the declared sums are `1ad5 f70a` and the
+computed sums are `1ae5 f6ae`. The effect and its persistence still need
+verification on `09da:5575`. A write should use the device's own button
+profile so that the effect change preserves its button mappings and macros.
+
 ## DPI on firmware `0x13`
 
 A controlled WorkShop test switched from 1000 × 1000 DPI to 3200 × 3200
@@ -176,8 +196,9 @@ disabled and retained its saved 3200 × 3200 CPI value.
 
 ### Saved X and Y sensitivity
 
-The WorkShop `Enabled X/Y` checkbox lets the operator edit each axis in
-100 CPI steps. One 1000 × 2000 CPI edit was captured in the WorkShop
+The WorkShop resolution sliders show 100–12000 CPI in 100 CPI steps.
+The `Enabled X/Y` checkbox lets the operator edit each axis separately.
+One 1000 × 2000 CPI edit was captured in the WorkShop
 upload. The next two pairs were verified by reading the custom record
 twice directly from the device after closing WorkShop. The tests used
 `ff32:04ec` with firmware `0x13` and four enabled presets.
@@ -305,6 +326,15 @@ table starts 36 words after the index stored at word 11 of the block.
 Its first six words are the left, right and middle mouse action pairs.
 The inspector checks this prefix before decoding the next two pairs.
 The meanings of the different button tables remain unverified.
+
+The first table in the verified 640-word A70 backup also contains
+`2627 262e`, `2625 262e`, and `262a 262e` at zero-based slots 8, 9,
+and 10. These pairs match the [Bloodless button table](https://github.com/jmcjm/Bloodless/blob/d0e5d55/PROTOCOL.md#button-table)
+and the A70 WorkShop labels `CPI+`, `CPI-`, and `Mouse specific key` for
+the top buttons. The documented Back-to-F8 capture provides a keyboard
+binding example on the A70. Bloodless also documents modifier and key
+sequences for copy and paste on V7/V7M. Their execution on the A70 remains
+unverified.
 
 The WorkShop Reset sent `07 2f 01 24` and `07 2f 01 26` with zero
 padding, read and saved brightness, then sent the restart command

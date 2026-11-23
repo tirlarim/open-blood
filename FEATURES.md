@@ -61,14 +61,14 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 - [ ] **Read and set brightness.** Live changes and saving to flash were
   verified in the C prototype.
-- [ ] **Change the lighting effect.** Identify the modes shown in WorkShop
-  and verify their interaction with brightness and persistence.
+- [ ] **Change the lighting effect.** The 14-word Neon Glare section matches
+  the A70 backup. Verify effect changes, brightness, and persistence.
 
 ## Buttons, profiles, and macros
 
-- [ ] **Remap individual buttons and wheel actions.** Identify the side
-  buttons, wheel inputs, and three top buttons. Verify a mouse action and a
-  key binding on macOS, then restore the original binding.
+- [ ] **Remap individual buttons and wheel actions.** The side and top
+  button pairs are documented. WorkShop captured Back mapped to F8.
+  Identify wheel inputs and verify writing a binding on macOS.
 - [ ] **Assign key combinations and simple macros.** Start with copy and
   paste on the side buttons, then verify macro storage and execution.
 - [ ] **Switch on-board profiles and programming templates.** Cover Full Key
