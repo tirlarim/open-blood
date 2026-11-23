@@ -24,7 +24,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
-  const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the saved CPI presets and startup selection");
+  const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
   auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");

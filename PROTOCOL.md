@@ -230,9 +230,15 @@ returns a separate 64-byte input report beginning with `07 01`, with
 preset index. With WorkShop closed, this returned index 3 after one
 physical press of `N`. Before that press and after the next WorkShop
 launch it returned index 4. These indices match 2000 and 3200 CPI in
-the observed custom table. Look up the returned index in the active
-profile to get the X and Y CPI values. The query path on macOS remains
-unverified.
+the observed custom table. Look up the returned index in the profile
+to get the X and Y CPI values.
+
+The same query works on macOS using an IOKit input report callback.
+If no status report arrives, `cpi-profile` enables status reporting
+with `07 09 00 00 00 00 00 00 01`, waits briefly, and retries `07 06`.
+It then turns off the temporary reporting with zero-padded `07 09`.
+The macOS test returned active index 4 (3200 CPI) while the saved
+startup index remained 3 (2000 CPI).
 
 ## Side buttons and Reset on firmware `0x13`
 

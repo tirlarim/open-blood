@@ -63,6 +63,7 @@ target_link_libraries(open_blood_engine
     absl::strings
     fmt::fmt
     PRIVATE
+    absl::cleanup
     "${IOKIT_FRAMEWORK}"
     "${COREFOUNDATION_FRAMEWORK}"
 )

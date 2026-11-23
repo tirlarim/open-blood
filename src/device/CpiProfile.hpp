@@ -34,9 +34,16 @@ struct SavedCpiProfile {
   CpiProfileSource source;
 };
 
+struct CpiProfileStatus {
+  SavedCpiProfile saved;
+  std::optional<u8> activePresetIndex;
+};
+
+[[nodiscard]] std::optional<u8> decodeActiveCpiPreset(std::span<const std::byte> report);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
     std::span<const std::byte, kCpiRecordSize> custom);
 [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled = {});
+[[nodiscard]] CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

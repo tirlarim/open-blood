@@ -138,8 +138,13 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
 }
 
 i32 runCommand(const CpiProfileCommand& command) {
-  const auto profile = withFlashReadInterrupts([] { return readSavedCpiProfile(isFlashReadInterrupted); });
-  fmt::print("{}", formatSavedCpiProfile(profile, command.showRaw));
+  withFlashReadInterrupts([&] {
+    if (command.showRaw) {
+      fmt::print("{}", formatSavedCpiProfile(readSavedCpiProfile(isFlashReadInterrupted), true));
+    } else {
+      fmt::print("{}", formatCpiProfileStatus(readCpiProfileStatus(isFlashReadInterrupted)));
+    }
+  });
   return 0;
 }
 

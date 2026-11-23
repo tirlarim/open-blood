@@ -22,6 +22,9 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [x] **Read the saved CPI profile.** `bloody-a70 cpi-profile` shows recognized
   CPI values and saved startup presets. `bloody-a70 raw cpi-profile` shows the
   stored words in both tables. Individual preset enable flags remain unverified.
+- [x] **Read the active CPI preset.** `bloody-a70 cpi-profile` queries the
+  live preset index and shows it alongside the saved settings. Verified
+  on the physical A70 with `ff32:04ec` and firmware `0x13`.
 - [ ] **Select an existing CPI preset for the current session.** Start with the
   1000 and 3200 CPI transitions captured in WorkShop. Verify that selection
   works on macOS and leaves flash unchanged.

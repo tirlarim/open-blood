@@ -65,4 +65,24 @@ std::string formatSavedCpiProfile(const SavedCpiProfile& profile, const bool sho
   return output;
 }
 
+std::string formatCpiProfileStatus(const CpiProfileStatus& status) {
+  if (!status.activePresetIndex) {
+    return "Active preset: unavailable\n\n" + formatSavedCpiProfile(status.saved, false);
+  }
+  const usize index = *status.activePresetIndex;
+  auto active = fmt::format("Active preset: {}", index + 1);
+  const CpiTable* table = nullptr;
+  if (status.saved.source == CpiProfileSource::factory) {
+    table = &status.saved.factory;
+  } else if (status.saved.source == CpiProfileSource::custom && status.saved.custom) {
+    table = &*status.saved.custom;
+  }
+  if (table && index < table->presets.size()) {
+    if (const auto cpi = table->presets[index].cpi) {
+      active += fmt::format(" ({} x {} CPI in the saved profile)", *cpi, *cpi);
+    }
+  }
+  return active + "\n\n" + formatSavedCpiProfile(status.saved, false);
+}
+
 }  // namespace ob

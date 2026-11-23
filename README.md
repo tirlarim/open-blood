@@ -68,20 +68,20 @@ normal mode. It shows the firmware family and raw values for slots
 `0x08` through `0x17`. Physical button assignments and action codes
 require further verification.
 
-## Read the saved CPI profile
+## Read the active and saved CPI presets
 
 ```sh
 ./cmake-build-debug-native-apple/bloody-a70 cpi-profile
 ./cmake-build-debug-native-apple/bloody-a70 raw cpi-profile
 ```
 
-On the A70 with firmware `0x13` and usage `ff32:04ec`, the command compares
-two reads of the relevant flash ranges. It shows the known CPI values,
-the saved startup preset for each table, and whether the custom profile
-is enabled when recognized. Use `raw cpi-profile` to see the stored words
-for every preset. Individual preset enable flags remain unverified.
-The live preset index is a separate device state.
-See the [Windows query trace](PROTOCOL.md#requesting-the-active-cpi-preset).
+On the A70 with firmware `0x13` and usage `ff32:04ec`, `cpi-profile` queries
+the active preset index from the mouse and looks up its CPI in the saved
+profile when known. It reads the saved tables from flash and labels the
+startup preset in each table. The live reading can be unavailable if the
+device does not return a status report. Use `raw cpi-profile` to inspect
+the stored words. Individual preset enable flags remain unverified.
+See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
 
 ## Architecture
 

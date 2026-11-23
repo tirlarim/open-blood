@@ -294,4 +294,20 @@ SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
   });
 }
 
+CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
+  return readSingleDevice("Reading the CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
+    auto saved = device.readSavedCpiProfile(profile, cancelled);
+    std::optional<u8> active;
+    try {
+      active = device.readActiveCpiPreset();
+    } catch (const DeviceError& error) {
+      Logger::warning("{}", getExceptionChain(error));
+    }
+    if (cancelled && cancelled()) {
+      throw DeviceError("CPI profile read interrupted.");
+    }
+    return CpiProfileStatus{.saved = std::move(saved), .activePresetIndex = active};
+  });
+}
+
 }  // namespace ob

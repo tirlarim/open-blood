@@ -5,11 +5,30 @@
 #include "Error/DeviceError.hpp"
 #include "Status.hpp"
 #include "commons/LittleEndian.hpp"
+#include <absl/cleanup/cleanup.h>
 #include <mach/mach_error.h>
 #include <utility>
 
 namespace ob {
 namespace {
+
+void receiveActiveCpiPreset(
+    void* context,
+    const IOReturn result,
+    void*,
+    const IOHIDReportType type,
+    const u32 reportId,
+    u8* report,
+    const CFIndex length) {
+  if (result != kIOReturnSuccess || type != kIOHIDReportTypeInput || reportId != std::to_integer<u32>(kReportId) || report == nullptr ||
+      length != static_cast<CFIndex>(kReportSize)) {
+    return;
+  }
+  if (const auto preset = decodeActiveCpiPreset(std::as_bytes(std::span{report, kReportSize}))) {
+    *static_cast<std::optional<u8>*>(context) = preset;
+    CFRunLoopStop(CFRunLoopGetCurrent());
+  }
+}
 
 void checkCancellation(const std::function<bool()>& cancelled) {
   if (cancelled && cancelled()) {
@@ -35,17 +54,21 @@ HidDevice::~HidDevice() {
   IOHIDDeviceClose(device_, kIOHIDOptionsTypeNone);
 }
 
-HidReport HidDevice::exchange(const HidReport& request) const {
+void HidDevice::sendFeature(const HidReport& request) const {
   constexpr auto reportId = std::to_integer<CFIndex>(kReportId);
-  auto result =
+  const auto result =
       IOHIDDeviceSetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<const u8*>(request.data()), request.size());
   if (result != kIOReturnSuccess) {
     throw iokitError("Sending a HID feature report", result);
   }
+}
 
+HidReport HidDevice::exchange(const HidReport& request) const {
+  sendFeature(request);
+  constexpr auto reportId = std::to_integer<CFIndex>(kReportId);
   HidReport reply{};
   CFIndex size = reply.size();
-  result = IOHIDDeviceGetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<u8*>(reply.data()), &size);
+  const auto result = IOHIDDeviceGetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<u8*>(reply.data()), &size);
   if (result != kIOReturnSuccess) {
     throw iokitError("Reading a HID feature reply", result);
   }
@@ -219,6 +242,50 @@ SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, con
     throw DeviceError("Unrecognized flash layout for the saved CPI profile.");
   }
   return decodeSavedCpiProfile(factory, custom);
+}
+
+std::optional<u8> HidDevice::readActiveCpiPreset() const {
+  const auto runLoop = CFRunLoopGetCurrent();
+  const auto mode = CFSTR("open-blood.live-cpi");
+  std::optional<u8> preset;
+  std::array<u8, kReportSize> buffer{};
+  IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), receiveActiveCpiPreset, &preset);
+  IOHIDDeviceScheduleWithRunLoop(device_, runLoop, mode);
+  const auto unsubscribe = absl::Cleanup([&] {
+    IOHIDDeviceUnscheduleFromRunLoop(device_, runLoop, mode);
+    IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), nullptr, &preset);
+  });
+
+  const auto requestPreset = [&] {
+    sendFeature({kReportId, kRequestLiveStatus});
+    CFRunLoopRunInMode(mode, kLiveStatusTimeoutSeconds, false);
+  };
+  requestPreset();
+  if (preset) {
+    return preset;
+  }
+
+  HidReport enableReporting{kReportId, kSetLiveStatusReporting};
+  enableReporting[kLiveStatusEnableOffset] = std::byte{1};
+  std::exception_ptr failure;
+  try {
+    sendFeature(enableReporting);
+    // Give the device time to start reporting before requesting a fresh sample.
+    CFRunLoopRunInMode(mode, kLiveStatusWarmupSeconds, false);
+    preset.reset();
+    requestPreset();
+  } catch (...) {
+    failure = std::current_exception();
+  }
+  try {
+    sendFeature({kReportId, kSetLiveStatusReporting});
+  } catch (const DeviceError& error) {
+    throw DeviceError("Could not turn off temporary HID status reporting: {}", error.message());
+  }
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
+  return preset;
 }
 
 }  // namespace ob

@@ -69,6 +69,38 @@ TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   EXPECT_TRUE(raw.contains("6: raw 0040 0041 0016\n"));
 }
 
+TEST(CpiProfile, DecodesActivePresetFromIdleInputReport) {
+  std::array<std::byte, 64> report{std::byte{7}, std::byte{1}};
+  report[12] = std::byte{4};
+  EXPECT_EQ(decodeActiveCpiPreset(report), 4);
+  report[12] = std::byte{};
+  EXPECT_EQ(decodeActiveCpiPreset(report), 0);
+}
+
+TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
+  std::array<std::byte, 64> report{std::byte{7}, std::byte{1}};
+  EXPECT_FALSE(decodeActiveCpiPreset(std::span{report}.first<63>()));
+  report[1] = std::byte{6};
+  EXPECT_FALSE(decodeActiveCpiPreset(report));
+  report[1] = std::byte{1};
+  report[4] = std::byte{2};
+  report[12] = std::byte{0x0b};
+  EXPECT_FALSE(decodeActiveCpiPreset(report));
+  report[4] = std::byte{};
+  EXPECT_FALSE(decodeActiveCpiPreset(report));
+}
+
+TEST(CpiProfileOutput, ShowsLiveAndSavedStartupPresetsSeparately) {
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4});
+  EXPECT_TRUE(output.starts_with("Active preset: 5 (3200 x 3200 CPI in the saved profile)\n"));
+  EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (saved startup)"));
+
+  const auto unavailable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = std::nullopt});
+  EXPECT_TRUE(unavailable.starts_with("Active preset: unavailable\n"));
+  EXPECT_TRUE(unavailable.contains("4: 2000 x 2000 CPI (saved startup)"));
+}
+
 TEST(CpiProfile, IgnoresInvalidCustomChecksumAndReportsUnknownSource) {
   auto corrupt = customRecord;
   corrupt[6] ^= std::byte{1};

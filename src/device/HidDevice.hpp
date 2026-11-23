@@ -3,6 +3,7 @@
 #include "Config.hpp"
 #include <IOKit/hid/IOHIDLib.h>
 #include <functional>
+#include <optional>
 #include <traitify/copy_move/NonCopyable.hpp>
 #include <vector>
 
@@ -25,6 +26,7 @@ public:
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
 
 private:
   struct FlashRange {
@@ -32,6 +34,7 @@ private:
     std::span<std::byte> bytes;
   };
 
+  void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;

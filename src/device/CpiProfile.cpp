@@ -62,6 +62,14 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
 
 }  // namespace
 
+std::optional<u8> decodeActiveCpiPreset(const std::span<const std::byte> report) {
+  if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport || report[2] != std::byte{} ||
+      report[kLiveButtonOffset] != std::byte{} || (report[kLiveCpiPresetOffset] & kLiveCpiPressFlag) != std::byte{}) {
+    return std::nullopt;
+  }
+  return std::to_integer<u8>(report[kLiveCpiPresetOffset] & kLiveCpiPresetMask);
+}
+
 SavedCpiProfile decodeSavedCpiProfile(
     const std::span<const std::byte, kCpiRecordSize> factory,
     const std::span<const std::byte, kCpiRecordSize> custom) {
