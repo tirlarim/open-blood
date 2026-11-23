@@ -1,0 +1,22 @@
+{
+    "version": "0.5",
+    "requires": [
+        "types/2.0.0#e2037ad6ec3cb078ecfddeedbaae3f55%1788496627.464992",
+        "traitify/4.0.0#5fb7f23993b54daa3521080bc1a8b411%1788496630.0852401",
+        "stduuid/1.2.3#c025d7609b56fb2e6ac44acaae06ced0%1786458284.722",
+        "spdlog/1.17.0#bcbaaf7147bda6ad24ffbd1ac3d7142c%1767636069.964",
+        "random/2.0.0#21a552b1249d08e6ddcea89d590ef068%1788496633.5386822",
+        "logger/4.0.0#945573cfe6090ff3e238eeef00b5ee90%1788496636.528109",
+        "libbacktrace/cci.20210118#a7691bfccd8caaf66309df196790a5a1%1722218217.276",
+        "fmt/12.1.0#6baf0fb8351783472b94ee6e36232391%1785754553.994",
+        "boost/1.91.0#9b41246fdc6288d648e8ad5b1649fbaf%1783338724.114",
+        "backtrace/2.0.0#1b1db365c8740c2877a50b33d73ef2d9%1788496647.5821052",
+        "abseil/20260107.1#883e95a7be2b767999f64669ac642e5d%1773137897.755"
+    ],
+    "build_requires": [
+        "cmake/4.4.2#8a0d360635c870b1d5c675489ee25074%1786458127.662",
+        "b2/5.5.3#043a75bcbb090e3f81f7ac849850d0ca%1784261134.143"
+    ],
+    "python_requires": [],
+    "config_requires": []
+}

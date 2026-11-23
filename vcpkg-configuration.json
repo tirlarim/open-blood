@@ -1,0 +1,26 @@
+{
+  "default-registry": {
+    "kind": "git",
+    "baseline": "504152f3f2a9fc3290c4214d05ff641be2c9b4c1",
+    "repository": "https://github.com/microsoft/vcpkg"
+  },
+  "registries": [
+    {
+      "kind": "artifact",
+      "location": "https://github.com/microsoft/vcpkg-ce-catalog/archive/refs/heads/main.zip",
+      "name": "microsoft"
+    },
+    {
+      "kind": "git",
+      "baseline": "e97ec68e23e451dcb4a129e6326444b5e6412ccc",
+      "repository": "git@github.com:tirlarim/tirlarim-vcpkg-registry.git",
+      "packages": [
+        "logger",
+        "types",
+        "random",
+        "traitify",
+        "backtrace"
+      ]
+    }
+  ]
+}
