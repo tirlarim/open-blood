@@ -3,8 +3,18 @@
   "version-string": "0.1.0",
   "dependencies": [
     {
+      "name": "abseil",
+      "version>=": "20250814.1"
+    },
+    "backtrace",
+    "cli11",
+    {
       "name": "fmt",
       "version>=": "12.1.0"
-    }
+    },
+    "logger",
+    "random",
+    "traitify",
+    "types"
   ]
 }
