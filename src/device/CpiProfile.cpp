@@ -27,14 +27,20 @@ bool validCustomCpiChecksums(const CpiWords& words) {
   return static_cast<u16>(sum) == words[kCpiChecksumWord] && static_cast<u16>(weighted) == words[kCpiWeightedChecksumWord];
 }
 
-std::optional<u16> knownCustomCpi(const CpiPreset& preset) {
-  if (preset.xWord != kKnownCpiAxisWord || preset.yWord != kKnownCpiAxisWord) {
-    return std::nullopt;
-  }
-  for (const auto& [code, cpi] : kKnownCustomCpiCodes) {
-    if (code == preset.code) {
+std::optional<u16> knownCustomCpiAxis(const u16 axisWord, const u16 presetCode) {
+  for (const auto& [code, scale, cpi] : kKnownCustomCpiAxes) {
+    if (code == presetCode && scale == axisWord) {
       return cpi;
     }
+  }
+  return std::nullopt;
+}
+
+std::optional<CpiAxes> knownCustomCpi(const CpiPreset& preset) {
+  const auto x = knownCustomCpiAxis(preset.xWord, preset.code);
+  const auto y = knownCustomCpiAxis(preset.yWord, preset.code);
+  if (x && y) {
+    return CpiAxes{.x = *x, .y = *y};
   }
   return std::nullopt;
 }

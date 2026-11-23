@@ -43,10 +43,10 @@ void appendCpiTable(
     if (showRaw) {
       output += fmt::format("raw {:04x} {:04x} {:04x}", preset.xWord, preset.yWord, preset.code);
       if (preset.cpi) {
-        output += fmt::format(" ({} x {} CPI)", *preset.cpi, *preset.cpi);
+        output += fmt::format(" ({} x {} CPI)", preset.cpi->x, preset.cpi->y);
       }
     } else {
-      output += preset.cpi ? fmt::format("{} x {} CPI", *preset.cpi, *preset.cpi) : "CPI unknown";
+      output += preset.cpi ? fmt::format("{} x {} CPI", preset.cpi->x, preset.cpi->y) : "CPI unknown";
     }
 
     std::array<std::string_view, 3> labels{};

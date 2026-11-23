@@ -34,8 +34,11 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Read the enabled state of individual custom CPI presets. The saved
       enabled count identifies the first selectable entries. Verified by
       disabling preset 5 while keeping its saved CPI value.
-    - [ ] Read the linked or separate X/Y mode and decode independent X and Y
-      CPI values for each saved preset.
+    - [x] Decode known separate-axis CPI values in the saved custom presets.
+      Verified with 1000 × 2000, 2000 × 1000, and 1500 × 2000 CPI.
+    - [ ] Decode the remaining separate-axis combinations.
+    - [ ] Determine whether WorkShop persists its `Enabled X/Y` checkbox.
+      Toggling it with identical axes produced the same device settings.
     - [ ] Read the current X and Y CPI values when the device's live settings
       differ from the saved table.
   - [ ] **Write**

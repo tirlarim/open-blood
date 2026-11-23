@@ -10,11 +10,18 @@
 
 namespace ob {
 
+struct CpiAxes {
+  u16 x;
+  u16 y;
+
+  bool operator==(const CpiAxes&) const = default;
+};
+
 struct CpiPreset {
   u16 xWord;
   u16 yWord;
   u16 code;
-  std::optional<u16> cpi;
+  std::optional<CpiAxes> cpi;
 };
 
 struct CpiTable {

@@ -155,8 +155,7 @@ were `0040` for every preset. Their exact meaning remains unverified.
 
 The same five entries were shown in WorkShop as 1000, 1200, 1600, 2000,
 and 3200 CPI in order, with linked X and Y. The display mapping applies
-to these custom triples. The factory codes and separate-axis encoding
-remain unverified.
+to these custom triples. The factory CPI values remain unverified.
 
 The saved custom block has header word 1 set to `ffff`. The confirmed
 values of word 0 are `a4a4` for enabled and `0000` for disabled. Both
@@ -172,6 +171,37 @@ changed word 4 from `0004` to `0003`. The two checksum words changed from
 the fifth at words 18–20 (`0040 0040 0048`). The enabled entries are the
 first `word[4] + 1` slots. WorkShop exposed five custom slots and allowed
 disabling them from the end of the list.
+
+### Saved X and Y sensitivity
+
+With `Enabled X/Y` selected, WorkShop allowed setting each axis in 100 CPI
+steps. One 1000 × 2000 CPI edit was captured in the WorkShop upload. The
+next two pairs were verified by reading the custom record twice directly
+from the device after closing WorkShop. The tests used `ff32:04ec` with
+firmware `0x13` and four enabled presets.
+
+| WorkShop X × Y CPI | X scale word | Y scale word | Shared code |
+| --- | --- | --- | --- |
+| 1000 × 2000 | `0020` | `0040` | `002e` |
+| 2000 × 1000 | `0040` | `0020` | `002e` |
+| 1500 × 2000 | `0030` | `0040` | `002e` |
+
+The first edit also sent `07 0d 00 00 00 00 00 00 03 00 20 40 2e 11`
+with zero padding. For the observed pairs, the first two preset words
+scale X and Y independently in units of 1/64 of the resolution represented
+by the third word. For `002e`, the observed scales `0020`, `0030`, and
+`0040` map to 1000, 1500, and 2000 CPI. The matching `07 0d` fields are
+bytes 10–12. The flash comparison found changes in the edited triples and
+their checksums. The other preset values, count, and startup index stayed
+the same.
+
+With X and Y equal in every preset, the operator applied the profile and
+then cleared `Enabled X/Y` and applied again. WorkShop sent the same
+64-byte `07 0d` report and read back the same `0x2400` header with
+checksums `92ae 98be`. It skipped the table upload after the checkbox
+change. In this case the checkbox state could not be distinguished from
+device traffic or the saved CPI table. Its persistence in WorkShop and
+additional scale/code mappings remain unverified.
 
 ### Physical CPI buttons
 

@@ -5,7 +5,6 @@
 #include <span>
 #include <string_view>
 #include <types/types.h>
-#include <utility>
 
 namespace ob {
 
@@ -91,13 +90,22 @@ inline constexpr usize kFirstCpiPresetWord = 6;
 inline constexpr usize kCpiPresetWords = 3;
 inline constexpr usize kWorkShopCpiPresetCount = 5;
 inline constexpr usize kMaxCpiPresets = 8;
-inline constexpr u16 kKnownCpiAxisWord = 0x0040;
-inline constexpr std::array kKnownCustomCpiCodes{
-    std::pair{u16{0x16}, u16{1000}},
-    std::pair{u16{0x1a}, u16{1200}},
-    std::pair{u16{0x23}, u16{1600}},
-    std::pair{u16{0x2c}, u16{2000}},
-    std::pair{u16{0x48}, u16{3200}},
+
+struct CpiAxisEncoding {
+  u16 code;
+  u16 scale;
+  u16 cpi;
+};
+
+inline constexpr std::array kKnownCustomCpiAxes{
+    CpiAxisEncoding{0x0016, 0x0040, 1000},
+    CpiAxisEncoding{0x001a, 0x0040, 1200},
+    CpiAxisEncoding{0x0023, 0x0040, 1600},
+    CpiAxisEncoding{0x002c, 0x0040, 2000},
+    CpiAxisEncoding{0x002e, 0x0020, 1000},
+    CpiAxisEncoding{0x002e, 0x0030, 1500},
+    CpiAxisEncoding{0x002e, 0x0040, 2000},
+    CpiAxisEncoding{0x0048, 0x0040, 3200},
 };
 
 }  // namespace ob

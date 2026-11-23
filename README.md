@@ -81,7 +81,8 @@ profile when known. The preset row shows `active` for the current selection
 and `saved startup` for the power-on selection. A row can carry both
 labels. The live reading can be unavailable if the
 device does not return a status report. Custom preset rows also show
-whether each preset is enabled in the saved table.
+whether each preset is enabled in the saved table. Known axis codes are
+shown as X and Y CPI, including presets with different values for each axis.
 Use `raw cpi-profile` to inspect the stored words.
 See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
 

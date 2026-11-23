@@ -45,11 +45,11 @@ TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   EXPECT_EQ(profile.custom->initialPresetIndex, 3u);
   EXPECT_EQ(profile.custom->enabledPresetCount, 6u);
   ASSERT_EQ(profile.custom->presets.size(), 6u);
-  EXPECT_EQ(profile.custom->presets[0].cpi, 1000);
-  EXPECT_EQ(profile.custom->presets[1].cpi, 1200);
-  EXPECT_EQ(profile.custom->presets[2].cpi, 1600);
-  EXPECT_EQ(profile.custom->presets[3].cpi, 2000);
-  EXPECT_EQ(profile.custom->presets[4].cpi, 3200);
+  EXPECT_EQ(profile.custom->presets[0].cpi, (CpiAxes{1000, 1000}));
+  EXPECT_EQ(profile.custom->presets[1].cpi, (CpiAxes{1200, 1200}));
+  EXPECT_EQ(profile.custom->presets[2].cpi, (CpiAxes{1600, 1600}));
+  EXPECT_EQ(profile.custom->presets[3].cpi, (CpiAxes{2000, 2000}));
+  EXPECT_EQ(profile.custom->presets[4].cpi, (CpiAxes{3200, 3200}));
   EXPECT_EQ(profile.custom->presets[5].xWord, 0x0040);
   EXPECT_EQ(profile.custom->presets[5].yWord, 0x0041);
   EXPECT_FALSE(profile.custom->presets[5].cpi);
@@ -60,13 +60,44 @@ TEST(CpiProfile, ShowsTheSavedValueOfADisabledTrailingPreset) {
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
   ASSERT_EQ(saved.custom->presets.size(), 5u);
-  EXPECT_EQ(saved.custom->presets[4].cpi, 3200);
+  EXPECT_EQ(saved.custom->presets[4].cpi, (CpiAxes{3200, 3200}));
 
   const auto readable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
   EXPECT_TRUE(readable.contains("1: 1000 x 1000 CPI (enabled, active, saved startup)\n"));
   EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (enabled)\n"));
   EXPECT_TRUE(readable.contains("5: 3200 x 3200 CPI (disabled)\n"));
   EXPECT_TRUE(formatRawCpiProfile(saved).contains("5: raw 0040 0040 0048 (3200 x 3200 CPI) (disabled)\n"));
+}
+
+TEST(CpiProfile, DecodesSeparateAxesInTheCapturedCustomRecord) {
+  auto record = fourEnabledRecord;
+  const auto capturedPrefix = packRecord({
+      0xa4a4,
+      0xffff,
+      0x92aa,
+      0x98ea,
+      3,
+      0,
+      0x0040,
+      0x0020,
+      0x002e,
+      0x0030,
+      0x0040,
+      0x002e,
+  });
+  std::ranges::copy(std::span{capturedPrefix}.first<12 * kFlashWordSize>(), record.begin());
+
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  ASSERT_TRUE(saved.custom);
+  EXPECT_EQ(saved.custom->presets[0].cpi, (CpiAxes{2000, 1000}));
+  EXPECT_EQ(saved.custom->presets[1].cpi, (CpiAxes{1500, 2000}));
+  EXPECT_EQ(saved.custom->presets[2].cpi, (CpiAxes{1600, 1600}));
+  EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
+
+  const auto readable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
+  EXPECT_TRUE(readable.contains("1: 2000 x 1000 CPI (enabled, active, saved startup)\n"));
+  EXPECT_TRUE(readable.contains("2: 1500 x 2000 CPI (enabled)\n"));
+  EXPECT_TRUE(formatRawCpiProfile(saved).contains("2: raw 0030 0040 002e (1500 x 2000 CPI) (enabled)\n"));
 }
 
 TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
