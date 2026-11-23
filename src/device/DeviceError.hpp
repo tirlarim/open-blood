@@ -2,7 +2,7 @@
 
 #include "pch.h"
 
-namespace bloody_a70 {
+namespace ob {
 
 class DeviceError final : public TracedBaseError {
 public:
@@ -12,4 +12,4 @@ public:
   explicit DeviceError(fmt::format_string<Args...> format, Args&&... args) : TracedBaseError(format, std::forward<Args>(args)...) {}
 };
 
-}  // namespace bloody_a70
+}  // namespace ob

@@ -6,7 +6,7 @@ i32 main(const i32 argc, char** argv) try {
 #ifdef DEBUG
   Logger::setLevel(Logger::Level::Trace);
 #endif
-  return bloody_a70::App{}.run(argc, argv);
+  return ob::App{}.run(argc, argv);
 } catch (const TracedBaseError& error) {
   Logger::critical("{}", getExceptionChain(error));
   return 1;

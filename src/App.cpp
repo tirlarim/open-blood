@@ -5,7 +5,7 @@
 
 #include <CLI/CLI.hpp>
 
-namespace bloody_a70 {
+namespace ob {
 namespace {
 
 void printStatus(const DeviceStatus& device) {
@@ -28,10 +28,12 @@ void printStatus(const DeviceStatus& device) {
   if (device.identity) {
     const auto& identity = *device.identity;
     fmt::println(
-        "  Protocol family: A70 (0x{:04x})\n"
-        "  Configuration usage: ff32:{:04x}\n"
+        "  Protocol family: {} (0x{:04x})\n"
+        "  Configuration usage: {:04x}:{:04x}\n"
         "  Firmware version: 0x{:02x}",
+        identity.modelName,
         identity.firmwareFamily,
+        identity.configurationPage,
         identity.configurationUsage,
         identity.firmwareVersion);
   }
@@ -46,7 +48,7 @@ void printStatus(const DeviceStatus& device) {
 }  // namespace
 
 i32 App::run(const i32 argc, const char* const* argv) const {
-  CLI::App cli{"Inspect an A4Tech Bloody A70 on macOS", "bloody-a70"};
+  CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody-a70"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   cli.footer(
@@ -60,7 +62,7 @@ i32 App::run(const i32 argc, const char* const* argv) const {
 
   const auto devices = scanDevices();
   if (devices.empty()) {
-    fmt::println("Bloody A70 is not visible to macOS.");
+    fmt::println("No supported Bloody mouse is visible to macOS.");
   }
   for (const auto& device : devices) {
     printStatus(device);
@@ -68,4 +70,4 @@ i32 App::run(const i32 argc, const char* const* argv) const {
   return 0;
 }
 
-}  // namespace bloody_a70
+}  // namespace ob

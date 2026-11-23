@@ -43,13 +43,17 @@ Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 
 ## Architecture
 
-The C++ engine target, `bloody_a70_engine`, owns USB discovery, HID access,
+The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,
 and response validation. It calls IOKit and Core Foundation through their
 C interfaces and uses RAII for resource cleanup. The public status API
 returns C++ values. The CLI target uses CLI11 for command parsing and
 `fmt` for status output. Both targets use the shared headers template PCH
 and fixed-width types. Device errors carry their captured stack and the
 entry point reports them through the shared logger.
+
+Device IDs and HID protocol constants live in `src/device/Config.hpp`.
+The A70 is the only configured model. Shared Core Foundation and IOKit
+ownership utilities live in `src/commons/`.
 
 The CLI links the engine in-process for now. A one-shot status request
 needs only the current process. The engine API is independent of command

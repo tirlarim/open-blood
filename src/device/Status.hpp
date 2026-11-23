@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace bloody_a70 {
+namespace ob {
 
 enum class ConnectionState {
   detected,
@@ -14,6 +14,8 @@ enum class ConnectionState {
 };
 
 struct DeviceIdentity {
+  std::string modelName;
+  u16 configurationPage;
   u16 configurationUsage;
   u16 firmwareFamily;
   u8 firmwareVersion;
@@ -31,4 +33,4 @@ struct DeviceStatus {
 
 std::vector<DeviceStatus> scanDevices();
 
-}  // namespace bloody_a70
+}  // namespace ob

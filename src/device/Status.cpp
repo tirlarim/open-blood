@@ -1,7 +1,10 @@
 #include "pch.h"
 
 #include "Status.hpp"
+#include "Config.hpp"
 #include "DeviceError.hpp"
+#include "commons/CFPtr.hpp"
+#include "commons/RegistryObject.hpp"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
@@ -15,46 +18,10 @@
 #include <string>
 #include <type_traits>
 
-namespace bloody_a70 {
+namespace ob {
 namespace {
 
-constexpr u16 kA4TechVendor = 0x09da;
-constexpr u16 kNormalProduct = 0x5575;
-constexpr u16 kBootloaderProduct = 0xd022;
-constexpr u16 kConfigPage = 0xff32;
-constexpr u16 kA70Family = 0x04ec;
-constexpr std::array<u16, 3> kKnownConfigUsages{0x04ec, 0x04ed, 0x04ef};
-
-constexpr u8 kReportId = 0x07;
-constexpr u8 kReadDeviceInfo = 0x1f;
-constexpr u8 kReadFamilyInfo = 0x02;
-using Report = std::array<u8, 64>;
-
-struct CFReleaseRef {
-  void operator()(CFTypeRef ref) const noexcept { CFRelease(ref); }
-};
-
-template <typename Ref>
-using CFPtr = std::unique_ptr<std::remove_pointer_t<Ref>, CFReleaseRef>;
-
-class RegistryObject {
-public:
-  explicit RegistryObject(io_object_t object) : object_(object) {}
-
-  ~RegistryObject() {
-    if (object_ != IO_OBJECT_NULL) {
-      IOObjectRelease(object_);
-    }
-  }
-
-  RegistryObject(const RegistryObject&) = delete;
-  RegistryObject& operator=(const RegistryObject&) = delete;
-
-  [[nodiscard]] io_object_t get() const { return object_; }
-
-private:
-  io_object_t object_;
-};
+using Report = std::array<u8, kReportSize>;
 
 struct CloseHid {
   void operator()(IOHIDDeviceRef device) const noexcept { IOHIDDeviceClose(device, kIOHIDOptionsTypeNone); }
@@ -95,7 +62,7 @@ DeviceError iokitError(std::string_view operation, const IOReturn result) {
   return DeviceError("{}: {} (0x{:08x})", operation, message ? message : "IOKit error", static_cast<u32>(result));
 }
 
-std::vector<DeviceStatus> enumerateUsbDevices() {
+std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
   auto* matching = IOServiceMatching("IOUSBHostDevice");
   if (matching == nullptr) {
     throw DeviceError("Could not create a USB device filter.");
@@ -112,18 +79,18 @@ std::vector<DeviceStatus> enumerateUsbDevices() {
   while (const auto entry = IOIteratorNext(devices.get())) {
     const RegistryObject service(entry);
     const auto vendor = unsignedProperty(registryProperty(entry, CFSTR("idVendor")).get());
-    if (vendor != kA4TechVendor) {
+    if (vendor != profile.vendorId) {
       continue;
     }
     const auto product = unsignedProperty(registryProperty(entry, CFSTR("idProduct")).get());
-    if (product != kNormalProduct && product != kBootloaderProduct) {
+    if (product != profile.normalProductId && product != profile.bootloaderProductId) {
       continue;
     }
 
-    const bool inBootloader = product == kBootloaderProduct;
+    const bool inBootloader = product == profile.bootloaderProductId;
     statuses.push_back(
         DeviceStatus{
-            .vendorId = kA4TechVendor,
+            .vendorId = profile.vendorId,
             .productId = static_cast<u16>(*product),
             .locationId = unsignedProperty(registryProperty(entry, CFSTR("locationID")).get()),
             .usbProduct = usbProductName(entry),
@@ -159,7 +126,7 @@ Report readFeature(IOHIDDeviceRef device, const u8 opcode) {
   return reply;
 }
 
-DeviceIdentity readIdentity(IOHIDDeviceRef device, const u16 usage) {
+DeviceIdentity readIdentity(IOHIDDeviceRef device, const u16 usage, const DeviceProfile& profile) {
   const auto result = IOHIDDeviceOpen(device, kIOHIDOptionsTypeNone);
   if (result != kIOReturnSuccess) {
     throw iokitError("Opening the HID configuration interface", result);
@@ -167,20 +134,26 @@ DeviceIdentity readIdentity(IOHIDDeviceRef device, const u16 usage) {
   const std::unique_ptr<std::remove_pointer_t<IOHIDDeviceRef>, CloseHid> connection(device);
 
   const auto info = readFeature(connection.get(), kReadDeviceInfo);
-  if (littleEndianWord(info, 10) != usage) {
+  if (littleEndianWord(info, kConfigurationUsageOffset) != usage) {
     throw DeviceError("The device reported a different configuration usage.");
   }
 
   const auto familyInfo = readFeature(connection.get(), kReadFamilyInfo);
-  const auto family = littleEndianWord(familyInfo, 20);
-  if (family != kA70Family) {
+  const auto family = littleEndianWord(familyInfo, kFirmwareFamilyOffset);
+  if (family != profile.firmwareFamily) {
     throw DeviceError("Unexpected firmware family: 0x{:04x}.", family);
   }
 
-  return DeviceIdentity{usage, family, info[12]};
+  return DeviceIdentity{
+      .modelName = std::string{profile.modelName},
+      .configurationPage = profile.configurationPage,
+      .configurationUsage = usage,
+      .firmwareFamily = family,
+      .firmwareVersion = info[kFirmwareVersionOffset],
+  };
 }
 
-void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDevices) {
+void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDevices, const DeviceProfile& profile) {
   if (!status.locationId || status.state == ConnectionState::bootloader) {
     return;
   }
@@ -194,8 +167,8 @@ void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDev
       continue;
     }
 
-    for (const auto usage : kKnownConfigUsages) {
-      if (IOHIDDeviceConformsTo(device, kConfigPage, usage)) {
+    for (const auto usage : profile.configurationUsages) {
+      if (IOHIDDeviceConformsTo(device, profile.configurationPage, usage)) {
         if (configuration != nullptr) {
           status.detail = "Several HID configuration interfaces match this device.";
           return;
@@ -211,7 +184,7 @@ void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDev
   }
 
   try {
-    status.identity = readIdentity(configuration, configurationUsage);
+    status.identity = readIdentity(configuration, configurationUsage, profile);
     status.state = ConnectionState::ready;
     status.detail.clear();
   } catch (const DeviceError& error) {
@@ -224,13 +197,14 @@ void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDev
 }  // namespace
 
 std::vector<DeviceStatus> scanDevices() {
-  auto statuses = enumerateUsbDevices();
+  const auto& profile = kDeviceProfile;
+  auto statuses = enumerateUsbDevices(profile);
   if (std::ranges::none_of(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::detected; })) {
     return statuses;
   }
 
   const CFPtr<IOHIDManagerRef> manager{IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone)};
-  const i32 vendorId = kA4TechVendor;
+  const i32 vendorId = profile.vendorId;
   const CFPtr<CFNumberRef> vendor{CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &vendorId)};
   if (!manager || !vendor) {
     throw DeviceError("Could not initialize HID discovery.");
@@ -252,9 +226,9 @@ std::vector<DeviceStatus> scanDevices() {
   std::vector<const void*> hidDevices(static_cast<usize>(CFSetGetCount(devices.get())));
   CFSetGetValues(devices.get(), hidDevices.data());
   for (auto& status : statuses) {
-    identifyDevice(status, hidDevices);
+    identifyDevice(status, hidDevices, profile);
   }
   return statuses;
 }
 
-}  // namespace bloody_a70
+}  // namespace ob

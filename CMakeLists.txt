@@ -47,11 +47,11 @@ find_package(CLI11 CONFIG REQUIRED)
 find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
 
-add_library(bloody_a70_engine STATIC src/device/Status.cpp)
-target_compile_features(bloody_a70_engine PUBLIC cxx_std_26)
-target_include_directories(bloody_a70_engine PUBLIC "${SRC_DIR}")
-target_precompile_headers(bloody_a70_engine PRIVATE "${PCH_HEADER}")
-target_link_libraries(bloody_a70_engine
+add_library(open_blood_engine STATIC src/device/Status.cpp)
+target_compile_features(open_blood_engine PUBLIC cxx_std_26)
+target_include_directories(open_blood_engine PUBLIC "${SRC_DIR}")
+target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
+target_link_libraries(open_blood_engine
     PUBLIC
     tlr::types
     tlr::logger
@@ -66,13 +66,13 @@ target_link_libraries(bloody_a70_engine
     "${IOKIT_FRAMEWORK}"
     "${COREFOUNDATION_FRAMEWORK}"
 )
-apply_target_flags_for_stacktrace(bloody_a70_engine)
-enable_clang_time_trace(bloody_a70_engine)
+apply_target_flags_for_stacktrace(open_blood_engine)
+enable_clang_time_trace(open_blood_engine)
 
 add_executable(bloody-a70 src/main.cpp src/App.cpp)
 target_compile_features(bloody-a70 PRIVATE cxx_std_26)
 target_precompile_headers(bloody-a70 PRIVATE "${PCH_HEADER}")
-target_link_libraries(bloody-a70 PRIVATE bloody_a70_engine CLI11::CLI11)
+target_link_libraries(bloody-a70 PRIVATE open_blood_engine CLI11::CLI11)
 apply_target_flags_for_stacktrace(bloody-a70)
 generate_dSYM(bloody-a70)
 

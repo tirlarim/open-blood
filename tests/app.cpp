@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace bloody_a70 {
+namespace ob {
 namespace {
 
 TEST(App, ShowsHelp) {
@@ -23,4 +23,4 @@ TEST(App, ScansDeviceStatus) {
 }
 
 }  // namespace
-}  // namespace bloody_a70
+}  // namespace ob
