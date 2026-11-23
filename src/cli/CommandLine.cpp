@@ -24,7 +24,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
-  const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Read the saved CPI presets from flash");
+  const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the saved CPI presets and startup selection");
+  auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
+  raw->require_subcommand(1, 1);
+  const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
@@ -47,6 +50,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};
+  }
+  if (rawCpiProfile->parsed()) {
+    return CpiProfileCommand{.showRaw = true};
   }
   return StatusCommand{};
 }

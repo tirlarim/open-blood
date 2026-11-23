@@ -14,7 +14,7 @@ struct CpiPreset {
   u16 xWord;
   u16 yWord;
   u16 code;
-  std::optional<u16> measuredCpi;
+  std::optional<u16> cpi;
 };
 
 struct CpiTable {

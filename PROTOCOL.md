@@ -153,6 +153,11 @@ The checksums changed from `92b3 98d6` to `92af 98c2`. Word 5 was
 the only changed data word. The first two words in each preset triple
 were `0040` for every preset. Their exact meaning remains unverified.
 
+The same five entries were shown in WorkShop as 1000, 1200, 1600, 2000,
+and 3200 CPI in order, with linked X and Y. The display mapping applies
+to these custom triples. The factory codes and separate-axis encoding
+remain unverified.
+
 The saved custom block has header word 1 set to `ffff`. The confirmed
 values of word 0 are `a4a4` for enabled and `0000` for disabled. Both
 checksums cover words 4–127, so a disabled record can still contain valid

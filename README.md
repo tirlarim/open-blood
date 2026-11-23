@@ -72,15 +72,16 @@ require further verification.
 
 ```sh
 ./cmake-build-debug-native-apple/bloody-a70 cpi-profile
+./cmake-build-debug-native-apple/bloody-a70 raw cpi-profile
 ```
 
 On the A70 with firmware `0x13` and usage `ff32:04ec`, the command compares
-two reads of the relevant flash ranges. It shows the factory and custom
-presets, the custom profile's enabled state if recognized, and the saved
-initial preset for each table. It reports measured CPI values where known
-and includes the raw preset words. Individual preset enable flags remain
-unverified. The live preset index is a separate device state. See the
-[Windows query trace](PROTOCOL.md#requesting-the-active-cpi-preset).
+two reads of the relevant flash ranges. It shows the known CPI values,
+the saved startup preset for each table, and whether the custom profile
+is enabled when recognized. Use `raw cpi-profile` to see the stored words
+for every preset. Individual preset enable flags remain unverified.
+The live preset index is a separate device state.
+See the [Windows query trace](PROTOCOL.md#requesting-the-active-cpi-preset).
 
 ## Architecture
 

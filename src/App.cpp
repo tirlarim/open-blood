@@ -3,6 +3,7 @@
 #include "Error/BackupError.hpp"
 #include "Error/DeviceError.hpp"
 #include "cli/CommandLine.hpp"
+#include "cli/CpiProfileOutput.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "device/ButtonSlots.hpp"
 #include "device/CpiProfile.hpp"
@@ -136,39 +137,9 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   return 0;
 }
 
-void printCpiTable(std::string_view label, const CpiTable& table) {
-  fmt::println("{} ({} presets, initial preset {})", label, table.presets.size(), table.initialPresetIndex + 1);
-  for (usize index = 0; index < table.presets.size(); ++index) {
-    const auto& preset = table.presets[index];
-    fmt::print("  {}: raw {:04x} {:04x} {:04x}", index + 1, preset.xWord, preset.yWord, preset.code);
-    if (preset.measuredCpi) {
-      fmt::print(" ({} x {} CPI)", *preset.measuredCpi, *preset.measuredCpi);
-    }
-    fmt::print("\n");
-  }
-}
-
-i32 runCommand(const CpiProfileCommand& /*unused*/) {
+i32 runCommand(const CpiProfileCommand& command) {
   const auto profile = withFlashReadInterrupts([] { return readSavedCpiProfile(isFlashReadInterrupted); });
-  switch (profile.source) {
-    case CpiProfileSource::factory:
-      fmt::println("Saved profile source: factory");
-      break;
-    case CpiProfileSource::custom:
-      fmt::println("Saved profile source: custom");
-      break;
-    case CpiProfileSource::unknown:
-      fmt::println("Saved profile source: unknown");
-      break;
-  }
-  printCpiTable("Factory CPI profile", profile.factory);
-  if (profile.custom) {
-    const auto label = profile.source == CpiProfileSource::custom ? "Custom CPI profile (enabled)" : "Custom CPI profile (disabled)";
-    printCpiTable(label, *profile.custom);
-  } else {
-    fmt::println("Custom CPI profile: no recognized record");
-  }
-  fmt::println("Individual preset enable states: unknown");
+  fmt::print("{}", formatSavedCpiProfile(profile, command.showRaw));
   return 0;
 }
 

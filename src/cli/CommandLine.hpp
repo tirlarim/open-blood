@@ -10,7 +10,9 @@ struct StatusCommand {};
 
 struct ButtonSlotsCommand {};
 
-struct CpiProfileCommand {};
+struct CpiProfileCommand {
+  bool showRaw{};
+};
 
 struct BackupCommand {
   std::string path;

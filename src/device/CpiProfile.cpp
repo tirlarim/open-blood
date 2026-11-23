@@ -27,11 +27,11 @@ bool validCustomCpiChecksums(const CpiWords& words) {
   return static_cast<u16>(sum) == words[kCpiChecksumWord] && static_cast<u16>(weighted) == words[kCpiWeightedChecksumWord];
 }
 
-std::optional<u16> measuredCustomCpi(const CpiPreset& preset) {
-  if (preset.xWord != kMeasuredCpiAxisWord || preset.yWord != kMeasuredCpiAxisWord) {
+std::optional<u16> knownCustomCpi(const CpiPreset& preset) {
+  if (preset.xWord != kKnownCpiAxisWord || preset.yWord != kKnownCpiAxisWord) {
     return std::nullopt;
   }
-  for (const auto& [code, cpi] : kMeasuredCpiCodes) {
+  for (const auto& [code, cpi] : kKnownCustomCpiCodes) {
     if (code == preset.code) {
       return cpi;
     }
@@ -51,9 +51,9 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
   table.presets.reserve(count);
   for (usize index = 0; index < count; ++index) {
     const usize offset = kFirstCpiPresetWord + index * kCpiPresetWords;
-    CpiPreset preset{.xWord = words[offset], .yWord = words[offset + 1], .code = words[offset + 2], .measuredCpi = std::nullopt};
+    CpiPreset preset{.xWord = words[offset], .yWord = words[offset + 1], .code = words[offset + 2], .cpi = std::nullopt};
     if (custom) {
-      preset.measuredCpi = measuredCustomCpi(preset);
+      preset.cpi = knownCustomCpi(preset);
     }
     table.presets.push_back(preset);
   }
