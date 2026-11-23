@@ -2,28 +2,28 @@
 #include "Status.hpp"
 #include "Config.hpp"
 #include "DeviceError.hpp"
+#include "FlashBackup.hpp"
+#include "HidDevice.hpp"
 #include "commons/CFPtr.hpp"
+#include "commons/FileDescriptor.hpp"
 #include "commons/RegistryObject.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/hid/IOHIDLib.h>
 #include <algorithm>
 #include <array>
+#include <cerrno>
+#include <fcntl.h>
+#include <limits.h>
 #include <limits>
-#include <mach/mach_error.h>
-#include <memory>
 #include <string>
-#include <type_traits>
+#include <sys/file.h>
+#include <system_error>
+#include <unistd.h>
 #include <utility>
 
 namespace ob {
 namespace {
-
-using Report = std::array<u8, kReportSize>;
-
-struct CloseHid {
-  void operator()(IOHIDDeviceRef device) const noexcept { IOHIDDeviceClose(device, kIOHIDOptionsTypeNone); }
-};
 
 [[nodiscard]] std::optional<u32> unsignedProperty(CFTypeRef value) {
   if (value == nullptr || CFGetTypeID(value) != CFNumberGetTypeID()) {
@@ -53,11 +53,6 @@ struct CloseHid {
     return {};
   }
   return utf8.data();
-}
-
-DeviceError iokitError(std::string_view operation, const IOReturn result) {
-  const char* message = mach_error_string(result);
-  return DeviceError("{}: {} (0x{:08x})", operation, message ? message : "IOKit error", static_cast<u32>(result));
 }
 
 std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
@@ -100,89 +95,105 @@ std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
   return statuses;
 }
 
-[[nodiscard]] constexpr u16 littleEndianWord(const Report& report, const usize offset) {
-  return static_cast<u16>(static_cast<u32>(report[offset]) | (static_cast<u32>(report[offset + 1]) << 8u));
-}
-
-Report readFeature(IOHIDDeviceRef device, const u8 opcode) {
-  // The zero-padded request selects a read. The corresponding feature reply is a separate transfer.
-  const Report request{kReportId, opcode};
-  auto result = IOHIDDeviceSetReport(device, kIOHIDReportTypeFeature, kReportId, request.data(), request.size());
-  if (result != kIOReturnSuccess) {
-    throw iokitError("Sending the HID identification request", result);
+class DeviceLock : private NonCopyable {
+public:
+  DeviceLock() : lock_(openLockFile()) {
+    if (flock(lock_.get(), LOCK_EX | LOCK_NB) != 0) {
+      const auto error = errno;
+      if (error == EWOULDBLOCK) {
+        throw DeviceError("Another Bloody device command is already running.");
+      }
+      throw DeviceError("Could not lock the HID exchange: {}.", std::error_code(error, std::generic_category()).message());
+    }
   }
 
-  Report reply{};
-  CFIndex size = reply.size();
-  result = IOHIDDeviceGetReport(device, kIOHIDReportTypeFeature, kReportId, reply.data(), &size);
-  if (result != kIOReturnSuccess) {
-    throw iokitError("Reading the HID identification reply", result);
-  }
-  if (std::cmp_not_equal(size, reply.size()) || reply[0] != kReportId || reply[1] != opcode) {
-    throw DeviceError("The HID identification reply has an unexpected length or header.");
-  }
-  return reply;
-}
-
-DeviceIdentity readIdentity(IOHIDDeviceRef device, const u16 usage, const DeviceProfile& profile) {
-  const auto result = IOHIDDeviceOpen(device, kIOHIDOptionsTypeNone);
-  if (result != kIOReturnSuccess) {
-    throw iokitError("Opening the HID configuration interface", result);
-  }
-  const std::unique_ptr<std::remove_pointer_t<IOHIDDeviceRef>, CloseHid> connection(device);
-
-  const auto info = readFeature(connection.get(), kReadDeviceInfo);
-  if (littleEndianWord(info, kConfigurationUsageOffset) != usage) {
-    throw DeviceError("The device reported a different configuration usage.");
+private:
+  static i32 openLockFile() {
+    std::array<char, PATH_MAX> directory{};
+    const auto length = confstr(_CS_DARWIN_USER_TEMP_DIR, directory.data(), directory.size());
+    if (length == 0 || length > directory.size()) {
+      throw DeviceError("Could not find the user temporary directory for the device lock.");
+    }
+    // Share the lock with the C prototype so their feature exchanges cannot overlap.
+    const auto path = fs::path{directory.data()} / "bloody-a70.lock";
+    const auto fd = open(path.c_str(), O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) {
+      throw DeviceError("Could not open the device lock: {}.", std::error_code(errno, std::generic_category()).message());
+    }
+    return fd;
   }
 
-  const auto familyInfo = readFeature(connection.get(), kReadFamilyInfo);
-  const auto family = littleEndianWord(familyInfo, kFirmwareFamilyOffset);
-  if (family != profile.firmwareFamily) {
-    throw DeviceError("Unexpected firmware family: 0x{:04x}.", family);
-  }
+  FileDescriptor lock_;
+};
 
-  return DeviceIdentity{
-      .modelName = std::string{profile.modelName},
-      .configurationPage = profile.configurationPage,
-      .configurationUsage = usage,
-      .firmwareFamily = family,
-      .firmwareVersion = info[kFirmwareVersionOffset],
-  };
-}
+struct ConfigurationInterface {
+  IOHIDDeviceRef device;
+  u16 usage;
+};
 
-void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDevices, const DeviceProfile& profile) {
-  if (!status.locationId || status.state == ConnectionState::bootloader) {
-    return;
-  }
-
-  IOHIDDeviceRef configuration = nullptr;
-  u16 configurationUsage = 0;
-  for (const auto* entry : hidDevices) {
-    auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
-    if (unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDProductIDKey))) != status.productId ||
-        unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDLocationIDKey))) != status.locationId) {
-      continue;
+class HidDevices : private NonCopyable {
+public:
+  explicit HidDevices(const i32 vendorId) : manager_(IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone)) {
+    const CFPtr<CFNumberRef> vendor{CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &vendorId)};
+    if (!manager_ || !vendor) {
+      throw DeviceError("Could not initialize HID discovery.");
     }
 
-    for (const auto usage : profile.configurationUsages) {
-      if (IOHIDDeviceConformsTo(device, profile.configurationPage, usage)) {
-        if (configuration != nullptr) {
-          status.detail = "Several HID configuration interfaces match this device.";
-          return;
+    const void* key = CFSTR(kIOHIDVendorIDKey);
+    const void* value = vendor.get();
+    const CFPtr<CFDictionaryRef> filter{
+        CFDictionaryCreate(kCFAllocatorDefault, &key, &value, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
+    if (!filter) {
+      throw DeviceError("Could not create a HID device filter.");
+    }
+    IOHIDManagerSetDeviceMatching(manager_.get(), filter.get());
+
+    devices_.reset(IOHIDManagerCopyDevices(manager_.get()));
+    if (devices_ && CFSetGetCount(devices_.get()) > 0) {
+      entries_.resize(static_cast<usize>(CFSetGetCount(devices_.get())));
+      CFSetGetValues(devices_.get(), entries_.data());
+    }
+  }
+
+  [[nodiscard]] std::optional<ConfigurationInterface> find(const DeviceStatus& status, const DeviceProfile& profile) const {
+    if (!status.locationId || status.state == ConnectionState::bootloader) {
+      return std::nullopt;
+    }
+
+    std::optional<ConfigurationInterface> match;
+    for (const auto* entry : entries_) {
+      auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
+      if (unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDProductIDKey))) != status.productId ||
+          unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDLocationIDKey))) != status.locationId) {
+        continue;
+      }
+      const auto usage = std::ranges::find_if(profile.configurationUsages, [&](const u16 candidate) {
+        return IOHIDDeviceConformsTo(device, profile.configurationPage, candidate);
+      });
+      if (usage != profile.configurationUsages.end()) {
+        if (match) {
+          throw DeviceError("Several HID configuration interfaces match this device.");
         }
-        configuration = device;
-        configurationUsage = usage;
-        break;
+        match = ConfigurationInterface{device, *usage};
       }
     }
-  }
-  if (configuration == nullptr) {
-    return;
+    return match;
   }
 
+private:
+  CFPtr<IOHIDManagerRef> manager_;
+  CFPtr<CFSetRef> devices_;
+  std::vector<const void*> entries_;
+};
+
+void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const DeviceProfile& profile) {
   try {
-    status.identity = readIdentity(configuration, configurationUsage, profile);
+    const auto match = hidDevices.find(status, profile);
+    if (!match) {
+      return;
+    }
+    const HidDevice device(match->device, match->usage);
+    status.identity = device.readIdentity(profile);
     status.state = ConnectionState::ready;
     status.detail.clear();
   } catch (const DeviceError& error) {
@@ -236,32 +247,30 @@ std::vector<DeviceStatus> scanDevices() {
     return statuses;
   }
 
-  const CFPtr<IOHIDManagerRef> manager{IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone)};
-  const i32 vendorId = profile.vendorId;
-  const CFPtr<CFNumberRef> vendor{CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &vendorId)};
-  if (!manager || !vendor) {
-    throw DeviceError("Could not initialize HID discovery.");
-  }
-
-  const void* key = CFSTR(kIOHIDVendorIDKey);
-  const void* value = vendor.get();
-  const CFPtr<CFDictionaryRef> filter{
-      CFDictionaryCreate(kCFAllocatorDefault, &key, &value, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
-  if (!filter) {
-    throw DeviceError("Could not create a HID device filter.");
-  }
-  IOHIDManagerSetDeviceMatching(manager.get(), filter.get());
-
-  const CFPtr<CFSetRef> devices{IOHIDManagerCopyDevices(manager.get())};
-  if (!devices || CFSetGetCount(devices.get()) == 0) {
-    return statuses;
-  }
-  std::vector<const void*> hidDevices(static_cast<usize>(CFSetGetCount(devices.get())));
-  CFSetGetValues(devices.get(), hidDevices.data());
+  const DeviceLock lock;
+  const HidDevices hidDevices(profile.vendorId);
   for (auto& status : statuses) {
     identifyDevice(status, hidDevices, profile);
   }
   return statuses;
+}
+
+std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  auto statuses = enumerateUsbDevices(profile);
+  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
+  if (statuses.size() != 1) {
+    throw DeviceError("Flash backup requires exactly one supported mouse in normal mode. Found {}.", statuses.size());
+  }
+
+  const DeviceLock lock;
+  const HidDevices hidDevices(profile.vendorId);
+  const auto match = hidDevices.find(statuses.front(), profile);
+  if (!match) {
+    throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
+  }
+  const HidDevice device(match->device, match->usage);
+  return device.readFlashBackup(profile, cancelled);
 }
 
 }  // namespace ob

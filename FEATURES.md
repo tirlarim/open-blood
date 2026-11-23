@@ -11,8 +11,9 @@ prototype and WorkShop captures record progress toward unchecked items.
   matching device.
 - [x] **Read the A70 identity.** The status command reads the firmware family,
   firmware version, and HID configuration usage. Verified on the physical A70.
-- [ ] **Back up flash from the CLI.** The C prototype verified the backup by
-  comparing two reads. Port that path to the C++ engine.
+- [x] **Back up flash from the CLI.** `bloody-a70 backup PATH` compares two
+  reads and saves a raw 32,768-byte image. Verified on the physical A70 with
+  `ff32:04ec` and firmware `0x13`.
 - [ ] **Read raw button slot data.** Verified in the C prototype.
 
 ## CPI and sensitivity

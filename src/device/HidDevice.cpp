@@ -1,0 +1,173 @@
+#include "pch.h"
+#include "HidDevice.hpp"
+#include "DeviceError.hpp"
+#include "Status.hpp"
+#include <mach/mach_error.h>
+#include <utility>
+
+namespace ob {
+namespace {
+
+constexpr u16 littleEndianWord(const HidReport& report, const usize offset) {
+  return static_cast<u16>(std::to_integer<u32>(report[offset]) | (std::to_integer<u32>(report[offset + 1]) << 8u));
+}
+
+void checkCancellation(const std::function<bool()>& cancelled) {
+  if (cancelled && cancelled()) {
+    throw DeviceError("Flash backup interrupted.");
+  }
+}
+
+}  // namespace
+
+DeviceError iokitError(std::string_view operation, const IOReturn result) {
+  const char* message = mach_error_string(result);
+  return DeviceError("{}: {} (0x{:08x})", operation, message ? message : "IOKit error", static_cast<u32>(result));
+}
+
+HidDevice::HidDevice(IOHIDDeviceRef device, const u16 usage) : device_(device), usage_(usage) {
+  const auto result = IOHIDDeviceOpen(device_, kIOHIDOptionsTypeNone);
+  if (result != kIOReturnSuccess) {
+    throw iokitError("Opening the HID configuration interface", result);
+  }
+}
+
+HidDevice::~HidDevice() {
+  IOHIDDeviceClose(device_, kIOHIDOptionsTypeNone);
+}
+
+HidReport HidDevice::exchange(const HidReport& request) const {
+  constexpr auto reportId = std::to_integer<CFIndex>(kReportId);
+  auto result =
+      IOHIDDeviceSetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<const u8*>(request.data()), request.size());
+  if (result != kIOReturnSuccess) {
+    throw iokitError("Sending a HID feature report", result);
+  }
+
+  HidReport reply{};
+  CFIndex size = reply.size();
+  result = IOHIDDeviceGetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<u8*>(reply.data()), &size);
+  if (result != kIOReturnSuccess) {
+    throw iokitError("Reading a HID feature reply", result);
+  }
+  if (std::cmp_not_equal(size, reply.size()) || reply[0] != kReportId || reply[1] != request[1]) {
+    throw DeviceError("The HID reply to opcode 0x{:02x} has an unexpected length or header.", std::to_integer<u8>(request[1]));
+  }
+  return reply;
+}
+
+DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
+  const auto info = exchange({kReportId, kReadDeviceInfo});
+  if (littleEndianWord(info, kConfigurationUsageOffset) != usage_) {
+    throw DeviceError("The device reported a different configuration usage.");
+  }
+
+  const auto familyInfo = exchange({kReportId, kReadFamilyInfo});
+  const auto family = littleEndianWord(familyInfo, kFirmwareFamilyOffset);
+  if (family != profile.firmwareFamily) {
+    throw DeviceError("Unexpected firmware family: 0x{:04x}.", family);
+  }
+
+  return DeviceIdentity{
+      .modelName = std::string{profile.modelName},
+      .configurationPage = profile.configurationPage,
+      .configurationUsage = usage_,
+      .firmwareFamily = family,
+      .firmwareVersion = std::to_integer<u8>(info[kFirmwareVersionOffset]),
+  };
+}
+
+HidReport HidDevice::readFlashWindow(const u16 address) const {
+  const HidReport request{
+      kReportId,
+      kReadFamilyInfo,
+      std::byte{},
+      static_cast<std::byte>(address >> 8u),
+      static_cast<std::byte>(address & 0xffu),
+      kFlashWindowMode};
+  const auto reply = exchange(request);
+  if (!std::ranges::equal(std::span{request}.first(kFlashHeaderSize), std::span{reply}.first(kFlashHeaderSize))) {
+    throw DeviceError("Unexpected flash reply header at word 0x{:04x}.", address);
+  }
+  return reply;
+}
+
+void HidDevice::setFlashReadAccess(const bool enabled) const {
+  auto request = kFlashAccessRequest;
+  request[kFlashHeaderSize] = static_cast<std::byte>(enabled);
+  static_cast<void>(exchange(request));
+}
+
+void HidDevice::verifyFlashReadAccess(const bool enabled) const {
+  const auto reply = readFlashWindow(kFlashAccessProbeAddress);
+  const auto payload = std::span{reply}.subspan(kFlashHeaderSize);
+  const bool readable = std::ranges::any_of(payload, [](const std::byte value) { return value != std::byte{}; });
+  if (readable != enabled) {
+    throw DeviceError("Flash read access was expected to be {}.", enabled ? "open" : "closed");
+  }
+}
+
+void HidDevice::collectFlash(const std::span<std::byte> image, const bool verify, const std::function<bool()>& cancelled) const {
+  static_assert(kFlashWindowStride * kFlashWordSize <= kReportSize - kFlashHeaderSize);
+  usize covered = 0;
+  for (usize start = 0; start < image.size(); start += kFlashWindowStride * kFlashWordSize) {
+    checkCancellation(cancelled);
+    const auto address = static_cast<u16>(start / kFlashWordSize);
+    const auto reply = readFlashWindow(address);
+    const auto length = std::min(kReportSize - kFlashHeaderSize, image.size() - start);
+    const auto payload = std::span{reply}.subspan(kFlashHeaderSize, length);
+    const auto window = image.subspan(start, length);
+    // The first pass compares only the overlap. The second checks every byte.
+    const auto compare = verify ? length : covered - start;
+    if (!std::ranges::equal(window.first(compare), payload.first(compare))) {
+      throw DeviceError("Flash reads disagree at word 0x{:04x}.", address);
+    }
+    if (!verify) {
+      std::ranges::copy(payload.subspan(compare), window.subspan(compare).begin());
+    }
+    covered = start + length;
+  }
+}
+
+std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto identity = readIdentity(profile);
+  const auto& flash = profile.flash;
+  if (identity.configurationUsage != flash.configurationUsage || identity.firmwareVersion != flash.firmwareVersion) {
+    throw DeviceError(
+        "Flash backup requires usage 0x{:04x} and firmware 0x{:02x}. Found usage 0x{:04x} and firmware 0x{:02x}.",
+        flash.configurationUsage,
+        flash.firmwareVersion,
+        identity.configurationUsage,
+        identity.firmwareVersion);
+  }
+
+  std::vector<std::byte> image(flash.wordCount * kFlashWordSize);
+  checkCancellation(cancelled);
+  verifyFlashReadAccess(false);
+  checkCancellation(cancelled);
+
+  std::exception_ptr failure;
+  try {
+    setFlashReadAccess(true);
+    verifyFlashReadAccess(true);
+    collectFlash(image, false, cancelled);
+    collectFlash(image, true, cancelled);
+  } catch (...) {
+    failure = std::current_exception();
+  }
+
+  // The device may have accepted the open request even if its reply failed.
+  try {
+    setFlashReadAccess(false);
+    verifyFlashReadAccess(false);
+  } catch (const DeviceError& error) {
+    throw DeviceError("Could not confirm that flash read access closed. Reconnect the mouse. {}", error.message());
+  }
+  checkCancellation(cancelled);
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
+  return image;
+}
+
+}  // namespace ob

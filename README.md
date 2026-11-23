@@ -45,6 +45,17 @@ requests to confirm a normal device. It sends no feature requests to the
 bootloader and changes no settings. Exit code 0 means the scan completed.
 Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 
+## Back up device flash
+
+```sh
+./cmake-build-debug-native-apple/bloody-a70 backup ~/bloody-a70-flash.bin
+```
+
+Flash backup supports one connected A70 in normal mode with firmware
+`0x13` and configuration usage `ff32:04ec`. The CLI compares two complete
+reads and confirms that temporary read access is closed before publishing
+the 32,768-byte raw image. The destination must be new.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

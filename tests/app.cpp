@@ -20,5 +20,15 @@ TEST(App, ScansDeviceStatus) {
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
 }
 
+TEST(App, BackupRequiresDestination) {
+  const std::array argv{"bloody-a70", "backup"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+}
+
+TEST(App, BackupRejectsExistingDestination) {
+  const std::array argv{"bloody-a70", "backup", "."};
+  EXPECT_THROW(App{}.run(static_cast<i32>(argv.size()), argv.data()), TracedBaseError);
+}
+
 }  // namespace
 }  // namespace ob
