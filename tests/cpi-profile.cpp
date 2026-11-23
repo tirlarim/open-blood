@@ -16,7 +16,10 @@ constexpr auto packRecord(const std::array<u16, kCpiRecordWords>& words) {
   return record;
 }
 
-constexpr auto factoryRecord = packRecord({0xa4a4, 0xa4a4, 0, 0, 1, 0, 0x0040, 0x0040, 0x0017, 0x0040, 0x0040, 0x004a});
+constexpr auto factoryRecord = packRecord({
+    0xa4a4, 0xa4a4, 0,      0,      4,      0,      0x0040, 0x0040, 0x0017, 0x0040, 0x0040,
+    0x001b, 0x0040, 0x0040, 0x0024, 0x0040, 0x0040, 0x002e, 0x0040, 0x0040, 0x004a,
+});
 constexpr auto customRecord = [] {
   std::array<u16, kCpiRecordWords> words{
       0xa4a4, 0xffff, 0x03e5, 0x37f8, 5,      3,      0x0040, 0x0040, 0x0016, 0x0040, 0x0040, 0x001a,
@@ -37,9 +40,13 @@ TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
   EXPECT_EQ(profile.source, CpiProfileSource::custom);
   EXPECT_EQ(profile.factory.initialPresetIndex, 0u);
-  ASSERT_EQ(profile.factory.presets.size(), 2u);
+  ASSERT_EQ(profile.factory.presets.size(), 5u);
   EXPECT_EQ(profile.factory.presets[0].code, 0x0017);
-  EXPECT_FALSE(profile.factory.presets[0].cpi);
+  EXPECT_EQ(profile.factory.presets[0].cpi, (CpiAxes{1000, 1000}));
+  EXPECT_EQ(profile.factory.presets[1].cpi, (CpiAxes{1200, 1200}));
+  EXPECT_EQ(profile.factory.presets[2].cpi, (CpiAxes{1600, 1600}));
+  EXPECT_EQ(profile.factory.presets[3].cpi, (CpiAxes{2000, 2000}));
+  EXPECT_EQ(profile.factory.presets[4].cpi, (CpiAxes{3200, 3200}));
   EXPECT_FALSE(profile.factory.enabledPresetCount);
   ASSERT_TRUE(profile.custom);
   EXPECT_EQ(profile.custom->initialPresetIndex, 3u);
@@ -100,6 +107,39 @@ TEST(CpiProfile, DecodesSeparateAxesInTheCapturedCustomRecord) {
   EXPECT_TRUE(formatRawCpiProfile(saved).contains("2: raw 0030 0040 002e (1500 x 2000 CPI) (enabled)\n"));
 }
 
+TEST(CpiProfile, DecodesCapturedScaledAxesAcrossTheUiRange) {
+  auto record = fourEnabledRecord;
+  const auto prefix = packRecord({
+      0xa4a4,
+      0xffff,
+      0x9357,
+      0xa4cb,
+      3,
+      0,
+      0x0040,
+      0x0040,
+      0x0016,
+      0x0005,
+      0x0040,
+      0x001b,
+      0x002c,
+      0x0040,
+      0x006d,
+      0x007c,
+      0x004c,
+      0x0091,
+  });
+  std::ranges::copy(std::span{prefix}.first<18 * kFlashWordSize>(), record.begin());
+
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  ASSERT_TRUE(saved.custom);
+  EXPECT_EQ(saved.custom->presets[1].cpi, (CpiAxes{100, 1200}));
+  EXPECT_EQ(saved.custom->presets[2].cpi, (CpiAxes{3200, 4700}));
+  EXPECT_EQ(saved.custom->presets[3].cpi, (CpiAxes{12000, 7400}));
+  const auto readable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 3});
+  EXPECT_TRUE(readable.contains("4: 12000 x 7400 CPI (enabled, active)\n"));
+}
+
 TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
   auto disabled = customRecord;
   disabled[0] = std::byte{};
@@ -113,7 +153,7 @@ TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
 TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
   const auto readable = formatCpiProfileStatus({.saved = profile, .activePresetIndex = std::nullopt});
-  EXPECT_TRUE(readable.starts_with("Factory CPI profile: 2 presets, saved startup preset 1\n"));
+  EXPECT_TRUE(readable.starts_with("Factory CPI profile\n  1: 1000 x 1000 CPI (saved startup)\n"));
   EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (enabled, saved startup)"));
   EXPECT_TRUE(readable.contains("6: CPI unknown"));
   EXPECT_TRUE(readable.ends_with("Active preset: unavailable\n"));
@@ -160,13 +200,13 @@ TEST(CpiProfileOutput, LabelsActiveAndSavedStartupRows) {
   EXPECT_TRUE(samePreset.contains("5: 3200 x 3200 CPI (enabled)\n"));
 }
 
-TEST(CpiProfileOutput, LabelsActiveFactoryRowWithUnknownCpi) {
+TEST(CpiProfileOutput, LabelsActiveFactoryRow) {
   auto disabled = customRecord;
   disabled[0] = std::byte{};
   disabled[1] = std::byte{};
   const auto saved = decodeSavedCpiProfile(factoryRecord, disabled);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
-  EXPECT_TRUE(output.starts_with("Factory CPI profile\n  1: CPI unknown (active, saved startup)\n"));
+  EXPECT_TRUE(output.starts_with("Factory CPI profile\n  1: 1000 x 1000 CPI (active, saved startup)\n"));
   EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI (enabled)\n"));
 }
 
@@ -187,7 +227,7 @@ TEST(CpiProfile, IgnoresInvalidCustomChecksumAndReportsUnknownSource) {
 
 TEST(CpiProfile, RejectsOutOfRangeFactoryPresetIndex) {
   auto invalid = factoryRecord;
-  invalid[10] = std::byte{2};
+  invalid[10] = std::byte{5};
   EXPECT_THROW(static_cast<void>(decodeSavedCpiProfile(invalid, customRecord)), DeviceError);
 }
 

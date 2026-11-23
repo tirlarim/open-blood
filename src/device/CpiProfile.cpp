@@ -27,22 +27,40 @@ bool validCustomCpiChecksums(const CpiWords& words) {
   return static_cast<u16>(sum) == words[kCpiChecksumWord] && static_cast<u16>(weighted) == words[kCpiWeightedChecksumWord];
 }
 
-std::optional<u16> knownCustomCpiAxis(const u16 axisWord, const u16 presetCode) {
-  for (const auto& [code, scale, cpi] : kKnownCustomCpiAxes) {
-    if (code == presetCode && scale == axisWord) {
-      return cpi;
-    }
+std::optional<u16> decodeLinkedCpi(const u16 code) {
+  const u32 registerValue = static_cast<u32>(code) + 1;
+  const u32 cpi = (registerValue * kLinkedCpiRegisterStep + kCpiStep / 2) / kCpiStep * kCpiStep;
+  if (cpi >= kCpiStep && cpi <= kMaxCpiBeforeScaling && (cpi + kLinkedCpiRegisterStep / 2) / kLinkedCpiRegisterStep == registerValue) {
+    return static_cast<u16>(cpi);
   }
   return std::nullopt;
 }
 
-std::optional<CpiAxes> knownCustomCpi(const CpiPreset& preset) {
-  const auto x = knownCustomCpiAxis(preset.xWord, preset.code);
-  const auto y = knownCustomCpiAxis(preset.yWord, preset.code);
-  if (x && y) {
-    return CpiAxes{.x = *x, .y = *y};
+u32 scaledCpi(const u32 baseCpi, const u16 scale) {
+  constexpr u32 scaledStep = kCpiUnitScale * kCpiStep;
+  return (baseCpi * scale + scaledStep / 2) / scaledStep * kCpiStep;
+}
+
+std::optional<CpiAxes> decodePresetCpi(const CpiPreset& preset, const bool custom) {
+  if (custom && preset.xWord == kCpiUnitScale && preset.yWord == kCpiUnitScale) {
+    if (const auto cpi = decodeLinkedCpi(preset.code)) {
+      return CpiAxes{.x = *cpi, .y = *cpi};
+    }
   }
-  return std::nullopt;
+
+  const auto code = std::ranges::find(kScaledCpiCodes, preset.code);
+  const auto maxScale = std::max(preset.xWord, preset.yWord);
+  if (code == kScaledCpiCodes.end() || maxScale < kCpiUnitScale || (maxScale > kCpiUnitScale && preset.code != kScaledCpiCodes.back())) {
+    return std::nullopt;
+  }
+
+  const auto baseCpi = static_cast<u32>(code - kScaledCpiCodes.begin() + 1) * kCpiStep;
+  const auto x = scaledCpi(baseCpi, preset.xWord);
+  const auto y = scaledCpi(baseCpi, preset.yWord);
+  if (x < kCpiStep || y < kCpiStep || x > kMaxCpi || y > kMaxCpi) {
+    return std::nullopt;
+  }
+  return CpiAxes{.x = static_cast<u16>(x), .y = static_cast<u16>(y)};
 }
 
 std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom) {
@@ -65,9 +83,7 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
   for (usize index = 0; index < count; ++index) {
     const usize offset = kFirstCpiPresetWord + index * kCpiPresetWords;
     CpiPreset preset{.xWord = words[offset], .yWord = words[offset + 1], .code = words[offset + 2], .cpi = std::nullopt};
-    if (custom) {
-      preset.cpi = knownCustomCpi(preset);
-    }
+    preset.cpi = decodePresetCpi(preset, custom);
     table.presets.push_back(preset);
   }
   return table;

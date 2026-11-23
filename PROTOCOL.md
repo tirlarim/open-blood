@@ -174,8 +174,8 @@ the only changed data word. The first two words were `0040` for each
 preset in this test.
 
 The same five entries were shown in WorkShop as 1000, 1200, 1600, 2000,
-and 3200 CPI in order, with linked X and Y. The display mapping applies
-to these custom triples. The factory CPI values remain unverified.
+and 3200 CPI in order, with linked X and Y. The factory codes for the same
+five values are `0017`, `001b`, `0024`, `002e`, and `004a`.
 
 The saved custom block has header word 1 set to `ffff`. The confirmed
 values of word 0 are `a4a4` for enabled and `0000` for disabled. Both
@@ -223,8 +223,34 @@ then cleared `Enabled X/Y` and applied again. WorkShop sent the same
 64-byte `07 0d` report and read back the same `0x2400` header with
 checksums `92ae 98be`. It skipped the table upload after the checkbox
 change. This is consistent with `Enabled X/Y` being a WorkShop editor
-control. The mouse stores the axis values for each preset. Additional
-scale/code mappings remain unverified.
+control. The mouse stores the axis values for each preset.
+
+### Decoding CPI across the slider range
+
+The conversion routine in the installed WorkShop 8 executable is at
+virtual address `0x45d238` (image base `0x400000`). The initializer at
+`0x45ba48` builds the sensor table at word offsets 89–150, indexed by
+100 CPI increments from 100 to 6200. Its entries agree with all five
+factory triples read from the A70.
+
+The current WorkShop encoder uses two encodings:
+
+| Preset | Code and scale |
+| --- | --- |
+| Linked X/Y up to 6200 CPI | Code `floor((CPI + 22) / 44) - 1`, with both scales set to 64. |
+| Scaled axes | The code selects a base CPI from the sensor table. Each scale is the requested axis CPI divided by the base, multiplied by 64 and rounded to the nearest integer. When X exceeds 6200, this WorkShop build uses base 6200 and code `0091`. |
+
+`cpi-profile` displays the nominal settings rounded to the nearest 100
+CPI, matching the WorkShop controls. For linked custom entries it
+validates the result by re-encoding it. Factory and scaled entries use
+the sensor table. The last table entry supplies the base for scale values
+above 64. `raw cpi-profile` retains the words for diagnosing settings
+outside the recognized encodings.
+
+After a WorkShop edit, the Windows probe read and verified the saved table
+twice on the physical A70. The new triples were `0005 0040 001b`,
+`002c 0040 006d`, and `007c 004c 0091`. They decode to 100 × 1200,
+3200 × 4700, and 12000 × 7400 CPI, respectively.
 
 ### Physical CPI buttons
 

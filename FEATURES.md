@@ -20,7 +20,7 @@ prototype and WorkShop captures record progress toward unchecked items.
 ## CPI and sensitivity
 
 - [ ] **CPI profile support**
-  - [ ] **Read**
+  - [x] **Read**
     - [x] Read the saved factory and custom preset tables from flash.
       `bloody raw cpi-profile` shows the stored words for each preset.
     - [x] Read the saved startup preset for each recognized table and whether
@@ -30,13 +30,15 @@ prototype and WorkShop captures record progress toward unchecked items.
       Verified on the A70 with `ff32:04ec` and firmware `0x13`.
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
-    - [ ] Decode the factory CPI values and the remaining custom CPI codes.
+    - [x] Decode the factory CPI values and the linked custom codes used by
+      WorkShop 8 on the A70.
     - [x] Read the enabled state of individual custom CPI presets. The saved
       enabled count identifies the first selectable entries. Verified on macOS
       with preset 5 disabled and its saved CPI value still present.
     - [x] Decode known separate-axis CPI values in the saved custom presets.
       Verified with 1000 × 2000, 2000 × 1000, and 1500 × 2000 CPI.
-    - [ ] Decode the remaining separate-axis combinations.
+    - [x] Decode scaled X/Y values from the shared sensor code, including
+      presets above the 6200 CPI base resolution limit.
   - [ ] **Write**
     - [ ] Select an existing preset for the current session. Start with the
       1000 and 3200 CPI transitions captured in WorkShop. Verify the live
