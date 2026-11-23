@@ -145,7 +145,7 @@ The 256-byte upload decodes into 128 little-endian words:
 | 2 | Sum of words at indices 4–127, modulo 65536 |
 | 3 | Sum of each word at indices 4–127 multiplied by its index, modulo 65536 |
 | 4 | `4` for the five presets in this profile |
-| 5 | Selected preset index, changed from `4` to `0` |
+| 5 | Saved initial preset index, changed from `4` to `0` |
 | 6–20 | Triples `40 40 16`, `40 40 1a`, `40 40 23`, `40 40 2c`, `40 40 48` |
 | 30 | `0011`, also sent at byte 13 of the live report |
 
@@ -163,6 +163,13 @@ flash. The per-preset checkboxes require a separate controlled capture.
 
 ### Physical CPI buttons
 
+The physical buttons `1` and `N` are remappable. In the tested button
+profile, `1` was assigned `CPI+` and `N` was assigned `CPI-`. These
+actions change the active preset index on the mouse. The selected
+entry in the current CPI profile supplies the X and Y sensitivity
+settings. The difference between adjacent CPI values depends on the
+preset table.
+
 On the A70 with firmware `0x13`, WorkShop reported `1000 × 1000 →
 1200 × 1200 → 1000 × 1000` after one press of `1` and one press of `N`
 in that order. The operator did not use Apply. The WorkShop observer
@@ -174,11 +181,19 @@ returned to the saved initial 1000 CPI after a power disconnect.
 
 ### WorkShop startup and live CPI input reports
 
+At startup, WorkShop reapplies the preset it last remembered. This
+overrides the active preset selected using the mouse buttons while
+WorkShop was closed. In a separate operator test, WorkShop was closed
+with 2000 CPI selected, then the active preset was changed using the
+mouse buttons. The next WorkShop launch restored the 2000 CPI preset.
+The location where WorkShop remembers that selection is unverified.
+
 Two Windows ARM64 traces started before WorkShop 8 opened on firmware
 `0x13`. The first launch showed 3200 CPI. A direct query before the second
 launch reported 2000 CPI. Both runs recorded the same ordered sequence
-of 80 feature calls and responses. WorkShop sent the 3200 CPI selection request
-`07 0d 00 00 00 00 00 00 04 04 40 40 48 11` with zero padding.
+of 80 feature calls and responses. In both captures, WorkShop sent
+`07 0d 00 00 00 00 00 00 04 04 40 40 48 11` with zero padding to select
+index 4, the 3200 CPI preset in that profile.
 The feature trace contains no `0x0d` reply. WorkShop also read the custom
 CPI header with `07 2f 00 24`. The returned checksums `92b3 98d6` matched
 the previously captured profile with initial index 4. The mouse reported
@@ -198,8 +213,7 @@ recorded 64-byte interrupt transfers on endpoint `0x83` of interface 2.
 | `1` release | `00` | `04` | |
 
 In these four reports, the low three bits of byte 12 match the zero-based
-preset index. Bit 3 is set on the press and clear on the release. The
-observed changes follow adjacent preset entries with unequal spacing.
+preset index. Bit 3 is set on the press and clear on the release.
 
 ### Requesting the active CPI preset
 
@@ -211,7 +225,9 @@ returns a separate 64-byte input report beginning with `07 01`, with
 preset index. With WorkShop closed, this returned index 3 after one
 physical press of `N`. Before that press and after the next WorkShop
 launch it returned index 4. These indices match 2000 and 3200 CPI in
-the observed custom table. The query path on macOS remains unverified.
+the observed custom table. Look up the returned index in the active
+profile to get the X and Y CPI values. The query path on macOS remains
+unverified.
 
 ## Side buttons and Reset on firmware `0x13`
 

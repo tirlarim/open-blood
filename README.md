@@ -78,8 +78,9 @@ On the A70 with firmware `0x13` and usage `ff32:04ec`, the command compares
 two reads of the relevant flash ranges. It shows the factory and custom
 presets, the custom profile's enabled state if recognized, and the saved
 initial preset for each table. It reports measured CPI values where known
-and includes the raw preset words. Individual preset enable flags and the
-current live preset require separate verification.
+and includes the raw preset words. Individual preset enable flags remain
+unverified. The live preset index is a separate device state. See the
+[Windows query trace](PROTOCOL.md#requesting-the-active-cpi-preset).
 
 ## Architecture
 
