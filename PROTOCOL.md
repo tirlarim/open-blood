@@ -144,7 +144,7 @@ The 256-byte upload decodes into 128 little-endian words:
 | 0–1 | Header words `ffff ffff` in both uploads |
 | 2 | Sum of words at indices 4–127, modulo 65536 |
 | 3 | Sum of each word at indices 4–127 multiplied by its index, modulo 65536 |
-| 4 | `4` for the five presets in this profile |
+| 4 | Enabled preset count minus one |
 | 5 | Saved initial preset index, changed from `4` to `0` |
 | 6–20 | Triples `40 40 16`, `40 40 1a`, `40 40 23`, `40 40 2c`, `40 40 48` |
 | 30 | `0011`, also sent at byte 13 of the live report |
@@ -164,7 +164,14 @@ checksums cover words 4–127, so a disabled record can still contain valid
 presets. The CLI reads the factory table at word `0x1966` and the custom
 table at word `0x2400`. It uses the saved marker and checksum validation
 to report the recognized profile source. The initial index comes from
-flash. The per-preset checkboxes require a separate controlled capture.
+flash.
+
+With the first preset selected, disabling the fifth preset in WorkShop
+changed word 4 from `0004` to `0003`. The two checksum words changed from
+`92af 98c2` to `92ae 98be`. All preset triples stayed intact, including
+the fifth at words 18–20 (`0040 0040 0048`). The enabled entries are the
+first `word[4] + 1` slots. WorkShop exposed five custom slots and allowed
+disabling them from the end of the list.
 
 ### Physical CPI buttons
 

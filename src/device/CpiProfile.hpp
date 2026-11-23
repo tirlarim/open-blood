@@ -19,6 +19,7 @@ struct CpiPreset {
 
 struct CpiTable {
   usize initialPresetIndex;
+  std::optional<usize> enabledPresetCount;
   std::vector<CpiPreset> presets;
 };
 

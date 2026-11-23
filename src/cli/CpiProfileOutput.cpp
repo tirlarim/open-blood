@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "CpiProfileOutput.hpp"
 #include "device/CpiProfile.hpp"
+#include <fmt/ranges.h>
 
 namespace ob {
 namespace {
@@ -24,7 +25,8 @@ void appendCpiTable(
     const bool showRaw,
     const std::optional<usize> activeIndex) {
   const auto startupPreset = table.initialPresetIndex + 1;
-  if (!showRaw && !activeIndex && std::ranges::none_of(table.presets, [](const CpiPreset& preset) { return preset.cpi.has_value(); })) {
+  if (!showRaw && !activeIndex && !table.enabledPresetCount &&
+      std::ranges::none_of(table.presets, [](const CpiPreset& preset) { return preset.cpi.has_value(); })) {
     output += fmt::format("{}: {} presets, saved startup preset {}\n", label, table.presets.size(), startupPreset);
     return;
   }
@@ -45,12 +47,21 @@ void appendCpiTable(
       }
     } else {
       output += preset.cpi ? fmt::format("{} x {} CPI", *preset.cpi, *preset.cpi) : "CPI unknown";
-      const bool isSavedStartup = index == table.initialPresetIndex;
-      if (activeIndex == index) {
-        output += isSavedStartup ? " (active, saved startup)" : " (active)";
-      } else if (isSavedStartup) {
-        output += " (saved startup)";
-      }
+    }
+
+    std::array<std::string_view, 3> labels{};
+    usize labelCount = 0;
+    if (table.enabledPresetCount) {
+      labels[labelCount++] = index < *table.enabledPresetCount ? "enabled" : "disabled";
+    }
+    if (!showRaw && activeIndex == index) {
+      labels[labelCount++] = "active";
+    }
+    if (!showRaw && index == table.initialPresetIndex) {
+      labels[labelCount++] = "saved startup";
+    }
+    if (labelCount != 0) {
+      output += fmt::format(" ({})", fmt::join(std::span{labels}.first(labelCount), ", "));
     }
     output += '\n';
   }
@@ -68,9 +79,6 @@ std::string formatCpiTables(const SavedCpiProfile& profile, const bool showRaw, 
     appendCpiTable(output, label, *profile.custom, showRaw, profile.source == CpiProfileSource::custom ? activeIndex : std::nullopt);
   } else {
     output += "Custom CPI profile: no recognized record\n";
-  }
-  if (showRaw) {
-    output += "Individual preset enable states: unknown\n";
   }
   return output;
 }

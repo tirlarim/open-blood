@@ -41,13 +41,20 @@ std::optional<u16> knownCustomCpi(const CpiPreset& preset) {
 
 std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom) {
   static_assert(kFirstCpiPresetWord + kMaxCpiPresets * kCpiPresetWords <= kCpiRecordWords);
-  const usize count = static_cast<usize>(words[kCpiPresetCountWord]) + 1;
+  static_assert(kWorkShopCpiPresetCount <= kMaxCpiPresets);
+  const usize enabledCount = static_cast<usize>(words[kCpiPresetCountWord]) + 1;
   const usize initialPreset = words[kCpiInitialPresetWord];
-  if (count > kMaxCpiPresets || initialPreset >= count) {
+  if (enabledCount > kMaxCpiPresets || initialPreset >= enabledCount) {
     return std::nullopt;
   }
 
-  CpiTable table{.initialPresetIndex = initialPreset, .presets = {}};
+  // WorkShop retains all five custom slots when it disables presets at the end.
+  const usize count = custom ? std::max(enabledCount, kWorkShopCpiPresetCount) : enabledCount;
+  CpiTable table{
+      .initialPresetIndex = initialPreset,
+      .enabledPresetCount = custom ? std::optional{enabledCount} : std::nullopt,
+      .presets = {},
+  };
   table.presets.reserve(count);
   for (usize index = 0; index < count; ++index) {
     const usize offset = kFirstCpiPresetWord + index * kCpiPresetWords;

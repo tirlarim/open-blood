@@ -26,6 +26,13 @@ constexpr auto customRecord = [] {
   return packRecord(words);
 }();
 
+constexpr auto fourEnabledRecord = packRecord({
+    0xa4a4, 0xffff, 0x92ae, 0x98be, 3,      0,      0x0040, 0x0040, 0x0016, 0x0040, 0x0040, 0x001a, 0x0040, 0x0040,
+    0x0023, 0x0040, 0x0040, 0x002c, 0x0040, 0x0040, 0x0048, 0,      0,      0,      0,      0,      0,      0,
+    0,      0,      0x0011, 0x004c, 0,      0,      0,      0,      0x0007, 0x0040, 0x0140, 0x0240, 0x0440, 0x0540,
+    0x0640, 0x0740, 0x0840, 0x0940, 0x0a40, 0x0c40, 0x0d40, 0x0e40, 0x0f40, 0x1040, 0x1140,
+});
+
 TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
   EXPECT_EQ(profile.source, CpiProfileSource::custom);
@@ -33,8 +40,10 @@ TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   ASSERT_EQ(profile.factory.presets.size(), 2u);
   EXPECT_EQ(profile.factory.presets[0].code, 0x0017);
   EXPECT_FALSE(profile.factory.presets[0].cpi);
+  EXPECT_FALSE(profile.factory.enabledPresetCount);
   ASSERT_TRUE(profile.custom);
   EXPECT_EQ(profile.custom->initialPresetIndex, 3u);
+  EXPECT_EQ(profile.custom->enabledPresetCount, 6u);
   ASSERT_EQ(profile.custom->presets.size(), 6u);
   EXPECT_EQ(profile.custom->presets[0].cpi, 1000);
   EXPECT_EQ(profile.custom->presets[1].cpi, 1200);
@@ -44,6 +53,20 @@ TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   EXPECT_EQ(profile.custom->presets[5].xWord, 0x0040);
   EXPECT_EQ(profile.custom->presets[5].yWord, 0x0041);
   EXPECT_FALSE(profile.custom->presets[5].cpi);
+}
+
+TEST(CpiProfile, ShowsTheSavedValueOfADisabledTrailingPreset) {
+  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord);
+  ASSERT_TRUE(saved.custom);
+  EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
+  ASSERT_EQ(saved.custom->presets.size(), 5u);
+  EXPECT_EQ(saved.custom->presets[4].cpi, 3200);
+
+  const auto readable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
+  EXPECT_TRUE(readable.contains("1: 1000 x 1000 CPI (enabled, active, saved startup)\n"));
+  EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (enabled)\n"));
+  EXPECT_TRUE(readable.contains("5: 3200 x 3200 CPI (disabled)\n"));
+  EXPECT_TRUE(formatRawCpiProfile(saved).contains("5: raw 0040 0040 0048 (3200 x 3200 CPI) (disabled)\n"));
 }
 
 TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
@@ -60,7 +83,7 @@ TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
   const auto readable = formatCpiProfileStatus({.saved = profile, .activePresetIndex = std::nullopt});
   EXPECT_TRUE(readable.starts_with("Factory CPI profile: 2 presets, saved startup preset 1\n"));
-  EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (saved startup)"));
+  EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (enabled, saved startup)"));
   EXPECT_TRUE(readable.contains("6: CPI unknown"));
   EXPECT_TRUE(readable.ends_with("Active preset: unavailable\n"));
   EXPECT_FALSE(readable.contains("Saved CPI profile:"));
@@ -70,7 +93,7 @@ TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   const auto raw = formatRawCpiProfile(profile);
   EXPECT_TRUE(raw.starts_with("Saved profile source: custom\n"));
   EXPECT_TRUE(raw.contains("4: raw 0040 0040 002c (2000 x 2000 CPI)"));
-  EXPECT_TRUE(raw.contains("6: raw 0040 0041 0016\n"));
+  EXPECT_TRUE(raw.contains("6: raw 0040 0041 0016 (enabled)\n"));
 }
 
 TEST(CpiProfile, DecodesActivePresetFromIdleInputReport) {
@@ -97,13 +120,13 @@ TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
 TEST(CpiProfileOutput, LabelsActiveAndSavedStartupRows) {
   const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4});
-  EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (saved startup)\n"));
-  EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (active)\n"));
+  EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (enabled, saved startup)\n"));
+  EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (enabled, active)\n"));
   EXPECT_FALSE(output.contains("Active preset:"));
 
   const auto samePreset = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 3});
-  EXPECT_TRUE(samePreset.contains("4: 2000 x 2000 CPI (active, saved startup)\n"));
-  EXPECT_FALSE(samePreset.contains("5: 3200 x 3200 CPI (active)"));
+  EXPECT_TRUE(samePreset.contains("4: 2000 x 2000 CPI (enabled, active, saved startup)\n"));
+  EXPECT_TRUE(samePreset.contains("5: 3200 x 3200 CPI (enabled)\n"));
 }
 
 TEST(CpiProfileOutput, LabelsActiveFactoryRowWithUnknownCpi) {
@@ -113,7 +136,7 @@ TEST(CpiProfileOutput, LabelsActiveFactoryRowWithUnknownCpi) {
   const auto saved = decodeSavedCpiProfile(factoryRecord, disabled);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
   EXPECT_TRUE(output.starts_with("Factory CPI profile\n  1: CPI unknown (active, saved startup)\n"));
-  EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI\n"));
+  EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI (enabled)\n"));
 }
 
 TEST(CpiProfileOutput, ShowsActiveIndexOutsideSavedTable) {

@@ -89,6 +89,7 @@ inline constexpr usize kCpiPresetCountWord = 4;
 inline constexpr usize kCpiInitialPresetWord = 5;
 inline constexpr usize kFirstCpiPresetWord = 6;
 inline constexpr usize kCpiPresetWords = 3;
+inline constexpr usize kWorkShopCpiPresetCount = 5;
 inline constexpr usize kMaxCpiPresets = 8;
 inline constexpr u16 kKnownCpiAxisWord = 0x0040;
 inline constexpr std::array kKnownCustomCpiCodes{

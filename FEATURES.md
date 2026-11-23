@@ -31,7 +31,9 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
     - [ ] Decode the factory CPI values and the remaining custom CPI codes.
-    - [ ] Read the enabled state of each individual preset.
+    - [x] Read the enabled state of individual custom CPI presets. The saved
+      enabled count identifies the first selectable entries. Verified by
+      disabling preset 5 while keeping its saved CPI value.
     - [ ] Read the linked or separate X/Y mode and decode independent X and Y
       CPI values for each saved preset.
     - [ ] Read the current X and Y CPI values when the device's live settings

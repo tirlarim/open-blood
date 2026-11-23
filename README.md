@@ -80,8 +80,9 @@ the active preset index from the mouse and looks up its CPI in the saved
 profile when known. The preset row shows `active` for the current selection
 and `saved startup` for the power-on selection. A row can carry both
 labels. The live reading can be unavailable if the
-device does not return a status report. Use `raw cpi-profile` to inspect
-the stored words. Individual preset enable flags remain unverified.
+device does not return a status report. Custom preset rows also show
+whether each preset is enabled in the saved table.
+Use `raw cpi-profile` to inspect the stored words.
 See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
 
 ## Architecture
