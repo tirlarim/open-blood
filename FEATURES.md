@@ -6,15 +6,15 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Device access
 
-- [x] **Report USB presence and bootloader state.** `bloody-a70 status` reports
+- [x] **Report USB presence and bootloader state.** `bloody status` reports
   a visible device, an unavailable HID interface, the bootloader, or no
   matching device.
 - [x] **Read the A70 identity.** The status command reads the firmware family,
   firmware version, and HID configuration usage. Verified on the physical A70.
-- [x] **Back up flash from the CLI.** `bloody-a70 backup PATH` compares two
+- [x] **Back up flash from the CLI.** `bloody backup PATH` compares two
   reads and saves a raw 32,768-byte image. Verified on the physical A70 with
   `ff32:04ec` and firmware `0x13`.
-- [x] **Read raw button slot data.** `bloody-a70 button-slots` shows 16 raw
+- [x] **Read raw button slot data.** `bloody button-slots` shows 16 raw
   slot values. The output matched the C prototype on the physical A70.
 
 ## CPI and sensitivity
@@ -22,11 +22,11 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **CPI profile support**
   - [ ] **Read**
     - [x] Read the saved factory and custom preset tables from flash.
-      `bloody-a70 raw cpi-profile` shows the stored words for each preset.
+      `bloody raw cpi-profile` shows the stored words for each preset.
     - [x] Read the saved startup preset for each recognized table and whether
-      the custom profile is enabled. `bloody-a70 cpi-profile` shows these settings.
+      the custom profile is enabled. `bloody cpi-profile` shows these settings.
     - [x] Read the active preset index directly from the device on macOS.
-      `bloody-a70 cpi-profile` marks the matching row in the saved table.
+      `bloody cpi-profile` marks the matching row in the saved table.
       Verified on the A70 with `ff32:04ec` and firmware `0x13`.
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.

@@ -20,7 +20,7 @@ std::string validateBackupParent(const std::string& value) {
 
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
-  CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody-a70"};
+  CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");

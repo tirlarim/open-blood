@@ -1,6 +1,7 @@
 # Open Blood
 
-A native macOS engine and command-line client for the A4Tech Bloody A70.
+A native macOS engine and command-line client for A4Tech Bloody mice. The
+A70 is the currently supported model.
 See [FEATURES.md](FEATURES.md) for completed and planned work.
 The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
 [HID protocol notes](PROTOCOL.md) record the research from the C prototype.
@@ -28,7 +29,7 @@ GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 ## Check device status
 
 ```sh
-./cmake-build-debug-native-apple/bloody-a70 status
+./cmake-build-debug-native-apple/bloody status
 ```
 
 Running the CLI without arguments also shows the status.
@@ -48,7 +49,7 @@ Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 ## Back up device flash
 
 ```sh
-./cmake-build-debug-native-apple/bloody-a70 backup ~/bloody-a70-flash.bin
+./cmake-build-debug-native-apple/bloody backup ~/bloody-a70-flash.bin
 ```
 
 Flash backup supports one connected A70 in normal mode with firmware
@@ -60,7 +61,7 @@ Invalid destinations rejected during argument parsing return exit code 2.
 ## Read raw button slots
 
 ```sh
-./cmake-build-debug-native-apple/bloody-a70 button-slots
+./cmake-build-debug-native-apple/bloody button-slots
 ```
 
 The command reads the configuration report from one supported mouse in
@@ -71,8 +72,8 @@ require further verification.
 ## Read the active and saved CPI presets
 
 ```sh
-./cmake-build-debug-native-apple/bloody-a70 cpi-profile
-./cmake-build-debug-native-apple/bloody-a70 raw cpi-profile
+./cmake-build-debug-native-apple/bloody cpi-profile
+./cmake-build-debug-native-apple/bloody raw cpi-profile
 ```
 
 On the A70 with firmware `0x13` and usage `ff32:04ec`, `cpi-profile` queries

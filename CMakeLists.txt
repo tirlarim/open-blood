@@ -70,12 +70,12 @@ target_link_libraries(open_blood_engine
 apply_target_flags_for_stacktrace(open_blood_engine)
 enable_clang_time_trace(open_blood_engine)
 
-add_executable(bloody-a70 src/main.cpp src/App.cpp src/cli/CommandLine.cpp src/cli/CpiProfileOutput.cpp)
-target_compile_features(bloody-a70 PRIVATE cxx_std_26)
-target_precompile_headers(bloody-a70 PRIVATE "${PCH_HEADER}")
-target_link_libraries(bloody-a70 PRIVATE open_blood_engine CLI11::CLI11 absl::cleanup)
-apply_target_flags_for_stacktrace(bloody-a70)
-generate_dSYM(bloody-a70)
+add_executable(bloody src/main.cpp src/App.cpp src/cli/CommandLine.cpp src/cli/CpiProfileOutput.cpp)
+target_compile_features(bloody PRIVATE cxx_std_26)
+target_precompile_headers(bloody PRIVATE "${PCH_HEADER}")
+target_link_libraries(bloody PRIVATE open_blood_engine CLI11::CLI11 absl::cleanup)
+apply_target_flags_for_stacktrace(bloody)
+generate_dSYM(bloody)
 
 include(CTest)
 if(BUILD_TESTING)
