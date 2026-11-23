@@ -29,6 +29,8 @@ struct DeviceStatus {
   ConnectionState state;
   std::optional<DeviceIdentity> identity;
   std::string detail;
+
+  void printStatus() const;
 };
 
 std::vector<DeviceStatus> scanDevices();

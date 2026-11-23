@@ -197,6 +197,41 @@ void identifyDevice(DeviceStatus& status, const std::vector<const void*>& hidDev
 
 }  // namespace
 
+void DeviceStatus::printStatus() const {
+  std::string_view stateName;
+  switch (state) {
+    case ConnectionState::ready:
+      stateName = "ready";
+      break;
+    case ConnectionState::detected:
+      stateName = "detected";
+      break;
+    case ConnectionState::bootloader:
+      stateName = "bootloader";
+      break;
+  }
+
+  const std::string_view name = usbProduct.empty() ? "Bloody USB device" : std::string_view{usbProduct};
+  fmt::println("{} [{:04x}:{:04x}]: {}", name, vendorId, productId, stateName);
+  if (identity) {
+    fmt::println(
+        "  Protocol family: {} (0x{:04x})\n"
+        "  Configuration usage: {:04x}:{:04x}\n"
+        "  Firmware version: 0x{:02x}",
+        identity->modelName,
+        identity->firmwareFamily,
+        identity->configurationPage,
+        identity->configurationUsage,
+        identity->firmwareVersion);
+  }
+  if (locationId) {
+    fmt::println("  USB location: 0x{:08x}", *locationId);
+  }
+  if (!detail.empty()) {
+    fmt::println("  {}", detail);
+  }
+}
+
 std::vector<DeviceStatus> scanDevices() {
   const auto& profile = kDeviceProfile;
   auto statuses = enumerateUsbDevices(profile);
