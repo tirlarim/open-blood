@@ -1,8 +1,9 @@
 # Open Blood
 
 A native macOS engine and command-line client for the A4Tech Bloody A70.
-See the [WorkShop 8 feature inventory](WORKSHOP_UI.md) and the
-[HID protocol notes](PROTOCOL.md) for the research from the C prototype.
+See [FEATURES.md](FEATURES.md) for completed and planned work.
+The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
+[HID protocol notes](PROTOCOL.md) record the research from the C prototype.
 
 ## Build
 
@@ -55,45 +56,3 @@ needs only the current process. The engine API is independent of command
 parsing and output. A future XPC service will own the engine for the UI
 and other graphical clients. The CLI can use the same service
 when shared device ownership or long-lived monitoring becomes necessary.
-
-## TODO
-
-- [x] **Set up the C++ engine and CLI.** Verify USB discovery and HID
-  identification on an A70 connected to macOS.
-- [x] **Verify basic device operations in the C prototype.** Read button
-  slot data, get and set brightness, and verify a flash backup.
-- [ ] **Port the verified profile read path to C++.** Reuse the protocol
-  checks from the prototype before adding CPI controls.
-- [ ] **Read the saved CPI profile on macOS.** Show the preset values, their
-  enabled state where known, and the initial preset stored in flash. The
-  offline inspector already decodes the observed profile records.
-- [ ] **Select an existing CPI preset for the current session.** Use the
-  observed 1000 and 3200 CPI transitions as the first cases. Verify that the
-  mouse applies the selection on macOS and that flash stays byte-identical.
-- [ ] **Change the lighting effect.** Identify the modes WorkShop shows.
-  Verify the visible effect, brightness interaction, and persistence.
-- [ ] **Read and change simple sensitivity settings.** Start with reporting
-  rate and key response. Determine where pointer speed, scroll wheel steps,
-  and double-click speed are applied before deciding how to expose them on
-  macOS.
-- [ ] **Edit and save CPI presets.** Start by editing one value and restoring
-  it. Then cover enabling and disabling presets, separate X/Y values, and
-  sensor calibration. Confirm saved values after reconnecting.
-- [ ] **Remap one button at a time.** Identify the two side buttons, wheel
-  inputs, and the three top buttons. Verify one mouse action and one key
-  assignment, then restore that button's original action. Check the events
-  directly on macOS.
-- [ ] **Add key combinations, profile switching, and macros.** Start with
-  copy and paste on the side buttons. Then cover the two programming
-  templates, on-board profile selection, and simple macro storage. Use the
-  [UI inventory](WORKSHOP_UI.md) to track the controls covered.
-- [ ] **Implement native Reset and recovery.** Verify ordinary settings reset
-  and bootloader recovery as separate operations. WorkShop 8 on Windows is
-  the verified recovery path from `09da:d022`. A native restart left the
-  device in that mode. If recovery is needed again, record the successful
-  exchange. Verify the matching factory firmware and confirm the recovered
-  device appears as `09da:5575` with working movement and buttons.
-
-For each setting, record the initial value, change one control, and return
-it to the initial value. Document live behavior and whether it persists after
-reconnecting in [PROTOCOL.md](PROTOCOL.md).
