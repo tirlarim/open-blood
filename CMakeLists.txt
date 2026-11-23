@@ -78,10 +78,5 @@ generate_dSYM(bloody-a70)
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME cli-help COMMAND bloody-a70 --help)
-  set_tests_properties(cli-help PROPERTIES PASS_REGULAR_EXPRESSION "bloody-a70.*SUBCOMMAND")
-  add_test(NAME cli-status COMMAND bloody-a70 status)
-  add_test(NAME cli-rejects-unknown-command
-           COMMAND "${CMAKE_COMMAND}" -DCLI=$<TARGET_FILE:bloody-a70>
-                   -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/UnknownCommand.cmake")
+  add_subdirectory(tests)
 endif()

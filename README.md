@@ -17,6 +17,9 @@ cmake --build --preset debug-native-apple
 ctest --test-dir cmake-build-debug-native-apple --output-on-failure
 ```
 
+GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
+`BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
+
 ## Check device status
 
 ```sh

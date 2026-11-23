@@ -12,6 +12,10 @@
       "name": "fmt",
       "version>=": "12.1.0"
     },
+    {
+      "name": "gtest",
+      "default-features": false
+    },
     "logger",
     "random",
     "traitify",
