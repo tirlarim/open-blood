@@ -54,7 +54,8 @@ Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 Flash backup supports one connected A70 in normal mode with firmware
 `0x13` and configuration usage `ff32:04ec`. The CLI compares two complete
 reads and confirms that temporary read access is closed before publishing
-the 32,768-byte raw image. The destination must be new.
+the 32,768-byte raw image. Specify a new file in an existing directory.
+Invalid destinations rejected during argument parsing return exit code 2.
 
 ## Architecture
 

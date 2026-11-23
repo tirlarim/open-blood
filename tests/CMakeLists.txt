@@ -1,7 +1,7 @@
 find_package(GTest CONFIG REQUIRED)
 include(GoogleTest)
 
-add_executable(open_blood_tests app.cpp "${SRC_DIR}/App.cpp")
+add_executable(open_blood_tests app.cpp "${SRC_DIR}/App.cpp" "${SRC_DIR}/cli/CommandLine.cpp")
 target_link_libraries(open_blood_tests PRIVATE open_blood_engine CLI11::CLI11 GTest::gtest_main absl::cleanup)
 target_precompile_headers(open_blood_tests PRIVATE "${PCH_HEADER}")
 apply_target_flags_for_stacktrace(open_blood_tests)

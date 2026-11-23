@@ -27,7 +27,12 @@ TEST(App, BackupRequiresDestination) {
 
 TEST(App, BackupRejectsExistingDestination) {
   const std::array argv{"bloody-a70", "backup", "."};
-  EXPECT_THROW(App{}.run(static_cast<i32>(argv.size()), argv.data()), TracedBaseError);
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+}
+
+TEST(App, BackupRequiresParentDirectory) {
+  const std::array argv{"bloody-a70", "backup", "/dev/null/backup.bin"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
 }
 
 }  // namespace

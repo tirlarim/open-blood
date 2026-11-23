@@ -1,9 +1,9 @@
 #include "pch.h"
 #include "App.hpp"
+#include "cli/CommandLine.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/Status.hpp"
-#include <CLI/CLI.hpp>
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
 #include <csignal>
@@ -81,10 +81,8 @@ void writeBackup(const std::string& path, const std::span<const std::byte> image
   std::move(removePartial).Cancel();
 }
 
-void backUpFlash(const std::string& path) {
-  if (path.empty()) {
-    throw BackupError("The backup path is empty.");
-  }
+i32 runCommand(const BackupCommand& command) {
+  const auto& path = command.path;
   struct stat existing{};
   if (lstat(path.c_str(), &existing) == 0) {
     throw BackupError("Backup destination already exists: {}.", path);
@@ -103,31 +101,10 @@ void backUpFlash(const std::string& path) {
   checkBackupInterruption();
   writeBackup(path, image);
   fmt::println("Saved {} bytes after two matching reads to {}", image.size(), path);
+  return 0;
 }
 
-}  // namespace
-
-i32 App::run(const i32 argc, const char* const* argv) const {
-  CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody-a70"};
-  cli.require_subcommand(0, 1);
-  cli.add_subcommand("status", "Show USB presence and read the device identity");
-  std::string backupPath;
-  auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
-  backup->add_option("PATH", backupPath, "Destination for the raw flash image")->required();
-  cli.footer(
-      "Runs status when no subcommand is supplied.\n"
-      "Exit codes: 0 = success, 1 = operation failed, 2 = invalid arguments.");
-  try {
-    cli.parse(argc, argv);
-  } catch (const CLI::ParseError& error) {
-    return cli.exit(error) == 0 ? 0 : 2;
-  }
-
-  if (backup->parsed()) {
-    backUpFlash(backupPath);
-    return 0;
-  }
-
+i32 runCommand(const StatusCommand&) {
   const auto devices = scanDevices();
   if (devices.empty()) {
     fmt::println("No supported Bloody mouse is visible to macOS.");
@@ -136,6 +113,17 @@ i32 App::run(const i32 argc, const char* const* argv) const {
     device.printStatus();
   }
   return 0;
+}
+
+i32 runCommand(const CommandLineExit& exit) {
+  return exit.code;
+}
+
+}  // namespace
+
+i32 App::run(const i32 argc, const char* const* argv) const {
+  const auto commandLine = parseCommandLine(argc, argv);
+  return std::visit([](const auto& command) { return runCommand(command); }, commandLine);
 }
 
 }  // namespace ob
