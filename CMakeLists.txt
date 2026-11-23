@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 4.4)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-project(bloody_a70 LANGUAGES CXX)
+project(open_blood LANGUAGES CXX)
 
 if(NOT APPLE)
   message(FATAL_ERROR "The engine currently uses the macOS IOKit USB and HID APIs.")

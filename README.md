@@ -1,4 +1,4 @@
-# Bloody A70
+# open-blood
 
 A native macOS engine and command-line client for the A4Tech Bloody A70.
 See the [WorkShop 8 feature inventory](WORKSHOP_UI.md) and the
