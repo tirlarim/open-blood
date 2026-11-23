@@ -17,6 +17,7 @@
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace ob {
 namespace {
@@ -33,7 +34,7 @@ struct CloseHid {
   }
   i64 number = 0;
   if (!CFNumberGetValue(static_cast<CFNumberRef>(value), kCFNumberSInt64Type, &number) || number < 0 ||
-      number > std::numeric_limits<u32>::max()) {
+      std::cmp_greater(number, std::numeric_limits<u32>::max())) {
     return std::nullopt;
   }
   return static_cast<u32>(number);
@@ -63,7 +64,7 @@ DeviceError iokitError(std::string_view operation, const IOReturn result) {
 }
 
 std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
-  auto* matching = IOServiceMatching("IOUSBHostDevice");
+  const auto* matching = IOServiceMatching("IOUSBHostDevice");
   if (matching == nullptr) {
     throw DeviceError("Could not create a USB device filter.");
   }
@@ -102,8 +103,8 @@ std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
   return statuses;
 }
 
-[[nodiscard]] constexpr u16 littleEndianWord(const Report& report, usize offset) {
-  return static_cast<u16>(report[offset] | (report[offset + 1] << 8));
+[[nodiscard]] constexpr u16 littleEndianWord(const Report& report, const usize offset) {
+  return static_cast<u16>(static_cast<u32>(report[offset]) | (static_cast<u32>(report[offset + 1]) << 8u));
 }
 
 Report readFeature(IOHIDDeviceRef device, const u8 opcode) {
@@ -120,7 +121,7 @@ Report readFeature(IOHIDDeviceRef device, const u8 opcode) {
   if (result != kIOReturnSuccess) {
     throw iokitError("Reading the HID identification reply", result);
   }
-  if (size != static_cast<CFIndex>(reply.size()) || reply[0] != kReportId || reply[1] != opcode) {
+  if (std::cmp_not_equal(size, reply.size()) || reply[0] != kReportId || reply[1] != opcode) {
     throw DeviceError("The HID identification reply has an unexpected length or header.");
   }
   return reply;
