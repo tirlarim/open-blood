@@ -161,6 +161,17 @@ table at word `0x2400`. It uses the saved marker and checksum validation
 to report the recognized profile source. The initial index comes from
 flash. The per-preset checkboxes require a separate controlled capture.
 
+### Physical CPI buttons
+
+On the A70 with firmware `0x13`, WorkShop reported `1000 × 1000 →
+1200 × 1200 → 1000 × 1000` after one press of `1` and one press of `N`
+in that order. The operator did not use Apply. The WorkShop observer
+logged no report-ID-7 `HidD_SetFeature` or `HidD_GetFeature` calls during
+a repeat of the sequence. The source of the live display is still unknown.
+
+Two verified 32,768-byte flash images taken on macOS before and after the
+complete test matched byte for byte.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting
