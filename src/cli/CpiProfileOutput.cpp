@@ -17,10 +17,15 @@ std::string_view profileSourceName(const CpiProfileSource source) {
   return "unknown";
 }
 
-void appendCpiTable(std::string& output, std::string_view label, const CpiTable& table, const bool showRaw) {
+void appendCpiTable(
+    std::string& output,
+    std::string_view label,
+    const CpiTable& table,
+    const bool showRaw,
+    const std::optional<usize> activeIndex) {
   const auto startupPreset = table.initialPresetIndex + 1;
-  if (!showRaw && std::ranges::none_of(table.presets, [](const CpiPreset& preset) { return preset.cpi.has_value(); })) {
-    output += fmt::format("{}: {} presets, saved startup preset {} (CPI values unavailable)\n", label, table.presets.size(), startupPreset);
+  if (!showRaw && !activeIndex && std::ranges::none_of(table.presets, [](const CpiPreset& preset) { return preset.cpi.has_value(); })) {
+    output += fmt::format("{}: {} presets, saved startup preset {}\n", label, table.presets.size(), startupPreset);
     return;
   }
 
@@ -40,7 +45,10 @@ void appendCpiTable(std::string& output, std::string_view label, const CpiTable&
       }
     } else {
       output += preset.cpi ? fmt::format("{} x {} CPI", *preset.cpi, *preset.cpi) : "CPI unknown";
-      if (index == table.initialPresetIndex) {
+      const bool isSavedStartup = index == table.initialPresetIndex;
+      if (activeIndex == index) {
+        output += isSavedStartup ? " (active, saved startup)" : " (active)";
+      } else if (isSavedStartup) {
         output += " (saved startup)";
       }
     }
@@ -48,14 +56,16 @@ void appendCpiTable(std::string& output, std::string_view label, const CpiTable&
   }
 }
 
-}  // namespace
-
-std::string formatSavedCpiProfile(const SavedCpiProfile& profile, const bool showRaw) {
-  auto output = fmt::format("{}: {}\n", showRaw ? "Saved profile source" : "Saved CPI profile", profileSourceName(profile.source));
-  appendCpiTable(output, "Factory CPI profile", profile.factory, showRaw);
+std::string formatCpiTables(const SavedCpiProfile& profile, const bool showRaw, const std::optional<usize> activeIndex) {
+  std::string output;
+  if (showRaw) {
+    output = fmt::format("Saved profile source: {}\n", profileSourceName(profile.source));
+  }
+  appendCpiTable(
+      output, "Factory CPI profile", profile.factory, showRaw, profile.source == CpiProfileSource::factory ? activeIndex : std::nullopt);
   if (profile.custom) {
     const auto label = profile.source == CpiProfileSource::custom ? "Custom CPI profile (enabled)" : "Custom CPI profile (disabled)";
-    appendCpiTable(output, label, *profile.custom, showRaw);
+    appendCpiTable(output, label, *profile.custom, showRaw, profile.source == CpiProfileSource::custom ? activeIndex : std::nullopt);
   } else {
     output += "Custom CPI profile: no recognized record\n";
   }
@@ -65,24 +75,36 @@ std::string formatSavedCpiProfile(const SavedCpiProfile& profile, const bool sho
   return output;
 }
 
+std::optional<usize> tablePresetIndex(const CpiProfileStatus& status) {
+  const auto& profile = status.saved;
+  const auto index = status.activePresetIndex;
+  if (!index) {
+    return std::nullopt;
+  }
+  if (profile.source == CpiProfileSource::factory && *index < profile.factory.presets.size()) {
+    return *index;
+  }
+  if (profile.source == CpiProfileSource::custom && profile.custom && *index < profile.custom->presets.size()) {
+    return *index;
+  }
+  return std::nullopt;
+}
+
+}  // namespace
+
+std::string formatRawCpiProfile(const SavedCpiProfile& profile) {
+  return formatCpiTables(profile, true, std::nullopt);
+}
+
 std::string formatCpiProfileStatus(const CpiProfileStatus& status) {
+  const auto activeIndex = tablePresetIndex(status);
+  auto output = formatCpiTables(status.saved, false, activeIndex);
   if (!status.activePresetIndex) {
-    return "Active preset: unavailable\n\n" + formatSavedCpiProfile(status.saved, false);
+    output += "Active preset: unavailable\n";
+  } else if (!activeIndex) {
+    output += fmt::format("Active preset: {} (outside the displayed profile)\n", *status.activePresetIndex + 1);
   }
-  const usize index = *status.activePresetIndex;
-  auto active = fmt::format("Active preset: {}", index + 1);
-  const CpiTable* table = nullptr;
-  if (status.saved.source == CpiProfileSource::factory) {
-    table = &status.saved.factory;
-  } else if (status.saved.source == CpiProfileSource::custom && status.saved.custom) {
-    table = &*status.saved.custom;
-  }
-  if (table && index < table->presets.size()) {
-    if (const auto cpi = table->presets[index].cpi) {
-      active += fmt::format(" ({} x {} CPI in the saved profile)", *cpi, *cpi);
-    }
-  }
-  return active + "\n\n" + formatSavedCpiProfile(status.saved, false);
+  return output;
 }
 
 }  // namespace ob

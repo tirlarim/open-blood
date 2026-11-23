@@ -58,13 +58,17 @@ TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
 
 TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
-  const auto readable = formatSavedCpiProfile(profile, false);
-  EXPECT_TRUE(readable.contains("saved startup preset 1 (CPI values unavailable)"));
+  const auto readable = formatCpiProfileStatus({.saved = profile, .activePresetIndex = std::nullopt});
+  EXPECT_TRUE(readable.starts_with("Factory CPI profile: 2 presets, saved startup preset 1\n"));
   EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (saved startup)"));
   EXPECT_TRUE(readable.contains("6: CPI unknown"));
+  EXPECT_TRUE(readable.ends_with("Active preset: unavailable\n"));
+  EXPECT_FALSE(readable.contains("Saved CPI profile:"));
+  EXPECT_FALSE(readable.contains("CPI values unavailable"));
   EXPECT_FALSE(readable.contains("raw"));
 
-  const auto raw = formatSavedCpiProfile(profile, true);
+  const auto raw = formatRawCpiProfile(profile);
+  EXPECT_TRUE(raw.starts_with("Saved profile source: custom\n"));
   EXPECT_TRUE(raw.contains("4: raw 0040 0040 002c (2000 x 2000 CPI)"));
   EXPECT_TRUE(raw.contains("6: raw 0040 0041 0016\n"));
 }
@@ -90,15 +94,33 @@ TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
   EXPECT_FALSE(decodeActiveCpiPreset(report));
 }
 
-TEST(CpiProfileOutput, ShowsLiveAndSavedStartupPresetsSeparately) {
+TEST(CpiProfileOutput, LabelsActiveAndSavedStartupRows) {
   const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4});
-  EXPECT_TRUE(output.starts_with("Active preset: 5 (3200 x 3200 CPI in the saved profile)\n"));
-  EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (saved startup)"));
+  EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (saved startup)\n"));
+  EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (active)\n"));
+  EXPECT_FALSE(output.contains("Active preset:"));
 
-  const auto unavailable = formatCpiProfileStatus({.saved = saved, .activePresetIndex = std::nullopt});
-  EXPECT_TRUE(unavailable.starts_with("Active preset: unavailable\n"));
-  EXPECT_TRUE(unavailable.contains("4: 2000 x 2000 CPI (saved startup)"));
+  const auto samePreset = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 3});
+  EXPECT_TRUE(samePreset.contains("4: 2000 x 2000 CPI (active, saved startup)\n"));
+  EXPECT_FALSE(samePreset.contains("5: 3200 x 3200 CPI (active)"));
+}
+
+TEST(CpiProfileOutput, LabelsActiveFactoryRowWithUnknownCpi) {
+  auto disabled = customRecord;
+  disabled[0] = std::byte{};
+  disabled[1] = std::byte{};
+  const auto saved = decodeSavedCpiProfile(factoryRecord, disabled);
+  const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
+  EXPECT_TRUE(output.starts_with("Factory CPI profile\n  1: CPI unknown (active, saved startup)\n"));
+  EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI\n"));
+}
+
+TEST(CpiProfileOutput, ShowsActiveIndexOutsideSavedTable) {
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 7});
+  EXPECT_TRUE(output.ends_with("Active preset: 8 (outside the displayed profile)\n"));
+  EXPECT_FALSE(output.contains(" (active"));
 }
 
 TEST(CpiProfile, IgnoresInvalidCustomChecksumAndReportsUnknownSource) {

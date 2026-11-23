@@ -77,8 +77,9 @@ require further verification.
 
 On the A70 with firmware `0x13` and usage `ff32:04ec`, `cpi-profile` queries
 the active preset index from the mouse and looks up its CPI in the saved
-profile when known. It reads the saved tables from flash and labels the
-startup preset in each table. The live reading can be unavailable if the
+profile when known. The preset row shows `active` for the current selection
+and `saved startup` for the power-on selection. A row can carry both
+labels. The live reading can be unavailable if the
 device does not return a status report. Use `raw cpi-profile` to inspect
 the stored words. Individual preset enable flags remain unverified.
 See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).

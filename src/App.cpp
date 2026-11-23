@@ -140,7 +140,7 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
 i32 runCommand(const CpiProfileCommand& command) {
   withFlashReadInterrupts([&] {
     if (command.showRaw) {
-      fmt::print("{}", formatSavedCpiProfile(readSavedCpiProfile(isFlashReadInterrupted), true));
+      fmt::print("{}", formatRawCpiProfile(readSavedCpiProfile(isFlashReadInterrupted)));
     } else {
       fmt::print("{}", formatCpiProfileStatus(readCpiProfileStatus(isFlashReadInterrupted)));
     }
