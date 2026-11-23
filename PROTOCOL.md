@@ -73,8 +73,8 @@ All offsets include the report ID.
   their payload with `a4 a4 ff ff` and `a4 a4 a4 a4`, respectively.
   The data behind these headers and its relationship to button assignments
   remain to be verified.
-* Startup also sent opcode `0x0d`. Its field semantics require a
-  comparison with a controlled sensitivity change.
+* Startup also sent opcode `0x0d`. See the CPI section for the fields
+  confirmed by a controlled sensitivity change.
 
 ## Brightness changes on firmware `0x13`
 
@@ -167,10 +167,51 @@ On the A70 with firmware `0x13`, WorkShop reported `1000 × 1000 →
 1200 × 1200 → 1000 × 1000` after one press of `1` and one press of `N`
 in that order. The operator did not use Apply. The WorkShop observer
 logged no report-ID-7 `HidD_SetFeature` or `HidD_GetFeature` calls during
-a repeat of the sequence. The source of the live display is still unknown.
+a repeat of the sequence. That observer covered feature reports only.
 
-Two verified 32,768-byte flash images taken on macOS before and after the
-complete test matched byte for byte.
+The operator also observed that a preset selected with the mouse buttons
+returned to the saved initial 1000 CPI after a power disconnect.
+
+### WorkShop startup and live CPI input reports
+
+Two Windows ARM64 traces started before WorkShop 8 opened on firmware
+`0x13`. The first launch showed 3200 CPI. A direct query before the second
+launch reported 2000 CPI. Both runs recorded the same ordered sequence
+of 80 feature calls and responses. WorkShop sent the 3200 CPI selection request
+`07 0d 00 00 00 00 00 00 04 04 40 40 48 11` with zero padding.
+The feature trace contains no `0x0d` reply. WorkShop also read the custom
+CPI header with `07 2f 00 24`. The returned checksums `92b3 98d6` matched
+the previously captured profile with initial index 4. The mouse reported
+3200 CPI again after the second launch.
+
+A separate listener opened the A70 vendor HID collection `MI_02&COL05`
+(`ff32:04ec`) with read access while WorkShop remained open. It recorded
+four 64-byte input reports beginning with `07 01` during a single
+`N` press followed by a single `1` press. The separate USB ETW capture
+recorded 64-byte interrupt transfers on endpoint `0x83` of interface 2.
+
+| Button event | Byte 4 | Byte 12 | WorkShop CPI after the press |
+| --- | --- | --- | --- |
+| `N` press | `02` | `0b` | `2000 × 2000` |
+| `N` release | `00` | `03` | |
+| `1` press | `01` | `0c` | `3200 × 3200` |
+| `1` release | `00` | `04` | |
+
+In these four reports, the low three bits of byte 12 match the zero-based
+preset index. Bit 3 is set on the press and clear on the release. The
+observed changes follow adjacent preset entries with unequal spacing.
+
+### Requesting the active CPI preset
+
+On Windows with `ff32:04ec` and firmware `0x13`, start listening for
+input reports on the vendor HID collection. Send a 64-byte feature
+report beginning with `07 06` and padded with zeros. The idle mouse
+returns a separate 64-byte input report beginning with `07 01`, with
+`00` at byte 4. Mask byte 12 with `0x07` to get the zero-based active
+preset index. With WorkShop closed, this returned index 3 after one
+physical press of `N`. Before that press and after the next WorkShop
+launch it returned index 4. These indices match 2000 and 3200 CPI in
+the observed custom table. The query path on macOS remains unverified.
 
 ## Side buttons and Reset on firmware `0x13`
 
