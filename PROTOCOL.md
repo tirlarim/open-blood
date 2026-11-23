@@ -150,8 +150,8 @@ The 256-byte upload decodes into 128 little-endian words:
 | 30 | `0011`, also sent at byte 13 of the live report |
 
 The checksums changed from `92b3 98d6` to `92af 98c2`. Word 5 was
-the only changed data word. The first two words in each preset triple
-were `0040` for every preset. Their exact meaning remains unverified.
+the only changed data word. The first two words were `0040` for each
+preset in this test.
 
 The same five entries were shown in WorkShop as 1000, 1200, 1600, 2000,
 and 3200 CPI in order, with linked X and Y. The display mapping applies
@@ -171,14 +171,16 @@ changed word 4 from `0004` to `0003`. The two checksum words changed from
 the fifth at words 18–20 (`0040 0040 0048`). The enabled entries are the
 first `word[4] + 1` slots. WorkShop exposed five custom slots and allowed
 disabling them from the end of the list.
+On macOS, `cpi-profile` and `raw cpi-profile` both showed the fifth entry as
+disabled and retained its saved 3200 × 3200 CPI value.
 
 ### Saved X and Y sensitivity
 
-With `Enabled X/Y` selected, WorkShop allowed setting each axis in 100 CPI
-steps. One 1000 × 2000 CPI edit was captured in the WorkShop upload. The
-next two pairs were verified by reading the custom record twice directly
-from the device after closing WorkShop. The tests used `ff32:04ec` with
-firmware `0x13` and four enabled presets.
+The WorkShop `Enabled X/Y` checkbox lets the operator edit each axis in
+100 CPI steps. One 1000 × 2000 CPI edit was captured in the WorkShop
+upload. The next two pairs were verified by reading the custom record
+twice directly from the device after closing WorkShop. The tests used
+`ff32:04ec` with firmware `0x13` and four enabled presets.
 
 | WorkShop X × Y CPI | X scale word | Y scale word | Shared code |
 | --- | --- | --- | --- |
@@ -199,9 +201,9 @@ With X and Y equal in every preset, the operator applied the profile and
 then cleared `Enabled X/Y` and applied again. WorkShop sent the same
 64-byte `07 0d` report and read back the same `0x2400` header with
 checksums `92ae 98be`. It skipped the table upload after the checkbox
-change. In this case the checkbox state could not be distinguished from
-device traffic or the saved CPI table. Its persistence in WorkShop and
-additional scale/code mappings remain unverified.
+change. This is consistent with `Enabled X/Y` being a WorkShop editor
+control. The mouse stores the axis values for each preset. Additional
+scale/code mappings remain unverified.
 
 ### Physical CPI buttons
 
@@ -267,8 +269,10 @@ returns a separate 64-byte input report beginning with `07 01`, with
 preset index. With WorkShop closed, this returned index 3 after one
 physical press of `N`. Before that press and after the next WorkShop
 launch it returned index 4. These indices match 2000 and 3200 CPI in
-the observed custom table. Look up the returned index in the profile
-to get the X and Y CPI values.
+the observed custom table. The query returns the selection index. To
+display its X and Y CPI values, the CLI decodes the corresponding row of
+the saved preset table. Independent live changes to the values of a preset
+have yet to be observed.
 
 The same query works on macOS using an IOKit input report callback.
 If no status report arrives, `cpi-profile` enables status reporting

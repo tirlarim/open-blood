@@ -26,21 +26,17 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Read the saved startup preset for each recognized table and whether
       the custom profile is enabled. `bloody-a70 cpi-profile` shows these settings.
     - [x] Read the active preset index directly from the device on macOS.
-      `bloody-a70 cpi-profile` shows it alongside the saved startup preset.
+      `bloody-a70 cpi-profile` marks the matching row in the saved table.
       Verified on the A70 with `ff32:04ec` and firmware `0x13`.
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
     - [ ] Decode the factory CPI values and the remaining custom CPI codes.
     - [x] Read the enabled state of individual custom CPI presets. The saved
-      enabled count identifies the first selectable entries. Verified by
-      disabling preset 5 while keeping its saved CPI value.
+      enabled count identifies the first selectable entries. Verified on macOS
+      with preset 5 disabled and its saved CPI value still present.
     - [x] Decode known separate-axis CPI values in the saved custom presets.
       Verified with 1000 × 2000, 2000 × 1000, and 1500 × 2000 CPI.
     - [ ] Decode the remaining separate-axis combinations.
-    - [ ] Determine whether WorkShop persists its `Enabled X/Y` checkbox.
-      Toggling it with identical axes produced the same device settings.
-    - [ ] Read the current X and Y CPI values when the device's live settings
-      differ from the saved table.
   - [ ] **Write**
     - [ ] Select an existing preset for the current session. Start with the
       1000 and 3200 CPI transitions captured in WorkShop. Verify the live
@@ -50,8 +46,8 @@ prototype and WorkShop captures record progress toward unchecked items.
       the other preset entries. Verify the value after reconnecting.
     - [ ] Enable or disable individual presets and verify which entries
       the assigned CPI buttons select.
-    - [ ] Set the linked or separate X/Y mode and save independent X and Y
-      CPI values. Verify both axes after reconnecting.
+    - [ ] Save independent X and Y CPI values for a preset. Verify both axes
+      after reconnecting.
     - [ ] Enable or disable the custom CPI profile and verify the saved profile
       source after reconnecting.
 - [ ] **Read and set reporting rate and key response.**
