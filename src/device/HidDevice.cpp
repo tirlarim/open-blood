@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "HidDevice.hpp"
-#include "DeviceError.hpp"
+#include "Error/DeviceError.hpp"
 #include "Status.hpp"
 #include <mach/mach_error.h>
 #include <utility>

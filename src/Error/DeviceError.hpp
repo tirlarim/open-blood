@@ -1,6 +1,9 @@
 #pragma once
 
-#include "pch.h"
+#include <backtrace/errors/TracedBaseError.hpp>
+#include <fmt/format.h>
+#include <string>
+#include <utility>
 
 namespace ob {
 

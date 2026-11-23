@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "Status.hpp"
 #include "Config.hpp"
-#include "DeviceError.hpp"
+#include "Error/DeviceError.hpp"
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
 #include "commons/CFPtr.hpp"

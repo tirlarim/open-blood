@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "App.hpp"
+#include "Error/BackupError.hpp"
 #include "cli/CommandLine.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "device/FlashBackup.hpp"
@@ -15,12 +16,6 @@
 
 namespace ob {
 namespace {
-
-class BackupError final : public TracedBaseError {
-public:
-  template <typename... Args>
-  explicit BackupError(fmt::format_string<Args...> format, Args&&... args) : TracedBaseError(format, std::forward<Args>(args)...) {}
-};
 
 volatile std::sig_atomic_t backupInterrupted = 0;
 
@@ -104,7 +99,7 @@ i32 runCommand(const BackupCommand& command) {
   return 0;
 }
 
-i32 runCommand(const StatusCommand&) {
+i32 runCommand(const StatusCommand& /*unused*/) {
   const auto devices = scanDevices();
   if (devices.empty()) {
     fmt::println("No supported Bloody mouse is visible to macOS.");
