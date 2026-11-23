@@ -14,9 +14,13 @@ pinned helpers submodule after cloning.
 ```sh
 git submodule update --init --recursive
 cmake --preset debug-native-apple
-cmake --build --preset debug-native-apple
+./scripts/build.sh cmake-build-debug-native-apple
 ctest --test-dir cmake-build-debug-native-apple --output-on-failure
 ```
+
+The build script keeps Ninja output in a log. On failure it shows the
+last 30 lines and the path to the full log. Pass a CMake target as the
+second argument to build only that target.
 
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 `BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
