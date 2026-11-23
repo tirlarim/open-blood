@@ -19,22 +19,40 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## CPI and sensitivity
 
-- [x] **Read the saved CPI profile.** `bloody-a70 cpi-profile` shows recognized
-  CPI values and saved startup presets. `bloody-a70 raw cpi-profile` shows the
-  stored words in both tables. Individual preset enable flags remain unverified.
-- [x] **Read the active CPI preset.** `bloody-a70 cpi-profile` queries the
-  live preset index and shows it alongside the saved settings. Verified
-  on the physical A70 with `ff32:04ec` and firmware `0x13`.
-- [ ] **Select an existing CPI preset for the current session.** Start with the
-  1000 and 3200 CPI transitions captured in WorkShop. Verify that selection
-  works on macOS and leaves flash unchanged.
+- [ ] **CPI profile support**
+  - [ ] **Read**
+    - [x] Read the saved factory and custom preset tables from flash.
+      `bloody-a70 raw cpi-profile` shows the stored words for each preset.
+    - [x] Read the saved startup preset for each recognized table and whether
+      the custom profile is enabled. `bloody-a70 cpi-profile` shows these settings.
+    - [x] Read the active preset index directly from the device on macOS.
+      `bloody-a70 cpi-profile` shows it alongside the saved startup preset.
+      Verified on the A70 with `ff32:04ec` and firmware `0x13`.
+    - [x] Display the CPI values of the five verified linked-axis custom
+      presets. The active preset's CPI is looked up in the saved table.
+    - [ ] Decode the factory CPI values and the remaining custom CPI codes.
+    - [ ] Read the enabled state of each individual preset.
+    - [ ] Read the linked or separate X/Y mode and decode independent X and Y
+      CPI values for each saved preset.
+    - [ ] Read the current X and Y CPI values when the device's live settings
+      differ from the saved table.
+  - [ ] **Write**
+    - [ ] Select an existing preset for the current session. Start with the
+      1000 and 3200 CPI transitions captured in WorkShop. Verify the live
+      index on macOS and confirm that flash stays unchanged.
+    - [ ] Save the startup preset and verify the selection after a power cycle.
+    - [ ] Edit and save the linked X/Y CPI value of one preset while preserving
+      the other preset entries. Verify the value after reconnecting.
+    - [ ] Enable or disable individual presets and verify which entries
+      the assigned CPI buttons select.
+    - [ ] Set the linked or separate X/Y mode and save independent X and Y
+      CPI values. Verify both axes after reconnecting.
+    - [ ] Enable or disable the custom CPI profile and verify the saved profile
+      source after reconnecting.
 - [ ] **Read and set reporting rate and key response.**
 - [ ] **Determine where pointer speed, scroll wheel steps, and double-click
   speed are applied.** Verify whether each setting belongs to the device or
   the operating system before exposing it on macOS.
-- [ ] **Edit and save CPI presets.** Start with one value, then cover enabling
-  and disabling presets and separate X/Y values. Confirm saved values after
-  reconnecting.
 - [ ] **Calibrate the sensor.** Verify the behavior of the calibration control
   and its persistence.
 
