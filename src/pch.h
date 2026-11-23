@@ -41,5 +41,4 @@ using namespace tlr;
 #include <fmt/compile.h>
 
 // Third-party libraries (commonly used, heavy ones)
-#define LOC std::source_location::current()  // Dangerous shortcut. Maybe rework it in the future.
 #endif
