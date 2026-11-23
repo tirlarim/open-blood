@@ -88,6 +88,16 @@ different value for each axis.
 Use `raw cpi-profile` to inspect the stored words.
 See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
 
+## Select a CPI preset for the current session
+
+```sh
+./cmake-build-debug-native-apple/bloody cpi-select 4
+```
+
+Pass an enabled preset number from `bloody cpi-profile`. The command
+reads the preset from the profile in use, applies it, and checks the active
+index. The saved startup selection still applies after a power cycle.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

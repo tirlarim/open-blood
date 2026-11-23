@@ -207,14 +207,14 @@ void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const De
   }
 }
 
-template <typename Read>
-  requires std::invocable<const Read&, const HidDevice&, const DeviceProfile&>
-auto readSingleDevice(std::string_view operation, const Read& read) {
+template <typename Operation>
+  requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
+auto withSingleDevice(std::string_view description, const Operation& operation) {
   const auto& profile = kDeviceProfile;
   auto statuses = enumerateUsbDevices(profile);
   std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
   if (statuses.size() != 1) {
-    throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", operation, statuses.size());
+    throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", description, statuses.size());
   }
 
   const DeviceLock lock;
@@ -224,7 +224,7 @@ auto readSingleDevice(std::string_view operation, const Read& read) {
     throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
   }
   const HidDevice device(match->device, match->usage);
-  return std::invoke(read, device, profile);
+  return std::invoke(operation, device, profile);
 }
 
 }  // namespace
@@ -280,22 +280,22 @@ std::vector<DeviceStatus> scanDevices() {
 }
 
 std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
-  return readSingleDevice(
+  return withSingleDevice(
       "Flash backup", [&](const HidDevice& device, const DeviceProfile& profile) { return device.readFlashBackup(profile, cancelled); });
 }
 
 ButtonSlots readButtonSlots() {
-  return readSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
+  return withSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
 }
 
 SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
-  return readSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
+  return withSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readSavedCpiProfile(profile, cancelled);
   });
 }
 
 CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
-  return readSingleDevice("Reading the CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
+  return withSingleDevice("Reading the CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     auto saved = device.readSavedCpiProfile(profile, cancelled);
     std::optional<u8> active;
     try {
@@ -307,6 +307,12 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
       throw DeviceError("CPI profile read interrupted.");
     }
     return CpiProfileStatus{.saved = std::move(saved), .activePresetIndex = active};
+  });
+}
+
+void selectCpiPreset(const usize presetIndex, const std::function<bool()>& cancelled) {
+  withSingleDevice("Selecting a CPI preset", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.selectCpiPreset(profile, presetIndex, cancelled);
   });
 }
 

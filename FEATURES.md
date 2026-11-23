@@ -40,9 +40,9 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Decode scaled X/Y values from the shared sensor code, including
       presets above the 6200 CPI base resolution limit.
   - [ ] **Write**
-    - [ ] Select an existing preset for the current session. Start with the
-      1000 and 3200 CPI transitions captured in WorkShop. Verify the live
-      index on macOS and confirm that flash stays unchanged.
+    - [x] Select an existing preset for the current session with
+      `bloody cpi-select PRESET`. Verified 1000 → 2000 → 1000 CPI on
+      macOS and checked that flash stayed unchanged.
     - [ ] Save the startup preset and verify the selection after a power cycle.
     - [ ] Edit and save the linked X/Y CPI value of one preset while preserving
       the other preset entries. Verify the value after reconnecting.

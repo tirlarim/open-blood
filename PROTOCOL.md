@@ -328,6 +328,24 @@ It then turns off the temporary reporting with zero-padded `07 09`.
 The macOS test returned active index 4 (3200 CPI) while the saved
 startup index remained 3 (2000 CPI).
 
+### Selecting a preset for the current session
+
+`bloody cpi-select` reads the profile in use and sends one zero-padded
+`07 0d` feature report. Bytes 8–13 carry the enabled count minus one, the
+zero-based preset index, the two scale bytes, the sensor code, and the
+report-rate code from table word 30. The command confirms the new index
+using `07 06` and the `07 01` input report.
+
+With four custom presets enabled on the tested A70, macOS sent
+`07 0d 00 00 00 00 00 00 03 03 40 40 2c 11` to select preset 4
+(2000 × 2000 CPI), and `07 0d 00 00 00 00 00 00 03 00 40 40 16 11`
+to restore preset 1 (1000 × 1000 CPI). The saved startup index remained
+zero. Three verified flash images taken before switching, while preset 4
+was active, and after restoring preset 1 matched byte for byte. The CLI
+rejected the disabled fifth preset. Factory selection report construction
+is covered by a test with the factory table. Live verification used the
+custom table.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

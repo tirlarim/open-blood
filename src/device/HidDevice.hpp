@@ -13,7 +13,6 @@ class DeviceError;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct SavedCpiProfile;
-using HidReport = std::array<std::byte, kReportSize>;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
 
@@ -27,6 +26,7 @@ public:
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
+  void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

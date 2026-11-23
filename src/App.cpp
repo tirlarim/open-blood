@@ -148,6 +148,12 @@ i32 runCommand(const CpiProfileCommand& command) {
   return 0;
 }
 
+i32 runCommand(const CpiSelectCommand& command) {
+  withFlashReadInterrupts([&] { selectCpiPreset(command.presetIndex, isFlashReadInterrupted); });
+  fmt::println("Active CPI preset: {}", command.presetIndex + 1);
+  return 0;
+}
+
 i32 runCommand(const CommandLineExit& exit) {
   return exit.code;
 }

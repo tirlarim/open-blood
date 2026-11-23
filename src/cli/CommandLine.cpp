@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "CommandLine.hpp"
+#include "device/Config.hpp"
 #include <CLI/CLI.hpp>
 #include <filesystem>
 #include <utility>
@@ -20,11 +21,16 @@ std::string validateBackupParent(const std::string& value) {
 
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
+  i32 presetNumber{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
+  auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
+  cpiSelect->add_option("PRESET", presetNumber, "Preset number shown by cpi-profile")
+      ->required()
+      ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
   auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
@@ -50,6 +56,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};
+  }
+  if (cpiSelect->parsed()) {
+    return CpiSelectCommand{.presetIndex = static_cast<usize>(presetNumber - 1)};
   }
   if (rawCpiProfile->parsed()) {
     return CpiProfileCommand{.showRaw = true};

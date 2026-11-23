@@ -2,6 +2,7 @@
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "commons/LittleEndian.hpp"
+#include <limits>
 #include <utility>
 
 namespace ob {
@@ -77,6 +78,7 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
   CpiTable table{
       .initialPresetIndex = initialPreset,
       .enabledPresetCount = custom ? std::optional{enabledCount} : std::nullopt,
+      .reportRateCode = words[kCpiReportRateWord],
       .presets = {},
   };
   table.presets.reserve(count);
@@ -90,6 +92,38 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
 }
 
 }  // namespace
+
+HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize presetIndex) {
+  const auto* table = &profile.factory;
+  if (profile.source == CpiProfileSource::custom && profile.custom) {
+    table = &*profile.custom;
+  } else if (profile.source != CpiProfileSource::factory) {
+    throw DeviceError("Could not identify the CPI profile in use.");
+  }
+
+  const auto enabledCount = table->enabledPresetCount.value_or(table->presets.size());
+  if (presetIndex >= table->presets.size() || presetIndex >= enabledCount) {
+    throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, enabledCount);
+  }
+
+  const auto& preset = table->presets[presetIndex];
+  constexpr auto maxReportValue = std::numeric_limits<u8>::max();
+  if (preset.xWord > maxReportValue || preset.yWord > maxReportValue || preset.code > maxReportValue ||
+      table->reportRateCode > maxReportValue) {
+    throw DeviceError("CPI preset {} contains values outside the supported HID report format.", presetIndex + 1);
+  }
+
+  HidReport report{kReportId, kSetLiveCpiPreset};
+  const std::array payload{
+      static_cast<std::byte>(enabledCount - 1),
+      static_cast<std::byte>(presetIndex),
+      static_cast<std::byte>(preset.xWord),
+      static_cast<std::byte>(preset.yWord),
+      static_cast<std::byte>(preset.code),
+      static_cast<std::byte>(table->reportRateCode)};
+  std::ranges::copy(payload, report.begin() + kCpiSelectionOffset);
+  return report;
+}
 
 std::optional<u8> decodeActiveCpiPreset(const std::span<const std::byte> report) {
   if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport || report[2] != std::byte{} ||

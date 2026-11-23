@@ -38,11 +38,15 @@ inline constexpr DeviceProfile kDeviceProfile{
 };
 
 inline constexpr usize kReportSize = 64;
+using HidReport = std::array<std::byte, kReportSize>;
+
 inline constexpr std::byte kReportId{0x07};
 inline constexpr std::byte kReadDeviceInfo{0x1f};
 inline constexpr std::byte kReadConfiguration{0x02};
 inline constexpr std::byte kRequestLiveStatus{0x06};
 inline constexpr std::byte kSetLiveStatusReporting{0x09};
+inline constexpr std::byte kSetLiveCpiPreset{0x0d};
+inline constexpr usize kCpiSelectionOffset = 8;
 inline constexpr std::byte kLiveStatusReport{0x01};
 inline constexpr usize kLiveButtonOffset = 4;
 inline constexpr usize kLiveStatusEnableOffset = 8;
@@ -88,6 +92,7 @@ inline constexpr usize kCpiPresetCountWord = 4;
 inline constexpr usize kCpiInitialPresetWord = 5;
 inline constexpr usize kFirstCpiPresetWord = 6;
 inline constexpr usize kCpiPresetWords = 3;
+inline constexpr usize kCpiReportRateWord = 30;
 inline constexpr usize kWorkShopCpiPresetCount = 5;
 inline constexpr usize kMaxCpiPresets = 8;
 

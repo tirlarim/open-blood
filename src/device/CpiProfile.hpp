@@ -27,6 +27,7 @@ struct CpiPreset {
 struct CpiTable {
   usize initialPresetIndex;
   std::optional<usize> enabledPresetCount;
+  u16 reportRateCode;
   std::vector<CpiPreset> presets;
 };
 
@@ -48,10 +49,12 @@ struct CpiProfileStatus {
 };
 
 [[nodiscard]] std::optional<u8> decodeActiveCpiPreset(std::span<const std::byte> report);
+[[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
     std::span<const std::byte, kCpiRecordSize> custom);
 [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled = {});
 [[nodiscard]] CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled = {});
+void selectCpiPreset(usize presetIndex, const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

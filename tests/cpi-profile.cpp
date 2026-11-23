@@ -76,6 +76,79 @@ TEST(CpiProfile, ShowsTheSavedValueOfADisabledTrailingPreset) {
   EXPECT_TRUE(formatRawCpiProfile(saved).contains("5: raw 0040 0040 0048 (3200 x 3200 CPI) (disabled)\n"));
 }
 
+TEST(CpiProfile, EncodesLiveSelectionAndRejectsDisabledPresets) {
+  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord);
+  const HidReport expected{
+      std::byte{7},
+      std::byte{0x0d},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      std::byte{3},
+      std::byte{3},
+      std::byte{0x40},
+      std::byte{0x40},
+      std::byte{0x2c},
+      std::byte{0x11},
+  };
+  EXPECT_EQ(makeCpiSelectionReport(saved, 3), expected);
+  EXPECT_THROW(static_cast<void>(makeCpiSelectionReport(saved, 4)), DeviceError);
+}
+
+TEST(CpiProfile, EncodesExactWorkShopStartupSelection) {
+  auto record = fourEnabledRecord;
+  record[4] = std::byte{0xaf};
+  record[6] = std::byte{0xc2};
+  record[8] = std::byte{4};
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  const HidReport expected{
+      std::byte{7},
+      std::byte{0x0d},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      std::byte{4},
+      std::byte{4},
+      std::byte{0x40},
+      std::byte{0x40},
+      std::byte{0x48},
+      std::byte{0x11},
+  };
+  EXPECT_EQ(makeCpiSelectionReport(saved, 4), expected);
+}
+
+TEST(CpiProfile, EncodesSelectionFromTheFactoryTableWhenCustomIsDisabled) {
+  auto factory = factoryRecord;
+  factory[kCpiReportRateWord * kFlashWordSize] = std::byte{1};
+  auto custom = fourEnabledRecord;
+  custom[0] = std::byte{};
+  custom[1] = std::byte{};
+  const auto saved = decodeSavedCpiProfile(factory, custom);
+  const HidReport expected{
+      std::byte{7},
+      std::byte{0x0d},
+      {},
+      {},
+      {},
+      {},
+      {},
+      {},
+      std::byte{4},
+      std::byte{4},
+      std::byte{0x40},
+      std::byte{0x40},
+      std::byte{0x4a},
+      std::byte{1},
+  };
+  EXPECT_EQ(makeCpiSelectionReport(saved, 4), expected);
+}
+
 TEST(CpiProfile, DecodesSeparateAxesInTheCapturedCustomRecord) {
   auto record = fourEnabledRecord;
   const auto capturedPrefix = packRecord({

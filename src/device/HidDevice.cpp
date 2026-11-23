@@ -244,6 +244,17 @@ SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, con
   return decodeSavedCpiProfile(factory, custom);
 }
 
+void HidDevice::selectCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
+  const auto report = makeCpiSelectionReport(readSavedCpiProfile(profile, cancelled), presetIndex);
+  if (cancelled && cancelled()) {
+    throw DeviceError("CPI preset selection interrupted.");
+  }
+  sendFeature(report);
+  if (readActiveCpiPreset() != presetIndex) {
+    throw DeviceError("Could not confirm CPI preset {} after sending the selection.", presetIndex + 1);
+  }
+}
+
 std::optional<u8> HidDevice::readActiveCpiPreset() const {
   const auto runLoop = CFRunLoopGetCurrent();
   const auto mode = CFSTR("open-blood.live-cpi");

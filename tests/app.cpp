@@ -41,6 +41,20 @@ TEST(CommandLine, ParsesRawCpiProfile) {
   EXPECT_TRUE(std::get<CpiProfileCommand>(command).showRaw);
 }
 
+TEST(CommandLine, ParsesCpiSelectionAsAZeroBasedIndex) {
+  const std::array argv{"bloody", "cpi-select", "4"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  ASSERT_TRUE(std::holds_alternative<CpiSelectCommand>(command));
+  EXPECT_EQ(std::get<CpiSelectCommand>(command).presetIndex, 3u);
+}
+
+TEST(CommandLine, RejectsCpiSelectionOutsideProtocolRange) {
+  for (const auto* number : {"0", "9"}) {
+    const std::array argv{"bloody", "cpi-select", number};
+    EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+  }
+}
+
 TEST(CommandLine, RawRequiresSubcommand) {
   const std::array argv{"bloody", "raw"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
