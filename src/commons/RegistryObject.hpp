@@ -1,10 +1,11 @@
 #pragma once
 
 #include <IOKit/IOKitLib.h>
+#include <traitify/copy_move/NonCopyable.hpp>
 
 namespace ob {
 
-class RegistryObject {
+class RegistryObject : private NonCopyable {
 public:
   explicit RegistryObject(io_object_t object) : object_(object) {}
 
@@ -13,9 +14,6 @@ public:
       IOObjectRelease(object_);
     }
   }
-
-  RegistryObject(const RegistryObject&) = delete;
-  RegistryObject& operator=(const RegistryObject&) = delete;
 
   [[nodiscard]] io_object_t get() const { return object_; }
 
