@@ -2,7 +2,7 @@
 
 #include "App.hpp"
 
-i32 main(const i32 argc, char* argv[]) try {
+i32 main(const i32 argc, char** argv) try {
 #ifdef DEBUG
   Logger::setLevel(Logger::Level::Trace);
 #endif

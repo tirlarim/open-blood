@@ -8,24 +8,18 @@ namespace bloody_a70 {
 namespace {
 
 TEST(App, ShowsHelp) {
-  char program[] = "bloody-a70";
-  char help[] = "--help";
-  char* argv[] = {program, help, nullptr};
-  EXPECT_EQ(App{}.run(2, argv), 0);
+  const std::array argv{"bloody-a70", "--help"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
 }
 
 TEST(App, RejectsUnknownCommand) {
-  char program[] = "bloody-a70";
-  char unknown[] = "unknown";
-  char* argv[] = {program, unknown, nullptr};
-  EXPECT_EQ(App{}.run(2, argv), 2);
+  const std::array argv{"bloody-a70", "unknown"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
 }
 
 TEST(App, ScansDeviceStatus) {
-  char program[] = "bloody-a70";
-  char status[] = "status";
-  char* argv[] = {program, status, nullptr};
-  EXPECT_EQ(App{}.run(2, argv), 0);
+  const std::array argv{"bloody-a70", "status"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
 }
 
 }  // namespace

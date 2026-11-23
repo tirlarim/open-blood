@@ -45,7 +45,7 @@ void printStatus(const DeviceStatus& device) {
 
 }  // namespace
 
-i32 App::run(const i32 argc, char* argv[]) const {
+i32 App::run(const i32 argc, const char* const* argv) const {
   CLI::App cli{"Inspect an A4Tech Bloody A70 on macOS", "bloody-a70"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");

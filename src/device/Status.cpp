@@ -236,10 +236,10 @@ std::vector<DeviceStatus> scanDevices() {
     throw DeviceError("Could not initialize HID discovery.");
   }
 
-  const void* keys[]{CFSTR(kIOHIDVendorIDKey)};
-  const void* values[]{vendor.get()};
+  const void* key = CFSTR(kIOHIDVendorIDKey);
+  const void* value = vendor.get();
   const CFPtr<CFDictionaryRef> filter{
-      CFDictionaryCreate(kCFAllocatorDefault, keys, values, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
+      CFDictionaryCreate(kCFAllocatorDefault, &key, &value, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
   if (!filter) {
     throw DeviceError("Could not create a HID device filter.");
   }
