@@ -57,6 +57,17 @@ reads and confirms that temporary read access is closed before publishing
 the 32,768-byte raw image. Specify a new file in an existing directory.
 Invalid destinations rejected during argument parsing return exit code 2.
 
+## Read raw button slots
+
+```sh
+./cmake-build-debug-native-apple/bloody-a70 button-slots
+```
+
+The command reads the configuration report from one supported mouse in
+normal mode. It shows the firmware family and raw values for slots
+`0x08` through `0x17`. Physical button assignments and action codes
+require further verification.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

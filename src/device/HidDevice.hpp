@@ -10,6 +10,7 @@ namespace ob {
 
 class DeviceError;
 struct DeviceIdentity;
+struct ButtonSlots;
 using HidReport = std::array<std::byte, kReportSize>;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
@@ -20,10 +21,12 @@ public:
   ~HidDevice();
 
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
+  [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
 
 private:
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
+  [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;

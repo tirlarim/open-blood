@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Status.hpp"
+#include "ButtonSlots.hpp"
 #include "Config.hpp"
 #include "Error/DeviceError.hpp"
 #include "FlashBackup.hpp"
@@ -203,6 +204,25 @@ void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const De
   }
 }
 
+template <typename Read>
+auto readSingleDevice(std::string_view operation, const Read& read) {
+  const auto& profile = kDeviceProfile;
+  auto statuses = enumerateUsbDevices(profile);
+  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
+  if (statuses.size() != 1) {
+    throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", operation, statuses.size());
+  }
+
+  const DeviceLock lock;
+  const HidDevices hidDevices(profile.vendorId);
+  const auto match = hidDevices.find(statuses.front(), profile);
+  if (!match) {
+    throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
+  }
+  const HidDevice device(match->device, match->usage);
+  return read(device, profile);
+}
+
 }  // namespace
 
 void DeviceStatus::printStatus() const {
@@ -256,21 +276,13 @@ std::vector<DeviceStatus> scanDevices() {
 }
 
 std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
-  const auto& profile = kDeviceProfile;
-  auto statuses = enumerateUsbDevices(profile);
-  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
-  if (statuses.size() != 1) {
-    throw DeviceError("Flash backup requires exactly one supported mouse in normal mode. Found {}.", statuses.size());
-  }
+  return readSingleDevice(
+      "Flash backup", [&](const HidDevice& device, const DeviceProfile& profile) { return device.readFlashBackup(profile, cancelled); });
+}
 
-  const DeviceLock lock;
-  const HidDevices hidDevices(profile.vendorId);
-  const auto match = hidDevices.find(statuses.front(), profile);
-  if (!match) {
-    throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
-  }
-  const HidDevice device(match->device, match->usage);
-  return device.readFlashBackup(profile, cancelled);
+ButtonSlots readButtonSlots() {
+  return readSingleDevice(
+      "Reading button slots", [](const HidDevice& device, const DeviceProfile& profile) { return device.readButtonSlots(profile); });
 }
 
 }  // namespace ob

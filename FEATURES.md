@@ -14,7 +14,8 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [x] **Back up flash from the CLI.** `bloody-a70 backup PATH` compares two
   reads and saves a raw 32,768-byte image. Verified on the physical A70 with
   `ff32:04ec` and firmware `0x13`.
-- [ ] **Read raw button slot data.** Verified in the C prototype.
+- [x] **Read raw button slot data.** `bloody-a70 button-slots` shows 16 raw
+  slot values. The output matched the C prototype on the physical A70.
 
 ## CPI and sensitivity
 

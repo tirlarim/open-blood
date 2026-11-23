@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "App.hpp"
+#include "cli/CommandLine.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
@@ -18,6 +19,12 @@ TEST(App, RejectsUnknownCommand) {
 TEST(App, ScansDeviceStatus) {
   const std::array argv{"bloody-a70", "status"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
+}
+
+TEST(CommandLine, ParsesButtonSlots) {
+  const std::array argv{"bloody-a70", "button-slots"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  EXPECT_TRUE(std::holds_alternative<ButtonSlotsCommand>(command));
 }
 
 TEST(App, BackupRequiresDestination) {

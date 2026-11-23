@@ -40,10 +40,14 @@ inline constexpr DeviceProfile kDeviceProfile{
 inline constexpr usize kReportSize = 64;
 inline constexpr std::byte kReportId{0x07};
 inline constexpr std::byte kReadDeviceInfo{0x1f};
-inline constexpr std::byte kReadFamilyInfo{0x02};
+inline constexpr std::byte kReadConfiguration{0x02};
 inline constexpr usize kConfigurationUsageOffset = 10;
 inline constexpr usize kFirmwareVersionOffset = 12;
 inline constexpr usize kFirmwareFamilyOffset = 20;
+inline constexpr usize kButtonSlotsOffset = 24;
+inline constexpr usize kButtonSlotSize = 2;
+inline constexpr usize kButtonSlotCount = 16;
+inline constexpr u8 kFirstButtonSlotId = 0x08;
 
 inline constexpr usize kFlashWordSize = 2;
 inline constexpr usize kFlashHeaderSize = 8;

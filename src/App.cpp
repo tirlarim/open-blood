@@ -3,6 +3,7 @@
 #include "Error/BackupError.hpp"
 #include "cli/CommandLine.hpp"
 #include "commons/FileDescriptor.hpp"
+#include "device/ButtonSlots.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/Status.hpp"
 #include <absl/cleanup/cleanup.h>
@@ -106,6 +107,16 @@ i32 runCommand(const StatusCommand& /*unused*/) {
   }
   for (const auto& device : devices) {
     device.printStatus();
+  }
+  return 0;
+}
+
+i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
+  const auto result = readButtonSlots();
+  fmt::println("Firmware family code: 0x{:04x}", result.firmwareFamily);
+  fmt::println("Slot  Raw value");
+  for (const auto& slot : result.slots) {
+    fmt::println("0x{:02x}  0x{:02x}", slot.id, std::to_integer<u8>(slot.value));
   }
   return 0;
 }

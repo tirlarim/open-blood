@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "HidDevice.hpp"
+#include "ButtonSlots.hpp"
 #include "Error/DeviceError.hpp"
 #include "Status.hpp"
 #include <mach/mach_error.h>
@@ -56,31 +57,50 @@ HidReport HidDevice::exchange(const HidReport& request) const {
   return reply;
 }
 
+HidReport HidDevice::readConfiguration(const DeviceProfile& profile) const {
+  const auto reply = exchange({kReportId, kReadConfiguration});
+  const auto family = littleEndianWord(reply, kFirmwareFamilyOffset);
+  if (family != profile.firmwareFamily) {
+    throw DeviceError("Unexpected firmware family: 0x{:04x}.", family);
+  }
+  return reply;
+}
+
 DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
   const auto info = exchange({kReportId, kReadDeviceInfo});
   if (littleEndianWord(info, kConfigurationUsageOffset) != usage_) {
     throw DeviceError("The device reported a different configuration usage.");
   }
 
-  const auto familyInfo = exchange({kReportId, kReadFamilyInfo});
-  const auto family = littleEndianWord(familyInfo, kFirmwareFamilyOffset);
-  if (family != profile.firmwareFamily) {
-    throw DeviceError("Unexpected firmware family: 0x{:04x}.", family);
-  }
-
+  const auto configuration = readConfiguration(profile);
   return DeviceIdentity{
       .modelName = std::string{profile.modelName},
       .configurationPage = profile.configurationPage,
       .configurationUsage = usage_,
-      .firmwareFamily = family,
+      .firmwareFamily = littleEndianWord(configuration, kFirmwareFamilyOffset),
       .firmwareVersion = std::to_integer<u8>(info[kFirmwareVersionOffset]),
   };
+}
+
+ButtonSlots HidDevice::readButtonSlots(const DeviceProfile& profile) const {
+  static_assert(kButtonSlotsOffset + kButtonSlotCount * kButtonSlotSize <= kReportSize);
+  const auto configuration = readConfiguration(profile);
+  ButtonSlots result{.firmwareFamily = littleEndianWord(configuration, kFirmwareFamilyOffset), .slots = {}};
+  for (usize index = 0; index < result.slots.size(); ++index) {
+    const usize offset = kButtonSlotsOffset + index * kButtonSlotSize;
+    const auto id = std::to_integer<u8>(configuration[offset]);
+    if (std::cmp_not_equal(id, kFirstButtonSlotId + index)) {
+      throw DeviceError("Unexpected button slot ID 0x{:02x} at index {}.", id, index);
+    }
+    result.slots[index] = ButtonSlot{.id = id, .value = configuration[offset + 1]};
+  }
+  return result;
 }
 
 HidReport HidDevice::readFlashWindow(const u16 address) const {
   const HidReport request{
       kReportId,
-      kReadFamilyInfo,
+      kReadConfiguration,
       std::byte{},
       static_cast<std::byte>(address >> 8u),
       static_cast<std::byte>(address & 0xffu),

@@ -23,6 +23,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody-a70"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
+  const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
@@ -39,6 +40,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
 
   if (backup->parsed()) {
     return BackupCommand{std::move(backupPath)};
+  }
+  if (buttonSlots->parsed()) {
+    return ButtonSlotsCommand{};
   }
   return StatusCommand{};
 }
