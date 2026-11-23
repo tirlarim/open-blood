@@ -1,8 +1,6 @@
 #include "pch.h"
-
 #include "App.hpp"
 #include "device/Status.hpp"
-
 #include <CLI/CLI.hpp>
 
 namespace ob {

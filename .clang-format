@@ -48,6 +48,12 @@ Cpp11BracedListStyle: true
 DerivePointerAlignment: false  # Make sure the * or & align on the left
 EmptyLineBeforeAccessModifier: LogicalBlock
 FixNamespaceComments: true
+IncludeBlocks: Merge
+IncludeCategories:
+  - Regex: '^("pch\.h"|<windows\.h>)$'
+    Priority: -1
+  - Regex: '.*'
+    Priority: 1
 IndentCaseLabels: true
 IndentPPDirectives: None
 IndentWidth: 2
@@ -60,7 +66,7 @@ PenaltyBreakBeforeFirstCallParameter: 1
 PointerAlignment: Left
 ReflowComments: false
 SeparateDefinitionBlocks: Always   # Only support since clang-format 14
-SortIncludes: Never
+SortIncludes: CaseSensitive
 SpaceAfterCStyleCast: false
 SpaceAfterLogicalNot: false
 SpaceAfterTemplateKeyword: true

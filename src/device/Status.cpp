@@ -1,19 +1,16 @@
 #include "pch.h"
-
 #include "Status.hpp"
 #include "Config.hpp"
 #include "DeviceError.hpp"
 #include "commons/CFPtr.hpp"
 #include "commons/RegistryObject.hpp"
-
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
 #include <IOKit/hid/IOHIDLib.h>
-#include <mach/mach_error.h>
-
 #include <algorithm>
 #include <array>
 #include <limits>
+#include <mach/mach_error.h>
 #include <memory>
 #include <string>
 #include <type_traits>

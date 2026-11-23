@@ -31,14 +31,14 @@ namespace fs = std::filesystem;
 using namespace tlr;
 
 // Project-wide utilities (frequently used headers)
-#include <logger/Logger.hpp>
-#include <traitify/TypeNameable.hpp>
-#include <traitify/Identifiable.hpp>
-#include <traitify/IStringRepresentable.hpp>
-#include <backtrace/errors/TracedBaseError.hpp>
 #include <backtrace/common.hpp>
-#include <fmt/core.h>
+#include <backtrace/errors/TracedBaseError.hpp>
 #include <fmt/compile.h>
+#include <fmt/core.h>
+#include <logger/Logger.hpp>
+#include <traitify/IStringRepresentable.hpp>
+#include <traitify/Identifiable.hpp>
+#include <traitify/TypeNameable.hpp>
 
 // Third-party libraries (commonly used, heavy ones)
 #endif

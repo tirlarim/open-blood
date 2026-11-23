@@ -1,7 +1,5 @@
 #include "pch.h"
-
 #include "App.hpp"
-
 #include <gtest/gtest.h>
 
 namespace ob {

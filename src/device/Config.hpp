@@ -1,9 +1,9 @@
 #pragma once
 
-#include <types/types.h>
 #include <array>
 #include <span>
 #include <string_view>
+#include <types/types.h>
 
 namespace ob {
 
