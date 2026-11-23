@@ -5,6 +5,7 @@
 #include <span>
 #include <string_view>
 #include <types/types.h>
+#include <utility>
 
 namespace ob {
 
@@ -63,5 +64,23 @@ inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{
     std::byte{0x49},
     std::byte{0x18},
     std::byte{0x22}};
+
+inline constexpr u16 kFlashFamilyWord = 0x0006;
+inline constexpr u16 kFlashSignatureWord = 0x0100;
+inline constexpr u16 kFlashProfileMarker = 0xa4a4;
+inline constexpr u16 kFactoryCpiWord = 0x1966;
+inline constexpr u16 kCustomCpiWord = 0x2400;
+inline constexpr usize kCpiRecordWords = 0x80;
+inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;
+inline constexpr u16 kCustomCpiHeader = 0xffff;
+inline constexpr usize kCpiChecksumWord = 2;
+inline constexpr usize kCpiWeightedChecksumWord = 3;
+inline constexpr usize kCpiPresetCountWord = 4;
+inline constexpr usize kCpiInitialPresetWord = 5;
+inline constexpr usize kFirstCpiPresetWord = 6;
+inline constexpr usize kCpiPresetWords = 3;
+inline constexpr usize kMaxCpiPresets = 8;
+inline constexpr u16 kMeasuredCpiAxisWord = 0x0040;
+inline constexpr std::array kMeasuredCpiCodes{std::pair{u16{0x16}, u16{1000}}, std::pair{u16{0x48}, u16{3200}}};
 
 }  // namespace ob

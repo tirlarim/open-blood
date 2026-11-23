@@ -153,6 +153,14 @@ The checksums changed from `92b3 98d6` to `92af 98c2`. Word 5 was
 the only changed data word. The first two words in each preset triple
 were `0040` for every preset. Their exact meaning remains unverified.
 
+The saved custom block has header word 1 set to `ffff`. The confirmed
+values of word 0 are `a4a4` for enabled and `0000` for disabled. Both
+checksums cover words 4–127, so a disabled record can still contain valid
+presets. The CLI reads the factory table at word `0x1966` and the custom
+table at word `0x2400`. It uses the saved marker and checksum validation
+to report the recognized profile source. The initial index comes from
+flash. The per-preset checkboxes require a separate controlled capture.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

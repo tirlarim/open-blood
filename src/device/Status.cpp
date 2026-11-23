@@ -2,6 +2,7 @@
 #include "Status.hpp"
 #include "ButtonSlots.hpp"
 #include "Config.hpp"
+#include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
@@ -285,6 +286,12 @@ std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
 
 ButtonSlots readButtonSlots() {
   return readSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
+}
+
+SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
+  return readSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readSavedCpiProfile(profile, cancelled);
+  });
 }
 
 }  // namespace ob

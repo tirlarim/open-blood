@@ -19,9 +19,9 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## CPI and sensitivity
 
-- [ ] **Read the saved CPI profile.** Show the presets, their enabled state where
-  known, and the initial preset stored in flash. The offline inspector already
-  decodes the observed profile records.
+- [x] **Read the saved CPI profile.** `bloody-a70 cpi-profile` shows the factory
+  and custom preset tables, their saved initial presets, and the custom profile
+  state when recognized. Individual preset enable flags remain unverified.
 - [ ] **Select an existing CPI preset for the current session.** Start with the
   1000 and 3200 CPI transitions captured in WorkShop. Verify that selection
   works on macOS and leaves flash unchanged.

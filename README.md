@@ -68,6 +68,19 @@ normal mode. It shows the firmware family and raw values for slots
 `0x08` through `0x17`. Physical button assignments and action codes
 require further verification.
 
+## Read the saved CPI profile
+
+```sh
+./cmake-build-debug-native-apple/bloody-a70 cpi-profile
+```
+
+On the A70 with firmware `0x13` and usage `ff32:04ec`, the command compares
+two reads of the relevant flash ranges. It shows the factory and custom
+presets, the custom profile's enabled state if recognized, and the saved
+initial preset for each table. It reports measured CPI values where known
+and includes the raw preset words. Individual preset enable flags and the
+current live preset require separate verification.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

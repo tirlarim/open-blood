@@ -1,21 +1,19 @@
 #include "pch.h"
 #include "HidDevice.hpp"
 #include "ButtonSlots.hpp"
+#include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "Status.hpp"
+#include "commons/LittleEndian.hpp"
 #include <mach/mach_error.h>
 #include <utility>
 
 namespace ob {
 namespace {
 
-constexpr u16 littleEndianWord(const HidReport& report, const usize offset) {
-  return static_cast<u16>(std::to_integer<u32>(report[offset]) | (std::to_integer<u32>(report[offset + 1]) << 8u));
-}
-
 void checkCancellation(const std::function<bool()>& cancelled) {
   if (cancelled && cancelled()) {
-    throw DeviceError("Flash backup interrupted.");
+    throw DeviceError("Flash read interrupted.");
   }
 }
 
@@ -127,12 +125,13 @@ void HidDevice::verifyFlashReadAccess(const bool enabled) const {
   }
 }
 
-void HidDevice::collectFlash(const std::span<std::byte> image, const bool verify, const std::function<bool()>& cancelled) const {
+void HidDevice::collectFlash(const FlashRange& range, const bool verify, const std::function<bool()>& cancelled) const {
   static_assert(kFlashWindowStride * kFlashWordSize <= kReportSize - kFlashHeaderSize);
+  const auto image = range.bytes;
   usize covered = 0;
   for (usize start = 0; start < image.size(); start += kFlashWindowStride * kFlashWordSize) {
     checkCancellation(cancelled);
-    const auto address = static_cast<u16>(start / kFlashWordSize);
+    const auto address = static_cast<u16>(range.address + start / kFlashWordSize);
     const auto reply = readFlashWindow(address);
     const auto length = std::min(kReportSize - kFlashHeaderSize, image.size() - start);
     const auto payload = std::span{reply}.subspan(kFlashHeaderSize, length);
@@ -149,19 +148,24 @@ void HidDevice::collectFlash(const std::span<std::byte> image, const bool verify
   }
 }
 
-std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+void HidDevice::readFlash(const DeviceProfile& profile, const std::span<const FlashRange> ranges, const std::function<bool()>& cancelled)
+    const {
   const auto identity = readIdentity(profile);
   const auto& flash = profile.flash;
   if (identity.configurationUsage != flash.configurationUsage || identity.firmwareVersion != flash.firmwareVersion) {
     throw DeviceError(
-        "Flash backup requires usage 0x{:04x} and firmware 0x{:02x}. Found usage 0x{:04x} and firmware 0x{:02x}.",
+        "Flash read requires usage 0x{:04x} and firmware 0x{:02x}. Found usage 0x{:04x} and firmware 0x{:02x}.",
         flash.configurationUsage,
         flash.firmwareVersion,
         identity.configurationUsage,
         identity.firmwareVersion);
   }
 
-  std::vector<std::byte> image(flash.wordCount * kFlashWordSize);
+  for (const auto& range : ranges) {
+    if (range.bytes.size() % kFlashWordSize != 0 || range.address + range.bytes.size() / kFlashWordSize > flash.wordCount) {
+      throw DeviceError("Invalid flash range at word 0x{:04x}.", range.address);
+    }
+  }
   checkCancellation(cancelled);
   verifyFlashReadAccess(false);
   checkCancellation(cancelled);
@@ -170,8 +174,11 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
   try {
     setFlashReadAccess(true);
     verifyFlashReadAccess(true);
-    collectFlash(image, false, cancelled);
-    collectFlash(image, true, cancelled);
+    for (const bool verify : {false, true}) {
+      for (const auto& range : ranges) {
+        collectFlash(range, verify, cancelled);
+      }
+    }
   } catch (...) {
     failure = std::current_exception();
   }
@@ -187,7 +194,31 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
   if (failure) {
     std::rethrow_exception(failure);
   }
+}
+
+std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  std::vector<std::byte> image(profile.flash.wordCount * kFlashWordSize);
+  const std::array ranges{FlashRange{0, image}};
+  readFlash(profile, ranges, cancelled);
   return image;
+}
+
+SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  std::array<std::byte, kFlashWordSize> family{};
+  std::array<std::byte, 2 * kFlashWordSize> signature{};
+  std::array<std::byte, kCpiRecordSize> factory{};
+  std::array<std::byte, kCpiRecordSize> custom{};
+  const std::array ranges{
+      FlashRange{kFlashFamilyWord, family},
+      FlashRange{kFlashSignatureWord, signature},
+      FlashRange{kFactoryCpiWord, factory},
+      FlashRange{kCustomCpiWord, custom}};
+  readFlash(profile, ranges, cancelled);
+  if (littleEndianWord(family, 0) != profile.firmwareFamily || littleEndianWord(signature, 0) != kFlashProfileMarker ||
+      littleEndianWord(signature, kFlashWordSize) != profile.flash.firmwareVersion) {
+    throw DeviceError("Unrecognized flash layout for the saved CPI profile.");
+  }
+  return decodeSavedCpiProfile(factory, custom);
 }
 
 }  // namespace ob

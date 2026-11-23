@@ -27,6 +27,12 @@ TEST(CommandLine, ParsesButtonSlots) {
   EXPECT_TRUE(std::holds_alternative<ButtonSlotsCommand>(command));
 }
 
+TEST(CommandLine, ParsesCpiProfile) {
+  const std::array argv{"bloody-a70", "cpi-profile"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  EXPECT_TRUE(std::holds_alternative<CpiProfileCommand>(command));
+}
+
 TEST(App, BackupRequiresDestination) {
   const std::array argv{"bloody-a70", "backup"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);

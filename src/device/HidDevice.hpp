@@ -11,6 +11,7 @@ namespace ob {
 class DeviceError;
 struct DeviceIdentity;
 struct ButtonSlots;
+struct SavedCpiProfile;
 using HidReport = std::array<std::byte, kReportSize>;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
@@ -23,14 +24,21 @@ public:
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
 
 private:
+  struct FlashRange {
+    u16 address;
+    std::span<std::byte> bytes;
+  };
+
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;
-  void collectFlash(std::span<std::byte> image, bool verify, const std::function<bool()>& cancelled) const;
+  void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
+  void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
 
   IOHIDDeviceRef device_;
   u16 usage_;
