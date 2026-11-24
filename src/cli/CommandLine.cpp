@@ -1,7 +1,9 @@
 #include "pch.h"
 #include "CommandLine.hpp"
 #include "device/Config.hpp"
+#include "device/Lighting.hpp"
 #include <CLI/CLI.hpp>
+#include <algorithm>
 #include <filesystem>
 #include <utility>
 
@@ -27,12 +29,26 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   u16 yCpi{};
   u16 reportRateHertz{};
   i32 sensorCalibrationLevel{};
+  i32 brightnessLevel{};
+  std::string effectName;
   bool saveSensorCalibration{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
+  auto* brightnessSet = cli.add_subcommand("brightness-set", "Save and apply the lighting brightness");
+  brightnessSet->add_option("LEVEL", brightnessLevel, "Lighting brightness (0 turns off all lighting)")
+      ->required()
+      ->check(CLI::Range(0, static_cast<i32>(kMaxBrightness)));
+  const auto* lighting = cli.add_subcommand("lighting", "Show lighting brightness and the saved effect");
+  auto* effectSet = cli.add_subcommand("lighting-effect-set", "Save a lighting effect to load on USB reconnect");
+  constexpr auto effectArguments = [] {
+    std::array<std::string_view, kLightingEffects.size()> names{};
+    std::ranges::transform(kLightingEffects, names.begin(), &LightingEffectOption::argument);
+    return names;
+  }();
+  effectSet->add_option("EFFECT", effectName, "Lighting effect preset")->required()->check(CLI::IsMember(effectArguments));
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -92,6 +108,15 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (keyResponseSet->parsed()) {
     return KeyResponseSetCommand{.milliseconds = static_cast<u8>(keyResponseMilliseconds)};
+  }
+  if (brightnessSet->parsed()) {
+    return BrightnessSetCommand{.level = static_cast<u8>(brightnessLevel)};
+  }
+  if (lighting->parsed()) {
+    return LightingCommand{};
+  }
+  if (effectSet->parsed()) {
+    return LightingEffectSetCommand{.effect = std::ranges::find(kLightingEffects, effectName, &LightingEffectOption::argument)->effect};
   }
   if (reportingRate->parsed()) {
     return ReportingRateCommand{};

@@ -6,6 +6,29 @@
 
 namespace ob {
 
+usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSize> header) {
+  if (littleEndianWord(header, 0) != kFlashProfileMarker || littleEndianWord(header, kFlashWordSize) != kFlashProfileMarker) {
+    throw DeviceError("An enabled custom button profile is required.");
+  }
+  const usize lastSection = littleEndianWord(header, kButtonProfileLastSectionWord * kFlashWordSize);
+  const usize words = lastSection + kButtonProfileEndWords;
+  if (lastSection < kButtonProfileHeaderSize / kFlashWordSize || words > kMaxButtonProfileWords) {
+    throw DeviceError("Unrecognized custom button profile length.");
+  }
+  return ((words + kProfileWriteChunkWords - 1) / kProfileWriteChunkWords) * kProfileWriteChunkSize;
+}
+
+void verifyCustomButtonProfile(const std::span<const std::byte> record) {
+  if (record.size() < kButtonProfileHeaderSize || buttonProfileSize(record.first<kButtonProfileHeaderSize>()) != record.size()) {
+    throw DeviceError("The custom button profile length does not match its header.");
+  }
+  const auto [sum, weighted] = profileChecksums(record);
+  if (sum != littleEndianWord(record, kProfileChecksumWord * kFlashWordSize) ||
+      weighted != littleEndianWord(record, kProfileWeightedChecksumWord * kFlashWordSize)) {
+    throw DeviceError("The custom button profile checksums are invalid.");
+  }
+}
+
 std::array<u16, 2> profileChecksums(const std::span<const std::byte> record) {
   u32 sum = 0;
   u32 weighted = 0;

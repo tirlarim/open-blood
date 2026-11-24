@@ -188,6 +188,20 @@ reports the level. Use `--save` to apply it and store it in the enabled
 custom CPI profile. Keep the sensor over the surface throughout the
 measurement. The device can report level 16 when lifted.
 
+## Set lighting
+
+```sh
+./cmake-build-debug-native-apple/bloody lighting
+./cmake-build-debug-native-apple/bloody brightness-set 2
+./cmake-build-debug-native-apple/bloody lighting-effect-set neon-glare
+```
+
+`brightness-set` applies and saves a level from 0 to 3. Level 0 turns off
+the body and wheel lighting. `lighting-effect-set` accepts `lights-off`,
+`neon-glare`, `constant`, and `breathing`. It saves the effect in an enabled
+custom button profile. Reconnect USB to load it. Lights Off leaves the
+wheel lit at nonzero brightness.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

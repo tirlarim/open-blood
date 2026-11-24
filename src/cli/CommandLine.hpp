@@ -6,11 +6,23 @@
 
 namespace ob {
 
+enum class LightingEffect : u8;
+
 struct StatusCommand {};
 
 struct ButtonSlotsCommand {};
 
 struct KeyResponseCommand {};
+
+struct BrightnessSetCommand {
+  u8 level;
+};
+
+struct LightingCommand {};
+
+struct LightingEffectSetCommand {
+  LightingEffect effect;
+};
 
 struct ReportingRateCommand {};
 
@@ -72,6 +84,9 @@ using ParsedCommandLine = std::variant<
     ButtonSlotsCommand,
     KeyResponseCommand,
     KeyResponseSetCommand,
+    BrightnessSetCommand,
+    LightingCommand,
+    LightingEffectSetCommand,
     ReportingRateCommand,
     ReportingRateSetCommand,
     SensorCalibrationCommand,

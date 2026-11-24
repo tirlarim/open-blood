@@ -9,6 +9,7 @@
 #include "device/CpiProfile.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/KeyResponse.hpp"
+#include "device/Lighting.hpp"
 #include "device/ReportingRate.hpp"
 #include "device/SensorCalibration.hpp"
 #include "device/Status.hpp"
@@ -151,6 +152,31 @@ i32 runCommand(const KeyResponseCommand& /*unused*/) {
 i32 runCommand(const KeyResponseSetCommand& command) {
   withFlashInterrupts([&] { saveKeyResponse(command.milliseconds, isFlashInterrupted); });
   fmt::println("Saved and applied Key Response: {} ms", command.milliseconds);
+  return 0;
+}
+
+i32 runCommand(const BrightnessSetCommand& command) {
+  withFlashInterrupts([&] { saveBrightness(command.level, isFlashInterrupted); });
+  fmt::println("Brightness: {}/{} (saved)", command.level, kMaxBrightness);
+  return 0;
+}
+
+i32 runCommand(const LightingCommand& /*unused*/) {
+  const auto status = withFlashInterrupts([] { return readLighting(isFlashInterrupted); });
+  fmt::println("Brightness: {}/{}", status.activeBrightness, kMaxBrightness);
+  if (!status.savedBrightness) {
+    fmt::println("Saved brightness: unavailable");
+  } else if (status.savedBrightness != status.activeBrightness) {
+    fmt::println("Saved brightness: {}/{}", *status.savedBrightness, kMaxBrightness);
+  }
+  fmt::println("Saved effect: {}", status.savedEffect ? lightingEffectName(*status.savedEffect) : "unknown");
+  return 0;
+}
+
+i32 runCommand(const LightingEffectSetCommand& command) {
+  withFlashInterrupts([&] { saveLightingEffect(command.effect, isFlashInterrupted); });
+  fmt::println("Saved effect: {}", lightingEffectName(command.effect));
+  fmt::println("Reconnect the USB cable to load the saved effect.");
   return 0;
 }
 

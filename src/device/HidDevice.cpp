@@ -4,6 +4,7 @@
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "KeyResponse.hpp"
+#include "Lighting.hpp"
 #include "ProfileRecord.hpp"
 #include "SensorCalibration.hpp"
 #include "Status.hpp"
@@ -238,38 +239,102 @@ KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const 
   return decodeKeyResponse(factory, custom);
 }
 
-void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
-  std::array<std::byte, kButtonProfileHeaderSize> header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+std::vector<std::byte> HidDevice::readCustomButtonProfile(
+    const DeviceProfile& profile,
+    const ButtonProfileHeader& header,
+    const std::function<bool()>& cancelled) const {
   std::vector<std::byte> original(buttonProfileSize(header));
   readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, original}}, cancelled);
   if (!std::ranges::equal(header, std::span{original}.first<kButtonProfileHeaderSize>())) {
     throw DeviceError("The custom button profile header changed while reading. Read the profile and retry.");
   }
-  const auto updated = makeKeyResponseRecord(original, milliseconds);
-  if (cancelled && cancelled()) {
-    throw DeviceError("Saving Key Response was interrupted before writing.");
-  }
+  return original;
+}
 
-  if (updated != original) {
-    verifyProfileHeader(kCustomButtonProfileWord, original);
-    const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
-    std::vector<std::byte> readback(updated.size());
-    if (cancelled && cancelled()) {
-      throw DeviceError("Saving Key Response was interrupted before writing.");
-    }
-    // Complete the flash transaction and verify the result before allowing interruption again.
-    writeProfile(reports);
-    readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, readback}}, {});
-    if (readback != updated) {
-      throw DeviceError("The saved button profile did not match the requested Key Response update.");
-    }
+void HidDevice::saveCustomButtonProfile(
+    const DeviceProfile& profile,
+    const std::span<const std::byte> original,
+    const std::span<const std::byte> updated,
+    const std::function<bool()>& cancelled) const {
+  checkCancellation(cancelled);
+  if (std::ranges::equal(original, updated)) {
+    return;
   }
+  verifyProfileHeader(kCustomButtonProfileWord, original);
+  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
+  std::vector<std::byte> readback(updated.size());
+  checkCancellation(cancelled);
+  // Complete the flash transaction and verify the result before allowing interruption again.
+  writeProfile(reports);
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, readback}}, {});
+  if (!std::ranges::equal(readback, updated)) {
+    throw DeviceError("The saved button profile did not match the requested update.");
+  }
+}
+
+void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  const auto original = readCustomButtonProfile(profile, header, cancelled);
+  const auto updated = makeKeyResponseRecord(original, milliseconds);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
     sendFeature(makeKeyResponseApplyReport(std::span{updated}.first<kButtonProfileHeaderSize>()));
   } catch (const DeviceError& error) {
     throw DeviceError("Key Response is saved, but the live update could not be sent. Reconnect the mouse. {}", error.message());
   }
+}
+
+u8 HidDevice::readActiveBrightness() const {
+  return decodeBrightness(exchange({kReportId, kBrightness})[kBrightnessLevelOffset]);
+}
+
+LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  std::array<std::byte, kFlashWordSize> saved{};
+  ButtonProfileHeader header{};
+  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}, FlashRange{kCustomButtonProfileWord, header}};
+  readFlash(profile, ranges, cancelled);
+  LightingStatus status{.activeBrightness = readActiveBrightness(), .savedBrightness = std::nullopt, .savedEffect = std::nullopt};
+  if (const auto level = std::to_integer<u8>(saved.front()); level <= kMaxBrightness) {
+    status.savedBrightness = level;
+  }
+  if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
+    const auto record = readCustomButtonProfile(profile, header, cancelled);
+    verifyCustomButtonProfile(record);
+    status.savedEffect = decodeSavedLightingEffect(record);
+  }
+  return status;
+}
+
+void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, const std::function<bool()>& cancelled) const {
+  const auto request = makeBrightnessWriteReport(level);
+  std::array<std::byte, kFlashWordSize> saved{};
+  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}};
+  readFlash(profile, ranges, cancelled);
+  const auto active = readActiveBrightness();
+  checkCancellation(cancelled);
+  if (active != level) {
+    sendFeature(request);
+    if (readActiveBrightness() != level) {
+      throw DeviceError("The active brightness did not match the requested level {}.", level);
+    }
+  }
+  if (saved.front() != static_cast<std::byte>(level)) {
+    sendFeature({kReportId, kSaveSettings});
+    readFlash(profile, ranges, {});
+    if (saved.front() != static_cast<std::byte>(level)) {
+      throw DeviceError("The saved brightness did not match level {} after applying it.", level);
+    }
+  }
+}
+
+void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingEffect effect, const std::function<bool()>& cancelled)
+    const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  const auto original = readCustomButtonProfile(profile, header, cancelled);
+  const auto updated = makeLightingEffectRecord(original, effect);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
 }
 
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {

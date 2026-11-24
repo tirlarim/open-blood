@@ -115,10 +115,14 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Lighting
 
-- [ ] **Read and set brightness.** Live changes and saving to flash were
-  verified in the C prototype.
-- [ ] **Change the lighting effect.** The 14-word Neon Glare section matches
-  the A70 backup. Verify effect changes, brightness, and persistence.
+- [x] **Read and set brightness.** `bloody lighting` reads the active level.
+  `bloody brightness-set LEVEL` applies and saves levels 0–3. Brightness
+  controls both the body and the wheel lighting.
+- [x] **Read and save the lighting effect.** `bloody lighting` shows the
+  effect saved in the custom button profile. `bloody lighting-effect-set`
+  saves any of the four WorkShop effects, and the mouse loads it after
+  reconnecting USB. Lights Off leaves the wheel lighting on at nonzero
+  brightness. Verified that writing preserves button assignments and macros.
 
 ## Buttons, profiles, and macros
 

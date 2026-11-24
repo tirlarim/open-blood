@@ -7,6 +7,7 @@
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
 #include "KeyResponse.hpp"
+#include "Lighting.hpp"
 #include "ReportingRate.hpp"
 #include "SensorCalibration.hpp"
 #include "commons/CFPtr.hpp"
@@ -300,6 +301,23 @@ KeyResponse readSavedKeyResponse(const std::function<bool()>& cancelled) {
 void saveKeyResponse(const u8 milliseconds, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving Key Response", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.saveKeyResponse(profile, milliseconds, cancelled);
+  });
+}
+
+LightingStatus readLighting(const std::function<bool()>& cancelled) {
+  return withSingleDevice(
+      "Reading lighting", [&](const HidDevice& device, const DeviceProfile& profile) { return device.readLighting(profile, cancelled); });
+}
+
+void saveBrightness(const u8 level, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving brightness", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveBrightness(profile, level, cancelled);
+  });
+}
+
+void saveLightingEffect(const LightingEffect effect, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving lighting effect", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveLightingEffect(profile, effect, cancelled);
   });
 }
 

@@ -5,6 +5,10 @@
 
 namespace ob {
 
+using ButtonProfileHeader = std::array<std::byte, kButtonProfileHeaderSize>;
+
+[[nodiscard]] usize buttonProfileSize(std::span<const std::byte, kButtonProfileHeaderSize> header);
+void verifyCustomButtonProfile(std::span<const std::byte> record);
 [[nodiscard]] std::array<u16, 2> profileChecksums(std::span<const std::byte> record);
 void updateProfileChecksums(std::span<std::byte> record);
 [[nodiscard]] std::vector<HidReport> makeProfileWriteReports(u16 address, std::span<const std::byte> record, usize markerCount);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Config.hpp"
+#include "ProfileRecord.hpp"
 #include <IOKit/hid/IOHIDLib.h>
 #include <functional>
 #include <optional>
@@ -15,8 +16,10 @@ struct ButtonSlots;
 struct CpiAxes;
 struct KeyResponse;
 struct LiveCpiStatus;
+struct LightingStatus;
 struct SavedCpiProfile;
 struct SensorCalibrationStatus;
+enum class LightingEffect : u8;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
 
@@ -30,6 +33,9 @@ public:
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveBrightness(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
+  void saveLightingEffect(const DeviceProfile& profile, LightingEffect effect, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
@@ -58,11 +64,19 @@ private:
   void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
+  [[nodiscard]] u8 readActiveBrightness() const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::vector<std::byte>
+  readCustomButtonProfile(const DeviceProfile& profile, const ButtonProfileHeader& header, const std::function<bool()>& cancelled) const;
+  void saveCustomButtonProfile(
+      const DeviceProfile& profile,
+      std::span<const std::byte> original,
+      std::span<const std::byte> updated,
+      const std::function<bool()>& cancelled) const;
   [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void setProfileWriteMode(bool enabled) const;
   void verifyProfileHeader(u16 address, std::span<const std::byte> expected) const;

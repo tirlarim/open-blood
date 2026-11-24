@@ -51,6 +51,7 @@ add_library(open_blood_engine STATIC
     src/device/CpiProfile.cpp
     src/device/HidDevice.cpp
     src/device/KeyResponse.cpp
+    src/device/Lighting.cpp
     src/device/ProfileRecord.cpp
     src/device/ReportingRate.cpp
     src/device/SensorCalibration.cpp

@@ -89,7 +89,7 @@ For each change, WorkShop sent these three reports in order:
 | Request prefix | Meaning |
 | --- | --- |
 | `07 11 00 00 80 00 00 00 <level>` | Brightness request with level `0–3`. |
-| `07 0a` | Follow-up also observed at startup. Its function is unconfirmed. |
+| `07 0a` | Save the settings record. Also observed at startup. |
 | `07 03 03 0b` | Additional follow-up observed after GUI changes. Its function is unconfirmed. |
 
 WorkShop then exchanged `0x05`, `0x2f`, `0x0e`, `0x0f`, and `0x0c`.
@@ -128,9 +128,35 @@ The archived dump contains that section at `0x26bb–0x26c8`.
 
 The two checksums validate the driver's Off, Constant, and Neon Glare
 blocks. For Breathing, the declared sums are `1ad5 f70a` and the
-computed sums are `1ae5 f6ae`. The effect and its persistence still need
-verification on `09da:5575`. A write should use the device's own button
-profile so that the effect change preserves its button mappings and macros.
+computed sums are `1ae5 f6ae`.
+
+On `09da:5575`, a controlled WorkShop capture recorded Lights Off, Constant
+Light, Breathing, and Neon Glare System. All four 640-word button blocks
+validated with both checksums. The operator saw the new effect immediately
+after each selection. Word 10 of the custom header points to the 14-word
+section. Its end coincides with the first button table at `word[11] + 36`.
+The effect code occupies the high byte of words 0, 2, 4, 6, 8, 10, and 12
+within the section.
+
+| Code | WorkShop effect |
+| --- | --- |
+| `00` | Lights Off |
+| `01` | Neon Glare System |
+| `02` | Constant Light |
+| `03` | Breathing |
+
+`bloody lighting-effect-set` updates these seven bytes in the device's own
+custom profile, recalculates the two checksums, and verifies the entire
+written block. The remaining bytes, including bindings and macros, are
+preserved. Lights Off disables lighting on the body. Brightness level
+`0` disables the wheel lighting as well.
+
+On macOS, all four effects matched the saved readback. With Lights Off
+saved, the body went dark after USB reconnect and the wheel stayed lit.
+Brightness level 2 persisted through the same reconnect. Full flash
+comparisons found changes only in the seven effect bytes, both button
+profile checksums, and the brightness byte. Restoring the original
+settings reproduced the starting flash image.
 
 ## DPI on firmware `0x13`
 

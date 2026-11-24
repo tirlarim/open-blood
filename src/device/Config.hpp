@@ -47,7 +47,13 @@ inline constexpr std::byte kReadDeviceInfo{0x1f};
 inline constexpr std::byte kReadConfiguration{0x02};
 inline constexpr std::byte kRequestLiveStatus{0x06};
 inline constexpr std::byte kSetLiveStatusReporting{0x09};
+inline constexpr std::byte kSaveSettings{0x0a};
 inline constexpr std::byte kSetLiveCpiPreset{0x0d};
+inline constexpr std::byte kBrightness{0x11};
+inline constexpr usize kBrightnessWriteFlagOffset = 4;
+inline constexpr std::byte kBrightnessWriteFlag{0x80};
+inline constexpr usize kBrightnessLevelOffset = 8;
+inline constexpr u8 kMaxBrightness = 3;
 inline constexpr std::byte kSensorCalibration{0x13};
 inline constexpr std::byte kSensorCalibrationMeasurement{0x12};
 inline constexpr std::byte kSensorCalibrationMeasureFlag{0x80};
@@ -101,6 +107,7 @@ inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{
 
 inline constexpr u16 kFlashFamilyWord = 0x0006;
 inline constexpr u16 kFlashSignatureWord = 0x0100;
+inline constexpr u16 kSavedBrightnessWord = 0x3e04;
 inline constexpr u16 kFlashProfileMarker = 0xa4a4;
 inline constexpr u16 kFactoryCpiWord = 0x1966;
 inline constexpr u16 kCustomCpiWord = 0x2400;
@@ -118,6 +125,26 @@ inline constexpr u8 kMaxKeyResponseCode = 17;
 inline constexpr u8 kMaxKeyResponseMilliseconds = kMaxKeyResponseCode - kMinKeyResponseCode;
 inline constexpr usize kButtonProfileLastSectionWord = 13;
 inline constexpr usize kButtonProfileHeaderSize = (kButtonProfileLastSectionWord + 1) * kFlashWordSize;
+inline constexpr usize kLightingSectionPointerWord = 10;
+inline constexpr usize kFirstButtonTablePointerWord = 11;
+inline constexpr usize kFirstButtonTableOffset = 36;
+// Only the high bytes of the even words encode the WorkShop effect preset.
+inline constexpr std::array<u16, 14> kLightingOffWords{
+    0x00ff,
+    0x0000,
+    0x0000,
+    0xff00,
+    0x00ff,
+    0xff00,
+    0x0000,
+    0x00ff,
+    0x0000,
+    0xffff,
+    0x00ff,
+    0x00ff,
+    0x00ff,
+    0xffff,
+};
 inline constexpr usize kButtonProfileEndWords = 10;
 inline constexpr usize kMaxButtonProfileWords = 0x400;
 inline constexpr std::byte kApplyButtonSettings{0x0c};
