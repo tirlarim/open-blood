@@ -1,0 +1,32 @@
+{
+  "models": {
+    "A70": {
+      "vendorId": "09da",
+      "productId": "5575",
+      "bootloaderProductId": "d022",
+      "firmwareVersion": "0x13",
+      "modes": {
+        "key": {
+          "file": "A60cir_P3332A_4EC_0_13.sn8encode5",
+          "configurationUsage": "ff32:04ec",
+          "sha256": "0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464"
+        },
+        "click": {
+          "file": "A60cir_P3332A_4EC_3_13.sn8encode5",
+          "configurationUsage": "ff32:04ef",
+          "sha256": "8bd024ac4184cd5ca33f221afbec24cc098dcda1569767467edb50978802db49"
+        }
+      },
+      "unverifiedVariants": [
+        {
+          "file": "A60cir_P3332A_4EC_1_13.sn8encode5",
+          "sha256": "5678830307eda7aac9ba785020a60ca746b3746bc44c119d5b7e9b58f3448ef1"
+        },
+        {
+          "file": "A60cir_P3332A_4EC_2_13.sn8encode5",
+          "sha256": "2414118501c90efacfb89d4792b98c3a146d46f183efc7e9157806dc50a9edd3"
+        }
+      ]
+    }
+  }
+}

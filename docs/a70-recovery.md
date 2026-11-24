@@ -35,9 +35,12 @@ the desired firmware and return to normal mode.
 
 ## Switch programming modes from normal mode
 
+From the repository root, pass the image from `resources/` for the target
+mode.
+
 ```sh
-bloody switch-mode click /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --apply
-bloody switch-mode key /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
+bloody switch-mode click resources/A60cir_P3332A_4EC_3_13.sn8encode5 --apply
+bloody switch-mode key resources/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
 ```
 
 Use the WorkShop image for the target mode. With `--apply`, the
@@ -51,8 +54,11 @@ same firmware image and the corresponding `--mode`.
 
 ## Recover on macOS
 
-Select the programming mode and its corresponding firmware file from the
-installed WorkShop 8 `FW\USB` folder. Both images report firmware `0x13`.
+The [firmware catalog](../resources/firmware.json) lists the four
+`A60cir_P3332A_4EC_*_13.sn8encode5` files from the installed WorkShop 8
+`FW\USB` folder. Image paths are relative to the catalog. Variants
+`0` and `3` are verified for A70 recovery. Variants `1` and `2` have
+no verified mode assignment. Both supported images report firmware `0x13`.
 
 | Option | Programming mode | Firmware file | Configuration usage |
 | --- | --- | --- | --- |
@@ -66,8 +72,8 @@ port and restarted the interrupted flash sector before completing recovery.
 1. Validate the file and build the report sequence offline.
 
    ```sh
-   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --mode key
-   bloody recover /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click
+   bloody recover resources/A60cir_P3332A_4EC_0_13.sn8encode5 --mode key
+   bloody recover resources/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click
    ```
 
 2. Release the loader from UTM if necessary. Run `bloody status` to
@@ -77,7 +83,7 @@ port and restarted the interrupted flash sector before completing recovery.
    range. Custom settings in that range will be lost.
 
    ```sh
-   bloody recover /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click --apply
+   bloody recover resources/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click --apply
    ```
 
 4. Check movement, left click, right click, and lighting. The CLI
