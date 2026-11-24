@@ -28,10 +28,14 @@ std::array<u16, 2> customCpiChecksums(const CpiWords& words) {
   return {static_cast<u16>(sum), static_cast<u16>(weighted)};
 }
 
+u32 linkedCpiCode(const u32 cpi) {
+  return (cpi + kLinkedCpiRegisterStep / 2) / kLinkedCpiRegisterStep - 1;
+}
+
 std::optional<u16> decodeLinkedCpi(const u16 code) {
   const u32 registerValue = static_cast<u32>(code) + 1;
   const u32 cpi = (registerValue * kLinkedCpiRegisterStep + kCpiStep / 2) / kCpiStep * kCpiStep;
-  if (cpi >= kCpiStep && cpi <= kMaxCpiBeforeScaling && (cpi + kLinkedCpiRegisterStep / 2) / kLinkedCpiRegisterStep == registerValue) {
+  if (cpi >= kCpiStep && cpi <= kMaxCpiBeforeScaling && linkedCpiCode(cpi) == code) {
     return static_cast<u16>(cpi);
   }
   return std::nullopt;
@@ -101,25 +105,69 @@ std::optional<CpiTable> decodeCustomCpiTable(const CpiWords& words) {
   return decodeCpiTable(words, true);
 }
 
+CpiTable requireEnabledCustomCpiTable(const CpiWords& words) {
+  auto table = decodeCustomCpiTable(words);
+  if (words[0] != kFlashProfileMarker || !table) {
+    throw DeviceError("Editing CPI presets requires a valid, enabled custom CPI profile.");
+  }
+  return std::move(*table);
+}
+
+CpiRecord packCustomCpiRecord(CpiWords words) {
+  const auto [sum, weighted] = customCpiChecksums(words);
+  words[kCpiChecksumWord] = sum;
+  words[kCpiWeightedChecksumWord] = weighted;
+  CpiRecord record{};
+  for (usize index = 0; index < words.size(); ++index) {
+    storeLittleEndianWord(record, index * kFlashWordSize, words[index]);
+  }
+  return record;
+}
+
+std::array<u16, kCpiPresetWords> encodeCpiAxes(const CpiAxes cpi) {
+  const auto valid = [](const u16 value) {
+    return value >= kCpiStep && value <= kMaxCpi && value % kCpiStep == 0;
+  };
+  if (!valid(cpi.x) || !valid(cpi.y)) {
+    throw DeviceError("CPI must be a multiple of {} from {} to {}.", kCpiStep, kCpiStep, kMaxCpi);
+  }
+  if (cpi.x == cpi.y && cpi.x <= kMaxCpiBeforeScaling) {
+    return {kCpiUnitScale, kCpiUnitScale, static_cast<u16>(linkedCpiCode(cpi.x))};
+  }
+  const auto baseCpi = static_cast<u32>(std::min<usize>(std::max(cpi.x, cpi.y), kMaxCpiBeforeScaling));
+  const auto scale = [baseCpi](const u16 value) {
+    return static_cast<u16>((value * u32{kCpiUnitScale} + baseCpi / 2) / baseCpi);
+  };
+  return {scale(cpi.x), scale(cpi.y), kScaledCpiCodes[baseCpi / kCpiStep - 1]};
+}
+
 }  // namespace
 
-CpiRecord makeStartupCpiRecord(CpiRecord record, const usize presetIndex) {
+CpiRecord makeStartupCpiRecord(const CpiRecord& record, const usize presetIndex) {
   auto words = unpackCpiWords(record);
-  const auto table = decodeCustomCpiTable(words);
-  if (words[0] != kFlashProfileMarker || !table) {
-    throw DeviceError("Saving a startup preset requires a valid, enabled custom CPI profile.");
-  }
-  const auto enabledCount = *table->enabledPresetCount;
+  const auto table = requireEnabledCustomCpiTable(words);
+  const auto enabledCount = *table.enabledPresetCount;
   if (presetIndex >= enabledCount) {
     throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, enabledCount);
   }
 
   words[kCpiInitialPresetWord] = static_cast<u16>(presetIndex);
-  const auto [sum, weighted] = customCpiChecksums(words);
-  storeLittleEndianWord(record, kCpiInitialPresetWord * kFlashWordSize, words[kCpiInitialPresetWord]);
-  storeLittleEndianWord(record, kCpiChecksumWord * kFlashWordSize, sum);
-  storeLittleEndianWord(record, kCpiWeightedChecksumWord * kFlashWordSize, weighted);
-  return record;
+  return packCustomCpiRecord(words);
+}
+
+CpiRecord makeEditedCpiRecord(const CpiRecord& record, const usize presetIndex, const CpiAxes cpi) {
+  auto words = unpackCpiWords(record);
+  const auto table = requireEnabledCustomCpiTable(words);
+  if (presetIndex >= table.presets.size()) {
+    throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, table.presets.size());
+  }
+  const auto& current = table.presets[presetIndex];
+  if (current.cpi == cpi) {
+    return record;
+  }
+  const auto encoded = encodeCpiAxes(cpi);
+  std::ranges::copy(encoded, words.begin() + static_cast<isize>(kFirstCpiPresetWord + presetIndex * kCpiPresetWords));
+  return packCustomCpiRecord(words);
 }
 
 std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record) {

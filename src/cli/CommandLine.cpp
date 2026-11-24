@@ -22,6 +22,8 @@ std::string validateBackupParent(const std::string& value) {
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
   i32 presetNumber{};
+  u16 xCpi{};
+  u16 yCpi{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
@@ -29,11 +31,14 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
   auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
   auto* cpiStartup = cli.add_subcommand("cpi-startup", "Save an enabled custom CPI preset for power-on");
-  for (auto* command : {cpiSelect, cpiStartup}) {
+  auto* cpiSet = cli.add_subcommand("cpi-set", "Save X and Y values for a custom CPI preset");
+  for (auto* command : {cpiSelect, cpiStartup, cpiSet}) {
     command->add_option("PRESET", presetNumber, "Preset number shown by cpi-profile")
         ->required()
         ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
   }
+  cpiSet->add_option("X", xCpi, "X-axis CPI in steps of 100")->required()->check(CLI::Range(kCpiStep, kMaxCpi));
+  cpiSet->add_option("Y", yCpi, "Y-axis CPI in steps of 100 (defaults to X)")->check(CLI::Range(kCpiStep, kMaxCpi));
   auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
@@ -65,6 +70,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiStartup->parsed()) {
     return CpiStartupCommand{.presetIndex = static_cast<usize>(presetNumber - 1)};
+  }
+  if (cpiSet->parsed()) {
+    return CpiSetCommand{.presetIndex = static_cast<usize>(presetNumber - 1), .xCpi = xCpi, .yCpi = yCpi == 0 ? xCpi : yCpi};
   }
   if (rawCpiProfile->parsed()) {
     return CpiProfileCommand{.showRaw = true};

@@ -12,6 +12,7 @@ namespace ob {
 class DeviceError;
 struct DeviceIdentity;
 struct ButtonSlots;
+struct CpiAxes;
 struct SavedCpiProfile;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
@@ -28,6 +29,7 @@ public:
   [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
   void saveStartupCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
+  void saveCpiPreset(const DeviceProfile& profile, usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {
@@ -51,6 +53,11 @@ private:
   [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void setProfileWriteMode(bool enabled) const;
   void writeCustomCpiRecord(const CpiRecord& record) const;
+  void saveCustomCpiRecord(
+      const DeviceProfile& profile,
+      const CpiRecord& original,
+      const CpiRecord& updated,
+      const std::function<bool()>& cancelled) const;
 
   IOHIDDeviceRef device_;
   u16 usage_;

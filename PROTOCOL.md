@@ -362,6 +362,16 @@ in the full flash image. Preset 1 remained active until the USB cable was
 unplugged. After reconnecting, preset 4 was both active and saved at startup.
 The CLI rejected preset 5 while it was disabled.
 
+### Saving a preset's X and Y values
+
+`bloody cpi-set` encodes the three words for the requested custom preset and
+recalculates the two checksums. It uses the same upload and verification as
+`cpi-startup`. Linked values up to 6200 CPI use the WorkShop linked encoding.
+For scaled values, Open Blood uses the larger axis as the base, capped at
+6200 CPI, and rounds each scale to the nearest integer. This applies the
+same 6200 CPI limit to either axis. All other preset words and the startup
+selection are preserved.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

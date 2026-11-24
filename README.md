@@ -109,6 +109,18 @@ The command saves the selection in flash and verifies it by reading it back.
 The mouse uses the saved preset after the next power cycle. Use `cpi-select`
 to change the active preset in the current session.
 
+## Save CPI values for a preset
+
+```sh
+./cmake-build-debug-native-apple/bloody cpi-set 2 1300
+./cmake-build-debug-native-apple/bloody cpi-set 3 3200 4700
+```
+
+Use one value for both axes or pass X and Y separately. Values range from
+100 to 12000 in increments of 100. The command changes one row in the
+enabled custom profile. Reconnect the mouse or use `cpi-select` to apply
+the new setting to the active preset.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

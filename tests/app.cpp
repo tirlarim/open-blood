@@ -62,6 +62,16 @@ TEST(CommandLine, ParsesCpiStartupAsAZeroBasedIndex) {
   EXPECT_EQ(std::get<CpiStartupCommand>(command).presetIndex, 3u);
 }
 
+TEST(CommandLine, UsesTheSameCpiForBothAxesWhenYIsOmitted) {
+  const std::array argv{"bloody", "cpi-set", "2", "1300"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  ASSERT_TRUE(std::holds_alternative<CpiSetCommand>(command));
+  const auto& edit = std::get<CpiSetCommand>(command);
+  EXPECT_EQ(edit.presetIndex, 1u);
+  EXPECT_EQ(edit.xCpi, 1300u);
+  EXPECT_EQ(edit.yCpi, 1300u);
+}
+
 TEST(CommandLine, RawRequiresSubcommand) {
   const std::array argv{"bloody", "raw"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);

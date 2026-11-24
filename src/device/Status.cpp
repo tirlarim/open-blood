@@ -322,4 +322,10 @@ void saveStartupCpiPreset(const usize presetIndex, const std::function<bool()>& 
   });
 }
 
+void saveCpiPreset(const usize presetIndex, const CpiAxes cpi, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving a CPI preset", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveCpiPreset(profile, presetIndex, cpi, cancelled);
+  });
+}
+
 }  // namespace ob

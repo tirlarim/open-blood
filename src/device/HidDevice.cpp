@@ -305,9 +305,25 @@ void HidDevice::writeCustomCpiRecord(const CpiRecord& record) const {
 }
 
 void HidDevice::saveStartupCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
-  const auto records = readCpiRecords(profile, cancelled);
-  const auto updated = makeStartupCpiRecord(records.custom, presetIndex);
-  if (updated == records.custom) {
+  const auto original = readCpiRecords(profile, cancelled).custom;
+  saveCustomCpiRecord(profile, original, makeStartupCpiRecord(original, presetIndex), cancelled);
+}
+
+void HidDevice::saveCpiPreset(
+    const DeviceProfile& profile,
+    const usize presetIndex,
+    const CpiAxes cpi,
+    const std::function<bool()>& cancelled) const {
+  const auto original = readCpiRecords(profile, cancelled).custom;
+  saveCustomCpiRecord(profile, original, makeEditedCpiRecord(original, presetIndex, cpi), cancelled);
+}
+
+void HidDevice::saveCustomCpiRecord(
+    const DeviceProfile& profile,
+    const CpiRecord& original,
+    const CpiRecord& updated,
+    const std::function<bool()>& cancelled) const {
+  if (updated == original) {
     return;
   }
 
@@ -316,11 +332,11 @@ void HidDevice::saveStartupCpiPreset(const DeviceProfile& profile, const usize p
   const auto header = exchange(request);
   constexpr usize headerSize = kCpiPresetCountWord * kFlashWordSize;
   if (!std::ranges::equal(std::span{header}.first(kFlashHeaderSize), std::span{request}.first(kFlashHeaderSize)) ||
-      !std::ranges::equal(std::span{header}.subspan(kFlashHeaderSize, headerSize), std::span{records.custom}.first(headerSize))) {
+      !std::ranges::equal(std::span{header}.subspan(kFlashHeaderSize, headerSize), std::span{original}.first(headerSize))) {
     throw DeviceError("The custom CPI profile header changed before saving. Read the profile and retry.");
   }
   if (cancelled && cancelled()) {
-    throw DeviceError("Saving the startup CPI preset was interrupted before writing.");
+    throw DeviceError("Saving the custom CPI profile was interrupted before writing.");
   }
 
   // Complete the flash transaction and verify the result before allowing interruption again.

@@ -122,6 +122,27 @@ TEST(CpiProfile, RejectsSavingAnUnavailableStartupPreset) {
   EXPECT_THROW(static_cast<void>(makeStartupCpiRecord(corrupt, 3)), DeviceError);
 }
 
+TEST(CpiProfile, ChangesOnlyTheEditedLinkedPresetAndChecksums) {
+  auto expected = fourEnabledRecord;
+  expected[4] = std::byte{0xb1};
+  expected[6] = std::byte{0xdf};
+  expected[22] = std::byte{0x1d};
+  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1300, 1300}), expected);
+  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1200, 1200}), fourEnabledRecord);
+  EXPECT_THROW(static_cast<void>(makeEditedCpiRecord(fourEnabledRecord, 1, {1350, 1350})), DeviceError);
+}
+
+TEST(CpiProfile, EncodesSeparateAxesWithEitherAxisAboveTheBaseLimit) {
+  for (const auto cpi : {CpiAxes{3200, 4700}, CpiAxes{12000, 7400}, CpiAxes{7400, 12000}}) {
+    const auto edited = makeEditedCpiRecord(fourEnabledRecord, 2, cpi);
+    const auto saved = decodeSavedCpiProfile(factoryRecord, edited);
+    ASSERT_TRUE(saved.custom);
+    EXPECT_EQ(saved.custom->presets[2].cpi, cpi);
+    EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
+    EXPECT_EQ(saved.custom->initialPresetIndex, 0u);
+  }
+}
+
 TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
   auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
   const auto chunks = makeCpiWriteChunks(expectedPayload);
