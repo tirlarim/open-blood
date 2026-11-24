@@ -90,7 +90,8 @@ inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{
     std::byte{0x52},
     std::byte{0x49},
     std::byte{0x18},
-    std::byte{0x22}};
+    std::byte{0x22},
+};
 
 inline constexpr u16 kFlashFamilyWord = 0x0006;
 inline constexpr u16 kFlashSignatureWord = 0x0100;
