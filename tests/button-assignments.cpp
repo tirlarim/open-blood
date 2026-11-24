@@ -346,9 +346,24 @@ TEST(ButtonAssignments, EncodesCapturedConsumerAndSystemControlActionsFromTheCli
     ButtonActionWords words;
   };
   constexpr std::array samples{
-      Sample{"volume-up", "Volume Up", {0x34e9, 0x30e9}},
+      Sample{"browser-back", "Browser Back", {0x3624, 0x3224}},
       Sample{"browser-forward", "Browser Forward", {0x3625, 0x3225}},
+      Sample{"browser-stop", "Browser Stop", {0x3626, 0x3226}},
+      Sample{"browser-refresh", "Browser Refresh", {0x3627, 0x3227}},
+      Sample{"browser-search", "Browser Search", {0x3621, 0x3221}},
+      Sample{"browser-favorites", "Browser Favorites", {0x362a, 0x322a}},
+      Sample{"browser-home", "Browser Home", {0x3623, 0x3223}},
+      Sample{"email", "E-mail", {0x358a, 0x318a}},
+      Sample{"media-player", "Media Player", {0x3583, 0x3183}},
+      Sample{"previous-track", "Previous Track", {0x34b6, 0x30b6}},
+      Sample{"next-track", "Next Track", {0x34b5, 0x30b5}},
+      Sample{"playback-stop", "Playback Stop", {0x34b7, 0x30b7}},
+      Sample{"play-pause", "Play/Pause", {0x34cd, 0x30cd}},
+      Sample{"mute", "Mute", {0x34e2, 0x30e2}},
+      Sample{"volume-up", "Volume Up", {0x34e9, 0x30e9}},
+      Sample{"volume-down", "Volume Down", {0x34ea, 0x30ea}},
       Sample{"calculator", "Calculator", {0x3592, 0x3192}},
+      Sample{"my-computer", "My Computer", {0x3594, 0x3194}},
       Sample{"sleep", "System Sleep", {0x3982, 0x3882}},
       Sample{"shutdown", "System Power Down", {0x3981, 0x3881}},
   };

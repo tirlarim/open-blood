@@ -845,32 +845,30 @@ stopped working after it closed.
 
 Consumer Control bindings use `3400 | usage` for press and
 `3000 | usage` for release. The WorkShop default `Keyboard.xml`
-stores these usages under `Simulator=7`. In the active mouse profile
-`Mouse.xml`, Volume +, Next, and Calculator used the same IDs as the
-default keyboard data and matched the USB flash upload. The other
-consumer entries use the same encoding with the usage from the shipped
-catalog where an A70 upload is still missing.
+stores these usages under `Simulator=7`. WorkShop uploads on the A70
+confirmed all 18 Consumer Control pairs. Their usages match the shipped
+catalog.
 
 | WorkShop option | Usage | A70 press / release in WorkShop uploads |
 | --- | --- | --- |
-| Back | `224` | |
+| Back | `224` | `3624 3224` |
 | Next | `225` | `3625 3225` |
 | First Stop (browser) | `226` | `3626 3226` |
-| Refresh | `227` | |
-| Search | `221` | |
-| My Favorite | `22a` | |
+| Refresh | `227` | `3627 3227` |
+| Search | `221` | `3621 3221` |
+| My Favorite | `22a` | `362a 322a` |
 | Web Browser | `223` | `3623 3223` |
-| E-mail | `18a` | |
+| E-mail | `18a` | `358a 318a` |
 | Media Player | `183` | `3583 3183` |
-| Previous Track | `0b6` | |
-| Next Track | `0b5` | |
+| Previous Track | `0b6` | `34b6 30b6` |
+| Next Track | `0b5` | `34b5 30b5` |
 | Second Stop (playback) | `0b7` | `34b7 30b7` |
 | Play/Pause | `0cd` | `34cd 30cd` |
 | Mute | `0e2` | `34e2 30e2` |
 | Volume + | `0e9` | `34e9 30e9` |
-| Volume - | `0ea` | |
+| Volume - | `0ea` | `34ea 30ea` |
 | Calculator | `192` | `3592 3192` |
-| My Computer | `194` | |
+| My Computer | `194` | `3594 3194` |
 
 Sleep and Shut down used `Simulator=8` with Generic Desktop System
 Control usages in the active mouse profile. WorkShop uploaded Sleep
