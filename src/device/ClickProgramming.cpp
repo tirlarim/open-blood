@@ -92,12 +92,12 @@ std::vector<u16> clickSequence(const ClickPreset preset) {
   const auto clicks = static_cast<usize>(choice - kWritableClickPresets.begin()) + 2;
   std::vector<u16> sequence;
   for (usize index = 0; index < clicks; ++index) {
-    sequence.append_range(kCustomClickPress);
+    sequence.insert(sequence.end(), kCustomClickPress.begin(), kCustomClickPress.end());
     if (index + 1 < clicks) {
-      sequence.append_range(kCustomClickGap);
+      sequence.insert(sequence.end(), kCustomClickGap.begin(), kCustomClickGap.end());
     }
   }
-  sequence.append_range(kCustomClickLastRelease);
+  sequence.insert(sequence.end(), kCustomClickLastRelease.begin(), kCustomClickLastRelease.end());
   return sequence;
 }
 

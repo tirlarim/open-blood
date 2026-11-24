@@ -321,14 +321,14 @@ For an A70 that appears as `09da:d022`, follow the
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design discussion and the
 proposed roadmap for multiple models, platforms, and frontends.
 
-The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,
-and response validation. It calls IOKit and Core Foundation through their
-C interfaces and uses RAII for resource cleanup. The public status API
-returns C++ values. The CLI target uses CLI11 for command parsing and calls
-`DeviceStatus::printStatus()` for console output. Both targets use the
-shared headers template PCH and fixed-width types. Device errors carry
-their captured stack and the entry point reports them through the shared
-logger.
+The `open_blood_core` target handles HID reports through HIDAPI and
+contains the device protocol and codecs. The macOS engine target,
+`open_blood_engine`, uses IOKit and Core Foundation for USB discovery and
+reconnect tracking. The public status API returns C++ values. The CLI
+uses CLI11 for command parsing and calls `DeviceStatus::printStatus()`
+for console output. The targets use the shared headers template PCH and
+fixed-width types. Device errors carry their captured stack and the entry
+point reports them through the shared logger.
 
 Device IDs and HID protocol constants live in `src/device/Config.hpp`.
 The A70 is the only configured model. Shared Core Foundation and IOKit

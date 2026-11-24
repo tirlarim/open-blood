@@ -1,0 +1,101 @@
+#include "HidConnection.hpp"
+#include "Error/DeviceError.hpp"
+#include <algorithm>
+#include <hidapi/hidapi.h>
+#include <iterator>
+#include <string>
+#include <utility>
+#if defined(__APPLE__)
+#include <hidapi/hidapi_darwin.h>
+#endif
+
+namespace ob {
+namespace {
+
+class HidApi {
+public:
+  HidApi() {
+    if (hid_init() != 0) {
+      throw HidError("Could not initialize HIDAPI.");
+    }
+#if defined(__APPLE__)
+    hid_darwin_set_open_exclusive(0);
+#endif
+  }
+
+  ~HidApi() { hid_exit(); }
+};
+
+HidError hidError(hid_device* device, const std::string_view operation, const wchar_t* detail) {
+  if (!detail) {
+    detail = hid_error(device);
+  }
+  if (!detail || *detail == L'\0') {
+    return HidError("{} failed.", operation);
+  }
+  std::string message;
+  std::ranges::transform(std::wstring_view{detail}, std::back_inserter(message), [](const wchar_t character) {
+    return character >= L' ' && character <= L'~' ? static_cast<char>(character) : '?';
+  });
+  return HidError("{}: {}", operation, message);
+}
+
+hid_device* openHidPath(const std::string_view path) {
+  initializeHidApi();
+  auto* device = hid_open_path(std::string{path}.c_str());
+  if (!device) {
+    throw hidError(nullptr, "Opening the HID configuration interface", nullptr);
+  }
+  return device;
+}
+
+}  // namespace
+
+void initializeHidApi() {
+  static const HidApi api;
+}
+
+void HidConnection::Close::operator()(hid_device_* device) const noexcept {
+  hid_close(device);
+}
+
+HidConnection::HidConnection(const std::string_view path) : device_(openHidPath(path)) {}
+
+void HidConnection::sendFeature(const std::span<const std::byte> report) const {
+  const auto size = hid_send_feature_report(device_.get(), reinterpret_cast<const unsigned char*>(report.data()), report.size());
+  if (size < 0) {
+    throw hidError(device_.get(), "Sending a HID feature report", nullptr);
+  }
+  if (std::cmp_not_equal(size, report.size())) {
+    throw HidError("Sent {} of {} HID feature report bytes.", size, report.size());
+  }
+}
+
+usize HidConnection::readFeature(const std::span<std::byte> report) const {
+  const auto size = hid_get_feature_report(device_.get(), reinterpret_cast<unsigned char*>(report.data()), report.size());
+  if (size < 0) {
+    throw hidError(device_.get(), "Reading a HID feature reply", nullptr);
+  }
+  return static_cast<usize>(size);
+}
+
+usize HidConnection::readInput(const std::span<std::byte> report, const std::chrono::milliseconds timeout) const {
+  const auto size =
+      hid_read_timeout(device_.get(), reinterpret_cast<unsigned char*>(report.data()), report.size(), static_cast<int>(timeout.count()));
+  if (size < 0) {
+    throw hidError(device_.get(), "Reading a HID input report", hid_read_error(device_.get()));
+  }
+  return static_cast<usize>(size);
+}
+
+std::optional<u32> HidConnection::locationId() const {
+#if defined(__APPLE__)
+  u32 location = 0;
+  if (hid_darwin_get_location_id(device_.get(), &location) == 0) {
+    return location;
+  }
+#endif
+  return std::nullopt;
+}
+
+}  // namespace ob

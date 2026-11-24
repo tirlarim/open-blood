@@ -3,7 +3,6 @@
 #include <backtrace/errors/TracedBaseError.hpp>
 #include <fmt/format.h>
 #include <string>
-#include <types/types.h>
 #include <utility>
 
 namespace ob {
@@ -16,13 +15,9 @@ public:
   explicit DeviceError(fmt::format_string<Args...> format, Args&&... args) : TracedBaseError(format, std::forward<Args>(args)...) {}
 };
 
-class IokitError final : public DeviceError {
+class HidError final : public DeviceError {
 public:
-  IokitError(const i32 result, std::string message) : DeviceError(std::move(message)), result_(result) {}
-  [[nodiscard]] i32 result() const { return result_; }
-
-private:
-  i32 result_;
+  using DeviceError::DeviceError;
 };
 
 }  // namespace ob

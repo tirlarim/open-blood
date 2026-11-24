@@ -11,9 +11,6 @@ list(APPEND CMAKE_MODULE_PATH
 
 project(open_blood LANGUAGES CXX)
 
-if(NOT APPLE)
-  message(FATAL_ERROR "The engine currently uses the macOS IOKit USB and HID APIs.")
-endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
 
@@ -22,7 +19,7 @@ include(StacktraceHelpers)
 include(ClangTimeTrace)
 include(ClangProjectSetup)
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
   clang_enforce_homebrew_llvm()
   clang_configure_linker()
 endif()
@@ -32,7 +29,9 @@ if(APPLE AND VERBOSE_LINKAGE_WARNINGS)
   endforeach()
 endif()
 
-apply_global_cxx_cpu_tuning_flags()
+if(APPLE)
+  apply_global_cxx_cpu_tuning_flags()
+endif()
 
 set(SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
 set(PCH_HEADER "${SRC_DIR}/pch.h")
@@ -43,27 +42,24 @@ find_package(traitify CONFIG REQUIRED)
 find_package(backtrace CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
-find_package(CLI11 CONFIG REQUIRED)
-find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
-find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+find_package(hidapi 0.15 CONFIG REQUIRED)
 
-add_library(open_blood_engine STATIC
+add_library(open_blood_core STATIC
     src/device/ButtonAssignments.cpp
     src/device/ClickProgramming.cpp
     src/device/CpiProfile.cpp
-    src/device/FirmwareRecovery.cpp
     src/device/HidDevice.cpp
     src/device/KeyResponse.cpp
     src/device/Lighting.cpp
     src/device/ProfileRecord.cpp
     src/device/ReportingRate.cpp
     src/device/SensorCalibration.cpp
-    src/device/Status.cpp
+    src/platform/HidConnection.cpp
 )
-target_compile_features(open_blood_engine PUBLIC cxx_std_26)
-target_include_directories(open_blood_engine PUBLIC "${SRC_DIR}")
-target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
-target_link_libraries(open_blood_engine
+target_compile_features(open_blood_core PUBLIC cxx_std_26)
+target_include_directories(open_blood_core PUBLIC "${SRC_DIR}")
+target_precompile_headers(open_blood_core PRIVATE "${PCH_HEADER}")
+target_link_libraries(open_blood_core
     PUBLIC
     tlr::types
     tlr::logger
@@ -76,6 +72,32 @@ target_link_libraries(open_blood_engine
     fmt::fmt
     PRIVATE
     absl::cleanup
+    "$<IF:$<PLATFORM_ID:Linux>,hidapi::hidraw,hidapi::hidapi>"
+)
+if(APPLE)
+  apply_target_flags_for_stacktrace(open_blood_core)
+endif()
+if(WIN32)
+  target_compile_definitions(open_blood_core PRIVATE NOMINMAX)
+endif()
+enable_clang_time_trace(open_blood_core)
+
+if(NOT APPLE)
+  message(STATUS "Building open_blood_core. Device discovery, recovery image loading, and the CLI currently require macOS.")
+  return()
+endif()
+
+find_package(CLI11 CONFIG REQUIRED)
+find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
+find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+
+add_library(open_blood_engine STATIC src/device/FirmwareRecovery.cpp src/device/Status.cpp)
+target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
+target_link_libraries(open_blood_engine
+    PUBLIC
+    open_blood_core
+    PRIVATE
+    hidapi::hidapi
     "${IOKIT_FRAMEWORK}"
     "${COREFOUNDATION_FRAMEWORK}"
 )

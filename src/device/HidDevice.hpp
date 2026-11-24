@@ -3,7 +3,7 @@
 #include "ClickProgramming.hpp"
 #include "Config.hpp"
 #include "ProfileRecord.hpp"
-#include <IOKit/hid/IOHIDLib.h>
+#include "platform/HidConnection.hpp"
 #include <functional>
 #include <optional>
 #include <traitify/copy_move/NonCopyable.hpp>
@@ -12,7 +12,6 @@
 namespace ob {
 
 class A70RecoveryImage;
-class IokitError;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
@@ -27,18 +26,14 @@ struct SavedCpiProfile;
 struct SensorCalibrationStatus;
 enum class LightingEffect : u8;
 
-[[nodiscard]] IokitError iokitError(std::string_view operation, IOReturn result);
-[[nodiscard]] bool isHidConnectionInterrupted(IOReturn result);
-
 struct RecoveryWriteInterruption {
   usize reportIndex;
-  IOReturn result;
+  std::string detail;
 };
 
 class HidDevice : private NonCopyable {
 public:
-  HidDevice(IOHIDDeviceRef device, u16 usage);
-  ~HidDevice();
+  HidDevice(HidConnection connection, u16 usage);
 
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
@@ -97,7 +92,6 @@ private:
     std::vector<std::byte> bytes;
   };
 
-  [[nodiscard]] IOReturn setFeature(const HidReport& request) const;
   void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
@@ -137,7 +131,7 @@ private:
       const CpiRecord& updated,
       const std::function<bool()>& cancelled) const;
 
-  IOHIDDeviceRef device_;
+  HidConnection connection_;
   u16 usage_;
 };
 

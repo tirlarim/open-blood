@@ -16,6 +16,10 @@
       "name": "gtest",
       "default-features": false
     },
+    {
+      "name": "hidapi",
+      "version>=": "0.15.0"
+    },
     "logger",
     "random",
     "traitify",

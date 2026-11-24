@@ -18,15 +18,16 @@
 #include "commons/RegistryObject.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
-#include <IOKit/hid/IOHIDLib.h>
 #include <algorithm>
 #include <array>
 #include <cerrno>
 #include <concepts>
 #include <fcntl.h>
 #include <functional>
+#include <hidapi/hidapi.h>
 #include <limits.h>
 #include <limits>
+#include <mach/mach_error.h>
 #include <string>
 #include <sys/file.h>
 #include <system_error>
@@ -84,7 +85,7 @@ std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
   io_iterator_t iterator = IO_OBJECT_NULL;
   const auto result = IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator);
   if (result != KERN_SUCCESS) {
-    throw iokitError("Enumerating USB devices", result);
+    throw DeviceError("Enumerating USB devices: {} (0x{:08x})", mach_error_string(result), static_cast<u32>(result));
   }
   const RegistryObject devices(iterator);
 
@@ -148,91 +149,74 @@ private:
 };
 
 struct ConfigurationInterface {
-  IOHIDDeviceRef device;
+  HidConnection connection;
   u16 usage;
 };
 
-bool matchesUsbDevice(IOHIDDeviceRef device, const DeviceStatus& status) {
-  return status.locationId &&
-         unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDProductIDKey))) == status.productId &&
-         unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDLocationIDKey))) == status.locationId;
-}
-
 class HidDevices : private NonCopyable {
 public:
-  explicit HidDevices(const i32 vendorId) : manager_(IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone)) {
-    const CFPtr<CFNumberRef> vendor{CFNumberCreate(kCFAllocatorDefault, kCFNumberIntType, &vendorId)};
-    if (!manager_ || !vendor) {
-      throw DeviceError("Could not initialize HID discovery.");
-    }
-
-    const void* key = CFSTR(kIOHIDVendorIDKey);
-    const void* value = vendor.get();
-    const CFPtr<CFDictionaryRef> filter{
-        CFDictionaryCreate(kCFAllocatorDefault, &key, &value, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks)};
-    if (!filter) {
-      throw DeviceError("Could not create a HID device filter.");
-    }
-    IOHIDManagerSetDeviceMatching(manager_.get(), filter.get());
-
-    devices_.reset(IOHIDManagerCopyDevices(manager_.get()));
-    if (devices_ && CFSetGetCount(devices_.get()) > 0) {
-      entries_.resize(static_cast<usize>(CFSetGetCount(devices_.get())));
-      CFSetGetValues(devices_.get(), entries_.data());
-    }
+  explicit HidDevices(const u16 vendorId) {
+    initializeHidApi();
+    devices_.reset(hid_enumerate(vendorId, 0));
   }
 
   [[nodiscard]] std::optional<ConfigurationInterface> find(const DeviceStatus& status, const DeviceProfile& profile) const {
-    if (!status.locationId || status.state == ConnectionState::bootloader) {
+    if (status.state == ConnectionState::bootloader) {
       return std::nullopt;
     }
-
-    std::optional<ConfigurationInterface> match;
-    for (const auto* entry : entries_) {
-      auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
-      if (!matchesUsbDevice(device, status)) {
-        continue;
-      }
-      const auto usage = std::ranges::find_if(profile.configurationUsages, [&](const u16 candidate) {
-        return IOHIDDeviceConformsTo(device, profile.configurationPage, candidate);
-      });
-      if (usage != profile.configurationUsages.end()) {
-        if (match) {
-          throw DeviceError("Several HID configuration interfaces match this device.");
-        }
-        match = ConfigurationInterface{device, *usage};
-      }
-    }
-    return match;
+    return findMatching(status, [&](const hid_device_info& entry) {
+      return entry.usage_page == profile.configurationPage &&
+             std::ranges::find(profile.configurationUsages, entry.usage) != profile.configurationUsages.end();
+    });
   }
 
-  [[nodiscard]] IOHIDDeviceRef findBootloader(const DeviceStatus& status) const {
-    IOHIDDeviceRef match = nullptr;
-    for (const auto* entry : entries_) {
-      auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
-      if (matchesUsbDevice(device, status)) {
-        if (match != nullptr) {
-          throw DeviceError("Several HID interfaces match the A70 bootloader.");
-        }
-        match = device;
-      }
-    }
-    return match;
+  [[nodiscard]] std::optional<ConfigurationInterface> findBootloader(const DeviceStatus& status) const {
+    return findMatching(status, [](const hid_device_info&) { return true; });
   }
 
 private:
-  CFPtr<IOHIDManagerRef> manager_;
-  CFPtr<CFSetRef> devices_;
-  std::vector<const void*> entries_;
+  template <typename Predicate>
+    requires std::predicate<const Predicate&, const hid_device_info&>
+  [[nodiscard]] std::optional<ConfigurationInterface> findMatching(const DeviceStatus& status, const Predicate& matchesUsage) const {
+    if (!status.locationId) {
+      return std::nullopt;
+    }
+    std::optional<ConfigurationInterface> match;
+    std::string_view matchedPath;
+    for (auto* entry = devices_.get(); entry; entry = entry->next) {
+      if (entry->product_id != status.productId || !entry->path || entry->path == matchedPath || !matchesUsage(*entry)) {
+        continue;
+      }
+      auto connection = [&]() -> std::optional<HidConnection> {
+        try {
+          return HidConnection(entry->path);
+        } catch (const HidError& error) {
+          Logger::debug("{}", getExceptionChain(error));
+          return std::nullopt;
+        }
+      }();
+      if (!connection || connection->locationId() != status.locationId) {
+        continue;
+      }
+      if (match) {
+        throw DeviceError("Several HID interfaces match this device.");
+      }
+      matchedPath = entry->path;
+      match = ConfigurationInterface{std::move(*connection), entry->usage};
+    }
+    return match;
+  }
+
+  std::unique_ptr<hid_device_info, decltype(&hid_free_enumeration)> devices_{nullptr, hid_free_enumeration};
 };
 
 void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const DeviceProfile& profile) {
   try {
-    const auto match = hidDevices.find(status, profile);
+    auto match = hidDevices.find(status, profile);
     if (!match) {
       return;
     }
-    const HidDevice device(match->device, match->usage);
+    const HidDevice device(std::move(match->connection), match->usage);
     status.identity = device.readIdentity(profile);
     status.state = ConnectionState::ready;
     status.detail.clear();
@@ -276,7 +260,7 @@ std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, cons
     if (fresh != statuses.end() && fresh->state == ConnectionState::bootloader && fresh->registryEntryId &&
         (!requireNewEntry || fresh->registryEntryId != previous.registryEntryId)) {
       const HidDevices hidDevices(profile.vendorId);
-      if (hidDevices.findBootloader(*fresh) != nullptr) {
+      if (hidDevices.findBootloader(*fresh)) {
         return std::move(*fresh);
       }
     }
@@ -289,11 +273,11 @@ template <typename Operation>
   requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
 auto withMatchingDevice(const DeviceProfile& profile, const DeviceStatus& status, const Operation& operation) {
   const HidDevices hidDevices(profile.vendorId);
-  const auto match = hidDevices.find(status, profile);
+  auto match = hidDevices.find(status, profile);
   if (!match) {
     throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
   }
-  const HidDevice device(match->device, match->usage);
+  const HidDevice device(std::move(match->connection), match->usage);
   return std::invoke(operation, device, profile);
 }
 
@@ -406,7 +390,7 @@ DeviceStatus restartSelectedDevice(
     throw DeviceError("Restart cancelled.");
   }
 
-  std::optional<IOReturn> interruptedRestart;
+  std::optional<std::string> interruptedRestart;
   if (before.state == ConnectionState::bootloader) {
     if (enterBootloader) {
       throw DeviceError("The mouse is already in bootloader mode. Run bloody status.");
@@ -414,16 +398,16 @@ DeviceStatus restartSelectedDevice(
     for (usize attempt = 0;; ++attempt) {
       try {
         const HidDevices hidDevices(profile.vendorId);
-        const auto match = hidDevices.findBootloader(before);
-        if (match == nullptr) {
+        auto match = hidDevices.findBootloader(before);
+        if (!match) {
           throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
         }
-        const HidDevice device(match, 0);
+        const HidDevice device(std::move(match->connection), 0);
         device.verifyA70Bootloader();
         device.restart();
         break;
-      } catch (const IokitError& error) {
-        if (!isHidConnectionInterrupted(error.result()) || attempt >= kRecoveryRetries) {
+      } catch (const HidError&) {
+        if (attempt >= kRecoveryRetries) {
           throw;
         }
         auto fresh = waitForBootloader(profile, before, true);
@@ -453,11 +437,8 @@ DeviceStatus restartSelectedDevice(
       }
       try {
         device.restart();
-      } catch (const IokitError& error) {
-        if (!isHidConnectionInterrupted(error.result())) {
-          throw;
-        }
-        interruptedRestart = error.result();
+      } catch (const HidError& error) {
+        interruptedRestart = error.message();
       }
     });
   }
@@ -474,7 +455,7 @@ DeviceStatus restartSelectedDevice(
     std::this_thread::sleep_for(kResetReconnectInterval);
   }
   if (interruptedRestart) {
-    throw iokitError("Restarting the mouse", *interruptedRestart);
+    throw HidError("Restarting the mouse: {}", *interruptedRestart);
   }
   throw DeviceError("The mouse did not reconnect on the same USB port after restart. Run bloody status.");
 }
@@ -493,20 +474,17 @@ void recoverSelectedA70(
   for (usize attempt = 0;; ++attempt) {
     const auto interruption = [&]() -> std::optional<RecoveryWriteInterruption> {
       const HidDevices hidDevices(profile.vendorId);
-      const auto target = hidDevices.findBootloader(current);
-      if (target == nullptr) {
+      auto target = hidDevices.findBootloader(current);
+      if (!target) {
         throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
       }
       try {
-        const HidDevice bootloader(target, 0);
+        const HidDevice bootloader(std::move(target->connection), 0);
         const auto progress = bootloader.writeRecoveryFirmware(image, firstReport, writeInterrupted ? std::function<bool()>{} : cancelled);
         writeInterrupted = writeInterrupted || progress.has_value();
         return progress;
-      } catch (const IokitError& error) {
-        if (!isHidConnectionInterrupted(error.result())) {
-          throw;
-        }
-        return RecoveryWriteInterruption{firstReport, error.result()};
+      } catch (const HidError& error) {
+        return RecoveryWriteInterruption{firstReport, error.message()};
       }
     }();
     if (!interruption) {
@@ -515,8 +493,7 @@ void recoverSelectedA70(
     const auto reportIndex = interruption->reportIndex;
     auto fresh = attempt < kRecoveryRetries ? waitForBootloader(profile, current, true) : std::nullopt;
     if (!fresh) {
-      throw iokitError(fmt::format("Recovery stopped at write report {} of {}", reportIndex + 1, image.reports().size() - 1),
-                       interruption->result);
+      throw HidError("Recovery stopped at write report {} of {}: {}", reportIndex + 1, image.reports().size() - 1, interruption->detail);
     }
     // Replay the interrupted sector from its erase report. The final marker can be sent again on its own.
     firstReport = reportIndex - reportIndex % kA70RecoveryBlocksPerSector;
