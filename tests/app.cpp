@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "App.hpp"
 #include "cli/CommandLine.hpp"
+#include "device/Config.hpp"
 #include <gtest/gtest.h>
 #include <utility>
 
@@ -18,11 +19,24 @@ TEST(CommandLine, RecoveryOnlyWritesWhenExplicitlyRequested) {
   const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());
   ASSERT_TRUE(std::holds_alternative<RecoverCommand>(preview));
   EXPECT_EQ(std::get<RecoverCommand>(preview).path, __FILE__);
+  EXPECT_EQ(std::get<RecoverCommand>(preview).mode, A70RecoveryMode::key);
   EXPECT_FALSE(std::get<RecoverCommand>(preview).apply);
   const std::array applyArgs{"bloody", "recover", __FILE__, "--apply"};
   const auto apply = parseCommandLine(static_cast<i32>(applyArgs.size()), applyArgs.data());
   ASSERT_TRUE(std::holds_alternative<RecoverCommand>(apply));
   EXPECT_TRUE(std::get<RecoverCommand>(apply).apply);
+}
+
+TEST(CommandLine, ParsesRecoveryMode) {
+  const std::array clickArgs{"bloody", "recover", __FILE__, "--mode", "click"};
+  const auto parsed = parseCommandLine(static_cast<i32>(clickArgs.size()), clickArgs.data());
+  ASSERT_TRUE(std::holds_alternative<RecoverCommand>(parsed));
+  EXPECT_EQ(std::get<RecoverCommand>(parsed).mode, A70RecoveryMode::click);
+
+  const std::array invalidArgs{"bloody", "recover", __FILE__, "--mode", "automatic"};
+  const auto invalid = parseCommandLine(static_cast<i32>(invalidArgs.size()), invalidArgs.data());
+  ASSERT_TRUE(std::holds_alternative<CommandLineExit>(invalid));
+  EXPECT_EQ(std::get<CommandLineExit>(invalid).code, 2);
 }
 
 namespace {

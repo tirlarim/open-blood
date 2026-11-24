@@ -8,6 +8,7 @@
 
 namespace ob {
 
+enum class A70RecoveryMode : u8;
 enum class LightingEffect : u8;
 
 struct StatusCommand {};
@@ -81,6 +82,7 @@ struct ResetCommand {};
 
 struct RecoverCommand {
   std::string path;
+  A70RecoveryMode mode;
   bool apply;
 };
 

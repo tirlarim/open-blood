@@ -33,7 +33,8 @@ namespace {
 
 }  // namespace
 
-A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path) {
+A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path, const A70RecoveryMode mode) {
+  const auto& profile = recoveryProfile(mode);
   std::ifstream file(path, std::ios::binary);
   if (!file) {
     throw DeviceError("Could not open recovery firmware {}.", path.string());
@@ -41,8 +42,8 @@ A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path) {
 
   std::array<std::byte, kA70RecoveryEncodedBodySize + kWorkShopFirmwareSeedSize> encoded{};
   if (!file.read(reinterpret_cast<char*>(encoded.data()), encoded.size()) || file.peek() != std::char_traits<char>::eof() ||
-      sha256(encoded) != kA70RecoveryFirmwareSha256) {
-    throw DeviceError("Unsupported recovery firmware. Expected the verified {} image.", kA70RecoveryFirmwareName);
+      sha256(encoded) != profile.firmwareSha256) {
+    throw DeviceError("Unsupported recovery firmware for {}. Expected the verified {} image.", profile.name, profile.firmwareFile);
   }
 
   // The WorkShop container is AES-128-ECB with an appended four-byte XOR seed.
@@ -89,10 +90,10 @@ A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path) {
   reports.push_back(commit);
   reports.push_back({kReportId, kRestartDevice});
 
-  if (sha256(std::as_bytes(std::span{reports})) != kA70RecoveryReportsSha256) {
+  if (sha256(std::as_bytes(std::span{reports})) != profile.reportsSha256) {
     throw DeviceError("The generated recovery reports do not match the verified WorkShop capture.");
   }
-  return A70RecoveryImage(std::move(reports));
+  return A70RecoveryImage(std::move(reports), mode);
 }
 
 }  // namespace ob

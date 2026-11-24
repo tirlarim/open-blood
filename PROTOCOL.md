@@ -1014,14 +1014,26 @@ The factory container uses an appended four-byte XOR seed and
 AES-128-ECB, as documented by
 [bloody-sn8encode-re](https://github.com/Vakarux12/bloody-sn8encode-re/blob/b81b42e1242225adfd5fe2540a2b728499b88760/decode_config.py).
 In the decoded image, flash word `w` starts at file offset
-`0x100 + 2*w`. The bulk upload matches the decoded variant 0 file
-with three edits. It stages word `0x0100` as `ffff`, then puts the
+`0x100 + 2*w`. WorkShop stages word `0x0100` as `ffff` and puts the
 low and high bytes of USB PID `5575` in the low bytes of words
 `0x0528` and `0x0529`. The commit restores `a4a4` at word `0x0100`.
-The SHA-256 of the concatenated 976 block reports, commit, and
-restart is `6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef`.
-The CLI checks this digest as well as the factory file's digest before
-opening a bootloader for recovery.
+
+A separate capture of Click Programming recovery recorded 984 successful
+calls. WorkShop opened `A60cir_P3332A_4EC_3_13.sn8encode5` and the
+mouse returned as `09da:5575` with firmware `0x13` and usage
+`ff32:04ef`. The three probes and their replies, block headers,
+padding, commit and restart matched the Key Programming capture.
+The decoded variant 3 image needed the same three edits. The resulting
+bulk upload differed from Key Programming in 82 of the 976 blocks.
+
+| Mode | WorkShop image variant | SHA-256 of 976 block reports, commit, and restart |
+| --- | --- | --- |
+| Key Programming | `0` | `6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef` |
+| Click Programming | `3` | `5690b12e0e9b1564b9f98fc5a7add6cac654d1c802e2bb48e937f92532fc2524` |
+
+The CLI checks both the firmware file's digest and the generated report
+digest for the selected mode before opening the bootloader. After
+restart it verifies the normal-mode HID usage for that mode.
 
 ### Native macOS recovery
 

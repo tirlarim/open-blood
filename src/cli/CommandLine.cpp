@@ -24,6 +24,7 @@ std::string validateBackupParent(const std::string& value) {
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
   std::string firmwarePath;
+  std::string recoveryMode{recoveryProfile(A70RecoveryMode::key).argument};
   i32 presetNumber{};
   i32 keyResponseMilliseconds{};
   u16 xCpi{};
@@ -124,10 +125,18 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   const auto* reset = cli.add_subcommand("reset", "Switch to factory CPI and button profiles and restart the mouse");
-  auto* recover = cli.add_subcommand("recover", "Validate or restore factory Key Programming firmware for an A70 bootloader");
+  auto* recover = cli.add_subcommand("recover", "Validate or restore factory firmware for an A70 bootloader");
   recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")
       ->required()
       ->check(CLI::ExistingFile);
+  constexpr auto recoveryModes = [] {
+    std::array<std::string_view, kA70RecoveryProfiles.size()> modes{};
+    std::ranges::transform(kA70RecoveryProfiles, modes.begin(), &A70RecoveryProfile::argument);
+    return modes;
+  }();
+  recover->add_option("--mode", recoveryMode, "Programming mode to restore")
+      ->check(CLI::IsMember(recoveryModes))
+      ->capture_default_str();
   recover->add_flag("--apply", applyRecovery, "Flash the A70 bootloader (overwrites saved settings)");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
@@ -149,7 +158,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     return ResetCommand{};
   }
   if (recover->parsed()) {
-    return RecoverCommand{std::move(firmwarePath), applyRecovery};
+    const auto mode = std::ranges::find(recoveryModes, recoveryMode) - recoveryModes.begin();
+    return RecoverCommand{std::move(firmwarePath), static_cast<A70RecoveryMode>(mode), applyRecovery};
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};

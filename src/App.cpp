@@ -142,16 +142,17 @@ i32 runCommand(const ResetCommand& /*unused*/) {
 }
 
 i32 runCommand(const RecoverCommand& command) {
-  const auto image = A70RecoveryImage::load(command.path);
+  const auto image = A70RecoveryImage::load(command.path, command.mode);
+  const auto& profile = image.profile();
   if (!command.apply) {
     fmt::println(
-        "Verified A70 Key Programming firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
-        kDeviceProfile.flash.firmwareVersion, kA70RecoveryBlockCount);
+        "Verified A70 {} firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
+        profile.name, profile.firmwareVersion, kA70RecoveryBlockCount);
     return 0;
   }
   fmt::println(stderr, "Keep the A70 connected until recovery completes.");
   withFlashInterrupts([&] { recoverA70(image, isFlashInterrupted); });
-  fmt::println("The A70 restarted in normal mode with Key Programming firmware 0x{:02x}.", kDeviceProfile.flash.firmwareVersion);
+  fmt::println("The A70 restarted in normal mode with {} firmware 0x{:02x}.", profile.name, profile.firmwareVersion);
   return 0;
 }
 

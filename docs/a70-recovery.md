@@ -19,22 +19,25 @@ that enumerates as `09da:d022`, use the firmware recovery procedure.
 
 ## Recover on macOS
 
-The native command reproduces a successful WorkShop recovery into Key
-Programming mode (firmware `0x13`, configuration usage `ff32:04ec`).
-The macOS CLI restored an A70 from `09da:d022` and verified this
-identity after restart. If macOS resets the USB connection during upload,
-the CLI can reopen the loader on the same port and repeat the interrupted
-flash sector.
+Select the programming mode and its corresponding firmware file from the
+installed WorkShop 8 `FW\USB` folder. Both images report firmware `0x13`.
 
-Keep a copy of `A60cir_P3332A_4EC_0_13.sn8encode5` from the installed
-WorkShop 8 `FW\USB` folder. The CLI uses this file directly on macOS.
-The expected SHA-256 is
-`0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464`.
+| Option | Programming mode | Firmware file | Configuration usage |
+| --- | --- | --- | --- |
+| `--mode key` (default) | Key Programming | `A60cir_P3332A_4EC_0_13.sn8encode5` | `ff32:04ec` |
+| `--mode click` | Click Programming | `A60cir_P3332A_4EC_3_13.sn8encode5` | `ff32:04ef` |
+
+The macOS CLI restored Key Programming on hardware. For Click Programming,
+the generated reports match a successful WorkShop recovery byte for byte.
+The Click Programming write through macOS still needs a hardware test.
+If macOS resets the USB connection during upload, the CLI can reopen the
+loader on the same port and repeat the interrupted flash sector.
 
 1. Validate the file and build the report sequence offline.
 
    ```sh
-   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5
+   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --mode key
+   bloody recover /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click
    ```
 
 2. Release the loader from UTM if necessary. Run `bloody status` to
@@ -44,7 +47,7 @@ The expected SHA-256 is
    range. Custom settings in that range will be lost.
 
    ```sh
-   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
+   bloody recover /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click --apply
    ```
 
 4. Check movement, left click, right click, and lighting. The CLI
@@ -86,8 +89,7 @@ whether the firmware changed.
 On 2026-11-24, switching between **Full Key Programming** and **Left
 Click Programming** in WorkShop 8 repeatedly left the A70 at
 `09da:d022`. The WorkShop window froze. Launching a fresh instance
-with the loader already attached restored it. One recovery returned
-configuration usage `ff32:04ef`. The recovery recorded with HID
-payloads returned `ff32:04ec` (Key Programming). The command that
-caused the failure remains unknown. See the
-[USB capture notes](../PROTOCOL.md#bootloader-recovery-in-windows).
+with the loader already attached restored it. HID captures of separate
+recoveries showed `ff32:04ec` for Key Programming and `ff32:04ef` for
+Click Programming. The command that caused the failure remains unknown.
+See the [USB capture notes](../PROTOCOL.md#bootloader-recovery-in-windows).

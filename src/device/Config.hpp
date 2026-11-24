@@ -100,9 +100,46 @@ inline constexpr usize kFlashWordSize = 2;
 inline constexpr usize kFlashHeaderSize = 8;
 inline constexpr u16 kFlashWindowStride = 0x18;
 inline constexpr std::byte kFlashWindowMode{0x60};
-inline constexpr std::string_view kA70RecoveryFirmwareName = "A60cir_P3332A_4EC_0_13.sn8encode5";
-inline constexpr std::string_view kA70RecoveryFirmwareSha256 = "0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464";
-inline constexpr std::string_view kA70RecoveryReportsSha256 = "6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef";
+enum class A70RecoveryMode : u8 {
+  key,
+  click,
+};
+
+struct A70RecoveryProfile {
+  std::string_view argument;
+  std::string_view name;
+  std::string_view firmwareFile;
+  std::string_view firmwareSha256;
+  std::string_view reportsSha256;
+  u16 configurationUsage;
+  u8 firmwareVersion;
+};
+
+inline constexpr std::array kA70RecoveryProfiles{
+    A70RecoveryProfile{
+        .argument = "key",
+        .name = "Key Programming",
+        .firmwareFile = "A60cir_P3332A_4EC_0_13.sn8encode5",
+        .firmwareSha256 = "0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464",
+        .reportsSha256 = "6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef",
+        .configurationUsage = 0x04ec,
+        .firmwareVersion = 0x13,
+    },
+    A70RecoveryProfile{
+        .argument = "click",
+        .name = "Click Programming",
+        .firmwareFile = "A60cir_P3332A_4EC_3_13.sn8encode5",
+        .firmwareSha256 = "8bd024ac4184cd5ca33f221afbec24cc098dcda1569767467edb50978802db49",
+        .reportsSha256 = "5690b12e0e9b1564b9f98fc5a7add6cac654d1c802e2bb48e937f92532fc2524",
+        .configurationUsage = 0x04ef,
+        .firmwareVersion = 0x13,
+    },
+};
+
+[[nodiscard]] constexpr const A70RecoveryProfile& recoveryProfile(const A70RecoveryMode mode) {
+  return kA70RecoveryProfiles.at(std::to_underlying(mode));
+}
+
 inline constexpr std::array<u8, 16> kWorkShopFirmwareContainerKey{
     0x56, 0x28, 0xfa, 0x96, 0xcc, 0xb5, 0x19, 0x8f, 0x48, 0x09, 0x82, 0x99, 0xda, 0x02, 0xac, 0x67,
 };

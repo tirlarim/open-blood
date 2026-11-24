@@ -439,8 +439,8 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
       const HidDevices hidDevices(profile.vendorId);
       identifyDevice(*after, hidDevices, profile);
       if (after->identity) {
-        if (after->identity->configurationUsage != profile.flash.configurationUsage ||
-            after->identity->firmwareVersion != profile.flash.firmwareVersion) {
+        if (after->identity->configurationUsage != image.profile().configurationUsage ||
+            after->identity->firmwareVersion != image.profile().firmwareVersion) {
           throw DeviceError("The mouse restarted, but the recovered firmware or configuration usage was unexpected. Run bloody status.");
         }
         return;
