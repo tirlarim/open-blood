@@ -155,8 +155,9 @@ prototype and WorkShop captures record progress toward unchecked items.
       on macOS. Map the keys available in the Keyboard dialog, starting
       with the captured F8 example.
     - [ ] **Mouse.** The CLI recognizes the captured Reverse Y-axis code.
-      The macOS pointer and wheel tests showed no reversal. Verify its WorkShop
-      behavior and check click, side, and wheel actions across inputs.
+      Pointer and wheel direction stayed unchanged in macOS and Windows,
+      including with WorkShop open. Check click, side, and wheel actions
+      across inputs.
     - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
       enabled presets.
     - [ ] **Office Hot Keys.** Copy, Paste, Delete, Double Click, and

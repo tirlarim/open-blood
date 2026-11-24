@@ -709,6 +709,11 @@ Upward wheel steps also retained positive HID wheel counts across a
 separate toggle test. Middle click set to No Setting produced no button
 event during the macOS test.
 
+On Windows, WorkShop saved the same Reverse Y-axis pair on the lower
+side button. Operating that button produced no visible change in
+pointer or wheel direction with WorkShop open or after closing it.
+The A70 still reported the binding in flash after returning to macOS.
+
 ### Office, media, and other assignment captures
 
 The button table points to sequences with `c000 | word_offset`.
