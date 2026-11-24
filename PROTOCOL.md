@@ -727,7 +727,8 @@ release entry means that release has no separate action.
 | Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
 | Triple Fire | A distinct press sequence with three left-button pairs, delays, and movement words `408f` and `7f8f`. |
 | Open Web | A press sequence beginning with the GUI modifier and R, then keyboard input for a URL. WorkShop did not prompt for a URL during this capture. The user observed the Windows Run shortcut. |
-| Screen Capture, Mouse Gestures, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. Host dispatch and storage require a separate check. |
+| All Minimum | Press sequence `2308 280a 2110 2896 2010 280a 2208 262f`, then `262e` on release. Sends the left GUI modifier and M, the Windows Minimize All shortcut. |
+| Screen Capture, Mouse Gestures, Open a file, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. |
 
 Two further profile uploads confirmed the same press and release
 sequences for every named Ctrl shortcut in the Office menu. The only
@@ -751,6 +752,32 @@ The A70 emitted left Control and keyboard C press/release events for the
 CLI Copy binding on macOS. The Double Click binding emitted successive
 left-button down/up pairs. macOS applications choose how to handle the
 resulting input.
+
+#### WorkShop host profile
+
+The active Windows configuration was stored under
+`Accounts/Guest/UserLog/Mouse/<device>/English/kernel4/0/Mouse.xml`
+in the WorkShop installation. For this capture, directory `0`
+was Full Key Programming Profile 1. The file retained distinct
+actions even where the mouse flash contained `262e 262e`.
+
+| WorkShop action | `Mouse.xml` entry |
+| --- | --- |
+| Mouse Gestures | `Simulator=2`, `Object=1`, `MacroName=Mouse.gestures` |
+| Screen Capture | `Simulator=16`, `Object=1` |
+| Open a file | `Simulator=20`, `Object=0`, file path in `MacroName` |
+| All Minimum | `Simulator=24`, `Object=0`. WorkShop also compiled the GUI+M sequence into flash. |
+
+The shipped `Data/Mouse/English/Scripts/Gestures Library/Mouse.gestures`
+contains 16 XML gesture records. Its six assigned actions match the
+tested dialog configuration. Up and Down use Play/Pause and Mute.
+Left and Right use Cut and Paste. Right–Left and Left–Right use the
+WorkShop browser and media-player entries. The remaining ten gestures
+use No Setting.
+
+The Paste Text dialog stored the test text in
+`Data/Mouse/Forms/PasteTextForm/TextStrings/Text1.txt` under the WorkShop
+installation. The tested Paste Text button entry did not contain that text.
 
 #### Multi-Media Hot Keys
 
@@ -776,7 +803,7 @@ catalog where an A70 upload is still missing.
 | Previous Track | `0b6` | |
 | Next Track | `0b5` | |
 | Second Stop (playback) | `0b7` | `34b7 30b7` |
-| Play/Pause | `0cd` | |
+| Play/Pause | `0cd` | `34cd 30cd` |
 | Mute | `0e2` | `34e2 30e2` |
 | Volume + | `0e9` | `34e9 30e9` |
 | Volume - | `0ea` | |

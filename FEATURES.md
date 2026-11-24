@@ -163,18 +163,20 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [ ] **Office Hot Keys.** The CLI encodes all named Ctrl shortcuts,
       Delete, Double Click, and Triple Click. Verified the shared shortcut
       sequence against WorkShop uploads and observed Copy's HID events
-      and Double Click on macOS. Triple Fire, Open Web, Paste Text,
-      Minimum, and Maximum have captured records. Verify host behavior
-      and capture All Minimum and Open a file.
+      and Double Click on macOS. Captured the remaining Office bindings,
+      including All Minimum (GUI+M) and Open a file (a Windows profile
+      path). Verify the remaining device and host actions.
     - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
       System Control actions, including both Stops. Mute worked on macOS.
       Captured Sleep and Shut down without pressing the assigned buttons.
       Verify the remaining usages inferred from the WorkShop catalog and
       distinguish HID emission from macOS application handling.
     - [ ] **Screen Function.** Screen Capture saved the No Setting pair
-      in the tested button slot. Determine how WorkShop dispatches it.
-    - [ ] **Mouse Gestures.** The tested gesture binding saved the No Setting
-      pair. Identify where assignments are stored and recognized.
+      on the mouse and a distinct action in the Windows profile. Verify
+      WorkShop dispatch.
+    - [ ] **Mouse Gestures.** The button table saved the No Setting pair.
+      The Windows profile references an XML gesture library. Verify
+      recognition in WorkShop.
     - [ ] **Sniper Rifle.** Captured all six choices. The CLI supports
       Sniper Rifle 1 as `--cpi hold` on right and side buttons. Verified
       the live override flag on press and release on macOS. Verify the
