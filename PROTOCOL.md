@@ -1070,6 +1070,33 @@ sent Button 2 from the physical left button and Button 1 from the
 physical right button. Mode `3` then ran the four-click sequence
 from the physical right button.
 
+### COMBO and Oscar compatibility
+
+The older Super Combo editor creates sequences of input events and
+delays with one-shot, held-repeat, and toggle-repeat modes. Oscar adds
+variables, conditions, loops, and jumps. The manuals describe editor
+behavior. The general binary instruction format for the A70 remains
+undocumented in the sources reviewed here.
+[Bloody manuals for Super Combo and Oscar II](https://www.bloody.com/tw/bloody6-manual.asp)
+
+The WorkShop `.amc` templates examined under
+`DefaultLog/<kernel>/Sniper/` are UTF-16 XML. They contain separate
+`KeyDown` and `KeyUp` scripts. The A70 receives compiled words in its
+button record and emits HID events without WorkShop. The source file,
+the compiled words, and the emitted HID events represent three
+different formats. Compatibility between Oscar II and Oscar III
+compiled output on the A70 remains unverified.
+
+Bloodless documents V7/V7M sequence references and elementary actions,
+including keyboard shortcuts and double click. The AMC Sens Converter
+edits movement commands in existing files. The Bloody7 research
+provides a file decoder that can help inspect packaged resources. The
+review did not identify a public compiler for arbitrary Oscar scripts
+targeting the A70.
+[Bloodless sequence notes](https://github.com/jmcjm/Bloodless/blob/main/PROTOCOL.md#sequences-macros-c-on-two-mice)
+[AMC Sens Converter](https://github.com/BoranCanOzel/Bloody-AMC-Sens-Converter)
+[Bloody7 file decoder](https://github.com/Vakarux12/bloody-sn8encode-re#tools)
+
 ## Settings reset in normal mode on firmware `0x13`
 
 The WorkShop button-page Reset sent the following zero-padded 64-byte

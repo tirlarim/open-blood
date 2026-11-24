@@ -257,8 +257,10 @@ prototype and WorkShop captures record progress toward unchecked items.
   also host-side. Restoring the M2 label sent no flash upload.
 - [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click
   Programming COMBOs and the Select Combo File and Select Macro File menus,
-  including storage and execution. Deferred until after Basic Click
-  Programming.
+  including storage and execution. Deferred. The public projects reviewed
+  cover file handling and simple button sequences. General Oscar import
+  still needs a compiler or bytecode specification verified on the A70.
+  See [COMBO and Oscar compatibility](PROTOCOL.md#combo-and-oscar-compatibility).
 - [ ] **Configure custom macOS button actions.** Track host-side actions
   separately from the assignments stored and executed by the mouse.
 
