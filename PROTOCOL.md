@@ -936,6 +936,48 @@ before activating the override. Both cleared it on physical release.
 Preset 5 emitted right-button down, a left-button click pair, and
 right-button up, with the CPI override clear throughout.
 
+## Left Click Programming on the A70
+
+The tested Click Programming firmware identifies as `ff32:04ef`.
+The physical `1`, `N`, and `3` buttons select what the next physical
+left click does. With WorkShop closed and the A70 attached to macOS,
+one left click in mode `1` emitted one Button 1 down/up pair. In
+mode `N` it emitted two Button 1 pairs. After assigning the bundled
+**M-Right key** COMBO to `3`, one left click in that mode emitted
+one Button 2 down/up pair. These events came from the A70's HID device.
+WorkShop prepared and installed the programmed action on the mouse.
+After restoring the triple-hit preset and restarting on macOS, mode
+`3` turned the wheel LED yellow and one physical left click emitted
+three Button 1 down/up pairs. Pressing `1` returned to regular clicks.
+
+For both the M-Right key upload and the return to the triple-hit
+preset, Apply wrote a custom record starting at flash word `0x2600`.
+The `07 2f 79` reports carried 16 words each. WorkShop deferred
+both `a4a4` markers until the data was sent, closed write mode, and
+sent `07 0c` with payload prefix `06 80 01`. The uploaded records
+matched the existing sum and weighted-sum checksum calculation.
+
+Word 5 of the record is `0000`. Word 11 points to a directory whose
+first three words correspond to `1`, `N`, and `3`. The directory
+was at relative word `0x00b7` in the M-Right key upload and `0x00c9`
+in the triple-hit upload. Offsets in the directory are relative to the
+start of the record. For entries of the form `c000 | offset`, the low
+14 bits point to a sequence terminated by `262f`.
+
+| Selector | Uploaded entry | Sequence or visible action |
+| --- | --- | --- |
+| `1` | `262e` | WorkShop labels this uneditable. The mouse sends the normal left click. |
+| `N` | `c08a` | `2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 262f` |
+| `3`, M-Right key | `c097` | `2502 2840 262f` |
+| `3`, triple hit | `c097` | `2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 262f` |
+
+The `3` reference used the same relative address in both uploads,
+while the words at that address changed. The directory offset and
+later section offsets also changed. A CLI writer needs to update
+references when the replacement changes the record layout. These
+tests covered the bundled COMBO examples above. The general script
+instruction set, other script actions, and LED encoding remain open.
+
 ## Settings reset in normal mode on firmware `0x13`
 
 The WorkShop button-page Reset sent the following zero-padded 64-byte

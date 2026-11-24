@@ -194,8 +194,15 @@ prototype and WorkShop captures record progress toward unchecked items.
       click sequence for preset 5, and the click and key sequence for
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
-- [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
-  inherited assignments, left/right button swap, and wheel LED indicators.
+- [ ] **Left Click Programming.**
+  - [x] Verify where the A70 executes a click mode and a reassigned
+    COMBO. The mouse emits the resulting button events without WorkShop.
+    Triple hit and its yellow wheel indicator work after a restart.
+  - [x] Locate the `N` and `3` sequence references in a saved profile
+    and identify the associated WorkShop upload.
+  - [ ] Read and write click-mode assignments from the CLI.
+  - [ ] Verify inherited assignments, the left/right button swap, and
+    wheel LED controls.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
   selection by mouse button, keyboard key, or active application.
   - [x] Capture WorkShop's commands to enter the bootloader from Key
