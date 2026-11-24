@@ -82,12 +82,22 @@ starting WorkShop. If WorkShop freezes again and the ID stays at
 `09da:d022`, record that outcome. A frozen window alone does not show
 whether the firmware changed.
 
-## Known failure when selecting a programming mode
+## Match the mode before connecting a working A70 to WorkShop
 
-On 2026-11-24, switching between **Full Key Programming** and **Left
-Click Programming** in WorkShop 8 repeatedly left the A70 at
-`09da:d022`. The WorkShop window froze. Launching a fresh instance
-with the loader already attached restored it. HID captures of separate
-recoveries showed `ff32:04ec` for Key Programming and `ff32:04ef` for
-Click Programming. The command that caused the failure remains unknown.
-See the [USB capture notes](../PROTOCOL.md#bootloader-recovery-in-windows).
+In the A70 tests, WorkShop 8 retained its selected programming mode.
+When WorkShop started with a working A70 in the other mode, it attempted
+a mode change. The pointer stopped, WorkShop froze, and macOS found
+the mouse at `09da:d022`. Selecting the other mode with the mouse
+connected produced the same outcome.
+
+Before connecting a working A70 to Windows, use `bloody status` on the
+Mac to read its configuration usage. Set WorkShop to the matching mode
+while the mouse is disconnected from Windows. Use **Full Key
+Programming** for `ff32:04ec` or **Left Click Programming** for
+`ff32:04ef`.
+
+If the A70 is already in the loader, `bloody recover --mode key` or
+`--mode click` selects which firmware to install. A fresh WorkShop launch
+with the loader already attached also restored it to the mode WorkShop
+had selected. The transition from a working A70 to the loader remains
+unverified in the native CLI.

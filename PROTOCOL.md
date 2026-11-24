@@ -1054,3 +1054,11 @@ In the Click Programming run, a USB reset interrupted report 857, the
 first report of its sector. The CLI reopened the loader and started
 again at report 857. The A70 returned as `09da:5575`, firmware
 `0x13`, configuration usage `ff32:04ef` on the original port.
+
+### Entering the bootloader from normal mode
+
+The operator observed WorkShop startup with a saved programming mode that
+differed from the working A70's mode. The application attempted a mode
+change and the mouse re-enumerated as `09da:d022`. The captures above
+started with the mouse already in the loader. A capture of the transition
+from `09da:5575` to `09da:d022` is still needed for native mode switching.

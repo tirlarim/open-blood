@@ -197,8 +197,10 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
-  selection by mouse button, keyboard key, or active application, and
-  switching between Full Key Programming and Left Click Programming.
+  selection by mouse button, keyboard key, or active application.
+  For Full Key Programming and Left Click Programming, verify how to
+  request bootloader mode from a working A70, then reuse `bloody recover`
+  to install the selected firmware.
 - [ ] **Assign combinations and macros.** Cover the Select Combo File and
   Select Macro File menus, including storage and execution. Deferred until
   after the built-in assignments and Left Click Programming.
