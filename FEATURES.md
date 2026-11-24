@@ -87,8 +87,22 @@ prototype and WorkShop captures record progress toward unchecked items.
   `main.cpl` are reflected in WorkShop.
 - [x] **Scroll wheel steps.** Documented as a Windows setting. Changes made
   in `main.cpl` are reflected in WorkShop.
-- [ ] **Calibrate the sensor.** Verify the behavior of the calibration control
-  and its persistence.
+- [ ] **Sensor Calibration tab**
+  - [ ] **Manual setting**
+    - [ ] **Read.** Capture WorkShop while reading and changing the slider
+      to identify the setting. Verify the range, step, and encoding.
+      Show the selected level in the CLI and distinguish the active and
+      saved values if the mouse exposes both.
+    - [ ] **Write.** Set a valid slider level from the CLI. Verify when it
+      takes effect, read it back, and check persistence after reconnecting
+      USB. Compare the flash image to verify that unrelated settings are
+      preserved.
+  - [ ] **Automatic calibration.** Capture the exchange from pressing
+    **Calibration** until WorkShop displays the chosen level. Determine
+    whether WorkShop or the mouse selects the level, what physical steps
+    calibration requires, and how the result relates to the manual setting.
+    Verify when it takes effect and whether it persists. Use the verified
+    sequence to decide how to support automatic calibration on macOS.
 
 ## Lighting
 
