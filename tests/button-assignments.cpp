@@ -112,6 +112,56 @@ TEST(ButtonAssignments, EncodesTheHeldCpiOverrideForRightAndSideButtons) {
   }
 }
 
+TEST(ButtonAssignments, WritesAndRecognizesAllCapturedSniperPresets) {
+  struct Sample {
+    const char* preset;
+    std::string_view label;
+    std::vector<u16> press;
+    std::vector<u16> release;
+  };
+  const std::array samples{
+      Sample{"1", "Hold CPI (Sniper Rifle 1)", {0x2628}, {0x2629}},
+      Sample{"2", "Sniper Rifle 2", {0x2502, 0x2628, 0x262f}, {0x2402, 0x2629, 0x262f}},
+      Sample{"3", "Sniper Rifle 3", {0x2502, 0x2810, 0x2402, 0x2628, 0x262f}, {0x2402, 0x2629, 0x262f}},
+      Sample{
+          "4", "Sniper Rifle 4", {0x2502, 0x2878, 0x2402, 0x2878, 0x2502, 0x2864, 0x2402, 0x2628, 0x262f}, {0x2402, 0x2629, 0x262f}},
+      Sample{"5", "Sniper Rifle 5", {0x2502, 0x28e6, 0x2501, 0x2810, 0x2401, 0x2832, 0x2402, 0x280a, 0x262f}, {0x262e}},
+      Sample{"6",
+             "Sniper Rifle 6",
+             {0x2501, 0x2810, 0x2401, 0x2832, 0x2120, 0x2810, 0x2020, 0x2832, 0x2114, 0x2810, 0x2014, 0x2832, 0x262f},
+             {0x262e}},
+  };
+  const auto original = makeButtonProfile();
+  for (const auto& sample : samples) {
+    SCOPED_TRACE(sample.label);
+    const std::array argv{"bloody", "button-set", "forward", "--sniper", sample.preset};
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    const auto record = makeButtonAssignmentRecord(original, 0, command.input, command.action);
+    const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(binding.action, sample.label);
+    const auto check = [&](const u16 reference, const std::span<const u16> expected) {
+      if (expected.size() == 1) {
+        EXPECT_EQ(reference, expected.front());
+        return;
+      }
+      ASSERT_EQ(reference & 0xc000, 0xc000);
+      const usize offset = reference & 0x3fff;
+      ASSERT_LE((offset + expected.size()) * kFlashWordSize, record.size());
+      for (usize index = 0; index < expected.size(); ++index) {
+        EXPECT_EQ(littleEndianWord(record, (offset + index) * kFlashWordSize), expected[index]);
+      }
+    };
+    check(binding.words.press, sample.press);
+    ASSERT_TRUE(binding.words.release);
+    check(*binding.words.release, sample.release);
+  }
+
+  const std::array outOfRange{"bloody", "button-set", "forward", "--sniper", "7"};
+  EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(outOfRange.size()), outOfRange.data())).code, 2);
+  EXPECT_THROW(
+      std::ignore = makeButtonAssignmentRecord(original, 0, ButtonInput::middle, {ButtonActionKind::sniper, 2}), DeviceError);
+}
+
 TEST(ButtonAssignments, ReusesTheCapturedOfficeKeySequence) {
   const auto record = makeButtonProfile();
   const ButtonAction copy{ButtonActionKind::office, std::to_underlying(OfficeAction::copy)};

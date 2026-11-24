@@ -39,6 +39,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string cpiDirection;
   std::string officeAction;
   std::string mediaAction;
+  u8 sniperPreset{};
   bool noButtonAction{};
   bool saveSensorCalibration{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
@@ -69,6 +70,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     return names;
   }();
   actionOptions->add_option("--media", mediaAction, "Built-in Multi-Media Hot Keys action")->check(CLI::IsMember(mediaNames));
+  actionOptions->add_option("--sniper", sniperPreset, "Captured WorkShop Sniper Rifle preset")
+      ->check(CLI::Range(1, static_cast<i32>(kSniperPresetCount)));
   actionOptions->add_flag("--none", noButtonAction, "Use No Setting");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
   auto* brightnessSet = cli.add_subcommand("brightness-set", "Save and apply the lighting brightness");
@@ -161,6 +164,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       action = {ButtonActionKind::office, indexOf(kOfficeActionNames, officeAction)};
     } else if (!mediaAction.empty()) {
       action = {ButtonActionKind::media, indexOf(mediaNames, mediaAction)};
+    } else if (sniperPreset != 0) {
+      action = {ButtonActionKind::sniper, sniperPreset};
     }
     return ButtonSetCommand{.input = static_cast<ButtonInput>(indexOf(kButtonInputNames, buttonInput)), .action = action};
   }

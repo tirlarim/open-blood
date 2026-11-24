@@ -180,10 +180,12 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] **Mouse Gestures.** The button table saved the No Setting pair.
       The Windows profile references an XML gesture library. The test
       gesture worked with WorkShop open and stopped working when it closed.
-    - [ ] **Sniper Rifle.** Captured all six choices. The CLI supports
-      Sniper Rifle 1 as `--cpi hold` on right and side buttons. Verified
-      the live override flag on press and release on macOS. Verify the
-      remaining sequences and whether WorkShop can change them.
+    - [ ] **Sniper Rifle.** Captured all six choices and identified the
+      bundled WorkShop templates. The CLI writes the captured presets
+      on right and side buttons. On macOS, verified the CPI override
+      for preset 1, the right-click and override for preset 2, and the
+      click and key sequence for preset 6. Verify the remaining event
+      patterns and whether WorkShop can customize the bundled templates.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile

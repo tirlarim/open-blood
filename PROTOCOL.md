@@ -840,9 +840,11 @@ with the CLI bindings. Calculator did not open in that test.
 
 #### Sniper Rifle
 
-The six Sniper Rifle options also produced different data. The profile
-contents may depend on WorkShop's configured presets. The table records
-the sequences observed on this device.
+WorkShop ships six XML templates as `DefaultLog/<kernel>/Sniper/SniperN.amc`
+under its mouse data directory. Each template in `kernel4` matched the
+same-numbered template in `kernel3` byte for byte. The `KeyDown` and
+`KeyUp` scripts describe the press and release sequences observed in
+the profile uploads.
 
 | Option | Press | Release |
 | --- | --- | --- |
@@ -861,11 +863,17 @@ and one sensor register byte. The captured custom profile had index
 7 and word `0840` at offset `0x2c`. Release restores the CPI values
 for the active normal preset.
 
-`bloody button-set <input> --cpi hold` writes the Sniper Rifle 1 pair
-on the right or either side button. On macOS, the top side button
+`bloody button-set <input> --sniper <1-6>` writes the captured stock
+sequence on the right or either side button. `--cpi hold` remains an
+alias for preset 1. On macOS, the top side button
 set bit 7 of byte 6 in the `07 01` live status report while held and
 cleared it on release. The selected normal preset index remained 0
 throughout the test.
+
+With CLI assignments on macOS, preset 2 emitted right-button down and
+up events and enabled the CPI override for the same interval. Preset 6
+emitted a left-click pair followed by press and release events for
+keyboard usages `20` and `14` (3 and Q on a US keyboard).
 
 ## Settings reset in normal mode on firmware `0x13`
 

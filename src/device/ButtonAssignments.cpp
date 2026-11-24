@@ -97,6 +97,34 @@ constexpr std::array kPressSequences{
     PressSequence{OfficeAction::allMinimum, "All Minimum (GUI+M)", kAllMinimumWords},
 };
 
+constexpr u16 kRightPress = kMousePress | 2;
+constexpr u16 kRightRelease = kMouseRelease | 2;
+constexpr std::array kSniper2Press{kRightPress, kButtonSniperPress, kButtonSequenceEnd};
+constexpr std::array<u16, 5> kSniper3Press{kRightPress, 0x2810, kRightRelease, kButtonSniperPress, kButtonSequenceEnd};
+constexpr std::array<u16, 9> kSniper4Press{
+    kRightPress, 0x2878, kRightRelease, 0x2878, kRightPress, 0x2864, kRightRelease, kButtonSniperPress, kButtonSequenceEnd};
+constexpr std::array<u16, 9> kSniper5Press{kRightPress, 0x28e6, 0x2501, 0x2810, 0x2401, 0x2832, kRightRelease, 0x280a, kButtonSequenceEnd};
+constexpr std::array<u16, 13> kSniper6Press{
+    0x2501, 0x2810, 0x2401, 0x2832, 0x2120, 0x2810, 0x2020, 0x2832, 0x2114, 0x2810, 0x2014, 0x2832, kButtonSequenceEnd};
+constexpr std::array kSniperRelease{kRightRelease, kButtonSniperRelease, kButtonSequenceEnd};
+
+struct SniperSequence {
+  std::span<const u16> press;
+  std::span<const u16> release;
+};
+
+constexpr std::array<SniperSequence, kSniperPresetCount - 1> kSniperSequences{{
+    {kSniper2Press, kSniperRelease},
+    {kSniper3Press, kSniperRelease},
+    {kSniper4Press, kSniperRelease},
+    {kSniper5Press, {}},
+    {kSniper6Press, {}},
+}};
+
+bool supportsSniper(const ButtonInput input) {
+  return input == ButtonInput::right || input == ButtonInput::back || input == ButtonInput::forward;
+}
+
 struct OfficeShortcut {
   OfficeAction action;
   std::string_view label;
@@ -159,6 +187,14 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     return "Hold CPI (Sniper Rifle 1)";
   }
   if (release) {
+    for (usize index = 0; index < kSniperSequences.size(); ++index) {
+      const auto& sequence = kSniperSequences[index];
+      const bool releaseMatches =
+          sequence.release.empty() ? release == kButtonNoAction : matchesSequence(record, *release, sequence.release);
+      if (releaseMatches && matchesSequence(record, press, sequence.press)) {
+        return fmt::format("Sniper Rifle {}", index + 2);
+      }
+    }
     for (const auto& shortcut : kOfficeShortcuts) {
       if (matchesSequence(record, press, shortcutPress(shortcut.usage)) &&
           matchesSequence(record, *release, shortcutRelease(shortcut.usage))) {
@@ -278,8 +314,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       break;
     case ButtonActionKind::cpi: {
       constexpr std::array words{kButtonCpiUp, kButtonCpiDown, kButtonCpiCycle};
-      if (action.value == std::to_underlying(ButtonCpiAction::hold) &&
-          (input == ButtonInput::right || input == ButtonInput::back || input == ButtonInput::forward)) {
+      if (action.value == std::to_underlying(ButtonCpiAction::hold) && supportsSniper(input)) {
         return {kButtonSniperPress, kButtonSniperRelease};
       }
       if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < words.size()) {
@@ -302,6 +337,17 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
     case ButtonActionKind::media:
       if (!wheel && input != ButtonInput::right && action.value < kMediaActions.size()) {
         return mediaWords(kMediaActions[action.value]);
+      }
+      break;
+    case ButtonActionKind::sniper:
+      if (supportsSniper(input) && action.value >= 1 && action.value <= kSniperPresetCount) {
+        if (action.value == 1) {
+          return {kButtonSniperPress, kButtonSniperRelease};
+        }
+        const auto& sequence = kSniperSequences[action.value - 2];
+        return {
+            storeSequence(record, sequence.press),
+            sequence.release.empty() ? kButtonNoAction : storeSequence(record, sequence.release)};
       }
       break;
   }

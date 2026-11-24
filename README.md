@@ -212,6 +212,7 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
 ./cmake-build-debug-native-apple/bloody button-set n --cpi cycle
 ./cmake-build-debug-native-apple/bloody button-set forward --cpi hold
+./cmake-build-debug-native-apple/bloody button-set forward --sniper 2
 ./cmake-build-debug-native-apple/bloody button-set back --office double-click
 ./cmake-build-debug-native-apple/bloody button-set forward --media mute
 ```
@@ -221,10 +222,11 @@ words for unknown assignments. `button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
 keyboard keys, mouse clicks, vertical scrolling, CPI up/down/cycling,
 No Setting, and built-in Office and Multi-Media bindings.
-Use `--cpi hold` on the right or either side button for WorkShop's
-Sniper Rifle 1. The mouse uses its temporary CPI override while you hold
-that button. `cpi-profile` reports the override and the selected normal
-preset while the override is active.
+Use `--sniper 1` through `--sniper 6` on the right or either side button
+for the captured WorkShop Sniper Rifle presets. Preset 1 is also
+available as `--cpi hold`. The mouse uses its temporary CPI override
+while you hold that button. `cpi-profile` reports the override and the
+selected normal preset while the override is active.
 Office shortcuts send the Control key and the named letter, as in
 WorkShop. For example, `--office copy` sends Ctrl+C. The receiving macOS
 app controls how it handles that shortcut. The command protects the

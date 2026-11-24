@@ -9,7 +9,7 @@
 namespace ob {
 
 enum class ButtonInput : u8 { left, right, middle, back, forward, top1, topN, top3, scrollUp, scrollDown };
-enum class ButtonActionKind : u8 { keyboard, mouse, cpi, scroll, unassigned, office, media };
+enum class ButtonActionKind : u8 { keyboard, mouse, cpi, scroll, unassigned, office, media, sniper };
 enum class ButtonCpiAction : u8 { up, down, cycle, hold };
 enum class OfficeAction : u8 {
   copy, paste, deleteKey, doubleClick, tripleClick, cut, search, selectAll, undo, redo, newFile, openFile, saveFile, print, tripleFire,
@@ -20,6 +20,7 @@ inline constexpr std::array<std::string_view, 10>
     kButtonInputNames{"left", "right", "middle", "back", "forward", "1", "n", "3", "scroll-up", "scroll-down"};
 inline constexpr std::array<std::string_view, 5> kMouseActionNames{"left", "right", "middle", "back", "forward"};
 inline constexpr std::array<std::string_view, 4> kButtonCpiActionNames{"up", "down", "cycle", "hold"};
+inline constexpr u8 kSniperPresetCount = 6;
 inline constexpr std::array<std::string_view, 2> kButtonDirectionNames{"up", "down"};
 inline constexpr std::array<std::string_view, 16> kOfficeActionNames{
     "copy", "paste", "delete", "double-click", "triple-click", "cut", "search", "select-all", "undo", "redo", "new-file", "open-file",
