@@ -175,12 +175,11 @@ prototype and WorkShop captures record progress toward unchecked items.
       file, Paste Text, Minimum, and Maximum depend on WorkShop in
       Windows. Open Web uses the Windows Run shortcut and types the
       bundled URL.
-    - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
-      System Control actions, including both Stops. Mute worked on macOS.
-      Verified Browser Forward and Calculator HID events on macOS.
-      Captured Sleep and Shut down without pressing the assigned buttons.
-      Verify the remaining usages inferred from the WorkShop catalog and
-      distinguish HID emission from macOS application handling.
+    - [x] **Multi-Media Hot Keys.** Verified all 20 CLI encodings against
+      WorkShop uploads, including both Stops. On macOS, Mute worked
+      and the mouse emitted Browser Forward and Calculator HID events.
+      Calculator did not open. Sleep and Shut down were verified through
+      the upload without pressing the assigned buttons.
     - [x] **Screen Function.** Screen Capture saved the No Setting pair
       on the mouse and a distinct action in the Windows profile. It
       opened WorkShop's capture UI and stopped working when WorkShop closed.
