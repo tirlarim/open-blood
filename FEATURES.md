@@ -133,6 +133,10 @@ prototype and WorkShop captures record progress toward unchecked items.
     and `3` buttons to records in the factory and custom tables. Identify
     the active table and which inputs WorkShop allows editing in each profile.
     The side and top button action pairs are already documented.
+  - [x] **Record the captured menus by input.** See the [WorkShop menu
+    matrix](WORKSHOP_UI.md#full-key-programming-assignment-menus) for the
+    captured left, middle, and right clicks, scroll directions, side buttons,
+    and `1` and `N`. The menu for `3` remains unconfirmed.
   - [ ] **Read assignments.** Show the physical input, its action, and
     the source profile. Preserve the raw data for unrecognized assignments.
     Decode the captured Back-to-F8 binding and the default **Mouse specific
@@ -146,24 +150,25 @@ prototype and WorkShop captures record progress toward unchecked items.
     changed binding at a time. For each action, record the stored data and
     emitted HID event or the WorkShop/Windows dependency. Verify macOS
     behavior for the supported actions, including built-in shortcuts whose
-    Windows labels specify `Ctrl`.
+    Windows labels specify `Ctrl`. Check whether the submenu choices vary
+    by input and profile before enforcing assignment constraints in the CLI.
     - [ ] **No Setting and Keyboard…** Determine what No Setting does to
       the input. Map the keys available in the Keyboard dialog, starting
       with the captured F8 example.
-    - [ ] **Mouse.** Left Button, Middle Button, Right Button, Back, Forward,
-      Scroll Up, Scroll Down, Reverse Y-axis.
+    - [ ] **Mouse.** Decode and verify the click, side, wheel, and Reverse
+      Y-axis actions in the [action list](WORKSHOP_UI.md#built-in-action-choices).
     - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
       enabled presets.
-    - [ ] **Office Hot Keys.** Open a file, Paste Text, Double Click, Triple
-      Click, Triple Fire, Open Web, All Minimum, Minimum, Maximum,
-      Cut (Ctrl+X), Copy (Ctrl+C), Paste (Ctrl+V), Delete (Del), Search (Ctrl+F),
-      Select All (Ctrl+A), Redo (Ctrl+Y), Undo (Ctrl+Z), New File (Ctrl+N),
-      Open File (Ctrl+O), Save File (Ctrl+S), Print (Ctrl+P).
-    - [ ] **Multi-Media Hot Keys.** Back, Next, Stop (browser group), Refresh,
-      Search, My Favorite, Web Browser, E-mail, Media Player, Previous Track,
-      Next Track, Stop (playback group), Play/Pause, Mute, Volume +, Volume -,
-      Calculator, My Computer, Sleep, Shut down. Identify the Sleep and Shut
-      down events without executing the corresponding OS actions.
+    - [ ] **Office Hot Keys.** Distinguish keyboard shortcuts, click actions,
+      and commands that depend on WorkShop or Windows.
+    - [ ] **Multi-Media Hot Keys.** Distinguish browser and playback actions,
+      including the two Stop entries. Identify the Sleep and Shut down
+      events without executing the corresponding OS actions.
+    - [ ] **Screen Function.** Determine how Screen Capture is dispatched.
+    - [ ] **Mouse Gestures.** Identify where gesture assignments are stored
+      and where the gesture is recognized.
+    - [ ] **Sniper Rifle.** Determine what the six selectable assignments
+      refer to and how their references are stored.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
