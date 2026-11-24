@@ -318,6 +318,9 @@ For an A70 that appears as `09da:d022`, follow the
 
 ## Architecture
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the design discussion and the
+proposed roadmap for multiple models, platforms, and frontends.
+
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,
 and response validation. It calls IOKit and Core Foundation through their
 C interfaces and uses RAII for resource cleanup. The public status API
