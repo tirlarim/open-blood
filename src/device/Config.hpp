@@ -50,6 +50,7 @@ inline constexpr std::byte kSetLiveStatusReporting{0x09};
 inline constexpr std::byte kSaveSettings{0x0a};
 inline constexpr std::byte kSetLiveCpiPreset{0x0d};
 inline constexpr std::byte kBrightness{0x11};
+inline constexpr std::byte kReloadLightingEffect{0x17};
 inline constexpr usize kBrightnessWriteFlagOffset = 4;
 inline constexpr std::byte kBrightnessWriteFlag{0x80};
 inline constexpr usize kBrightnessLevelOffset = 8;

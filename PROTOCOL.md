@@ -151,12 +151,21 @@ written block. The remaining bytes, including bindings and macros, are
 preserved. Lights Off disables lighting on the body. Brightness level
 `0` disables the wheel lighting as well.
 
-On macOS, all four effects matched the saved readback. With Lights Off
-saved, the body went dark after USB reconnect and the wheel stayed lit.
-Brightness level 2 persisted through the same reconnect. Full flash
-comparisons found changes only in the seven effect bytes, both button
-profile checksums, and the brightness byte. Restoring the original
-settings reproduced the starting flash image.
+On macOS, all four effects matched the saved readback. During the first
+Lights Off test, a flash write alone left the previous effect active until
+USB reconnect. Lights Off and brightness level 2 persisted after reconnect.
+Full flash comparisons found changes only in the seven effect bytes, both
+button profile checksums, and the brightness byte.
+
+The CLI sends the zero-padded 64-byte report `07 17` after verifying the
+flash write. The firmware handler at `0x12e0` loads the lighting settings
+for the current button table into RAM. On macOS, Lights Off darkened the
+body immediately and left the wheel lit. Sending the same reload after
+saving Neon Glare System restored the body lighting immediately. The
+restored flash image matched the original byte for byte.
+
+`bloody lighting` reads the saved effect from flash. A separate HID read
+of the active effect in RAM remains unverified.
 
 ## DPI on firmware `0x13`
 

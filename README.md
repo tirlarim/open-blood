@@ -199,8 +199,8 @@ measurement. The device can report level 16 when lifted.
 `brightness-set` applies and saves a level from 0 to 3. Level 0 turns off
 the body and wheel lighting. `lighting-effect-set` accepts `lights-off`,
 `neon-glare`, `constant`, and `breathing`. It saves the effect in an enabled
-custom button profile. Reconnect USB to load it. Lights Off leaves the
-wheel lit at nonzero brightness.
+custom button profile and applies it immediately. `bloody lighting` reports
+the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 
 ## Architecture
 

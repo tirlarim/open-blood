@@ -335,6 +335,11 @@ void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingE
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeLightingEffectRecord(original, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);
+  try {
+    sendFeature({kReportId, kReloadLightingEffect});
+  } catch (const DeviceError& error) {
+    throw DeviceError("The lighting effect is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
+  }
 }
 
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {

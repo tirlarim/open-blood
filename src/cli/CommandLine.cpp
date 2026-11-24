@@ -42,7 +42,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->required()
       ->check(CLI::Range(0, static_cast<i32>(kMaxBrightness)));
   const auto* lighting = cli.add_subcommand("lighting", "Show lighting brightness and the saved effect");
-  auto* effectSet = cli.add_subcommand("lighting-effect-set", "Save a lighting effect to load on USB reconnect");
+  auto* effectSet = cli.add_subcommand("lighting-effect-set", "Save and apply a lighting effect");
   constexpr auto effectArguments = [] {
     std::array<std::string_view, kLightingEffects.size()> names{};
     std::ranges::transform(kLightingEffects, names.begin(), &LightingEffectOption::argument);

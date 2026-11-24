@@ -118,11 +118,12 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [x] **Read and set brightness.** `bloody lighting` reads the active level.
   `bloody brightness-set LEVEL` applies and saves levels 0–3. Brightness
   controls both the body and the wheel lighting.
-- [x] **Read and save the lighting effect.** `bloody lighting` shows the
+- [x] **Read, save, and apply the lighting effect.** `bloody lighting` shows the
   effect saved in the custom button profile. `bloody lighting-effect-set`
-  saves any of the four WorkShop effects, and the mouse loads it after
-  reconnecting USB. Lights Off leaves the wheel lighting on at nonzero
-  brightness. Verified that writing preserves button assignments and macros.
+  saves any of the four WorkShop effects and reloads it over HID. Verified
+  immediate changes between Lights Off and Neon Glare System. Lights Off
+  leaves the wheel lighting on at nonzero brightness. Verified that writing
+  preserves button assignments and macros.
 
 ## Buttons, profiles, and macros
 

@@ -175,8 +175,7 @@ i32 runCommand(const LightingCommand& /*unused*/) {
 
 i32 runCommand(const LightingEffectSetCommand& command) {
   withFlashInterrupts([&] { saveLightingEffect(command.effect, isFlashInterrupted); });
-  fmt::println("Saved effect: {}", lightingEffectName(command.effect));
-  fmt::println("Reconnect the USB cable to load the saved effect.");
+  fmt::println("Saved and applied effect: {}", lightingEffectName(command.effect));
   return 0;
 }
 
