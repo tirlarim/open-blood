@@ -2,6 +2,7 @@
 #include "Status.hpp"
 #include "ButtonAssignments.hpp"
 #include "ButtonSlots.hpp"
+#include "ClickProgramming.hpp"
 #include "Config.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
@@ -544,6 +545,12 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
 
 ButtonSlots readButtonSlots() {
   return withSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
+}
+
+ClickProgramming readClickProgramming(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading Click Programming", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readClickProgramming(profile, cancelled);
+  });
 }
 
 ButtonAssignments readButtonAssignments(const std::optional<u8> tableIndex, const std::function<bool()>& cancelled) {

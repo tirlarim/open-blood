@@ -2,6 +2,7 @@
 #include "HidDevice.hpp"
 #include "ButtonAssignments.hpp"
 #include "ButtonSlots.hpp"
+#include "ClickProgramming.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "FirmwareRecovery.hpp"
@@ -146,6 +147,14 @@ u8 HidDevice::activeButtonTable() const {
   return live->buttonTableIndex;
 }
 
+ClickProgramming HidDevice::readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  std::array<std::byte, kFactoryClickProfileWords * kFlashWordSize> factory{};
+  std::array<std::byte, kMaxButtonProfileWords * kFlashWordSize> custom{};
+  const std::array ranges{FlashRange{kFactoryClickProfileWord, factory}, FlashRange{kCustomButtonProfileWord, custom}};
+  readFlash(profile, kA70ClickProgrammingFlash, ranges, cancelled);
+  return decodeClickProgramming(factory, custom);
+}
+
 ButtonAssignments HidDevice::readButtonAssignments(
     const DeviceProfile& profile,
     const std::optional<u8> tableIndex,
@@ -239,8 +248,15 @@ void HidDevice::collectFlash(const FlashRange& range, const bool verify, const s
 
 void HidDevice::readFlash(const DeviceProfile& profile, const std::span<const FlashRange> ranges, const std::function<bool()>& cancelled)
     const {
+  readFlash(profile, profile.flash, ranges, cancelled);
+}
+
+void HidDevice::readFlash(
+    const DeviceProfile& profile,
+    const FlashLayout& flash,
+    const std::span<const FlashRange> ranges,
+    const std::function<bool()>& cancelled) const {
   const auto identity = readIdentity(profile);
-  const auto& flash = profile.flash;
   if (identity.configurationUsage != flash.configurationUsage || identity.firmwareVersion != flash.firmwareVersion) {
     throw DeviceError(
         "Flash read requires usage 0x{:04x} and firmware 0x{:02x}. Found usage 0x{:04x} and firmware 0x{:02x}.",

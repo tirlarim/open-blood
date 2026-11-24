@@ -70,6 +70,12 @@ TEST(CommandLine, ParsesButtonSlots) {
   EXPECT_TRUE(std::holds_alternative<ButtonSlotsCommand>(command));
 }
 
+TEST(CommandLine, ParsesClickProgramming) {
+  const std::array argv{"bloody", "click-programming"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  EXPECT_TRUE(std::holds_alternative<ClickProgrammingCommand>(command));
+}
+
 TEST(CommandLine, ParsesKeyResponse) {
   const std::array argv{"bloody", "key-response"};
   const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());

@@ -16,6 +16,7 @@ struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
 struct ButtonAction;
+struct ClickProgramming;
 enum class ButtonInput : u8;
 struct CpiAxes;
 struct KeyResponse;
@@ -40,6 +41,7 @@ public:
 
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
+  [[nodiscard]] ClickProgramming readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] ButtonAssignments
   readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
   void saveButtonAssignment(const DeviceProfile& profile, ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled)
@@ -93,6 +95,11 @@ private:
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  void readFlash(
+      const DeviceProfile& profile,
+      const FlashLayout& flash,
+      std::span<const FlashRange> ranges,
+      const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::vector<std::byte>
   readCustomButtonProfile(const DeviceProfile& profile, const ButtonProfileHeader& header, const std::function<bool()>& cancelled) const;
   void saveCustomButtonProfile(

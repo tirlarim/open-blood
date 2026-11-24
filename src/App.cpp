@@ -7,6 +7,7 @@
 #include "commons/FileDescriptor.hpp"
 #include "device/ButtonAssignments.hpp"
 #include "device/ButtonSlots.hpp"
+#include "device/ClickProgramming.hpp"
 #include "device/CpiProfile.hpp"
 #include "device/FirmwareRecovery.hpp"
 #include "device/FlashBackup.hpp"
@@ -172,6 +173,24 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   fmt::println("Slot  Raw value");
   for (const auto& slot : result.slots) {
     fmt::println("0x{:02x}  0x{:02x}", slot.id, std::to_integer<u8>(slot.value));
+  }
+  return 0;
+}
+
+i32 runCommand(const ClickProgrammingCommand& /*unused*/) {
+  const auto programming = withFlashInterrupts([] { return readClickProgramming(isFlashInterrupted); });
+  const auto printAssignments = [](const ClickAssignments& assignments) {
+    for (usize index = 0; index < assignments.size(); ++index) {
+      fmt::println("  {}: {}", kProgrammableClickModes[index], clickPresetName(assignments[index]));
+    }
+  };
+  fmt::println("1: Default click mode (fixed)");
+  fmt::println("Factory click assignments{}", programming.custom && programming.custom->enabled ? "" : " (in use)");
+  printAssignments(programming.factory);
+  if (programming.custom) {
+    fmt::println("Custom click assignments ({})", programming.custom->enabled ? "in use" : "disabled");
+    printAssignments(programming.custom->assignments);
+    fmt::println("  Left/right button swap: {}", programming.custom->swappedButtons ? "enabled" : "disabled");
   }
   return 0;
 }

@@ -246,6 +246,17 @@ WorkShop handles Screen Capture, Mouse Gestures, Open a file, Paste
 Text, Minimum, and Maximum in its Windows process. Custom macOS
 actions on mouse input are tracked separately in [FEATURES.md](FEATURES.md).
 
+### Left Click Programming
+
+```sh
+./cmake-build-debug-native-apple/bloody click-programming
+```
+
+On the A70 in Left Click Programming mode (`ff32:04ef`, firmware
+`0x13`), the command shows the factory and saved custom assignments
+for `N` and `3`, the profile in use, and the custom left/right button
+swap setting.
+
 ## Restart, bootloader, and settings reset
 
 ```sh

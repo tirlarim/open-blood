@@ -6,8 +6,10 @@
 
 namespace ob {
 
-usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSize> header) {
-  if (littleEndianWord(header, 0) != kFlashProfileMarker || littleEndianWord(header, kFlashWordSize) != kFlashProfileMarker) {
+usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSize> header, const bool includeDisabled) {
+  const auto marker = littleEndianWord(header, 0);
+  if ((marker != kFlashProfileMarker && !(includeDisabled && marker == 0)) ||
+      littleEndianWord(header, kFlashWordSize) != kFlashProfileMarker) {
     throw DeviceError("An enabled custom button profile is required.");
   }
   const usize lastSection = littleEndianWord(header, kButtonProfileLastSectionWord * kFlashWordSize);
@@ -28,8 +30,9 @@ usize buttonProfileWriteSize(const usize recordSize) {
   return ((recordSize + blockSize - 1) / blockSize) * blockSize;
 }
 
-void verifyCustomButtonProfile(const std::span<const std::byte> record) {
-  if (record.size() < kButtonProfileHeaderSize || buttonProfileSize(record.first<kButtonProfileHeaderSize>()) != record.size()) {
+void verifyCustomButtonProfile(const std::span<const std::byte> record, const bool includeDisabled) {
+  if (record.size() < kButtonProfileHeaderSize ||
+      buttonProfileSize(record.first<kButtonProfileHeaderSize>(), includeDisabled) != record.size()) {
     throw DeviceError("The custom button profile length does not match its header.");
   }
   const auto [sum, weighted] = profileChecksums(record);

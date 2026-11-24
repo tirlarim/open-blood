@@ -15,6 +15,8 @@ struct StatusCommand {};
 
 struct ButtonSlotsCommand {};
 
+struct ClickProgrammingCommand {};
+
 struct ButtonsCommand {
   std::optional<u8> profile;
 };
@@ -106,6 +108,7 @@ struct CommandLineExit {
 using ParsedCommandLine = std::variant<
     StatusCommand,
     ButtonSlotsCommand,
+    ClickProgrammingCommand,
     ButtonsCommand,
     ButtonSetCommand,
     KeyResponseCommand,

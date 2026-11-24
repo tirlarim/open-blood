@@ -957,7 +957,10 @@ both `a4a4` markers until the data was sent, closed write mode, and
 sent `07 0c` with payload prefix `06 80 01`. The uploaded records
 matched the existing sum and weighted-sum checksum calculation.
 
-Word 5 of the record is `0000`. Word 11 points to a directory whose
+Word 5 identifies the custom Click Programming record. Its value is
+`0000` with **Switch Left / Right Button** off. Turning the switch on
+changed word `0x2605` to `0080` and updated only the two checksums.
+Word 11 points to a directory whose
 first three words correspond to `1`, `N`, and `3`. The directory
 was at relative word `0x00b7` in the M-Right key upload and `0x00c9`
 in the triple-hit upload. Offsets in the directory are relative to the
@@ -970,6 +973,7 @@ start of the record. For entries of the form `c000 | offset`, the low
 | `N` | `c08a` | `2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 262f` |
 | `3`, M-Right key | `c097` | `2502 2840 262f` |
 | `3`, triple hit | `c097` | `2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 262f` |
+| `3`, four combos | `c097` | The quadruple sequence uses the same click and gap words as the double and triple sequences, with three gaps. |
 
 The `3` reference used the same relative address in both uploads,
 while the words at that address changed. The directory offset and
@@ -977,6 +981,18 @@ later section offsets also changed. A CLI writer needs to update
 references when the replacement changes the record layout. These
 tests covered the bundled COMBO examples above. The general script
 instruction set, other script actions, and LED encoding remain open.
+
+The factory Click Programming record starts at word `0x1988`. Word 5
+is `0010` and word 11 is `4010`, a directory reference with flag
+`4000` and relative offset `0010`. Its first three entries are
+`262e c085 c081`. The factory sequences use `2501 2819 2401` per
+click, `2855` between clicks, and `262f` at the end. The supported
+factory assignments are double hit for `N` and triple hit for `3`.
+
+`bloody click-programming` reads both regions twice on `ff32:04ef`
+firmware `0x13`. It checks the custom record size and checksums, then
+shows the saved assignments and the profile in use. It reads the
+saved swap flag from the custom header.
 
 ## Settings reset in normal mode on firmware `0x13`
 

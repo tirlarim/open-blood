@@ -4,6 +4,7 @@ include(GoogleTest)
 add_executable(open_blood_tests
     app.cpp
     button-assignments.cpp
+    click-programming.cpp
     cpi-profile.cpp
     key-response.cpp
     lighting.cpp

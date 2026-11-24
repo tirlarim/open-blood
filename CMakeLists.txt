@@ -49,6 +49,7 @@ find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
 
 add_library(open_blood_engine STATIC
     src/device/ButtonAssignments.cpp
+    src/device/ClickProgramming.cpp
     src/device/CpiProfile.cpp
     src/device/FirmwareRecovery.cpp
     src/device/HidDevice.cpp

@@ -49,6 +49,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
+  const auto* clickProgramming = cli.add_subcommand("click-programming", "Read the saved N and 3 assignments in Click Programming");
   auto* buttons = cli.add_subcommand("buttons", "Read button and wheel assignments");
   const auto* profileOption = buttons->add_option("--profile", buttonProfile, "Profile number (defaults to active)")
                                   ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
@@ -171,6 +172,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};
+  }
+  if (clickProgramming->parsed()) {
+    return ClickProgrammingCommand{};
   }
   if (buttons->parsed()) {
     return ButtonsCommand{.profile = profileOption->count() ? std::optional{static_cast<u8>(buttonProfile - 1)} : std::nullopt};

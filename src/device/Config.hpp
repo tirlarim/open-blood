@@ -38,6 +38,11 @@ inline constexpr DeviceProfile kDeviceProfile{
     .configurationUsages = kConfigurationUsages,
     .flash = {.configurationUsage = 0x04ec, .firmwareVersion = 0x13, .wordCount = 0x4000},
 };
+inline constexpr FlashLayout kA70ClickProgrammingFlash{
+    .configurationUsage = 0x04ef,
+    .firmwareVersion = 0x13,
+    .wordCount = kDeviceProfile.flash.wordCount,
+};
 
 inline constexpr usize kReportSize = 64;
 using HidReport = std::array<std::byte, kReportSize>;
@@ -146,8 +151,8 @@ inline constexpr std::array kA70RecoveryProfiles{
         .firmwareFile = "A60cir_P3332A_4EC_3_13.sn8encode5",
         .firmwareSha256 = "8bd024ac4184cd5ca33f221afbec24cc098dcda1569767467edb50978802db49",
         .reportsSha256 = "5690b12e0e9b1564b9f98fc5a7add6cac654d1c802e2bb48e937f92532fc2524",
-        .configurationUsage = 0x04ef,
-        .firmwareVersion = 0x13,
+        .configurationUsage = kA70ClickProgrammingFlash.configurationUsage,
+        .firmwareVersion = kA70ClickProgrammingFlash.firmwareVersion,
     },
 };
 
@@ -206,6 +211,8 @@ inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;
 using CpiRecord = std::array<std::byte, kCpiRecordSize>;
 
 inline constexpr u16 kFactoryButtonProfileWord = 0x199c;
+inline constexpr u16 kFactoryClickProfileWord = 0x1988;
+inline constexpr usize kFactoryClickProfileWords = 0x90;
 inline constexpr u16 kCustomButtonProfileWord = 0x2600;
 inline constexpr usize kKeyResponseCodeOffset = 6 * kFlashWordSize;
 inline constexpr usize kKeyResponseHeaderSize = kKeyResponseCodeOffset + kFlashWordSize;
@@ -242,6 +249,18 @@ inline constexpr std::byte kApplyButtonSettings{0x0c};
 inline constexpr usize kButtonTableLimitWord = 4;
 inline constexpr usize kButtonProfileModeWord = 5;
 inline constexpr u16 kFullKeyProfileMode = 0x0040;
+inline constexpr u16 kFactoryClickProfileMode = 0x0010;
+inline constexpr u16 kCustomClickProfileMode = 0x0000;
+inline constexpr u16 kClickSwapButtonsFlag = 0x0080;
+inline constexpr u16 kFactoryClickDirectoryFlag = 0x4000;
+inline constexpr std::array kProgrammableClickModes{"N", "3"};
+inline constexpr usize kClickModeCount = 1 + kProgrammableClickModes.size();
+inline constexpr std::array<u16, 3> kFactoryClickPressRelease{0x2501, 0x2819, 0x2401};
+inline constexpr std::array<u16, 1> kFactoryClickGap{0x2855};
+inline constexpr std::array<u16, 3> kCustomClickPress{0x2501, 0x2608, 0x2814};
+inline constexpr std::array<u16, 5> kCustomClickGap{0x2401, 0x2608, 0x2850, 0x2609, 0x4000};
+inline constexpr std::array<u16, 2> kCustomClickLastRelease{0x2401, 0x262f};
+inline constexpr std::array<u16, 3> kClickRightSequence{0x2502, 0x2840, 0x262f};
 inline constexpr usize kButtonDirectoryWord = 7;
 inline constexpr usize kWheelDirectoryWord = 8;
 inline constexpr usize kButtonProfileLimit = 7;

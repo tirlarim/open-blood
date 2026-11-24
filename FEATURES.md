@@ -197,15 +197,16 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **Basic Click Programming.** Support the bundled WorkShop presets
   for `N` and `3`: **A-Left key double hit**, **A-Left key triple hit**,
   **A-Left key four combos**, and **M-Right key**. The physical `1`
-  button selects the fixed normal left click.
+  button selects the fixed default click mode.
   - [x] Verify where the A70 executes a click mode and a reassigned
     COMBO. The mouse emits the resulting button events without WorkShop.
     Triple hit and its yellow wheel indicator work after a restart.
-  - [ ] **Read**
+  - [x] **Read**
     - [x] Locate the `N` and `3` sequence references in a saved profile.
-    - [ ] Capture and decode the **A-Left key four combos** preset.
-    - [ ] Read the factory and custom click-mode assignments from the mouse
-      and show which bundled preset is saved for `N` and `3`.
+    - [x] Capture and decode the **A-Left key four combos** preset.
+    - [x] Read factory and custom assignments with `bloody click-programming`.
+      Verified factory double and triple hit, custom triple hit and four
+      combos, and the saved left/right swap flag on the A70.
   - [ ] **Write**
     - [x] Identify the profile upload and apply sequence used by WorkShop.
     - [ ] Assign any bundled preset to `N` or `3` through the CLI and
@@ -213,7 +214,8 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [ ] Verify CLI writes by reading the saved assignments back and
       checking the emitted HID events after a restart.
 - [ ] **Other Left Click Programming settings.** Verify inherited
-  assignments, the left/right button swap, and wheel LED controls.
+  assignments and wheel LED controls. Add CLI write support for the
+  left/right button swap.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
   selection by mouse button, keyboard key, or active application.
   - [x] Capture WorkShop's commands to enter the bootloader from Key
