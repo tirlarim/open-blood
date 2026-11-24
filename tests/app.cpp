@@ -76,6 +76,20 @@ TEST(CommandLine, ParsesClickProgramming) {
   EXPECT_TRUE(std::holds_alternative<ClickProgrammingCommand>(command));
 }
 
+TEST(CommandLine, ParsesClickProgrammingWrites) {
+  const std::array presetArgs{"bloody", "click-programming-set", "n", "four-combos"};
+  const auto preset = parseCommandLine(static_cast<i32>(presetArgs.size()), presetArgs.data());
+  ASSERT_TRUE(std::holds_alternative<ClickProgrammingSetCommand>(preset));
+  const auto change = std::get<ClickPresetChange>(std::get<ClickProgrammingSetCommand>(preset).change);
+  EXPECT_EQ(change.modeIndex, 0u);
+  EXPECT_EQ(change.preset, ClickPreset::fourCombos);
+
+  const std::array swapArgs{"bloody", "click-programming-swap", "off"};
+  const auto swap = parseCommandLine(static_cast<i32>(swapArgs.size()), swapArgs.data());
+  ASSERT_TRUE(std::holds_alternative<ClickProgrammingSetCommand>(swap));
+  EXPECT_FALSE(std::get<ClickSwapChange>(std::get<ClickProgrammingSetCommand>(swap).change).enabled);
+}
+
 TEST(CommandLine, ParsesKeyResponse) {
   const std::array argv{"bloody", "key-response"};
   const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());

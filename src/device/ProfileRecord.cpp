@@ -59,6 +59,36 @@ void updateProfileChecksums(const std::span<std::byte> record) {
   storeLittleEndianWord(record, kProfileWeightedChecksumWord * kFlashWordSize, weighted);
 }
 
+usize appendButtonProfileSection(std::vector<std::byte>& record, const std::span<const std::byte> section) {
+  const auto start = record.size() / kFlashWordSize;
+  const auto footer = start + section.size() / kFlashWordSize;
+  const auto size = ((footer + kButtonProfileEndWords + kProfileWriteChunkWords - 1) / kProfileWriteChunkWords) * kProfileWriteChunkWords;
+  if (size > kMaxButtonProfileWords) {
+    throw DeviceError("There is no room in the custom button profile for this assignment.");
+  }
+  std::array<std::byte, kButtonProfileEndWords * kFlashWordSize> footerData{};
+  const auto oldFooter = littleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize);
+  std::ranges::copy(std::span{record}.subspan(oldFooter * kFlashWordSize, footerData.size()), footerData.begin());
+  record.resize(size * kFlashWordSize);
+  std::ranges::copy(section, record.begin() + static_cast<isize>(start * kFlashWordSize));
+  std::ranges::copy(footerData, record.begin() + static_cast<isize>(footer * kFlashWordSize));
+  storeLittleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize, static_cast<u16>(footer));
+  return start;
+}
+
+u16 storeButtonProfileSequence(std::vector<std::byte>& record, const std::span<const u16> words) {
+  std::vector<std::byte> sequence(words.size() * kFlashWordSize);
+  for (usize index = 0; index < words.size(); ++index) {
+    storeLittleEndianWord(sequence, index * kFlashWordSize, words[index]);
+  }
+  for (usize offset = kButtonProfileHeaderSize; offset + sequence.size() <= record.size(); offset += kFlashWordSize) {
+    if (std::ranges::equal(std::span{record}.subspan(offset, sequence.size()), sequence)) {
+      return static_cast<u16>(kButtonSequenceFlag | (offset / kFlashWordSize));
+    }
+  }
+  return static_cast<u16>(kButtonSequenceFlag | appendButtonProfileSection(record, sequence));
+}
+
 HidReport makeProfileMarkerReport(const u16 address, const u16 marker) {
   HidReport report{
       kReportId, kProfileTransfer, kProfileWriteFinish, static_cast<std::byte>(address >> 8u), static_cast<std::byte>(address & 0xffu)};

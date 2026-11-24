@@ -81,5 +81,45 @@ TEST(ClickProgramming, RejectsASequenceReferenceThatReachesTheDirectory) {
   EXPECT_THROW(static_cast<void>(decodeClickProgramming(factoryProfile(), custom)), DeviceError);
 }
 
+TEST(ClickProgramming, AppendsAMissingPresetAndReusesItOnLaterAssignments) {
+  const auto original = customProfile(std::array<u16, 1>{0x262f});
+  const auto updated = makeClickProgrammingRecord(original, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::rightClick});
+  EXPECT_GT(updated.size(), original.size());
+  const auto afterFirst = decodeClickProgramming(factoryProfile(), updated);
+  ASSERT_TRUE(afterFirst.custom);
+  EXPECT_EQ(afterFirst.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::rightClick}));
+  const auto reused = makeClickProgrammingRecord(updated, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::rightClick});
+  EXPECT_EQ(reused.size(), updated.size());
+  const auto afterSecond = decodeClickProgramming(factoryProfile(), reused);
+  ASSERT_TRUE(afterSecond.custom);
+  EXPECT_EQ(afterSecond.custom->assignments, (ClickAssignments{ClickPreset::rightClick, ClickPreset::rightClick}));
+}
+
+TEST(ClickProgramming, WritesEachBundledPresetToEitherSelector) {
+  const auto original = customProfile(std::array<u16, 3>{0x2502, 0x2840, 0x262f});
+  for (usize selector = 0; selector < kProgrammableClickModes.size(); ++selector) {
+    for (const auto preset : kWritableClickPresets) {
+      const auto record = makeClickProgrammingRecord(original, ClickPresetChange{.modeIndex = selector, .preset = preset});
+      const auto result = decodeClickProgramming(factoryProfile(), record);
+      ASSERT_TRUE(result.custom);
+      ClickAssignments expected{ClickPreset::doubleHit, ClickPreset::rightClick};
+      expected[selector] = preset;
+      EXPECT_EQ(result.custom->assignments, expected);
+    }
+  }
+}
+
+TEST(ClickProgramming, SwapOnlyChangesTheFlagAndChecksums) {
+  const auto original = customProfile(std::array<u16, 3>{0x2502, 0x2840, 0x262f});
+  auto expected = original;
+  copyWords(expected, 5, std::array<u16, 1>{0x0080});
+  updateProfileChecksums(expected);
+
+  const auto enabled = makeClickProgrammingRecord(original, ClickSwapChange{.enabled = true});
+  EXPECT_TRUE(std::ranges::equal(enabled, expected));
+  const auto disabled = makeClickProgrammingRecord(enabled, ClickSwapChange{.enabled = false});
+  EXPECT_TRUE(std::ranges::equal(disabled, original));
+}
+
 }  // namespace
 }  // namespace ob

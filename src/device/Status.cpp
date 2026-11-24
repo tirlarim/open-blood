@@ -553,6 +553,12 @@ ClickProgramming readClickProgramming(const std::function<bool()>& cancelled) {
   });
 }
 
+void saveClickProgramming(const ClickProgrammingChange& change, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving Click Programming", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveClickProgramming(profile, change, cancelled);
+  });
+}
+
 ButtonAssignments readButtonAssignments(const std::optional<u8> tableIndex, const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading button assignments", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readButtonAssignments(profile, tableIndex, cancelled);

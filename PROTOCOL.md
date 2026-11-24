@@ -975,11 +975,10 @@ start of the record. For entries of the form `c000 | offset`, the low
 | `3`, triple hit | `c097` | `2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 2608 2850 2609 4000 2501 2608 2814 2401 262f` |
 | `3`, four combos | `c097` | The quadruple sequence uses the same click and gap words as the double and triple sequences, with three gaps. |
 
-The `3` reference used the same relative address in both uploads,
+The `3` reference used the same relative address in these uploads,
 while the words at that address changed. The directory offset and
-later section offsets also changed. A CLI writer needs to update
-references when the replacement changes the record layout. These
-tests covered the bundled COMBO examples above. The general script
+later section offsets also changed. These tests covered the bundled
+COMBO examples above. The general script
 instruction set, other script actions, and LED encoding remain open.
 
 The factory Click Programming record starts at word `0x1988`. Word 5
@@ -993,6 +992,27 @@ factory assignments are double hit for `N` and triple hit for `3`.
 firmware `0x13`. It checks the custom record size and checksums, then
 shows the saved assignments and the profile in use. It reads the
 saved swap flag from the custom header.
+
+`bloody click-programming-set` reuses the requested sequence when it
+already exists. Otherwise it appends the sequence and copies the footer
+to the new end of the record. It updates the footer reference, the
+selected directory entry, and both checksums. This keeps existing
+sequence offsets and other assignments intact. The same sequence can
+be selected from either `N` or `3`.
+
+`bloody click-programming-swap` changes bit `0x0080` of header word 5
+and recomputes the checksums. Both commands preserve the other words
+in the affected erase blocks, verify the flash readback, then apply
+the profile with `07 0c`. The preset upload and the swap are supported
+on `ff32:04ef` firmware `0x13` with an enabled custom profile.
+
+On the A70, the CLI assigned M-Right key to `N` and four combos to
+`3`. With the swap off, the physical left button sent one right-click
+pair in `N` and four left-click pairs in `3` immediately after applying
+the assignments. After enabling the swap and restarting, mode `1`
+sent Button 2 from the physical left button and Button 1 from the
+physical right button. Mode `3` then ran the four-click sequence
+from the physical right button.
 
 ## Settings reset in normal mode on firmware `0x13`
 

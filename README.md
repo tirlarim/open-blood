@@ -250,12 +250,21 @@ actions on mouse input are tracked separately in [FEATURES.md](FEATURES.md).
 
 ```sh
 ./cmake-build-debug-native-apple/bloody click-programming
+./cmake-build-debug-native-apple/bloody click-programming-set N double-hit
+./cmake-build-debug-native-apple/bloody click-programming-set 3 four-combos
+./cmake-build-debug-native-apple/bloody click-programming-swap on
+./cmake-build-debug-native-apple/bloody click-programming-swap off
 ```
 
 On the A70 in Left Click Programming mode (`ff32:04ef`, firmware
 `0x13`), the command shows the factory and saved custom assignments
 for `N` and `3`, the profile in use, and the custom left/right button
 swap setting.
+
+`click-programming-set` accepts `double-hit`, `triple-hit`,
+`four-combos`, and `right-click` for either `N` or `3`.
+Both write commands require an enabled custom Click Programming profile.
+They save the requested change to flash and apply it in the same USB session.
 
 ## Restart, bootloader, and settings reset
 

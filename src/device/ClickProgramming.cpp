@@ -69,16 +69,36 @@ ClickAssignments decodeAssignments(const std::span<const std::byte> record, cons
       continue;
     }
     const usize offset = entry & kButtonPointerMask;
-    const auto end = factory ? size : directory;
     if ((entry & kButtonSequenceFlag) != kButtonSequenceFlag) {
       assignments[index] = ClickPreset::unknown;
-    } else if (offset < headerWords || offset >= end) {
+    } else if (offset < headerWords || offset >= size || (offset >= directory && offset < directory + kClickModeCount)) {
       throw DeviceError("Invalid Click Programming sequence at word 0x{:04x}.", offset);
     } else {
+      const auto end = offset < directory ? directory : size;
       assignments[index] = decodeSequence(record.subspan(offset * kFlashWordSize, (end - offset) * kFlashWordSize), factory);
     }
   }
   return assignments;
+}
+
+std::vector<u16> clickSequence(const ClickPreset preset) {
+  if (preset == ClickPreset::rightClick) {
+    return {kClickRightSequence.begin(), kClickRightSequence.end()};
+  }
+  const auto choice = std::ranges::find(kWritableClickPresets, preset);
+  if (choice == kWritableClickPresets.end()) {
+    throw DeviceError("Unrecognized Click Programming preset.");
+  }
+  const auto clicks = static_cast<usize>(choice - kWritableClickPresets.begin()) + 2;
+  std::vector<u16> sequence;
+  for (usize index = 0; index < clicks; ++index) {
+    sequence.append_range(kCustomClickPress);
+    if (index + 1 < clicks) {
+      sequence.append_range(kCustomClickGap);
+    }
+  }
+  sequence.append_range(kCustomClickLastRelease);
+  return sequence;
 }
 
 }  // namespace
@@ -106,6 +126,31 @@ ClickProgramming decodeClickProgramming(const std::span<const std::byte> factory
     };
   }
   return result;
+}
+
+std::vector<std::byte> makeClickProgrammingRecord(const std::span<const std::byte> record, const ClickProgrammingChange& change) {
+  verifyCustomButtonProfile(record);
+  const auto originalAssignments = decodeAssignments(record, false);
+  std::vector<std::byte> updated(record.begin(), record.end());
+  if (const auto* assignment = std::get_if<ClickPresetChange>(&change)) {
+    if (assignment->modeIndex >= originalAssignments.size()) {
+      throw DeviceError("Click Programming presets can be assigned to N or 3.");
+    }
+    const auto sequence = clickSequence(assignment->preset);
+    if (originalAssignments[assignment->modeIndex] == assignment->preset) {
+      return updated;
+    }
+    const auto directory = wordAt(record, kFirstButtonTablePointerWord);
+    const auto reference = storeButtonProfileSequence(updated, sequence);
+    storeLittleEndianWord(updated, (directory + 1 + assignment->modeIndex) * kFlashWordSize, reference);
+  } else {
+    const auto mode = wordAt(record, kButtonProfileModeWord);
+    const auto flag = std::get<ClickSwapChange>(change).enabled ? kClickSwapButtonsFlag : u16{};
+    const auto updatedMode = static_cast<u16>((mode & ~kClickSwapButtonsFlag) | flag);
+    storeLittleEndianWord(updated, kButtonProfileModeWord * kFlashWordSize, updatedMode);
+  }
+  updateProfileChecksums(updated);
+  return updated;
 }
 
 std::string_view clickPresetName(const ClickPreset preset) {

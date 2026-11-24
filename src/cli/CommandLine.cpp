@@ -24,6 +24,9 @@ std::string validateBackupParent(const std::string& value) {
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
   std::string firmwarePath;
+  std::string clickMode;
+  std::string clickPreset;
+  std::string clickSwap;
   std::string recoveryMode{recoveryProfile(A70RecoveryMode::key).argument};
   i32 presetNumber{};
   i32 keyResponseMilliseconds{};
@@ -50,6 +53,16 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* clickProgramming = cli.add_subcommand("click-programming", "Read the saved N and 3 assignments in Click Programming");
+  auto* clickProgrammingSet = cli.add_subcommand("click-programming-set", "Save and apply a bundled preset for N or 3");
+  clickProgrammingSet->add_option("SELECTOR", clickMode, "Physical click mode selector")
+      ->required()
+      ->transform(CLI::IsMember(kProgrammableClickModes, CLI::ignore_case));
+  clickProgrammingSet->add_option("PRESET", clickPreset, "Bundled Click Programming preset")
+      ->required()
+      ->check(CLI::IsMember(kClickPresetArguments));
+  auto* clickProgrammingSwap = cli.add_subcommand("click-programming-swap", "Save and apply the left/right button swap");
+  constexpr std::array clickSwapStates{"on", "off"};
+  clickProgrammingSwap->add_option("STATE", clickSwap, "Left/right button swap")->required()->check(CLI::IsMember(clickSwapStates));
   auto* buttons = cli.add_subcommand("buttons", "Read button and wheel assignments");
   const auto* profileOption = buttons->add_option("--profile", buttonProfile, "Profile number (defaults to active)")
                                   ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
@@ -175,6 +188,14 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (clickProgramming->parsed()) {
     return ClickProgrammingCommand{};
+  }
+  if (clickProgrammingSet->parsed()) {
+    const auto selector = static_cast<usize>(std::ranges::find(kProgrammableClickModes, clickMode) - kProgrammableClickModes.begin());
+    const auto preset = static_cast<usize>(std::ranges::find(kClickPresetArguments, clickPreset) - kClickPresetArguments.begin());
+    return ClickProgrammingSetCommand{ClickPresetChange{.modeIndex = selector, .preset = kWritableClickPresets[preset]}};
+  }
+  if (clickProgrammingSwap->parsed()) {
+    return ClickProgrammingSetCommand{ClickSwapChange{clickSwap == "on"}};
   }
   if (buttons->parsed()) {
     return ButtonsCommand{.profile = profileOption->count() ? std::optional{static_cast<u8>(buttonProfile - 1)} : std::nullopt};

@@ -194,7 +194,7 @@ prototype and WorkShop captures record progress toward unchecked items.
       click sequence for preset 5, and the click and key sequence for
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
-- [ ] **Basic Click Programming.** Support the bundled WorkShop presets
+- [x] **Basic Click Programming.** Support the bundled WorkShop presets
   for `N` and `3`: **A-Left key double hit**, **A-Left key triple hit**,
   **A-Left key four combos**, and **M-Right key**. The physical `1`
   button selects the fixed default click mode.
@@ -207,15 +207,18 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Read factory and custom assignments with `bloody click-programming`.
       Verified factory double and triple hit, custom triple hit and four
       combos, and the saved left/right swap flag on the A70.
-  - [ ] **Write**
+  - [x] **Write**
     - [x] Identify the profile upload and apply sequence used by WorkShop.
-    - [ ] Assign any bundled preset to `N` or `3` through the CLI and
-      save and apply it on the mouse.
-    - [ ] Verify CLI writes by reading the saved assignments back and
-      checking the emitted HID events after a restart.
+    - [x] Save and apply any bundled preset to `N` or `3` with
+      `bloody click-programming-set` in an enabled custom profile.
+    - [x] Set the left/right button swap with
+      `bloody click-programming-swap on|off`.
+    - [x] Verify flash readback and HID events on the A70. Right-click and
+      four-combos worked immediately. Both assignments remained saved after
+      restart, and four-combos worked from the physical right button with
+      the swap enabled.
 - [ ] **Other Left Click Programming settings.** Verify inherited
-  assignments and wheel LED controls. Add CLI write support for the
-  left/right button swap.
+  assignments and wheel LED controls.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
   selection by mouse button, keyboard key, or active application.
   - [x] Capture WorkShop's commands to enter the bootloader from Key

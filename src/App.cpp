@@ -195,6 +195,17 @@ i32 runCommand(const ClickProgrammingCommand& /*unused*/) {
   return 0;
 }
 
+i32 runCommand(const ClickProgrammingSetCommand& command) {
+  withFlashInterrupts([&] { saveClickProgramming(command.change, isFlashInterrupted); });
+  if (const auto* assignment = std::get_if<ClickPresetChange>(&command.change)) {
+    fmt::println("Saved and applied {} for {}.", clickPresetName(assignment->preset), kProgrammableClickModes[assignment->modeIndex]);
+  } else {
+    fmt::println(
+        "Left/right button swap: {} (saved and applied)", std::get<ClickSwapChange>(command.change).enabled ? "enabled" : "disabled");
+  }
+  return 0;
+}
+
 i32 runCommand(const ButtonsCommand& command) {
   const auto assignments = withFlashInterrupts([&] { return readButtonAssignments(command.profile, isFlashInterrupted); });
   fmt::println("Button profile {} ({})", assignments.tableIndex + 1, assignments.customProfile ? "custom" : "factory");

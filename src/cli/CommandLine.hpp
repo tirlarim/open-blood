@@ -1,6 +1,7 @@
 #pragma once
 
 #include "device/ButtonAssignments.hpp"
+#include "device/ClickProgramming.hpp"
 #include <optional>
 #include <string>
 #include <types/types.h>
@@ -16,6 +17,10 @@ struct StatusCommand {};
 struct ButtonSlotsCommand {};
 
 struct ClickProgrammingCommand {};
+
+struct ClickProgrammingSetCommand {
+  ClickProgrammingChange change;
+};
 
 struct ButtonsCommand {
   std::optional<u8> profile;
@@ -109,6 +114,7 @@ using ParsedCommandLine = std::variant<
     StatusCommand,
     ButtonSlotsCommand,
     ClickProgrammingCommand,
+    ClickProgrammingSetCommand,
     ButtonsCommand,
     ButtonSetCommand,
     KeyResponseCommand,

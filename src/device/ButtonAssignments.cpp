@@ -272,42 +272,14 @@ std::string describeAction(const std::span<const std::byte> record, const Button
   return release ? fmt::format("Unknown ({:04x} {:04x})", press, *release) : fmt::format("Unknown ({:04x})", press);
 }
 
-usize appendSection(std::vector<std::byte>& record, const std::span<const std::byte> section) {
-  const auto start = record.size() / kFlashWordSize;
-  const auto footer = start + section.size() / kFlashWordSize;
-  const auto size = ((footer + kButtonProfileEndWords + kProfileWriteChunkWords - 1) / kProfileWriteChunkWords) * kProfileWriteChunkWords;
-  if (size > kMaxButtonProfileWords) {
-    throw DeviceError("There is no room in the custom button profile for this assignment.");
-  }
-  std::array<std::byte, kButtonProfileEndWords * kFlashWordSize> footerData{};
-  const auto oldFooter = word(record, kButtonProfileLastSectionWord);
-  std::ranges::copy(std::span{record}.subspan(oldFooter * kFlashWordSize, footerData.size()), footerData.begin());
-  record.resize(size * kFlashWordSize);
-  std::ranges::copy(section, record.begin() + static_cast<isize>(start * kFlashWordSize));
-  std::ranges::copy(footerData, record.begin() + static_cast<isize>(footer * kFlashWordSize));
-  storeLittleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize, static_cast<u16>(footer));
-  return start;
-}
-
-u16 storeSequence(std::vector<std::byte>& record, const std::span<const u16> words) {
-  std::vector<std::byte> sequence(words.size() * kFlashWordSize);
-  for (usize index = 0; index < words.size(); ++index) {
-    storeLittleEndianWord(sequence, index * kFlashWordSize, words[index]);
-  }
-  for (usize offset = kButtonProfileHeaderSize; offset + sequence.size() <= record.size(); offset += kFlashWordSize) {
-    if (std::ranges::equal(std::span{record}.subspan(offset, sequence.size()), sequence)) {
-      return static_cast<u16>(kButtonSequenceFlag | (offset / kFlashWordSize));
-    }
-  }
-  return static_cast<u16>(kButtonSequenceFlag | appendSection(record, sequence));
-}
-
 ButtonActionWords encodeOfficeAction(std::vector<std::byte>& record, const OfficeAction action) {
   if (const auto shortcut = std::ranges::find(kOfficeShortcuts, action, &OfficeShortcut::action); shortcut != kOfficeShortcuts.end()) {
-    return {storeSequence(record, shortcutPress(shortcut->usage)), storeSequence(record, shortcutRelease(shortcut->usage))};
+    return {
+        storeButtonProfileSequence(record, shortcutPress(shortcut->usage)),
+        storeButtonProfileSequence(record, shortcutRelease(shortcut->usage))};
   }
   if (const auto sequence = std::ranges::find(kPressSequences, action, &PressSequence::action); sequence != kPressSequences.end()) {
-    return {storeSequence(record, sequence->words), kButtonNoAction};
+    return {storeButtonProfileSequence(record, sequence->words), kButtonNoAction};
   }
   if (action == OfficeAction::deleteKey) {
     return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
@@ -330,7 +302,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
         return {press, release};
       }
       const std::array sequence{press, kWheelKeyDelay, release, kButtonSequenceEnd};
-      return {storeSequence(record, sequence), std::nullopt};
+      return {storeButtonProfileSequence(record, sequence), std::nullopt};
     }
     case ButtonActionKind::mouse:
       if (action.value < kMouseActionNames.size()) {
@@ -339,7 +311,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
         const auto release = static_cast<u16>(kMouseRelease | mask);
         if (wheel) {
           const std::array sequence{press, release, kButtonSequenceEnd};
-          return {storeSequence(record, sequence), std::nullopt};
+          return {storeButtonProfileSequence(record, sequence), std::nullopt};
         }
         return {press, release};
       }
@@ -378,8 +350,8 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
         }
         const auto& sequence = kSniperSequences[action.value - 2];
         return {
-            storeSequence(record, sequence.press),
-            sequence.release.empty() ? kButtonNoAction : storeSequence(record, sequence.release)};
+            storeButtonProfileSequence(record, sequence.press),
+            sequence.release.empty() ? kButtonNoAction : storeButtonProfileSequence(record, sequence.release)};
       }
       break;
   }
@@ -431,7 +403,7 @@ std::vector<std::byte> makeButtonAssignmentRecord(
   }
   auto destination = table.start;
   if (references > 1) {
-    destination = appendSection(updated, record.subspan(table.start * kFlashWordSize, table.words * kFlashWordSize));
+    destination = appendButtonProfileSection(updated, record.subspan(table.start * kFlashWordSize, table.words * kFlashWordSize));
     storeLittleEndianWord(updated, (table.directory + tableIndex) * kFlashWordSize, static_cast<u16>(destination));
   }
   const auto offset = (destination + inputOffset(input)) * kFlashWordSize;
