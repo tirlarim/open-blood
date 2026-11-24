@@ -246,11 +246,17 @@ WorkShop handles Screen Capture, Mouse Gestures, Open a file, Paste
 Text, Minimum, and Maximum in its Windows process. Custom macOS
 actions on mouse input are tracked separately in [FEATURES.md](FEATURES.md).
 
-## Reset settings
+## Restart, bootloader, and settings reset
 
 ```sh
+./cmake-build-debug-native-apple/bloody restart
+./cmake-build-debug-native-apple/bloody enter-bootloader
 ./cmake-build-debug-native-apple/bloody reset
 ```
+
+`restart` reboots the device and reports its USB state. On the A70 with
+firmware `0x13`, `enter-bootloader` reboots into `09da:d022` from either
+programming mode. Use `bloody recover` to return to normal operation.
 
 On an A70 in normal mode with firmware `0x13`, `reset` disables the custom
 CPI and button profiles, keeps the current brightness, and restarts the

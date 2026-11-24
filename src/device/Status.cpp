@@ -251,6 +251,22 @@ DeviceStatus singleNormalDevice(const DeviceProfile& profile, const std::string_
   return std::move(statuses.front());
 }
 
+std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, const DeviceStatus& previous) {
+  auto statuses = enumerateUsbDevices(profile);
+  const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
+  if (fresh == statuses.end() || !fresh->registryEntryId || fresh->registryEntryId == previous.registryEntryId) {
+    return std::nullopt;
+  }
+  if (fresh->state == ConnectionState::detected) {
+    const HidDevices hidDevices(profile.vendorId);
+    identifyDevice(*fresh, hidDevices, profile);
+    if (fresh->state != ConnectionState::ready) {
+      return std::nullopt;
+    }
+  }
+  return std::move(*fresh);
+}
+
 std::optional<DeviceStatus> waitForBootloaderReconnect(const DeviceProfile& profile, const DeviceStatus& previous) {
   const auto deadline = std::chrono::steady_clock::now() + kBootloaderReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
@@ -360,18 +376,11 @@ void resetSettings(const std::function<bool()>& cancelled) {
   bool sawBootloader = false;
   const auto deadline = std::chrono::steady_clock::now() + kResetReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
-    auto statuses = enumerateUsbDevices(profile);
-    const auto after = std::ranges::find(statuses, before.locationId, &DeviceStatus::locationId);
-    if (after != statuses.end() && after->registryEntryId && after->registryEntryId != before.registryEntryId) {
-      if (after->state == ConnectionState::bootloader) {
-        sawBootloader = true;
-      } else {
-        const HidDevices hidDevices(profile.vendorId);
-        identifyDevice(*after, hidDevices, profile);
-        if (after->state == ConnectionState::ready) {
-          return;
-        }
+    if (const auto after = reconnectedDevice(profile, before)) {
+      if (after->state == ConnectionState::ready) {
+        return;
       }
+      sawBootloader = true;
     }
     std::this_thread::sleep_for(kResetReconnectInterval);
   }
@@ -379,6 +388,95 @@ void resetSettings(const std::function<bool()>& cancelled) {
     throw DeviceError("Settings were reset, but the mouse returned in bootloader mode (09da:d022). Run bloody status.");
   }
   throw DeviceError("Settings were reset, but the mouse did not reconnect in normal mode. Run bloody status.");
+}
+
+DeviceStatus restartDevice(const RestartAction action, const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  const bool enterBootloader = action == RestartAction::enterBootloader;
+  auto statuses = enumerateUsbDevices(profile);
+  if (statuses.size() != 1) {
+    throw DeviceError("Restart requires exactly one supported mouse. Found {}.", statuses.size());
+  }
+  auto before = std::move(statuses.front());
+  if (!before.locationId || !before.registryEntryId) {
+    throw DeviceError("Could not identify the mouse's USB connection before restart.");
+  }
+  if (cancelled && cancelled()) {
+    throw DeviceError("Restart cancelled.");
+  }
+
+  std::optional<IOReturn> interruptedRestart;
+  if (before.state == ConnectionState::bootloader) {
+    if (enterBootloader) {
+      throw DeviceError("The mouse is already in bootloader mode. Run bloody status.");
+    }
+    for (usize attempt = 0;; ++attempt) {
+      try {
+        const HidDevices hidDevices(profile.vendorId);
+        const auto match = hidDevices.findBootloader(before);
+        if (match == nullptr) {
+          throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
+        }
+        const HidDevice device(match, 0);
+        device.verifyA70Bootloader();
+        device.restart();
+        break;
+      } catch (const IokitError& error) {
+        if (!isHidConnectionInterrupted(error.result()) || attempt >= kRecoveryRetries) {
+          throw;
+        }
+        auto fresh = waitForBootloaderReconnect(profile, before);
+        if (!fresh) {
+          throw;
+        }
+        before = std::move(*fresh);
+      }
+    }
+  } else {
+    withMatchingDevice(profile, before, [&](const HidDevice& device, const DeviceProfile& deviceProfile) {
+      const auto identity = device.readIdentity(deviceProfile);
+      if (enterBootloader) {
+        const auto verified = std::ranges::any_of(kA70RecoveryProfiles, [&](const A70RecoveryProfile& recovery) {
+          return identity.configurationUsage == recovery.configurationUsage && identity.firmwareVersion == recovery.firmwareVersion;
+        });
+        if (!verified) {
+          throw DeviceError(
+              "Bootloader entry is unverified for HID usage 0x{:04x} and firmware 0x{:02x}.",
+              identity.configurationUsage,
+              identity.firmwareVersion);
+        }
+        if (cancelled && cancelled()) {
+          throw DeviceError("Bootloader entry cancelled.");
+        }
+        device.requestA70Bootloader();
+      }
+      try {
+        device.restart();
+      } catch (const IokitError& error) {
+        if (!isHidConnectionInterrupted(error.result())) {
+          throw;
+        }
+        interruptedRestart = error.result();
+      }
+    });
+  }
+
+  const auto deadline = std::chrono::steady_clock::now() + kResetReconnectTimeout;
+  while (std::chrono::steady_clock::now() < deadline) {
+    auto after = reconnectedDevice(profile, before);
+    if (after) {
+      if (enterBootloader && after->state != ConnectionState::bootloader) {
+        throw DeviceError("The mouse restarted in normal mode. Run bloody status.");
+      }
+      return std::move(*after);
+    }
+    std::this_thread::sleep_for(kResetReconnectInterval);
+  }
+  if (interruptedRestart) {
+    throw iokitError("Restarting the mouse", *interruptedRestart);
+  }
+  throw DeviceError("The mouse did not reconnect on the same USB port after restart. Run bloody status.");
 }
 
 void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled) {
@@ -432,19 +530,12 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
 
   const auto deadline = std::chrono::steady_clock::now() + kRecoveryReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
-    auto connected = enumerateUsbDevices(profile);
-    const auto after = std::ranges::find(connected, current.locationId, &DeviceStatus::locationId);
-    if (after != connected.end() && after->state == ConnectionState::detected && after->registryEntryId &&
-        after->registryEntryId != current.registryEntryId) {
-      const HidDevices hidDevices(profile.vendorId);
-      identifyDevice(*after, hidDevices, profile);
-      if (after->identity) {
-        if (after->identity->configurationUsage != image.profile().configurationUsage ||
-            after->identity->firmwareVersion != image.profile().firmwareVersion) {
-          throw DeviceError("The mouse restarted, but the recovered firmware or configuration usage was unexpected. Run bloody status.");
-        }
-        return;
+    if (const auto after = reconnectedDevice(profile, current); after && after->identity) {
+      if (after->identity->configurationUsage != image.profile().configurationUsage ||
+          after->identity->firmwareVersion != image.profile().firmwareVersion) {
+        throw DeviceError("The mouse restarted, but the recovered firmware or configuration usage was unexpected. Run bloody status.");
       }
+      return;
     }
     std::this_thread::sleep_for(kResetReconnectInterval);
   }

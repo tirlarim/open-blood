@@ -311,11 +311,22 @@ void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<
   if (littleEndianWord(cpiMarker, 0) != 0 || littleEndianWord(buttonMarker, 0) != 0) {
     throw DeviceError("Could not confirm that both custom profile markers cleared.");
   }
-  sendFeature({kReportId, kRestartDevice});
+  restart();
 }
 
-std::optional<RecoveryWriteInterruption> HidDevice::writeRecoveryFirmware(
-    const A70RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
+void HidDevice::restart() const {
+  const auto result = setFeature({kReportId, kRestartDevice});
+  if (result != kIOReturnSuccess) {
+    throw iokitError("Restarting the mouse", result);
+  }
+}
+
+void HidDevice::requestA70Bootloader() const {
+  sendFeature(kA70EnterBootloaderReport);
+  std::this_thread::sleep_for(kA70EnterBootloaderSettleTime);
+}
+
+void HidDevice::verifyA70Bootloader() const {
   const auto hardware = exchange({kReportId, kBootloaderReadHardware});
   if (!std::ranges::equal(std::span{hardware}.subspan<kFlashHeaderSize, kA70BootloaderHardware.size()>(), kA70BootloaderHardware)) {
     throw DeviceError("The connected bootloader hardware does not match the verified A70.");
@@ -326,6 +337,11 @@ std::optional<RecoveryWriteInterruption> HidDevice::writeRecoveryFirmware(
       throw DeviceError("The connected bootloader signature does not match the verified A70.");
     }
   }
+}
+
+std::optional<RecoveryWriteInterruption>
+HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
+  verifyA70Bootloader();
   if (cancelled && cancelled()) {
     throw DeviceError("Recovery cancelled before the first flash write.");
   }

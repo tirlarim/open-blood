@@ -125,6 +125,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   const auto* reset = cli.add_subcommand("reset", "Switch to factory CPI and button profiles and restart the mouse");
+  const auto* restart = cli.add_subcommand("restart", "Restart the mouse and report its USB state");
+  const auto* enterBootloader = cli.add_subcommand("enter-bootloader", "Restart a supported A70 in its firmware loader");
   auto* recover = cli.add_subcommand("recover", "Validate or restore factory firmware for an A70 bootloader");
   recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")
       ->required()
@@ -156,6 +158,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (reset->parsed()) {
     return ResetCommand{};
+  }
+  if (restart->parsed()) {
+    return RestartCommand{};
+  }
+  if (enterBootloader->parsed()) {
+    return EnterBootloaderCommand{};
   }
   if (recover->parsed()) {
     const auto mode = std::ranges::find(recoveryModes, recoveryMode) - recoveryModes.begin();

@@ -44,6 +44,21 @@ using HidReport = std::array<std::byte, kReportSize>;
 
 inline constexpr std::byte kReportId{0x07};
 inline constexpr std::byte kRestartDevice{0x00};
+inline constexpr HidReport kA70EnterBootloaderReport{
+    kReportId,
+    std::byte{0x28},
+    std::byte{0x01},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    std::byte{0x44},
+    std::byte{0xf2},
+};
+inline constexpr auto kA70EnterBootloaderSettleTime = std::chrono::milliseconds{850};
 inline constexpr auto kResetReconnectTimeout = std::chrono::seconds{5};
 inline constexpr auto kResetReconnectInterval = std::chrono::milliseconds{100};
 inline constexpr std::byte kReadDeviceInfo{0x1f};

@@ -46,6 +46,9 @@ public:
       const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void restart() const;
+  void requestA70Bootloader() const;
+  void verifyA70Bootloader() const;
   [[nodiscard]] std::optional<RecoveryWriteInterruption> writeRecoveryFirmware(
       const A70RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;

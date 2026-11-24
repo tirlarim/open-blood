@@ -17,6 +17,22 @@ From the repository root, run:
 Use `bloody reset` for a settings reset in normal mode. To restore an A70
 that enumerates as `09da:d022`, use the firmware recovery procedure.
 
+## Restart or enter the bootloader on macOS
+
+```sh
+bloody restart
+bloody enter-bootloader
+```
+
+`restart` reboots the mouse and prints its USB state after it reconnects.
+It works in both normal mode and the loader. In the loader restart test,
+the A70 returned as `09da:d022`.
+
+`enter-bootloader` requests loader mode and reboots the mouse. It requires
+A70 firmware `0x13` in Key Programming or Click Programming and verifies
+that `09da:d022` appears on the original USB port. Use `recover` to write
+the desired firmware and return to normal mode.
+
 ## Recover on macOS
 
 Select the programming mode and its corresponding firmware file from the

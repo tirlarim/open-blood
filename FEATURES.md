@@ -200,8 +200,9 @@ prototype and WorkShop captures record progress toward unchecked items.
   selection by mouse button, keyboard key, or active application.
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.
-  - [ ] Verify the transition from both programming modes on macOS and
-    reuse `bloody recover` to install the selected firmware.
+  - [x] Verify the transition from both programming modes on macOS.
+    `bloody enter-bootloader` followed by `bloody recover --mode key|click`
+    switches the A70 to the selected firmware.
 - [ ] **Assign combinations and macros.** Cover the Select Combo File and
   Select Macro File menus, including storage and execution. Deferred until
   after the built-in assignments and Left Click Programming.
@@ -210,6 +211,10 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Reset and recovery
 
+- [x] **Restart or enter the bootloader from the CLI.** `bloody restart`
+  restarts the A70 and reports its USB state. `bloody enter-bootloader`
+  requests `09da:d022`. Verified normal restart and bootloader entry
+  from both programming modes, plus restart from the bootloader.
 - [x] **Reset settings in normal mode.** `bloody reset` switches to factory
   CPI and button profiles, preserves brightness, and verifies that the mouse
   returns in normal mode. Verified on the A70 with two matching flash reads.

@@ -14,6 +14,14 @@ TEST(CommandLine, RequiresTheExplicitResetCommand) {
   EXPECT_TRUE(std::holds_alternative<ResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
 }
 
+TEST(CommandLine, ParsesDeviceRestartCommands) {
+  const std::array restartArgs{"bloody", "restart"};
+  const std::array bootloaderArgs{"bloody", "enter-bootloader"};
+  EXPECT_TRUE(std::holds_alternative<RestartCommand>(parseCommandLine(static_cast<i32>(restartArgs.size()), restartArgs.data())));
+  EXPECT_TRUE(
+      std::holds_alternative<EnterBootloaderCommand>(parseCommandLine(static_cast<i32>(bootloaderArgs.size()), bootloaderArgs.data())));
+}
+
 TEST(CommandLine, RecoveryOnlyWritesWhenExplicitlyRequested) {
   const std::array previewArgs{"bloody", "recover", __FILE__};
   const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());

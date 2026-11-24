@@ -80,6 +80,10 @@ struct BackupCommand {
 
 struct ResetCommand {};
 
+struct RestartCommand {};
+
+struct EnterBootloaderCommand {};
+
 struct RecoverCommand {
   std::string path;
   A70RecoveryMode mode;
@@ -122,6 +126,8 @@ using ParsedCommandLine = std::variant<
     CpiCustomCommand,
     BackupCommand,
     ResetCommand,
+    RestartCommand,
+    EnterBootloaderCommand,
     RecoverCommand,
     CommandLineExit>;
 

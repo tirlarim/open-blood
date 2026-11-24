@@ -141,6 +141,16 @@ i32 runCommand(const ResetCommand& /*unused*/) {
   return 0;
 }
 
+i32 runCommand(const RestartCommand& /*unused*/) {
+  restartDevice(RestartAction::restart).printStatus();
+  return 0;
+}
+
+i32 runCommand(const EnterBootloaderCommand& /*unused*/) {
+  withFlashInterrupts([] { return restartDevice(RestartAction::enterBootloader, isFlashInterrupted); }).printStatus();
+  return 0;
+}
+
 i32 runCommand(const RecoverCommand& command) {
   const auto image = A70RecoveryImage::load(command.path, command.mode);
   const auto& profile = image.profile();

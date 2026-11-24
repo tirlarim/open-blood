@@ -1081,6 +1081,14 @@ macOS detected `09da:5575` with usage `ff32:04ef`. In this run the
 delay came from the USB handoff, while the A70 responded to the mode
 change and WorkShop completed the upload after reattachment.
 
-This capture verifies entry from the Key Programming firmware in Windows.
-Native bootloader entry and the reverse transition from Click Programming
-still need verification.
+The same report pair worked natively on macOS from both Key Programming
+(`ff32:04ec`) and Click Programming (`ff32:04ef`) on firmware `0x13`.
+`bloody enter-bootloader` waits 850 ms before the restart and confirms the
+arrival of `09da:d022` at the original location. The native test went
+from Click Programming to the loader, recovered to Key Programming,
+entered the loader again, and recovered back to Click Programming.
+
+`bloody restart` sends only `07 00` and confirms that the mouse has a
+new USB registry entry at the same location. Both normal modes returned
+with the same configuration usage. A restart issued in the loader
+returned to `09da:d022`.
