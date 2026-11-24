@@ -700,9 +700,15 @@ captured these button assignments. Both checksums validated.
 | Upper side button | Reverse Y-axis | `260b 262e` |
 | `N` | CPI Cycling | `2626 262e` |
 
-The CLI accepts `--none` and `--cpi cycle`. With five presets enabled,
-pressing the CPI Cycling binding on macOS changed active preset 5 to
-preset 1. The CLI decodes Reverse Y-axis. With the captured words set
+The original CPI+ and CPI- assignments use `2627 262e` and
+`2625 262e` respectively. The CLI accepts `--none` and the CPI
+actions `up`, `down`, and `cycle`. With five presets enabled, CPI
+Cycling on macOS changed active preset 5 to preset 1. After disabling
+preset 5 and restarting, the same action changed preset 4 directly
+to preset 1. CPI- then left preset 1 active. The live HID status
+identified each selected preset during the run.
+
+The CLI decodes Reverse Y-axis. With the captured words set
 on the A70, moving the mouse away from the operator produced negative
 HID Y counts both before and after pressing the assigned button.
 Upward wheel steps also retained positive HID wheel counts across a
@@ -749,9 +755,10 @@ variable in these sequences is the keyboard usage `xx`.
 | Print | Ctrl+P | `13` |
 
 The A70 emitted left Control and keyboard C press/release events for the
-CLI Copy binding on macOS. The Double Click binding emitted successive
-left-button down/up pairs. macOS applications choose how to handle the
-resulting input.
+CLI Copy binding on macOS. Double Click and Triple Click emitted two and
+three left-button down/up pairs respectively. The CLI can also write the
+captured Triple Fire and All Minimum sequences. macOS applications
+choose how to handle the resulting input.
 
 #### WorkShop host profile
 
@@ -826,6 +833,10 @@ define both usages.
 The Mute binding toggled mute on macOS. Both Stop bindings match the
 captured press and release words on readback. The OS or application
 decides whether a usage triggers its corresponding action.
+
+On macOS the A70 also emitted Consumer Control press and release
+events for Browser Forward (`0c:0225`) and Calculator (`0c:0192`)
+with the CLI bindings. Calculator did not open in that test.
 
 #### Sniper Rifle
 

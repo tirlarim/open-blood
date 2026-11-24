@@ -12,7 +12,8 @@ enum class ButtonInput : u8 { left, right, middle, back, forward, top1, topN, to
 enum class ButtonActionKind : u8 { keyboard, mouse, cpi, scroll, unassigned, office, media };
 enum class ButtonCpiAction : u8 { up, down, cycle, hold };
 enum class OfficeAction : u8 {
-  copy, paste, deleteKey, doubleClick, tripleClick, cut, search, selectAll, undo, redo, newFile, openFile, saveFile, print
+  copy, paste, deleteKey, doubleClick, tripleClick, cut, search, selectAll, undo, redo, newFile, openFile, saveFile, print, tripleFire,
+  allMinimum
 };
 
 inline constexpr std::array<std::string_view, 10>
@@ -20,9 +21,9 @@ inline constexpr std::array<std::string_view, 10>
 inline constexpr std::array<std::string_view, 5> kMouseActionNames{"left", "right", "middle", "back", "forward"};
 inline constexpr std::array<std::string_view, 4> kButtonCpiActionNames{"up", "down", "cycle", "hold"};
 inline constexpr std::array<std::string_view, 2> kButtonDirectionNames{"up", "down"};
-inline constexpr std::array<std::string_view, 14> kOfficeActionNames{
+inline constexpr std::array<std::string_view, 16> kOfficeActionNames{
     "copy", "paste", "delete", "double-click", "triple-click", "cut", "search", "select-all", "undo", "redo", "new-file", "open-file",
-    "save-file", "print"};
+    "save-file", "print", "triple-fire", "all-minimum"};
 
 struct MediaAction {
   std::string_view argument;

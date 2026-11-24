@@ -172,7 +172,7 @@ TEST(ButtonAssignments, EncodesCapturedOfficeShortcutsFromTheCli) {
   }
 }
 
-TEST(ButtonAssignments, RecognizesCapturedOfficePressSequences) {
+TEST(ButtonAssignments, ReadsAndWritesCapturedOfficePressSequences) {
   constexpr usize middlePress = 44;
   constexpr usize middleRelease = 45;
   constexpr usize tripleFire = 104;
@@ -200,6 +200,23 @@ TEST(ButtonAssignments, RecognizesCapturedOfficePressSequences) {
   EXPECT_EQ(describeMiddle(), "Triple Fire");
   setWord(middlePress, 0xc000 | allMinimum);
   EXPECT_EQ(describeMiddle(), "All Minimum (GUI+M)");
+
+  const auto checkWrite = [&](const char* argument, const std::span<const u16> expected) {
+    const std::array argv{"bloody", "button-set", "middle", "--office", argument};
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    const auto written = makeButtonAssignmentRecord(makeButtonProfile(), 0, command.input, command.action);
+    const auto result = decodeButtonAssignments(written, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(result.words.release, 0x262e);
+    ASSERT_EQ(result.words.press & 0xc000, 0xc000);
+    const usize offset = result.words.press & 0x3fff;
+    ASSERT_LE((offset + expected.size()) * kFlashWordSize, written.size());
+    for (usize index = 0; index < expected.size(); ++index) {
+      EXPECT_EQ(littleEndianWord(written, (offset + index) * kFlashWordSize), expected[index]);
+    }
+  };
+  checkWrite("triple-fire", tripleFireWords);
+  checkWrite("all-minimum", allMinimumWords);
+
   setWord(allMinimum + 2, 0x2111);
   EXPECT_TRUE(describeMiddle().starts_with("Unknown"));
 }

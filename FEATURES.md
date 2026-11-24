@@ -158,16 +158,19 @@ prototype and WorkShop captures record progress toward unchecked items.
       Pointer and wheel direction stayed unchanged in macOS and Windows,
       including with WorkShop open. Check click, side, and wheel actions
       across inputs.
-    - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
-      enabled presets.
+    - [x] **CPI.** Verified CPI+ and CPI- step through presets and stop at
+      the upper and lower bounds. CPI Cycling wraps to preset 1 from the
+      last enabled preset, with preset 5 both enabled and disabled.
     - [ ] **Office Hot Keys.** The CLI encodes all named Ctrl shortcuts,
-      Delete, Double Click, and Triple Click. Verified the shared shortcut
-      sequence against WorkShop uploads and observed Copy's HID events
-      and Double Click on macOS. Captured the remaining Office bindings,
+      Delete, Double Click, Triple Click, Triple Fire, and All Minimum.
+      Verified the shared shortcut sequence against WorkShop uploads.
+      Observed Copy, Double Click, and Triple Click HID events on macOS.
+      Captured the remaining Office bindings,
       including All Minimum (GUI+M) and Open a file (a Windows profile
       path). Verify the remaining device and host actions.
     - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
       System Control actions, including both Stops. Mute worked on macOS.
+      Verified Browser Forward and Calculator HID events on macOS.
       Captured Sleep and Shut down without pressing the assigned buttons.
       Verify the remaining usages inferred from the WorkShop catalog and
       distinguish HID emission from macOS application handling.

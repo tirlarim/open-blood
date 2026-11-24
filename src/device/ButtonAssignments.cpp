@@ -85,15 +85,16 @@ constexpr std::array<u16, 17> kTripleFireWords{
 constexpr std::array<u16, 8> kAllMinimumWords{0x2308, 0x280a, 0x2110, 0x2896, 0x2010, 0x280a, 0x2208, kButtonSequenceEnd};
 
 struct PressSequence {
+  OfficeAction action;
   std::string_view label;
   std::span<const u16> words;
 };
 
 constexpr std::array kPressSequences{
-    PressSequence{"Double Click", kDoubleClickWords},
-    PressSequence{"Triple Click", kTripleClickWords},
-    PressSequence{"Triple Fire", kTripleFireWords},
-    PressSequence{"All Minimum (GUI+M)", kAllMinimumWords},
+    PressSequence{OfficeAction::doubleClick, "Double Click", kDoubleClickWords},
+    PressSequence{OfficeAction::tripleClick, "Triple Click", kTripleClickWords},
+    PressSequence{OfficeAction::tripleFire, "Triple Fire", kTripleFireWords},
+    PressSequence{OfficeAction::allMinimum, "All Minimum (GUI+M)", kAllMinimumWords},
 };
 
 struct OfficeShortcut {
@@ -245,16 +246,13 @@ ButtonActionWords encodeOfficeAction(std::vector<std::byte>& record, const Offic
   if (const auto shortcut = std::ranges::find(kOfficeShortcuts, action, &OfficeShortcut::action); shortcut != kOfficeShortcuts.end()) {
     return {storeSequence(record, shortcutPress(shortcut->usage)), storeSequence(record, shortcutRelease(shortcut->usage))};
   }
-  switch (action) {
-    case OfficeAction::deleteKey:
-      return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
-    case OfficeAction::doubleClick:
-      return {storeSequence(record, kDoubleClickWords), kButtonNoAction};
-    case OfficeAction::tripleClick:
-      return {storeSequence(record, kTripleClickWords), kButtonNoAction};
-    default:
-      throw DeviceError("Unrecognized Office Hot Keys action.");
+  if (const auto sequence = std::ranges::find(kPressSequences, action, &PressSequence::action); sequence != kPressSequences.end()) {
+    return {storeSequence(record, sequence->words), kButtonNoAction};
   }
+  if (action == OfficeAction::deleteKey) {
+    return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
+  }
+  throw DeviceError("Unrecognized Office Hot Keys action.");
 }
 
 ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput input, const ButtonAction action) {
