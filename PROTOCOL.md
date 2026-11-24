@@ -1057,8 +1057,30 @@ again at report 857. The A70 returned as `09da:5575`, firmware
 
 ### Entering the bootloader from normal mode
 
-The operator observed WorkShop startup with a saved programming mode that
-differed from the working A70's mode. The application attempted a mode
-change and the mouse re-enumerated as `09da:d022`. The captures above
-started with the mouse already in the loader. A capture of the transition
-from `09da:5575` to `09da:d022` is still needed for native mode switching.
+A WorkShop startup capture started with the A70 in Key Programming
+(`09da:5575`, `ff32:04ec`) and WorkShop set to Click Programming.
+After reading the normal-mode identity, WorkShop opened variant 3 and
+sent these 64-byte HID feature reports to the working mouse. Each report
+has zero padding after the bytes shown.
+
+| Order | Report prefix | Observed purpose |
+| --- | --- | --- |
+| 1 | `07 28 01 00 00 00 00 00 00 00 44 f2` | Request the bootloader. |
+| 2 | `07 00` | Restart the device 834 ms after the first request. |
+
+Both calls succeeded. The guest USB trace recorded disconnect of the normal
+device. macOS enumerated `09da:d022` on the same port less than one
+second after the restart command. Windows had no present A70 USB device
+at that point, and the WorkShop trace contained no loader reports until
+`09da:d022` was manually attached in UTM.
+
+The same WorkShop process then sent the loader probes and all 976 flash
+blocks, committed the image, and restarted the A70. The upload, commit,
+and restart were identical to the standalone Click Programming recovery.
+macOS detected `09da:5575` with usage `ff32:04ef`. In this run the
+delay came from the USB handoff, while the A70 responded to the mode
+change and WorkShop completed the upload after reattachment.
+
+This capture verifies entry from the Key Programming firmware in Windows.
+Native bootloader entry and the reverse transition from Click Programming
+still need verification.

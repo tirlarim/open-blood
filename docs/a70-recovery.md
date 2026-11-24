@@ -85,10 +85,12 @@ whether the firmware changed.
 ## Match the mode before connecting a working A70 to WorkShop
 
 In the A70 tests, WorkShop 8 retained its selected programming mode.
-When WorkShop started with a working A70 in the other mode, it attempted
-a mode change. The pointer stopped, WorkShop froze, and macOS found
-the mouse at `09da:d022`. Selecting the other mode with the mouse
-connected produced the same outcome.
+When WorkShop started with a working A70 in the other mode, it instructed
+the mouse to restart as `09da:d022`. The pointer stopped and UTM did not
+automatically attach the newly enumerated loader to Windows in the
+captured run. WorkShop continued the mode change as soon as the loader
+was attached manually. After the upload, macOS detected the mouse
+in the selected mode as `09da:5575`.
 
 Before connecting a working A70 to Windows, use `bloody status` on the
 Mac to read its configuration usage. Set WorkShop to the matching mode
@@ -99,5 +101,5 @@ Programming** for `ff32:04ec` or **Left Click Programming** for
 If the A70 is already in the loader, `bloody recover --mode key` or
 `--mode click` selects which firmware to install. A fresh WorkShop launch
 with the loader already attached also restored it to the mode WorkShop
-had selected. The transition from a working A70 to the loader remains
-unverified in the native CLI.
+had selected. See the [mode switch capture](../PROTOCOL.md#entering-the-bootloader-from-normal-mode)
+for the reports sent from normal mode and the USB handoff.

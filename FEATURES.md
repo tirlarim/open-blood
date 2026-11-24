@@ -198,9 +198,10 @@ prototype and WorkShop captures record progress toward unchecked items.
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
   selection by mouse button, keyboard key, or active application.
-  For Full Key Programming and Left Click Programming, verify how to
-  request bootloader mode from a working A70, then reuse `bloody recover`
-  to install the selected firmware.
+  - [x] Capture WorkShop's commands to enter the bootloader from Key
+    Programming and identify why the switch stalled in UTM.
+  - [ ] Verify the transition from both programming modes on macOS and
+    reuse `bloody recover` to install the selected firmware.
 - [ ] **Assign combinations and macros.** Cover the Select Combo File and
   Select Macro File menus, including storage and execution. Deferred until
   after the built-in assignments and Left Click Programming.
