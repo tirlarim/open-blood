@@ -127,13 +127,50 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Buttons, profiles, and macros
 
-- [ ] **Remap individual buttons and wheel actions.** The side and top
-  button pairs are documented. WorkShop captured Back mapped to F8.
-  Identify wheel inputs and verify writing a binding on macOS.
-- [ ] **Assign key combinations and simple macros.** Start with copy and
-  paste on the side buttons, then verify macro storage and execution.
-- [ ] **Switch on-board profiles and programming templates.** Cover Full Key
-  Programming and Left Click Programming.
+- [ ] **Full Key Programming — built-in assignments**
+  - [ ] **Identify the inputs and tables.** Map left, right, and middle
+    click, wheel up and down, both side buttons, and the physical `1`, `N`,
+    and `3` buttons to records in the factory and custom tables. Identify
+    the active table and which inputs WorkShop allows editing in each profile.
+    The side and top button action pairs are already documented.
+  - [ ] **Read assignments.** Show the physical input, its action, and
+    the source profile. Preserve the raw data for unrecognized assignments.
+    Decode the captured Back-to-F8 binding and the default **Mouse specific
+    key** assignment on `3`.
+  - [ ] **Write and restore a single assignment on macOS.** Start with
+    the lower side button, `Back` → `F8` → `Back`. Confirm the saved record,
+    immediate behavior, and persistence after reconnecting USB. Compare flash
+    before and after to verify that only the intended assignment and any
+    required profile metadata changed.
+  - [ ] **Decode and verify the remaining built-in options.** Capture one
+    changed binding at a time. For each action, record the stored data and
+    emitted HID event or the WorkShop/Windows dependency. Verify macOS
+    behavior for the supported actions, including built-in shortcuts whose
+    Windows labels specify `Ctrl`.
+    - [ ] **No Setting and Keyboard…** Determine what No Setting does to
+      the input. Map the keys available in the Keyboard dialog, starting
+      with the captured F8 example.
+    - [ ] **Mouse.** Left Button, Middle Button, Right Button, Back, Forward,
+      Scroll Up, Scroll Down, Reverse Y-axis.
+    - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
+      enabled presets.
+    - [ ] **Office Hot Keys.** Open a file, Paste Text, Double Click, Triple
+      Click, Triple Fire, Open Web, All Minimum, Minimum, Maximum,
+      Cut (Ctrl+X), Copy (Ctrl+C), Paste (Ctrl+V), Delete (Del), Search (Ctrl+F),
+      Select All (Ctrl+A), Redo (Ctrl+Y), Undo (Ctrl+Z), New File (Ctrl+N),
+      Open File (Ctrl+O), Save File (Ctrl+S), Print (Ctrl+P).
+    - [ ] **Multi-Media Hot Keys.** Back, Next, Stop (browser group), Refresh,
+      Search, My Favorite, Web Browser, E-mail, Media Player, Previous Track,
+      Next Track, Stop (playback group), Play/Pause, Mute, Volume +, Volume -,
+      Calculator, My Computer, Sleep, Shut down. Identify the Sleep and Shut
+      down events without executing the corresponding OS actions.
+- [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
+  inherited assignments, left/right button swap, and wheel LED indicators.
+- [ ] **Switch on-board profiles and programming templates.** Cover profile
+  selection and switching between Full Key Programming and Left Click Programming.
+- [ ] **Assign combinations and macros.** Cover the Select Combo File and
+  Select Macro File menus, including storage and execution. Deferred until
+  after the built-in assignments and Left Click Programming.
 
 ## Reset and recovery
 
