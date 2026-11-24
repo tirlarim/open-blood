@@ -235,7 +235,8 @@ prototype and WorkShop captures record progress toward unchecked items.
     Verified profiles 1–7 on the A70 and confirmed that the flash image
     stayed unchanged.
   - [ ] Read and configure the mouse-button trigger for profile switching.
-    Deferred.
+    WorkShop exposes this setting under **Other Settings → About Software
+    → Configure**. CLI support is deferred.
   - [ ] Verify and support switching by keyboard key or active application.
     Deferred.
 - [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click

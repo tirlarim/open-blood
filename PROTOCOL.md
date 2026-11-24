@@ -714,8 +714,9 @@ the current index to reload the active table after saving. On firmware
 verified 32,768-byte flash backups taken before and after selection
 matched byte for byte.
 
-After selecting N as the mouse trigger in WorkShop's Configure dialog,
-the saved tables showed Profile Switch on N and No Setting on `3`.
+After selecting `N` as the mouse trigger in WorkShop under
+**Other Settings → About Software → Configure**, the saved tables
+showed Profile Switch on `N` and No Setting on `3`.
 
 When other profiles share the edited table,
 the CLI appends a private copy and updates only the selected directory
