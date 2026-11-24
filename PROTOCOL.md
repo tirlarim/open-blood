@@ -473,6 +473,42 @@ reconnecting. The full flash comparison found changes at words
 `0x2402`, `0x2403`, and `0x241f`. Restoring level 4 reproduced the
 original flash image.
 
+## Automatic sensor calibration on firmware `0x13`
+
+WorkShop first shows the instructions. After confirming them, the operator
+holds the left mouse button and moves the mouse in a Z pattern. Pressing
+the button starts the measurement. Releasing it ends the measurement and
+updates the displayed Calibration level.
+
+The table shows the feature reports from one run. All reports are 64 bytes
+with zero padding. The mouse was in Preset mode before the measurement.
+
+| Stage | Report prefix |
+| --- | --- |
+| Start measuring | `07 12 00 00 00 00 00 00 80` |
+| Read before stopping | Request `07 13`, reply `07 13 00 00 00 00 00 00 8c 8d 00` |
+| Stop measuring | `07 12` |
+| Apply the result | `07 13 00 00 80 00 00 00 cd`, then `07 0a` |
+
+In the `07 13` reply, byte 8 still held the Preset code `0x8c`. Byte 9
+held the measurement `0x8d`. The firmware's `0x12` handler at `0x12fc`
+sets the measurement enable bit. While enabled, the sensor loop at
+`0x1c08` tracks the minimum of a five-bit value taken from the sensor
+samples. When it records a new minimum, it sets bit 7 on the result.
+The Z pattern is the operator's movement instruction. The measured value
+comes from the sensor samples.
+
+In this run, WorkShop used the measured offset `0x0d` to form code
+`0xcd` with the Calibration mode bit set. The slider displayed
+`16 − 13 = 3`. After stopping, a later `07 13` reply reported
+the active code `0xcd` and idle measurement value `0x1f`. Read the result
+before stopping, because the firmware resets the measurement when disabled.
+
+After WorkShop closed and USB power was disconnected, the A70 returned to
+the original level 4. A full flash comparison reproduced the initial image.
+The native measurement sequence, invalid samples, and results outside the
+manual slider range remain to be verified.
+
 ## Key Response on firmware `0x13`
 
 The factory and custom button profile headers start at flash word addresses

@@ -100,12 +100,15 @@ prototype and WorkShop captures record progress toward unchecked items.
     the slider in Preset. Switching back to Calibration restores the
     previous manual level. Confirmed with a UI check and matching HID
     reports.
-  - [ ] **Automatic calibration.** Capture the exchange from pressing
-    **Calibration** until WorkShop displays the chosen level. Determine
-    whether WorkShop or the mouse selects the level, what physical steps
-    calibration requires, and how the result relates to the manual setting.
-    Verify when it takes effect and whether it persists. Use the verified
-    sequence to decide how to support automatic calibration on macOS.
+  - [ ] **Automatic calibration**
+    - [x] Capture and decode the WorkShop sequence. The mouse measures
+      while the left button is held. WorkShop applies the result on release
+      as an ordinary Calibration level. The tested result, level 3, was
+      active until USB power was disconnected.
+    - [ ] Verify the measurement sequence on macOS, including cancellation
+      and runs without a valid sample. Add a CLI flow that brackets the
+      user's movement, reports the result, and can save the level through
+      the existing manual write path.
 
 ## Lighting
 
