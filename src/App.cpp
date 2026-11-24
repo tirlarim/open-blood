@@ -19,8 +19,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <poll.h>
 #include <sys/stat.h>
 #include <system_error>
+#include <unistd.h>
 #include <utility>
 
 namespace ob {
@@ -191,6 +193,56 @@ i32 runCommand(const SensorCalibrationCommand& /*unused*/) {
 i32 runCommand(const SensorCalibrationSetCommand& command) {
   withFlashInterrupts([&] { saveSensorCalibration(command.level, isFlashInterrupted); });
   fmt::println("Saved and applied sensor calibration level {}", command.level);
+  return 0;
+}
+
+void waitForCalibrationEnter() {
+  pollfd input{.fd = STDIN_FILENO, .events = POLLIN, .revents = 0};
+  while (!isFlashInterrupted()) {
+    // Use a bounded wait so a signal between checking the flag and polling still cancels.
+    const auto ready = poll(&input, 1, 100);
+    if (ready == 0 || (ready < 0 && errno == EINTR)) {
+      continue;
+    }
+    if (ready < 0) {
+      throw DeviceError("Could not wait for calibration input: {}.", std::error_code(errno, std::generic_category()).message());
+    }
+    if (isFlashInterrupted()) {
+      break;
+    }
+
+    char character{};
+    const auto count = read(STDIN_FILENO, &character, sizeof(character));
+    if (count == 0) {
+      throw DeviceError("Sensor calibration cancelled because input closed.");
+    }
+    if (count < 0 && errno != EINTR) {
+      throw DeviceError("Could not read calibration input: {}.", std::error_code(errno, std::generic_category()).message());
+    }
+    if (count == 1 && character == '\n') {
+      return;
+    }
+  }
+  throw DeviceError("Sensor calibration interrupted.");
+}
+
+i32 runCommand(const SensorCalibrationAutoCommand& command) {
+  const auto level = withFlashInterrupts([&] {
+    fmt::println(stderr, "Put the mouse on the surface you want to calibrate. Press Enter to start, or Ctrl+C to cancel.");
+    waitForCalibrationEnter();
+    return measureSensorCalibration(
+        [] {
+          fmt::println(stderr, "Move the mouse in a Z on the tracking surface, then press Enter.");
+          waitForCalibrationEnter();
+        },
+        command.save,
+        isFlashInterrupted);
+  });
+  if (command.save) {
+    fmt::println("Measured, saved, and applied sensor calibration level {}", level);
+  } else {
+    fmt::println("Measured sensor calibration level {}", level);
+  }
   return 0;
 }
 

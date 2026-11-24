@@ -23,4 +23,23 @@ HidReport makeSensorCalibrationWriteReport(const u8 code) {
   return report;
 }
 
+HidReport makeSensorCalibrationMeasurementReport(const bool enabled) {
+  HidReport report{kReportId, kSensorCalibrationMeasurement};
+  if (enabled) {
+    report[kSensorCalibrationCodeOffset] = kSensorCalibrationMeasureFlag;
+  }
+  return report;
+}
+
+u8 decodeSensorCalibrationMeasurement(const u8 sample) {
+  if ((sample & kSensorCalibrationSampleFlag) == 0) {
+    throw DeviceError("The mouse did not record a calibration sample. Repeat the movement on the tracking surface.");
+  }
+  const auto offset = sample & kSensorCalibrationSampleMask;
+  if (offset > kMaxSensorCalibrationLevel - kMinSensorCalibrationLevel) {
+    throw DeviceError("Calibration sample 0x{:02x} is outside the supported level range. Repeat the movement on the tracking surface.", sample);
+  }
+  return static_cast<u8>(kMaxSensorCalibrationLevel - offset);
+}
+
 }  // namespace ob

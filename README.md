@@ -174,6 +174,20 @@ levels and their modes. `calibration-set` accepts integer levels from 1 to
 16, selects manual Calibration mode, and saves the level in the enabled
 custom CPI profile. It verifies both the saved profile and the live level.
 
+## Measure a sensor calibration level
+
+```sh
+./cmake-build-debug-native-apple/bloody calibration-auto
+./cmake-build-debug-native-apple/bloody calibration-auto --save
+```
+
+Put the A70 on the tracking surface and press Enter to start. Move the
+mouse in a Z pattern with the buttons released. Press Enter again to read
+the measured level. Ctrl+C cancels the measurement. The default command
+reports the level. Use `--save` to apply it and store it in the enabled
+custom CPI profile. Keep the sensor over the surface throughout the
+measurement. The device can report level 16 when lifted.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

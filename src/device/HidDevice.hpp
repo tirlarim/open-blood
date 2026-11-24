@@ -41,6 +41,8 @@ public:
   [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(
       const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveSensorCalibration(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] u8 measureSensorCalibration(
+      const DeviceProfile& profile, const std::function<void()>& waitForMovement, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

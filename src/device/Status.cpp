@@ -364,6 +364,16 @@ void saveSensorCalibration(const u8 level, const std::function<bool()>& cancelle
   });
 }
 
+u8 measureSensorCalibration(const std::function<void()>& waitForMovement, const bool save, const std::function<bool()>& cancelled) {
+  return withSingleDevice("Measuring sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
+    const auto level = device.measureSensorCalibration(profile, waitForMovement, cancelled);
+    if (save) {
+      device.saveSensorCalibration(profile, level, cancelled);
+    }
+    return level;
+  });
+}
+
 void selectCpiPreset(const usize presetIndex, const std::function<bool()>& cancelled) {
   withSingleDevice("Selecting a CPI preset", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.selectCpiPreset(profile, presetIndex, cancelled);

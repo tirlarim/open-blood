@@ -66,6 +66,13 @@ TEST(CommandLine, RejectsOutOfRangeSensorCalibration) {
   }
 }
 
+TEST(CommandLine, AutomaticCalibrationSavesOnlyWhenRequested) {
+  const std::array measureArgs{"bloody", "calibration-auto"};
+  const std::array saveArgs{"bloody", "calibration-auto", "--save"};
+  EXPECT_FALSE(std::get<SensorCalibrationAutoCommand>(parseCommandLine(static_cast<i32>(measureArgs.size()), measureArgs.data())).save);
+  EXPECT_TRUE(std::get<SensorCalibrationAutoCommand>(parseCommandLine(static_cast<i32>(saveArgs.size()), saveArgs.data())).save);
+}
+
 TEST(CommandLine, ParsesKeyResponseSetAtBothEndpoints) {
   for (const auto& [value, milliseconds] : {std::pair{"0", u8{0}}, std::pair{"16", u8{16}}}) {
     const std::array argv{"bloody", "key-response-set", value};

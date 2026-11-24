@@ -87,7 +87,7 @@ prototype and WorkShop captures record progress toward unchecked items.
   `main.cpl` are reflected in WorkShop.
 - [x] **Scroll wheel steps.** Documented as a Windows setting. Changes made
   in `main.cpl` are reflected in WorkShop.
-- [ ] **Sensor Calibration tab**
+- [x] **Sensor Calibration tab**
   - [x] **Manual setting**
     - [x] **Read.** `bloody calibration` shows the active and saved levels
       and distinguishes Preset from manual Calibration mode. The WorkShop
@@ -100,15 +100,18 @@ prototype and WorkShop captures record progress toward unchecked items.
     the slider in Preset. Switching back to Calibration restores the
     previous manual level. Confirmed with a UI check and matching HID
     reports.
-  - [ ] **Automatic calibration**
+  - [x] **Automatic calibration**
     - [x] Capture and decode the WorkShop sequence. The mouse measures
       while the left button is held. WorkShop applies the result on release
       as an ordinary Calibration level. The tested result, level 3, was
       active until USB power was disconnected.
-    - [ ] Verify the measurement sequence on macOS, including cancellation
-      and runs without a valid sample. Add a CLI flow that brackets the
-      user's movement, reports the result, and can save the level through
-      the existing manual write path.
+    - [x] Measure with `bloody calibration-auto`. Verified a Z sweep with
+      the buttons released and the idle state after completion, Ctrl+C,
+      and closed input on the A70.
+      Reject missing and out-of-range sample codes. The firmware can
+      report level 16 with the mouse off the surface.
+    - [x] Apply and save the measured level with `--save`. Verified on the
+      A70 and compared the full flash image after restoring the original level.
 
 ## Lighting
 

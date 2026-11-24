@@ -443,6 +443,55 @@ void HidDevice::saveSensorCalibration(const DeviceProfile& profile, const u8 lev
   }
 }
 
+u8 HidDevice::measureSensorCalibration(
+    const DeviceProfile& profile, const std::function<void()>& waitForMovement, const std::function<bool()>& cancelled) const {
+  const auto identity = readIdentity(profile);
+  if (identity.configurationUsage != profile.flash.configurationUsage || identity.firmwareVersion != profile.flash.firmwareVersion) {
+    throw DeviceError("Automatic calibration requires the A70 configuration interface with firmware 0x13.");
+  }
+
+  const auto readSample = [&] {
+    const auto reply = exchange({kReportId, kSensorCalibration});
+    return std::to_integer<u8>(reply[kSensorCalibrationMeasurementOffset]);
+  };
+  const auto stopMeasurement = [&] {
+    sendFeature(makeSensorCalibrationMeasurementReport(false));
+    if (readSample() != kSensorCalibrationIdleSample) {
+      throw DeviceError("The mouse did not report an idle calibration state.");
+    }
+  };
+  if (cancelled && cancelled()) {
+    throw DeviceError("Sensor calibration interrupted.");
+  }
+  stopMeasurement();
+
+  std::exception_ptr failure;
+  u8 sample{};
+  try {
+    sendFeature(makeSensorCalibrationMeasurementReport(true));
+    waitForMovement();
+    if (cancelled && cancelled()) {
+      throw DeviceError("Sensor calibration interrupted.");
+    }
+    // Disabling measurement resets the sample, so read it first.
+    sample = readSample();
+  } catch (...) {
+    failure = std::current_exception();
+  }
+  try {
+    stopMeasurement();
+  } catch (const DeviceError& error) {
+    throw DeviceError("Could not confirm that sensor calibration stopped. Reconnect the mouse. {}", error.message());
+  }
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
+  if (cancelled && cancelled()) {
+    throw DeviceError("Sensor calibration interrupted.");
+  }
+  return decodeSensorCalibrationMeasurement(sample);
+}
+
 void HidDevice::saveCustomCpiRecord(
     const DeviceProfile& profile,
     const CpiRecord& original,

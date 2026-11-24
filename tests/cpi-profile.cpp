@@ -401,6 +401,26 @@ TEST(SensorCalibration, BuildsTheCapturedWriteRequest) {
   EXPECT_EQ(makeSensorCalibrationWriteReport(encodeManualSensorCalibration(1)), report);
 }
 
+TEST(SensorCalibration, BuildsMeasurementStartAndStopReports) {
+  HidReport expected{std::byte{7}, std::byte{0x12}};
+  EXPECT_EQ(makeSensorCalibrationMeasurementReport(false), expected);
+  expected[8] = std::byte{0x80};
+  EXPECT_EQ(makeSensorCalibrationMeasurementReport(true), expected);
+}
+
+TEST(SensorCalibration, DecodesMeasurementsWithinTheManualRange) {
+  EXPECT_EQ(decodeSensorCalibrationMeasurement(0x8d), 3);
+  EXPECT_EQ(decodeSensorCalibrationMeasurement(0x80), 16);
+  EXPECT_EQ(decodeSensorCalibrationMeasurement(0x8f), 1);
+}
+
+TEST(SensorCalibration, RejectsMissingAndOutOfRangeMeasurements) {
+  EXPECT_THROW(std::ignore = decodeSensorCalibrationMeasurement(0x1f), DeviceError);
+  EXPECT_THROW(std::ignore = decodeSensorCalibrationMeasurement(0x0d), DeviceError);
+  EXPECT_THROW(std::ignore = decodeSensorCalibrationMeasurement(0x90), DeviceError);
+  EXPECT_THROW(std::ignore = decodeSensorCalibrationMeasurement(0x9f), DeviceError);
+}
+
 TEST(SensorCalibration, UpdatesOnlyTheCalibrationByteAndChecksums) {
   auto expected = fourEnabledRecord;
   const auto offset = 2 * kCpiSensorCalibrationWord;

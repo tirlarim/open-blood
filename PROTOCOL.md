@@ -506,8 +506,28 @@ before stopping, because the firmware resets the measurement when disabled.
 
 After WorkShop closed and USB power was disconnected, the A70 returned to
 the original level 4. A full flash comparison reproduced the initial image.
-The native measurement sequence, invalid samples, and results outside the
-manual slider range remain to be verified.
+
+### Measuring on macOS
+
+`bloody calibration-auto` brackets the movement with two Enter presses.
+WorkShop uses the left button to control the same measurement interval.
+The host sends stop before starting a new measurement and checks for the
+idle value `0x1f`. On completion it reads byte 9, sends stop, and
+checks for the idle value again. On cancellation it stops and checks
+the idle value before returning. A result requires bit 7 and a
+five-bit offset from 0 to 15. The optional `--save` uses the existing
+manual write path for the resulting level.
+
+On macOS, a Z sweep with the left button held produced level 5. With
+`--save`, the active and saved levels both read back as 5. The flash diff
+covered the calibration byte and its two checksums. Restoring level 4
+reproduced the baseline image. A separate Z sweep with the buttons
+released produced level 3. Ctrl+C and closed input also returned the
+sensor to the idle value `0x1f`.
+
+A run with the A70 held above the surface returned level 16. The reply
+cannot distinguish this case from a level 16 result obtained on a
+surface. The command rejects missing and out-of-range codes.
 
 ## Key Response on firmware `0x13`
 
