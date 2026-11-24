@@ -241,6 +241,11 @@ left-click and pointer movement sequence.
 Multi-Media bindings emit standard HID usages. The host controls their
 effects, including sleep and power-down requests.
 
+Open Blood configures the actions stored and executed by the mouse.
+WorkShop handles Screen Capture, Mouse Gestures, Open a file, Paste
+Text, Minimum, and Maximum in its Windows process. Custom macOS
+actions on mouse input are tracked separately in [FEATURES.md](FEATURES.md).
+
 ## Reset settings
 
 ```sh

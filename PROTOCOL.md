@@ -791,6 +791,14 @@ variable in these sequences is the keyboard usage `xx`.
 | Save File | Ctrl+S | `16` |
 | Print | Ctrl+P | `13` |
 
+The Open Web press sequence starts with
+`2308 2840 2115 2840 2015 2840 2208 2840`. It then taps each URL
+key with `21xx 2804 20xx 2804`. It uses left Shift
+(`2302 2804`, then `2202 2804`) around the semicolon usage `33`
+to type the colon. The slash usage is `54`, the decimal usage is
+`63`, and the final Enter usage is `28`. The sequence ends in
+`262f`; the release entry is `262e`.
+
 The A70 emitted left Control and keyboard C press/release events for the
 CLI Copy binding on macOS. Double Click and Triple Click emitted two and
 three left-button down/up pairs respectively. The CLI can also write the

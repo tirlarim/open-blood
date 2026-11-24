@@ -149,7 +149,8 @@ prototype and WorkShop captures record progress toward unchecked items.
     bindings in known slots. For each action, record the stored data and
     emitted HID event or the WorkShop/Windows dependency. Verify macOS
     behavior for the supported actions, including built-in shortcuts whose
-    Windows labels specify `Ctrl`. Check whether the submenu choices vary
+    Windows labels specify `Ctrl`. Document host-only actions in the
+    protocol. Check whether the submenu choices vary
     by input and profile before enforcing assignment constraints in the CLI.
     - [x] **No Setting and Keyboard…** No Setting suppressed middle click
       on macOS. Mapped 103 key regions in the English dialog and exposed
@@ -201,6 +202,8 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **Assign combinations and macros.** Cover the Select Combo File and
   Select Macro File menus, including storage and execution. Deferred until
   after the built-in assignments and Left Click Programming.
+- [ ] **Configure custom macOS button actions.** Track host-side actions
+  separately from the assignments stored and executed by the mouse.
 
 ## Reset and recovery
 
