@@ -165,13 +165,15 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] **CPI.** Verified CPI+ and CPI- step through presets and stop at
       the upper and lower bounds. CPI Cycling wraps to preset 1 from the
       last enabled preset, with preset 5 both enabled and disabled.
-    - [ ] **Office Hot Keys.** The CLI encodes all named Ctrl shortcuts,
+    - [x] **Office Hot Keys.** The CLI encodes all named Ctrl shortcuts,
       Delete, Double Click, Triple Click, Triple Fire, and All Minimum.
       Verified the shared shortcut sequence against WorkShop uploads.
-      Observed Copy, Double Click, and Triple Click HID events on macOS.
+      Observed Copy, Delete, Double Click, Triple Click, Triple Fire, and
+      All Minimum HID events on macOS.
       Captured the remaining Office bindings. Confirmed that Open a
       file, Paste Text, Minimum, and Maximum depend on WorkShop in
-      Windows. Verify the remaining on-device event sequences.
+      Windows. Open Web uses the Windows Run shortcut and types the
+      bundled URL.
     - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
       System Control actions, including both Stops. Mute worked on macOS.
       Verified Browser Forward and Calculator HID events on macOS.
@@ -187,9 +189,10 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [ ] **Sniper Rifle.** Captured all six choices and identified the
       bundled WorkShop templates. The CLI writes the captured presets
       on right and side buttons. On macOS, verified the CPI override
-      for preset 1, the right-click and override for preset 2, and the
-      click and key sequence for preset 6. Verify the remaining event
-      patterns and whether WorkShop can customize the bundled templates.
+      for preset 1, click and override sequences for presets 2–4, the
+      click sequence for preset 5, and the click and key sequence for
+      preset 6. Verify whether WorkShop can customize the bundled
+      templates.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile

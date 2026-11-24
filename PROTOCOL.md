@@ -796,6 +796,12 @@ CLI Copy binding on macOS. Double Click and Triple Click emitted two and
 three left-button down/up pairs respectively. The CLI can also write the
 captured Triple Fire and All Minimum sequences. macOS applications
 choose how to handle the resulting input.
+Triple Fire also emitted three left-button down/up pairs, with pointer
+movement between pairs.
+Raw keyboard reports on macOS confirmed `4c` for Delete and modifier
+bit `08` with key `10` for All Minimum. The All Minimum reports pressed
+the modifier, pressed and released M, and then released the modifier.
+The test editor window minimized in macOS.
 
 #### WorkShop host profile
 
@@ -917,6 +923,10 @@ With CLI assignments on macOS, preset 2 emitted right-button down and
 up events and enabled the CPI override for the same interval. Preset 6
 emitted a left-click pair followed by press and release events for
 keyboard usages `20` and `14` (3 and Q on a US keyboard).
+Presets 3 and 4 emitted one and two right-button click pairs respectively
+before activating the override. Both cleared it on physical release.
+Preset 5 emitted right-button down, a left-button click pair, and
+right-button up, with the CPI override clear throughout.
 
 ## Settings reset in normal mode on firmware `0x13`
 
