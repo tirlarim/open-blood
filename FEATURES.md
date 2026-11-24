@@ -54,26 +54,33 @@ prototype and WorkShop captures record progress toward unchecked items.
       Verified 3200 × 4700 CPI after reconnecting.
     - [x] Enable or disable the custom CPI profile with `bloody cpi-custom`.
       Verified startup from the factory and custom profiles after reconnecting.
-- [ ] **Key Response**
-  - [x] **Read**
-    - [x] Locate the saved setting. Each factory or custom button profile has
-      one value shared by all its button tables and CPI presets.
-    - [x] Show the saved delay in milliseconds with `bloody key-response`.
-      Verified 0 and 16 ms on the A70 and the 7 ms WorkShop upload.
-      The WorkShop slider advances in 1 ms increments.
-    - [x] Identify when the setting takes effect. WorkShop Apply saves
-      and activates the selected delay. The firmware loads the saved
-      delay at startup.
-  - [ ] **Write**
-    - [ ] Accept supported millisecond values and update Key Response while
-      preserving other settings.
-    - [ ] Verify the written value by reading it back. Check when the new
-      value takes effect and whether it persists after disconnecting and
-      reconnecting USB.
+- [ ] **Key Response tab**
+  - [ ] **Key Response (ms)**
+    - [x] **Read**
+      - [x] Locate the saved setting. Each factory or custom button profile
+        has one value shared by all its button tables and CPI presets.
+      - [x] Show the saved delay in milliseconds with `bloody key-response`.
+        Verified 0 and 16 ms on the A70 and the 7 ms WorkShop upload.
+        The WorkShop slider advances in 1 ms increments.
+      - [x] Identify when the setting takes effect. WorkShop Apply saves and
+        activates the selected delay. The firmware loads it at startup.
+    - [ ] **Write**
+      - [ ] Accept supported millisecond values and update Key Response while
+        preserving other settings.
+      - [ ] Verify the written value by reading it back. Check when the new
+        value takes effect and whether it persists after reconnecting USB.
+  - [ ] **Double-click speed**
+    - [ ] Check whether the Slow–Fast slider changes the mouse, the Windows
+      double-click interval, or both. Compare the Windows setting and HID
+      traffic when applying a change to this slider alone.
+    - [ ] **Read.** Map the slider positions to their values and read the
+      current value in the CLI if the mouse exposes it.
+    - [ ] **Write.** If device-backed, set a supported value and verify its
+      effect, readback, and persistence across USB reconnects.
 - [ ] **Read and set reporting rate.**
-- [ ] **Determine where pointer speed, scroll wheel steps, and double-click
-  speed are applied.** Verify whether each setting belongs to the device or
-  the operating system before exposing it on macOS.
+- [ ] **Determine where pointer speed and scroll wheel steps are applied.**
+  Verify whether each setting belongs to the device or the operating system
+  before exposing it on macOS.
 - [ ] **Calibrate the sensor.** Verify the behavior of the calibration control
   and its persistence.
 
