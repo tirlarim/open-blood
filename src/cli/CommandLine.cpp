@@ -32,7 +32,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
   auto* cpiStartup = cli.add_subcommand("cpi-startup", "Save an enabled custom CPI preset for power-on");
   auto* cpiSet = cli.add_subcommand("cpi-set", "Save X and Y values for a custom CPI preset");
-  for (auto* command : {cpiSelect, cpiStartup, cpiSet}) {
+  auto* cpiEnable = cli.add_subcommand("cpi-enable", "Enable the next disabled custom CPI preset");
+  auto* cpiDisable = cli.add_subcommand("cpi-disable", "Disable the last enabled custom CPI preset");
+  for (auto* command : {cpiSelect, cpiStartup, cpiSet, cpiEnable, cpiDisable}) {
     command->add_option("PRESET", presetNumber, "Preset number shown by cpi-profile")
         ->required()
         ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
@@ -73,6 +75,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiSet->parsed()) {
     return CpiSetCommand{.presetIndex = static_cast<usize>(presetNumber - 1), .xCpi = xCpi, .yCpi = yCpi == 0 ? xCpi : yCpi};
+  }
+  if (cpiEnable->parsed() || cpiDisable->parsed()) {
+    return CpiPresetAvailabilityCommand{.presetIndex = static_cast<usize>(presetNumber - 1), .enabled = cpiEnable->parsed()};
   }
   if (rawCpiProfile->parsed()) {
     return CpiProfileCommand{.showRaw = true};

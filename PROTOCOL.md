@@ -372,6 +372,13 @@ For scaled values, Open Blood uses the larger axis as the base, capped at
 same 6200 CPI limit to either axis. All other preset words and the startup
 selection are preserved.
 
+### Changing the enabled preset range
+
+`bloody cpi-enable` and `bloody cpi-disable` update word 4 of the custom
+profile and its checksums. The word stores the highest enabled zero-based
+index. Enabling adds the next row. Disabling removes the last row while
+preserving its X and Y values and retaining an enabled startup preset.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

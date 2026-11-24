@@ -328,4 +328,10 @@ void saveCpiPreset(const usize presetIndex, const CpiAxes cpi, const std::functi
   });
 }
 
+void setCpiPresetEnabled(const usize presetIndex, const bool enabled, const std::function<bool()>& cancelled) {
+  withSingleDevice("Changing CPI preset availability", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.setCpiPresetEnabled(profile, presetIndex, enabled, cancelled);
+  });
+}
+
 }  // namespace ob

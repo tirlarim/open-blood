@@ -121,6 +121,11 @@ Use one value for both axes or pass X and Y separately. Values range from
 enabled custom profile. Reconnect the mouse or use `cpi-select` to apply
 the new setting to the active preset.
 
+To change which custom presets can be selected, use `bloody cpi-enable 5`
+or `bloody cpi-disable 5`. Enable the next preset in order or disable the
+last enabled preset. To disable the saved startup preset, choose a different
+startup preset first. Reconnect the mouse to load the saved range.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

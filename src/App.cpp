@@ -166,6 +166,12 @@ i32 runCommand(const CpiSetCommand& command) {
   return 0;
 }
 
+i32 runCommand(const CpiPresetAvailabilityCommand& command) {
+  withFlashInterrupts([&] { setCpiPresetEnabled(command.presetIndex, command.enabled, isFlashInterrupted); });
+  fmt::println("Saved CPI preset {} as {}", command.presetIndex + 1, command.enabled ? "enabled" : "disabled");
+  return 0;
+}
+
 i32 runCommand(const CommandLineExit& exit) {
   return exit.code;
 }

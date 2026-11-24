@@ -143,6 +143,24 @@ TEST(CpiProfile, EncodesSeparateAxesWithEitherAxisAboveTheBaseLimit) {
   }
 }
 
+TEST(CpiProfile, EnablesAndDisablesTheTrailingPresetWithoutChangingItsCpi) {
+  auto expected = fourEnabledRecord;
+  expected[4] = std::byte{0xaf};
+  expected[6] = std::byte{0xc2};
+  expected[8] = std::byte{4};
+  const auto enabled = makeCpiPresetAvailabilityRecord(fourEnabledRecord, 4, true);
+  EXPECT_EQ(enabled, expected);
+  EXPECT_EQ(makeCpiPresetAvailabilityRecord(enabled, 4, true), enabled);
+  EXPECT_EQ(makeCpiPresetAvailabilityRecord(enabled, 4, false), fourEnabledRecord);
+  EXPECT_EQ(makeCpiPresetAvailabilityRecord(fourEnabledRecord, 4, false), fourEnabledRecord);
+}
+
+TEST(CpiProfile, RejectsDisablingAnInteriorOrStartupPreset) {
+  EXPECT_THROW(static_cast<void>(makeCpiPresetAvailabilityRecord(fourEnabledRecord, 1, false)), DeviceError);
+  const auto startup = makeStartupCpiRecord(fourEnabledRecord, 3);
+  EXPECT_THROW(static_cast<void>(makeCpiPresetAvailabilityRecord(startup, 3, false)), DeviceError);
+}
+
 TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
   auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
   const auto chunks = makeCpiWriteChunks(expectedPayload);

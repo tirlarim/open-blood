@@ -170,6 +170,31 @@ CpiRecord makeEditedCpiRecord(const CpiRecord& record, const usize presetIndex, 
   return packCustomCpiRecord(words);
 }
 
+CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, const usize presetIndex, const bool enabled) {
+  auto words = unpackCpiWords(record);
+  const auto table = requireEnabledCustomCpiTable(words);
+  if (presetIndex >= table.presets.size()) {
+    throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, table.presets.size());
+  }
+  const auto enabledCount = *table.enabledPresetCount;
+  if ((presetIndex < enabledCount) == enabled) {
+    return record;
+  }
+  if (enabled && presetIndex != enabledCount) {
+    throw DeviceError("Enable preset {} before preset {}. Enabled presets must be consecutive.", enabledCount + 1, presetIndex + 1);
+  }
+  if (!enabled) {
+    if (presetIndex + 1 != enabledCount) {
+      throw DeviceError("Disable preset {} first. Enabled presets must be consecutive.", enabledCount);
+    }
+    if (presetIndex == table.initialPresetIndex) {
+      throw DeviceError("Choose another startup CPI preset before disabling preset {}.", presetIndex + 1);
+    }
+  }
+  words[kCpiPresetCountWord] = static_cast<u16>(enabled ? enabledCount : enabledCount - 2);
+  return packCustomCpiRecord(words);
+}
+
 std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record) {
   static_assert(kCpiRecordSize % kProfileWriteChunkSize == 0);
   std::array<HidReport, kCpiWriteChunkCount> chunks{};

@@ -318,6 +318,15 @@ void HidDevice::saveCpiPreset(
   saveCustomCpiRecord(profile, original, makeEditedCpiRecord(original, presetIndex, cpi), cancelled);
 }
 
+void HidDevice::setCpiPresetEnabled(
+    const DeviceProfile& profile,
+    const usize presetIndex,
+    const bool enabled,
+    const std::function<bool()>& cancelled) const {
+  const auto original = readCpiRecords(profile, cancelled).custom;
+  saveCustomCpiRecord(profile, original, makeCpiPresetAvailabilityRecord(original, presetIndex, enabled), cancelled);
+}
+
 void HidDevice::saveCustomCpiRecord(
     const DeviceProfile& profile,
     const CpiRecord& original,
