@@ -28,12 +28,30 @@ struct MediaAction {
   std::string_view argument;
   std::string_view label;
   u16 usage;
+  bool systemControl{};
 };
 
 inline constexpr std::array kMediaActions{
     MediaAction{"mute", "Mute", 0x0e2},
     MediaAction{"playback-stop", "Playback Stop", 0x0b7},
     MediaAction{"browser-stop", "Browser Stop", 0x226},
+    MediaAction{"browser-back", "Browser Back", 0x224},
+    MediaAction{"browser-forward", "Browser Forward", 0x225},
+    MediaAction{"browser-refresh", "Browser Refresh", 0x227},
+    MediaAction{"browser-search", "Browser Search", 0x221},
+    MediaAction{"browser-favorites", "Browser Favorites", 0x22a},
+    MediaAction{"browser-home", "Browser Home", 0x223},
+    MediaAction{"email", "E-mail", 0x18a},
+    MediaAction{"media-player", "Media Player", 0x183},
+    MediaAction{"previous-track", "Previous Track", 0x0b6},
+    MediaAction{"next-track", "Next Track", 0x0b5},
+    MediaAction{"play-pause", "Play/Pause", 0x0cd},
+    MediaAction{"volume-up", "Volume Up", 0x0e9},
+    MediaAction{"volume-down", "Volume Down", 0x0ea},
+    MediaAction{"calculator", "Calculator", 0x192},
+    MediaAction{"my-computer", "My Computer", 0x194},
+    MediaAction{"sleep", "System Sleep", 0x082, true},
+    MediaAction{"shutdown", "System Power Down", 0x081, true},
 };
 
 struct KeyboardKey {

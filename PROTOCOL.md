@@ -726,9 +726,6 @@ release entry means that release has no separate action.
 | Delete | Keyboard press `214c`, release `204c`. |
 | Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
 | Triple Fire | A distinct press sequence with three left-button pairs, delays, and movement words `408f` and `7f8f`. |
-| Mute | Consumer usage `0e2`, pair `34e2 30e2`. |
-| First Stop (browser) | Consumer usage `226`, pair `3626 3226`. |
-| Second Stop (playback) | Consumer usage `0b7`, pair `34b7 30b7`. |
 | Open Web | A press sequence beginning with the GUI modifier and R, then keyboard input for a URL. WorkShop did not prompt for a URL during this capture. The user observed the Windows Run shortcut. |
 | Screen Capture, Mouse Gestures, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. Host dispatch and storage require a separate check. |
 
@@ -753,9 +750,51 @@ variable in these sequences is the keyboard usage `xx`.
 The A70 emitted left Control and keyboard C press/release events for the
 CLI Copy binding on macOS. The Double Click binding emitted successive
 left-button down/up pairs. macOS applications choose how to handle the
-resulting input. The Mute binding toggled mute on macOS. The two Stop
-bindings match the captured press/release words on readback. Their
-application behavior remains unverified.
+resulting input.
+
+#### Multi-Media Hot Keys
+
+Consumer Control bindings use `3400 | usage` for press and
+`3000 | usage` for release. The WorkShop default `Keyboard.xml`
+stores these usages under `Simulator=7`. In the active mouse profile
+`Mouse.xml`, Volume +, Next, and Calculator used the same IDs as the
+default keyboard data and matched the USB flash upload. The other
+consumer entries use the same encoding with the usage from the shipped
+catalog where an A70 upload is still missing.
+
+| WorkShop option | Usage | A70 press / release in WorkShop uploads |
+| --- | --- | --- |
+| Back | `224` | |
+| Next | `225` | `3625 3225` |
+| First Stop (browser) | `226` | `3626 3226` |
+| Refresh | `227` | |
+| Search | `221` | |
+| My Favorite | `22a` | |
+| Web Browser | `223` | |
+| E-mail | `18a` | |
+| Media Player | `183` | |
+| Previous Track | `0b6` | |
+| Next Track | `0b5` | |
+| Second Stop (playback) | `0b7` | `34b7 30b7` |
+| Play/Pause | `0cd` | |
+| Mute | `0e2` | `34e2 30e2` |
+| Volume + | `0e9` | `34e9 30e9` |
+| Volume - | `0ea` | |
+| Calculator | `192` | `3592 3192` |
+| My Computer | `194` | |
+
+Sleep and Shut down used `Simulator=8` with Generic Desktop System
+Control usages in the active mouse profile. WorkShop uploaded Sleep
+as `3982 3882` (System Sleep) and Shut down as `3981 3881` (System
+Power Down). The mouse buttons were left untouched until the bindings
+could be replaced. The [USB HID Usage Tables](https://usb.org/sites/default/files/hut1_7.pdf)
+define both usages.
+
+The Mute binding toggled mute on macOS. Both Stop bindings match the
+captured press and release words on readback. The OS or application
+decides whether a usage triggers its corresponding action.
+
+#### Sniper Rifle
 
 The six Sniper Rifle options also produced different data. The profile
 contents may depend on WorkShop's configured presets. The table records

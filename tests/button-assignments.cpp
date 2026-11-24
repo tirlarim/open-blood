@@ -181,6 +181,31 @@ TEST(ButtonAssignments, DistinguishesTheTwoCapturedStopActions) {
   EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::top1)].words, (ButtonActionWords{0x3626, 0x3226}));
 }
 
+TEST(ButtonAssignments, EncodesCapturedConsumerAndSystemControlActionsFromTheCli) {
+  struct Sample {
+    const char* argument;
+    std::string_view label;
+    ButtonActionWords words;
+  };
+  constexpr std::array samples{
+      Sample{"volume-up", "Volume Up", {0x34e9, 0x30e9}},
+      Sample{"browser-forward", "Browser Forward", {0x3625, 0x3225}},
+      Sample{"calculator", "Calculator", {0x3592, 0x3192}},
+      Sample{"sleep", "System Sleep", {0x3982, 0x3882}},
+      Sample{"shutdown", "System Power Down", {0x3981, 0x3881}},
+  };
+  const auto original = makeButtonProfile();
+  for (const auto& sample : samples) {
+    SCOPED_TRACE(sample.argument);
+    const std::array argv{"bloody", "button-set", "middle", "--media", sample.argument};
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    const auto record = makeButtonAssignmentRecord(original, 0, command.input, command.action);
+    const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(binding.words, sample.words);
+    EXPECT_EQ(binding.action, sample.label);
+  }
+}
+
 TEST(CommandLine, RequiresOneButtonAssignmentAction) {
   const std::array valid{"bloody", "button-set", "middle", "--key", "a"};
   const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(valid.size()), valid.data()));

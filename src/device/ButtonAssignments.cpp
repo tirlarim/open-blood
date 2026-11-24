@@ -121,13 +121,19 @@ bool matchesSequence(const std::span<const std::byte> record, const u16 referenc
   return true;
 }
 
+ButtonActionWords mediaWords(const MediaAction& media) {
+  const auto press = media.systemControl ? kSystemControlPress : kConsumerPress;
+  const auto release = media.systemControl ? kSystemControlRelease : kConsumerRelease;
+  return {static_cast<u16>(press | media.usage), static_cast<u16>(release | media.usage)};
+}
+
 std::string describeAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
   const auto [press, release] = words;
   if ((press & 0xff00u) == kKeyboardPress && release == (kKeyboardRelease | (press & 0xffu))) {
     return keyboardName(static_cast<u16>(press & 0xffu));
   }
   for (const auto& media : kMediaActions) {
-    if (press == (kConsumerPress | media.usage) && release == (kConsumerRelease | media.usage)) {
+    if (words == mediaWords(media)) {
       return std::string{media.label};
     }
   }
@@ -281,8 +287,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       break;
     case ButtonActionKind::media:
       if (!wheel && input != ButtonInput::right && action.value < kMediaActions.size()) {
-        const auto usage = kMediaActions[action.value].usage;
-        return {static_cast<u16>(kConsumerPress | usage), static_cast<u16>(kConsumerRelease | usage)};
+        return mediaWords(kMediaActions[action.value]);
       }
       break;
   }

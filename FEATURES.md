@@ -166,11 +166,11 @@ prototype and WorkShop captures record progress toward unchecked items.
       and Double Click on macOS. Triple Fire, Open Web, Paste Text,
       Minimum, and Maximum have captured records. Verify host behavior
       and capture All Minimum and Open a file.
-    - [ ] **Multi-Media Hot Keys.** Distinguish browser and playback actions,
-      including the two Stop entries. The CLI encodes both Stops and Mute.
-      Mute worked on macOS.
-      Identify the Sleep and Shut down events without executing the
-      corresponding OS actions.
+    - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
+      System Control actions, including both Stops. Mute worked on macOS.
+      Captured Sleep and Shut down without pressing the assigned buttons.
+      Verify the remaining usages inferred from the WorkShop catalog and
+      distinguish HID emission from macOS application handling.
     - [ ] **Screen Function.** Screen Capture saved the No Setting pair
       in the tested button slot. Determine how WorkShop dispatches it.
     - [ ] **Mouse Gestures.** The tested gesture binding saved the No Setting

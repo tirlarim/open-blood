@@ -220,7 +220,7 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 words for unknown assignments. `button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
 keyboard keys, mouse clicks, vertical scrolling, CPI up/down/cycling,
-No Setting, and selected Office and Multi-Media actions.
+No Setting, and built-in Office and Multi-Media bindings.
 Use `--cpi hold` on the right or either side button for WorkShop's
 Sniper Rifle 1. The mouse uses its temporary CPI override while you hold
 that button. `cpi-profile` reports the override and the selected normal
@@ -230,6 +230,8 @@ WorkShop. For example, `--office copy` sends Ctrl+C. The receiving macOS
 app controls how it handles that shortcut. The command protects the
 reserved profile switch and the first profile's left click. Use
 `button-set --help` for supported inputs and actions.
+Multi-Media bindings emit standard HID usages. The host controls their
+effects, including sleep and power-down requests.
 
 ## Reset settings
 
