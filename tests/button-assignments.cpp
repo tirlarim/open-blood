@@ -172,6 +172,38 @@ TEST(ButtonAssignments, EncodesCapturedOfficeShortcutsFromTheCli) {
   }
 }
 
+TEST(ButtonAssignments, RecognizesCapturedOfficePressSequences) {
+  constexpr usize middlePress = 44;
+  constexpr usize middleRelease = 45;
+  constexpr usize tripleFire = 104;
+  constexpr usize allMinimum = 121;
+  constexpr std::array<u16, 17> tripleFireWords{
+      0x2501, 0x2814, 0x2401, 0x2850, 0x408f, 0x2802, 0x2501, 0x2814, 0x2401,
+      0x2850, 0x7f8f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, 0x262f};
+  constexpr std::array<u16, 8> allMinimumWords{0x2308, 0x280a, 0x2110, 0x2896, 0x2010, 0x280a, 0x2208, 0x262f};
+  auto record = makeButtonProfile();
+  const auto setWord = [&](const usize offset, const u16 value) {
+    storeLittleEndianWord(record, offset * kFlashWordSize, value);
+  };
+  for (usize index = 0; index < tripleFireWords.size(); ++index) {
+    setWord(tripleFire + index, tripleFireWords[index]);
+  }
+  for (usize index = 0; index < allMinimumWords.size(); ++index) {
+    setWord(allMinimum + index, allMinimumWords[index]);
+  }
+  setWord(middleRelease, 0x262e);
+  const auto describeMiddle = [&] {
+    updateProfileChecksums(record);
+    return decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(ButtonInput::middle)].action;
+  };
+  setWord(middlePress, 0xc000 | tripleFire);
+  EXPECT_EQ(describeMiddle(), "Triple Fire");
+  setWord(middlePress, 0xc000 | allMinimum);
+  EXPECT_EQ(describeMiddle(), "All Minimum (GUI+M)");
+  setWord(allMinimum + 2, 0x2111);
+  EXPECT_TRUE(describeMiddle().starts_with("Unknown"));
+}
+
 TEST(ButtonAssignments, DistinguishesTheTwoCapturedStopActions) {
   const auto record = makeButtonProfile();
   const auto playback = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::media, 1});

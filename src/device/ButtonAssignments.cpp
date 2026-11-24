@@ -79,6 +79,23 @@ constexpr std::array kTripleClickWords{
     kRepeatedClickDelay,
     static_cast<u16>(kMouseRelease | 1),
     kButtonSequenceEnd};
+constexpr std::array<u16, 17> kTripleFireWords{
+    0x2501, 0x2814, 0x2401, 0x2850, 0x408f, 0x2802, 0x2501, 0x2814, 0x2401,
+    0x2850, 0x7f8f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, kButtonSequenceEnd};
+constexpr std::array<u16, 8> kAllMinimumWords{0x2308, 0x280a, 0x2110, 0x2896, 0x2010, 0x280a, 0x2208, kButtonSequenceEnd};
+
+struct PressSequence {
+  std::string_view label;
+  std::span<const u16> words;
+};
+
+constexpr std::array kPressSequences{
+    PressSequence{"Double Click", kDoubleClickWords},
+    PressSequence{"Triple Click", kTripleClickWords},
+    PressSequence{"Triple Fire", kTripleFireWords},
+    PressSequence{"All Minimum (GUI+M)", kAllMinimumWords},
+};
+
 struct OfficeShortcut {
   OfficeAction action;
   std::string_view label;
@@ -155,11 +172,10 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     }
   }
   if (!release || *release == kButtonNoAction) {
-    if (matchesSequence(record, press, kDoubleClickWords)) {
-      return "Double Click";
-    }
-    if (matchesSequence(record, press, kTripleClickWords)) {
-      return "Triple Click";
+    for (const auto& sequence : kPressSequences) {
+      if (matchesSequence(record, press, sequence.words)) {
+        return std::string{sequence.label};
+      }
     }
     switch (press) {
       case kButtonNoAction:

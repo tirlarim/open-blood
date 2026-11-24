@@ -725,8 +725,8 @@ release entry means that release has no separate action.
 | Office keyboard shortcuts | Press sequence `2301 21xx 262f`. Release sequence `20xx 2201 262f`. The modifier is left Control. See the usage table below. |
 | Delete | Keyboard press `214c`, release `204c`. |
 | Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
-| Triple Fire | A distinct press sequence with three left-button pairs, delays, and movement words `408f` and `7f8f`. |
-| Open Web | A press sequence beginning with the GUI modifier and R, then keyboard input for a URL. WorkShop did not prompt for a URL during this capture. The user observed the Windows Run shortcut. |
+| Triple Fire | Press sequence `2501 2814 2401 2850 408f 2802 2501 2814 2401 2850 7f8f 2802 2501 2814 2401 2850 262f`, then `262e` on release. Contains three left-click pairs, delays, and two movement words. |
+| Open Web | A press sequence beginning with the GUI modifier and R, followed by keyboard usages for `https://hub.bloody.com` and Enter. It uses keypad slash and decimal for the URL separators. WorkShop did not prompt for a URL. The observed effect in Windows was the Run shortcut. |
 | All Minimum | Press sequence `2308 280a 2110 2896 2010 280a 2208 262f`, then `262e` on release. Sends the left GUI modifier and M, the Windows Minimize All shortcut. |
 | Screen Capture, Mouse Gestures, Open a file, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. |
 
@@ -778,6 +778,12 @@ use No Setting.
 The Paste Text dialog stored the test text in
 `Data/Mouse/Forms/PasteTextForm/TextStrings/Text1.txt` under the WorkShop
 installation. The tested Paste Text button entry did not contain that text.
+
+With WorkShop open in Windows, the test file opened, Screen Capture
+opened the WorkShop capture UI, and the middle-button gesture ran
+through WorkShop. All three stopped responding after WorkShop closed,
+with the same assignments still saved on the mouse. They require a host
+process to implement the corresponding action.
 
 #### Multi-Media Hot Keys
 

@@ -171,12 +171,12 @@ prototype and WorkShop captures record progress toward unchecked items.
       Captured Sleep and Shut down without pressing the assigned buttons.
       Verify the remaining usages inferred from the WorkShop catalog and
       distinguish HID emission from macOS application handling.
-    - [ ] **Screen Function.** Screen Capture saved the No Setting pair
-      on the mouse and a distinct action in the Windows profile. Verify
-      WorkShop dispatch.
-    - [ ] **Mouse Gestures.** The button table saved the No Setting pair.
-      The Windows profile references an XML gesture library. Verify
-      recognition in WorkShop.
+    - [x] **Screen Function.** Screen Capture saved the No Setting pair
+      on the mouse and a distinct action in the Windows profile. It
+      opened WorkShop's capture UI and stopped working when WorkShop closed.
+    - [x] **Mouse Gestures.** The button table saved the No Setting pair.
+      The Windows profile references an XML gesture library. The test
+      gesture worked with WorkShop open and stopped working when it closed.
     - [ ] **Sniper Rifle.** Captured all six choices. The CLI supports
       Sniper Rifle 1 as `--cpi hold` on right and side buttons. Verified
       the live override flag on press and release on macOS. Verify the
