@@ -219,13 +219,19 @@ prototype and WorkShop captures record progress toward unchecked items.
       the swap enabled.
 - [ ] **Other Left Click Programming settings.** Verify inherited
   assignments and wheel LED controls.
-- [ ] **Switch on-board profiles and programming templates.** Cover profile
-  selection by mouse button, keyboard key, or active application.
+- [x] **Switch between programming templates.**
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.
   - [x] Verify the transition from both programming modes on macOS.
     `bloody enter-bootloader` followed by `bloody recover --mode key|click`
     switches the A70 to the selected firmware.
+- [ ] **Switch on-board button profiles in Full Key Programming.**
+  - [x] Read the active profile and inspect a specific saved table with
+    `bloody buttons --profile`.
+  - [ ] Select an on-board button profile directly from the CLI and verify
+    the new active profile on the mouse.
+  - [ ] Read and configure the mouse-button trigger for profile switching.
+  - [ ] Verify and support switching by keyboard key or active application.
 - [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click
   Programming COMBOs and the Select Combo File and Select Macro File menus,
   including storage and execution. Deferred until after Basic Click
