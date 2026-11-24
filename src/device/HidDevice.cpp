@@ -231,6 +231,28 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
   return image;
 }
 
+void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  std::array<std::byte, kFlashWordSize> cpiMarker{};
+  std::array<std::byte, kFlashWordSize> buttonMarker{};
+  const std::array ranges{FlashRange{kCustomCpiWord, cpiMarker}, FlashRange{kCustomButtonProfileWord, buttonMarker}};
+  readFlash(profile, ranges, cancelled);
+  saveBrightness(profile, readActiveBrightness(), cancelled);
+  checkCancellation(cancelled);
+
+  // Finish both marker writes and the restart once the reset has started.
+  for (const auto& range : ranges) {
+    if (littleEndianWord(range.bytes, 0) != 0) {
+      sendFeature(makeProfileMarkerReport(range.address, 0));
+      std::this_thread::sleep_for(kProfileFlashSettleTime);
+    }
+  }
+  readFlash(profile, ranges, {});
+  if (littleEndianWord(cpiMarker, 0) != 0 || littleEndianWord(buttonMarker, 0) != 0) {
+    throw DeviceError("Could not confirm that both custom profile markers cleared.");
+  }
+  sendFeature({kReportId, kRestartDevice});
+}
+
 KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   KeyResponseHeader factory{};
   KeyResponseHeader custom{};

@@ -27,6 +27,7 @@
 #include <string>
 #include <sys/file.h>
 #include <system_error>
+#include <thread>
 #include <unistd.h>
 #include <utility>
 
@@ -47,6 +48,14 @@ namespace {
 
 [[nodiscard]] CFPtr<CFTypeRef> registryProperty(io_registry_entry_t service, CFStringRef key) {
   return CFPtr<CFTypeRef>{IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, kNilOptions)};
+}
+
+[[nodiscard]] std::optional<u64> registryEntryId(const io_registry_entry_t service) {
+  u64 id{};
+  if (IORegistryEntryGetRegistryEntryID(service, &id) != KERN_SUCCESS) {
+    return std::nullopt;
+  }
+  return id;
 }
 
 [[nodiscard]] std::string usbProductName(io_registry_entry_t service) {
@@ -94,6 +103,7 @@ std::vector<DeviceStatus> enumerateUsbDevices(const DeviceProfile& profile) {
             .vendorId = profile.vendorId,
             .productId = static_cast<u16>(*product),
             .locationId = unsignedProperty(registryProperty(entry, CFSTR("locationID")).get()),
+            .registryEntryId = registryEntryId(entry),
             .usbProduct = usbProductName(entry),
             .state = inBootloader ? ConnectionState::bootloader : ConnectionState::detected,
             .identity = std::nullopt,
@@ -211,24 +221,34 @@ void identifyDevice(DeviceStatus& status, const HidDevices& hidDevices, const De
   }
 }
 
-template <typename Operation>
-  requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
-auto withSingleDevice(std::string_view description, const Operation& operation) {
-  const auto& profile = kDeviceProfile;
+DeviceStatus singleNormalDevice(const DeviceProfile& profile, const std::string_view description) {
   auto statuses = enumerateUsbDevices(profile);
   std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
   if (statuses.size() != 1) {
     throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", description, statuses.size());
   }
+  return std::move(statuses.front());
+}
 
-  const DeviceLock lock;
+template <typename Operation>
+  requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
+auto withMatchingDevice(const DeviceProfile& profile, const DeviceStatus& status, const Operation& operation) {
   const HidDevices hidDevices(profile.vendorId);
-  const auto match = hidDevices.find(statuses.front(), profile);
+  const auto match = hidDevices.find(status, profile);
   if (!match) {
     throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
   }
   const HidDevice device(match->device, match->usage);
   return std::invoke(operation, device, profile);
+}
+
+template <typename Operation>
+  requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
+auto withSingleDevice(const std::string_view description, const Operation& operation) {
+  const auto& profile = kDeviceProfile;
+  const auto status = singleNormalDevice(profile, description);
+  const DeviceLock lock;
+  return withMatchingDevice(profile, status, operation);
 }
 
 }  // namespace
@@ -286,6 +306,41 @@ std::vector<DeviceStatus> scanDevices() {
 std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
   return withSingleDevice(
       "Flash backup", [&](const HidDevice& device, const DeviceProfile& profile) { return device.readFlashBackup(profile, cancelled); });
+}
+
+void resetSettings(const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  const auto before = singleNormalDevice(profile, "Resetting settings");
+  if (!before.locationId || !before.registryEntryId) {
+    throw DeviceError("Could not identify the mouse's USB connection before reset.");
+  }
+  withMatchingDevice(profile, before, [&](const HidDevice& device, const DeviceProfile& deviceProfile) {
+    device.resetSettings(deviceProfile, cancelled);
+  });
+
+  bool sawBootloader = false;
+  const auto deadline = std::chrono::steady_clock::now() + kResetReconnectTimeout;
+  while (std::chrono::steady_clock::now() < deadline) {
+    auto statuses = enumerateUsbDevices(profile);
+    const auto after = std::ranges::find(statuses, before.locationId, &DeviceStatus::locationId);
+    if (after != statuses.end() && after->registryEntryId && after->registryEntryId != before.registryEntryId) {
+      if (after->state == ConnectionState::bootloader) {
+        sawBootloader = true;
+      } else {
+        const HidDevices hidDevices(profile.vendorId);
+        identifyDevice(*after, hidDevices, profile);
+        if (after->state == ConnectionState::ready) {
+          return;
+        }
+      }
+    }
+    std::this_thread::sleep_for(kResetReconnectInterval);
+  }
+  if (sawBootloader) {
+    throw DeviceError("Settings were reset, but the mouse returned in bootloader mode (09da:d022). Run bloody status.");
+  }
+  throw DeviceError("Settings were reset, but the mouse did not reconnect in normal mode. Run bloody status.");
 }
 
 ButtonSlots readButtonSlots() {

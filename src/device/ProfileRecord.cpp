@@ -46,6 +46,13 @@ void updateProfileChecksums(const std::span<std::byte> record) {
   storeLittleEndianWord(record, kProfileWeightedChecksumWord * kFlashWordSize, weighted);
 }
 
+HidReport makeProfileMarkerReport(const u16 address, const u16 marker) {
+  HidReport report{
+      kReportId, kProfileTransfer, kProfileWriteFinish, static_cast<std::byte>(address >> 8u), static_cast<std::byte>(address & 0xffu)};
+  storeLittleEndianWord(report, kFlashHeaderSize, marker);
+  return report;
+}
+
 std::vector<HidReport> makeProfileWriteReports(const u16 address, const std::span<const std::byte> record, const usize markerCount) {
   if (record.empty() || record.size() % kProfileWriteChunkSize != 0 ||
       record.size() / kFlashWordSize > static_cast<usize>(std::numeric_limits<u16>::max()) + 1 - address || markerCount == 0 ||
@@ -70,15 +77,7 @@ std::vector<HidReport> makeProfileWriteReports(const u16 address, const std::spa
   for (usize index = 0; index < markerCount; ++index) {
     const auto offset = index * kFlashWordSize;
     storeLittleEndianWord(reports.front(), kFlashHeaderSize + offset, kDeferredProfileMarker);
-    const auto markerAddress = address + index;
-    auto& finish = reports[chunkCount + index];
-    finish = {
-        kReportId,
-        kProfileTransfer,
-        kProfileWriteFinish,
-        static_cast<std::byte>(markerAddress >> 8u),
-        static_cast<std::byte>(markerAddress & 0xffu)};
-    storeLittleEndianWord(finish, kFlashHeaderSize, littleEndianWord(record, offset));
+    reports[chunkCount + index] = makeProfileMarkerReport(static_cast<u16>(address + index), littleEndianWord(record, offset));
   }
   return reports;
 }

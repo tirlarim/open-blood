@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <types/types.h>
@@ -25,6 +26,7 @@ struct DeviceStatus {
   u16 vendorId;
   u16 productId;
   std::optional<u32> locationId;
+  std::optional<u64> registryEntryId;
   std::string usbProduct;
   ConnectionState state;
   std::optional<DeviceIdentity> identity;
@@ -34,5 +36,6 @@ struct DeviceStatus {
 };
 
 std::vector<DeviceStatus> scanDevices();
+void resetSettings(const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

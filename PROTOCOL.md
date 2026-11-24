@@ -614,7 +614,7 @@ flash comparison found changes at `0x2602`, `0x2603`, and `0x2606` only.
 The mouse retained 7 ms after disconnecting and reconnecting USB. Setting
 0 ms again restored the original flash image byte for byte.
 
-## Side buttons and Reset on firmware `0x13`
+## Side buttons on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting
 at word address `0x2600`, with the same 16-word chunk format as DPI. The
@@ -648,16 +648,38 @@ binding example on the A70. Bloodless also documents modifier and key
 sequences for copy and paste on V7/V7M. Their execution on the A70 remains
 unverified.
 
-The WorkShop Reset sent `07 2f 01 24` and `07 2f 01 26` with zero
-padding, read and saved brightness, then sent the restart command
-`07 00`. The first Mac dump after this showed word 0 cleared at both
-profile addresses. The uploaded contents, including the F8 pair, were
-still present. Firmware chooses its built-in DPI table at `0x1966` or
-button table at `0x199c` when the corresponding custom record's low
-marker byte is different from `a4`. The later dump had valid custom
-markers again and the Back assignment in the first table. It was taken
-after the mouse had run in WorkShop again.
-
 The [A60cir protocol notes](https://github.com/Vakarux12/bloody-sn8encode-re/blob/master/PROTOCOL.md)
 describe comparable reports. [Bloodless](https://github.com/jmcjm/Bloodless)
 documents the configuration of a different Bloody family.
+
+## Settings reset in normal mode on firmware `0x13`
+
+The WorkShop button-page Reset sent the following zero-padded 64-byte
+reports to the normal device. The captured brightness was 3.
+
+| Request prefix | Effect |
+| --- | --- |
+| `07 2f 01 24` | Clear the custom CPI marker at word `0x2400`. |
+| `07 2f 01 26` | Clear the custom button marker at word `0x2600`. |
+| `07 11` | Read active brightness. |
+| `07 11 00 00 80 00 00 00 03` | Set the same brightness. |
+| `07 0a` | Save the settings record. |
+| `07 00` | Restart the device. |
+
+The first Mac dump after the WorkShop Reset showed both markers cleared.
+The uploaded contents, including the F8 pair, were still present. Firmware
+loads the factory CPI record at `0x1966` or the factory button record at
+`0x199c` when the corresponding custom marker is disabled. WorkShop later
+recreated enabled profiles with its own values.
+
+`bloody reset` keeps the current brightness, writing it to the settings
+record if it differs from the saved level. It clears and verifies both
+custom markers, sends `07 00`, and waits for a new USB registry entry at
+the same location with a working normal-mode HID interface.
+
+On the A70, macOS read `09da:5575` after the restart, the active CPI preset
+was factory preset 1, the button profile was factory, and brightness
+remained 3. The only flash changes were `a4a4` to `0000` at words `0x2400`
+and `0x2600`. Writing back the original profiles restored the initial
+flash image byte for byte. This path starts in normal mode. Sending
+`07 00` to the bootloader previously left the device in bootloader mode.

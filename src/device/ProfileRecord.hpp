@@ -11,6 +11,7 @@ using ButtonProfileHeader = std::array<std::byte, kButtonProfileHeaderSize>;
 void verifyCustomButtonProfile(std::span<const std::byte> record);
 [[nodiscard]] std::array<u16, 2> profileChecksums(std::span<const std::byte> record);
 void updateProfileChecksums(std::span<std::byte> record);
+[[nodiscard]] HidReport makeProfileMarkerReport(u16 address, u16 marker);
 [[nodiscard]] std::vector<HidReport> makeProfileWriteReports(u16 address, std::span<const std::byte> record, usize markerCount);
 
 }  // namespace ob

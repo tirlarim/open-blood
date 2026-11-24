@@ -43,6 +43,9 @@ inline constexpr usize kReportSize = 64;
 using HidReport = std::array<std::byte, kReportSize>;
 
 inline constexpr std::byte kReportId{0x07};
+inline constexpr std::byte kRestartDevice{0x00};
+inline constexpr auto kResetReconnectTimeout = std::chrono::seconds{5};
+inline constexpr auto kResetReconnectInterval = std::chrono::milliseconds{100};
 inline constexpr std::byte kReadDeviceInfo{0x1f};
 inline constexpr std::byte kReadConfiguration{0x02};
 inline constexpr std::byte kRequestLiveStatus{0x06};

@@ -84,6 +84,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
+  const auto* reset = cli.add_subcommand("reset", "Switch to factory CPI and button profiles and restart the mouse");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
       ->check(validateBackupParent)
@@ -99,6 +100,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
 
   if (backup->parsed()) {
     return BackupCommand{std::move(backupPath)};
+  }
+  if (reset->parsed()) {
+    return ResetCommand{};
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};

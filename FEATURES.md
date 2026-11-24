@@ -137,13 +137,14 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Reset and recovery
 
-- [ ] **Reset settings in normal mode.** Verify the effect on active profiles
-  and device restart against the WorkShop capture.
+- [x] **Reset settings in normal mode.** `bloody reset` switches to factory
+  CPI and button profiles, preserves brightness, and verifies that the mouse
+  returns in normal mode. Verified on the A70 with two matching flash reads.
 - [ ] **Recover from the bootloader on macOS.** WorkShop 8 on Windows is the
-  verified recovery path from `09da:d022`. A native restart left the device
-  in that mode. If recovery is needed again, record the successful exchange.
-  Verify the matching factory firmware and confirm that the recovered device
-  returns as `09da:5575` with working movement and buttons.
+  verified recovery path from `09da:d022`. A restart sent to the bootloader
+  left the device in that mode. If recovery is needed again, record the
+  successful exchange. Verify the matching factory firmware and confirm that
+  the recovered device returns as `09da:5575` with working movement and buttons.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

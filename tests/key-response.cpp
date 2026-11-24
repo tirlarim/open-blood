@@ -8,6 +8,13 @@
 namespace ob {
 namespace {
 
+TEST(ProfileRecord, BuildsTheCapturedResetReports) {
+  const HidReport cpiClear{std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x24}};
+  const HidReport buttonClear{std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x26}};
+  EXPECT_EQ(makeProfileMarkerReport(kCustomCpiWord, 0), cpiClear);
+  EXPECT_EQ(makeProfileMarkerReport(kCustomButtonProfileWord, 0), buttonClear);
+}
+
 constexpr auto kFactoryHeader = [] {
   KeyResponseHeader header{};
   storeLittleEndianWord(header, 0, 0xa4a4);

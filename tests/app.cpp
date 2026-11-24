@@ -5,6 +5,13 @@
 #include <utility>
 
 namespace ob {
+
+TEST(CommandLine, RequiresTheExplicitResetCommand) {
+  const std::array defaultArgs{"bloody"};
+  EXPECT_TRUE(std::holds_alternative<StatusCommand>(parseCommandLine(static_cast<i32>(defaultArgs.size()), defaultArgs.data())));
+  const std::array resetArgs{"bloody", "reset"};
+  EXPECT_TRUE(std::holds_alternative<ResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
+}
 namespace {
 
 TEST(App, ShowsHelp) {

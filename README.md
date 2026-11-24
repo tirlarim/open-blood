@@ -202,6 +202,18 @@ the body and wheel lighting. `lighting-effect-set` accepts `lights-off`,
 custom button profile and applies it immediately. `bloody lighting` reports
 the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 
+## Reset settings
+
+```sh
+./cmake-build-debug-native-apple/bloody reset
+```
+
+On an A70 in normal mode with firmware `0x13`, `reset` disables the custom
+CPI and button profiles, keeps the current brightness, and restarts the
+mouse with factory profiles. The command confirms that the normal USB
+and HID interfaces return. Use `bloody backup PATH` to keep a copy of
+the flash before resetting.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

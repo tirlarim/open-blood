@@ -133,6 +133,12 @@ i32 runCommand(const StatusCommand& /*unused*/) {
   return 0;
 }
 
+i32 runCommand(const ResetCommand& /*unused*/) {
+  withFlashInterrupts([] { resetSettings(isFlashInterrupted); });
+  fmt::println("Factory CPI and button profiles loaded. The mouse restarted in normal mode.");
+  return 0;
+}
+
 i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   const auto result = readButtonSlots();
   fmt::println("Firmware family code: 0x{:04x}", result.firmwareFamily);
