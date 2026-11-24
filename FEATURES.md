@@ -54,7 +54,7 @@ prototype and WorkShop captures record progress toward unchecked items.
       Verified 3200 × 4700 CPI after reconnecting.
     - [x] Enable or disable the custom CPI profile with `bloody cpi-custom`.
       Verified startup from the factory and custom profiles after reconnecting.
-- [ ] **Key Response tab**
+- [x] **Key Response tab**
   - [x] **Key Response (ms)**
     - [x] **Read**
       - [x] Locate the saved setting. Each factory or custom button profile
@@ -71,14 +71,9 @@ prototype and WorkShop captures record progress toward unchecked items.
       - [x] Verify the saved block and send the live update in the same
         USB session. The A70 retained 7 ms after reconnecting. Restoring
         0 ms returned the full flash image to its initial state.
-  - [ ] **Double-click speed**
-    - [ ] Check whether the Slow–Fast slider changes the mouse, the Windows
-      double-click interval, or both. Compare the Windows setting and HID
-      traffic when applying a change to this slider alone.
-    - [ ] **Read.** Map the slider positions to their values and read the
-      current value in the CLI if the mouse exposes it.
-    - [ ] **Write.** If device-backed, set a supported value and verify its
-      effect, readback, and persistence across USB reconnects.
+  - [x] **Double-click speed.** Documented as a Windows setting. WorkShop
+    maps Slow to 900 ms and Fast to 200 ms in 70 ms steps.
+    See [Double-click speed](WORKSHOP_UI.md#double-click-speed).
 - [ ] **Read and set reporting rate.**
 - [ ] **Determine where pointer speed and scroll wheel steps are applied.**
   Verify whether each setting belongs to the device or the operating system
