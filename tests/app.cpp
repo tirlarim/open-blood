@@ -12,6 +12,19 @@ TEST(CommandLine, RequiresTheExplicitResetCommand) {
   const std::array resetArgs{"bloody", "reset"};
   EXPECT_TRUE(std::holds_alternative<ResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
 }
+
+TEST(CommandLine, RecoveryOnlyWritesWhenExplicitlyRequested) {
+  const std::array previewArgs{"bloody", "recover", __FILE__};
+  const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());
+  ASSERT_TRUE(std::holds_alternative<RecoverCommand>(preview));
+  EXPECT_EQ(std::get<RecoverCommand>(preview).path, __FILE__);
+  EXPECT_FALSE(std::get<RecoverCommand>(preview).apply);
+  const std::array applyArgs{"bloody", "recover", __FILE__, "--apply"};
+  const auto apply = parseCommandLine(static_cast<i32>(applyArgs.size()), applyArgs.data());
+  ASSERT_TRUE(std::holds_alternative<RecoverCommand>(apply));
+  EXPECT_TRUE(std::get<RecoverCommand>(apply).apply);
+}
+
 namespace {
 
 TEST(App, ShowsHelp) {

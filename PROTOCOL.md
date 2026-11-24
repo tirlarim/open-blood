@@ -988,3 +988,37 @@ The operator reported that the mouse worked again. On macOS,
 usage `ff32:04ef`, and firmware byte `0x13`. The firmware byte
 was also `0x13` before this failure. Custom settings were not checked
 after this recovery. See the [recovery procedure](docs/a70-recovery.md).
+
+### Recovery with HID payloads
+
+A second startup capture on 2026-11-24 recorded 984 successful 64-byte
+feature report calls to `09da:d022`. WorkShop opened
+`A60cir_P3332A_4EC_0_13.sn8encode5`. This run returned the mouse to
+`09da:5575`, firmware `0x13`, and configuration usage `ff32:04ec`
+(Key Programming).
+
+| Order | Report prefix or reply data | Observed purpose |
+| --- | --- | --- |
+| 1 | `07 06` → payload begins `0f 4a` | Query the bootloader hardware value. |
+| 2–3 | `07 04` → payload begins `f3 8c 6a 50` | Query the loader signature twice. |
+| 4–979 | `07 01 78 AA AA FF 00 00` and 32 data bytes | Write 16 words per report, from word `0x0100` through `0x3dff`. The address is big-endian. The flags byte `FF` is `e0` at 128-word sector boundaries and `60` elsewhere. |
+| 980 | `07 01 00 01 00 60 00 00 a4 a4` | Commit the image by writing its validity marker. |
+| 981 | `07 00` | Restart the device. |
+
+All commands use report ID 7. Report data starts at byte 8.
+WorkShop sent no feature readback between the flash block writes and
+commit. The three initial request/reply exchanges account for six of
+the 984 calls.
+
+The factory container uses an appended four-byte XOR seed and
+AES-128-ECB, as documented by
+[bloody-sn8encode-re](https://github.com/Vakarux12/bloody-sn8encode-re/blob/b81b42e1242225adfd5fe2540a2b728499b88760/decode_config.py).
+In the decoded image, flash word `w` starts at file offset
+`0x100 + 2*w`. The bulk upload matches the decoded variant 0 file
+with three edits. It stages word `0x0100` as `ffff`, then puts the
+low and high bytes of USB PID `5575` in the low bytes of words
+`0x0528` and `0x0529`. The commit restores `a4a4` at word `0x0100`.
+The SHA-256 of the concatenated 976 block reports, commit, and
+restart is `6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef`.
+The CLI checks this digest as well as the factory file's digest before
+opening a bootloader for recovery.

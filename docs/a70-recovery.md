@@ -14,9 +14,39 @@ From the repository root, run:
 | `09da:5575`, detected | The normal USB ID is present. Check USB passthrough if the macOS configuration interface is unavailable. |
 | `09da:5575`, ready | macOS can read the normal configuration interface. Check movement, clicks, and lighting. |
 
-The Windows recovery below has restored this A70 from `09da:d022`.
-The CLI's settings reset requires normal mode. A restart command sent
-to the bootloader left the device at `09da:d022`.
+Use `bloody reset` for a settings reset in normal mode. To restore an A70
+that enumerates as `09da:d022`, use the firmware recovery procedure.
+
+## Recover on macOS
+
+The native command reproduces a successful WorkShop recovery into Key
+Programming mode (firmware `0x13`, configuration usage `ff32:04ec`).
+The report sequence has been verified offline. A hardware recovery with
+the macOS CLI is still pending.
+
+Keep a copy of `A60cir_P3332A_4EC_0_13.sn8encode5` from the installed
+WorkShop 8 `FW\USB` folder. The CLI uses this file directly on macOS.
+The expected SHA-256 is
+`0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464`.
+
+1. Validate the file and build the report sequence offline.
+
+   ```sh
+   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5
+   ```
+
+2. Release the loader from UTM if necessary. Run `bloody status` to
+   confirm that macOS sees `09da:d022`.
+3. Apply the recovery and keep the mouse connected until it restarts.
+   This writes factory firmware and profiles over the affected flash
+   range. Custom settings in that range will be lost.
+
+   ```sh
+   bloody recover /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
+   ```
+
+4. Check movement, left click, right click, and lighting. The CLI
+   verifies the USB identity on the same port after restart.
 
 ## Recover with Bloody WorkShop 8 in Windows
 
@@ -51,10 +81,11 @@ whether the firmware changed.
 
 ## Known failure when selecting a programming mode
 
-On 2026-11-24, the A70 stopped working immediately after the operator
-opened **Left Click Programming** in WorkShop 8. macOS enumerated it
-as `09da:d022`. The command that caused the transition was not captured.
-The first WorkShop window froze. After closing it, attaching the loader
-to Windows, and confirming its USB ID, a fresh WorkShop launch restored
-the mouse. macOS read firmware `0x13` and configuration usage
-`ff32:04ef` in normal mode. See the [USB capture notes](../PROTOCOL.md#bootloader-recovery-in-windows).
+On 2026-11-24, switching between **Full Key Programming** and **Left
+Click Programming** in WorkShop 8 repeatedly left the A70 at
+`09da:d022`. The WorkShop window froze. Launching a fresh instance
+with the loader already attached restored it. One recovery returned
+configuration usage `ff32:04ef`. The recovery recorded with HID
+payloads returned `ff32:04ec` (Key Programming). The command that
+caused the failure remains unknown. See the
+[USB capture notes](../PROTOCOL.md#bootloader-recovery-in-windows).

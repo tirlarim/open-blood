@@ -23,6 +23,7 @@ std::string validateBackupParent(const std::string& value) {
 
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
+  std::string firmwarePath;
   i32 presetNumber{};
   i32 keyResponseMilliseconds{};
   u16 xCpi{};
@@ -42,6 +43,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   u8 sniperPreset{};
   bool noButtonAction{};
   bool saveSensorCalibration{};
+  bool applyRecovery{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
@@ -122,6 +124,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   const auto* reset = cli.add_subcommand("reset", "Switch to factory CPI and button profiles and restart the mouse");
+  auto* recover = cli.add_subcommand("recover", "Validate or restore factory Key Programming firmware for an A70 bootloader");
+  recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")
+      ->required()
+      ->check(CLI::ExistingFile);
+  recover->add_flag("--apply", applyRecovery, "Flash the A70 bootloader (overwrites saved settings)");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
       ->check(validateBackupParent)
@@ -140,6 +147,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (reset->parsed()) {
     return ResetCommand{};
+  }
+  if (recover->parsed()) {
+    return RecoverCommand{std::move(firmwarePath), applyRecovery};
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};

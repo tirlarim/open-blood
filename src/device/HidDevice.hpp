@@ -11,6 +11,7 @@
 namespace ob {
 
 class DeviceError;
+class A70RecoveryImage;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
@@ -39,6 +40,7 @@ public:
       const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void writeRecoveryFirmware(const A70RecoveryImage& image, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
   [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;

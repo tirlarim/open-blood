@@ -4,6 +4,7 @@
 #include "ButtonSlots.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
+#include "FirmwareRecovery.hpp"
 #include "KeyResponse.hpp"
 #include "Lighting.hpp"
 #include "ProfileRecord.hpp"
@@ -304,6 +305,38 @@ void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<
     throw DeviceError("Could not confirm that both custom profile markers cleared.");
   }
   sendFeature({kReportId, kRestartDevice});
+}
+
+void HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const std::function<bool()>& cancelled) const {
+  const auto hardware = exchange({kReportId, kBootloaderReadHardware});
+  if (!std::ranges::equal(std::span{hardware}.subspan<kFlashHeaderSize, kA70BootloaderHardware.size()>(), kA70BootloaderHardware)) {
+    throw DeviceError("The connected bootloader hardware does not match the verified A70.");
+  }
+  for (usize attempt = 0; attempt < kBootloaderSignatureReads; ++attempt) {
+    const auto signature = exchange({kReportId, kBootloaderReadSignature});
+    if (!std::ranges::equal(std::span{signature}.subspan<kFlashHeaderSize, kA70BootloaderSignature.size()>(), kA70BootloaderSignature)) {
+      throw DeviceError("The connected bootloader signature does not match the verified A70.");
+    }
+  }
+  if (cancelled && cancelled()) {
+    throw DeviceError("Recovery cancelled before the first flash write.");
+  }
+
+  // Complete the update once an erase has started. Never commit after a failed block.
+  const auto reports = image.reports();
+  for (usize index = 0; index + 1 < reports.size(); ++index) {
+    try {
+      sendFeature(reports[index]);
+    } catch (const DeviceError& error) {
+      throw DeviceError("Recovery stopped at write report {} of {}. {}", index + 1, reports.size() - 1, error.message());
+    }
+  }
+  try {
+    sendFeature(reports.back());
+  } catch (const DeviceError& error) {
+    // The bootloader may disconnect before the host receives the restart result.
+    Logger::debug("{}", getExceptionChain(error));
+  }
 }
 
 KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {

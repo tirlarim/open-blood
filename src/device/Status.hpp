@@ -8,6 +8,8 @@
 
 namespace ob {
 
+class A70RecoveryImage;
+
 enum class ConnectionState {
   detected,
   ready,
@@ -37,5 +39,6 @@ struct DeviceStatus {
 
 std::vector<DeviceStatus> scanDevices();
 void resetSettings(const std::function<bool()>& cancelled = {});
+void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

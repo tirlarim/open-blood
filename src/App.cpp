@@ -8,6 +8,7 @@
 #include "device/ButtonAssignments.hpp"
 #include "device/ButtonSlots.hpp"
 #include "device/CpiProfile.hpp"
+#include "device/FirmwareRecovery.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/KeyResponse.hpp"
 #include "device/Lighting.hpp"
@@ -137,6 +138,20 @@ i32 runCommand(const StatusCommand& /*unused*/) {
 i32 runCommand(const ResetCommand& /*unused*/) {
   withFlashInterrupts([] { resetSettings(isFlashInterrupted); });
   fmt::println("Factory CPI and button profiles loaded. The mouse restarted in normal mode.");
+  return 0;
+}
+
+i32 runCommand(const RecoverCommand& command) {
+  const auto image = A70RecoveryImage::load(command.path);
+  if (!command.apply) {
+    fmt::println(
+        "Verified A70 Key Programming firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
+        kDeviceProfile.flash.firmwareVersion, kA70RecoveryBlockCount);
+    return 0;
+  }
+  fmt::println(stderr, "Keep the A70 connected until recovery completes.");
+  withFlashInterrupts([&] { recoverA70(image, isFlashInterrupted); });
+  fmt::println("The A70 restarted in normal mode with Key Programming firmware 0x{:02x}.", kDeviceProfile.flash.firmwareVersion);
   return 0;
 }
 

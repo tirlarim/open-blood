@@ -100,6 +100,33 @@ inline constexpr usize kFlashWordSize = 2;
 inline constexpr usize kFlashHeaderSize = 8;
 inline constexpr u16 kFlashWindowStride = 0x18;
 inline constexpr std::byte kFlashWindowMode{0x60};
+inline constexpr std::string_view kA70RecoveryFirmwareName = "A60cir_P3332A_4EC_0_13.sn8encode5";
+inline constexpr std::string_view kA70RecoveryFirmwareSha256 = "0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464";
+inline constexpr std::string_view kA70RecoveryReportsSha256 = "6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef";
+inline constexpr std::array<u8, 16> kWorkShopFirmwareContainerKey{
+    0x56, 0x28, 0xfa, 0x96, 0xcc, 0xb5, 0x19, 0x8f, 0x48, 0x09, 0x82, 0x99, 0xda, 0x02, 0xac, 0x67,
+};
+inline constexpr usize kA70RecoveryEncodedBodySize = 0x8100;
+inline constexpr usize kWorkShopFirmwareSeedSize = 4;
+inline constexpr usize kA70RecoveryImageHeaderSize = 0x100;
+inline constexpr u16 kA70RecoveryFirstWord = 0x0100;
+inline constexpr u16 kA70RecoveryEndWord = 0x3e00;
+inline constexpr u16 kA70RecoverySectorWords = 128;
+inline constexpr u16 kA70RecoveryBlockWords = 16;
+inline constexpr usize kA70RecoveryBlockCount = (kA70RecoveryEndWord - kA70RecoveryFirstWord) / kA70RecoveryBlockWords;
+inline constexpr usize kA70RecoveryLowProductIdWord = 0x0528;
+inline constexpr usize kA70RecoveryHighProductIdWord = 0x0529;
+inline constexpr u16 kA70RecoveryCommitMarker = 0xa4a4;
+inline constexpr std::byte kBootloaderReadHardware{0x06};
+inline constexpr std::byte kBootloaderReadSignature{0x04};
+inline constexpr std::array kA70BootloaderHardware{std::byte{0x0f}, std::byte{0x4a}};
+inline constexpr std::array kA70BootloaderSignature{std::byte{0xf3}, std::byte{0x8c}, std::byte{0x6a}, std::byte{0x50}};
+inline constexpr usize kBootloaderSignatureReads = 2;
+inline constexpr std::byte kBootloaderWrite{0x01};
+inline constexpr std::byte kBootloaderWriteBlock{0x78};
+inline constexpr std::byte kBootloaderWriteMode{0x60};
+inline constexpr std::byte kBootloaderEraseSector{0x80};
+inline constexpr auto kRecoveryReconnectTimeout = std::chrono::seconds{15};
 inline constexpr u16 kFlashAccessProbeAddress = 0x0200;
 inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{
     kReportId,

@@ -5,6 +5,7 @@
 #include "Config.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
+#include "FirmwareRecovery.hpp"
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
 #include "KeyResponse.hpp"
@@ -150,6 +151,12 @@ struct ConfigurationInterface {
   u16 usage;
 };
 
+bool matchesUsbDevice(IOHIDDeviceRef device, const DeviceStatus& status) {
+  return status.locationId &&
+         unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDProductIDKey))) == status.productId &&
+         unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDLocationIDKey))) == status.locationId;
+}
+
 class HidDevices : private NonCopyable {
 public:
   explicit HidDevices(const i32 vendorId) : manager_(IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone)) {
@@ -182,8 +189,7 @@ public:
     std::optional<ConfigurationInterface> match;
     for (const auto* entry : entries_) {
       auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
-      if (unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDProductIDKey))) != status.productId ||
-          unsignedProperty(IOHIDDeviceGetProperty(device, CFSTR(kIOHIDLocationIDKey))) != status.locationId) {
+      if (!matchesUsbDevice(device, status)) {
         continue;
       }
       const auto usage = std::ranges::find_if(profile.configurationUsages, [&](const u16 candidate) {
@@ -195,6 +201,23 @@ public:
         }
         match = ConfigurationInterface{device, *usage};
       }
+    }
+    return match;
+  }
+
+  [[nodiscard]] IOHIDDeviceRef findBootloader(const DeviceStatus& status) const {
+    IOHIDDeviceRef match = nullptr;
+    for (const auto* entry : entries_) {
+      auto* device = static_cast<IOHIDDeviceRef>(const_cast<void*>(entry));
+      if (matchesUsbDevice(device, status)) {
+        if (match != nullptr) {
+          throw DeviceError("Several HID interfaces match the A70 bootloader.");
+        }
+        match = device;
+      }
+    }
+    if (match == nullptr) {
+      throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
     }
     return match;
   }
@@ -342,6 +365,45 @@ void resetSettings(const std::function<bool()>& cancelled) {
     throw DeviceError("Settings were reset, but the mouse returned in bootloader mode (09da:d022). Run bloody status.");
   }
   throw DeviceError("Settings were reset, but the mouse did not reconnect in normal mode. Run bloody status.");
+}
+
+void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  auto statuses = enumerateUsbDevices(profile);
+  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state != ConnectionState::bootloader; });
+  if (statuses.size() != 1) {
+    throw DeviceError("Recovery requires exactly one mouse in bootloader mode (09da:d022). Found {}.", statuses.size());
+  }
+  const auto& before = statuses.front();
+  if (!before.locationId || !before.registryEntryId) {
+    throw DeviceError("Could not identify the bootloader USB connection.");
+  }
+  {
+    const HidDevices hidDevices(profile.vendorId);
+    const HidDevice bootloader(hidDevices.findBootloader(before), 0);
+    bootloader.writeRecoveryFirmware(image, cancelled);
+  }
+
+  const auto deadline = std::chrono::steady_clock::now() + kRecoveryReconnectTimeout;
+  while (std::chrono::steady_clock::now() < deadline) {
+    auto connected = enumerateUsbDevices(profile);
+    const auto after = std::ranges::find(connected, before.locationId, &DeviceStatus::locationId);
+    if (after != connected.end() && after->state == ConnectionState::detected && after->registryEntryId &&
+        after->registryEntryId != before.registryEntryId) {
+      const HidDevices hidDevices(profile.vendorId);
+      identifyDevice(*after, hidDevices, profile);
+      if (after->identity) {
+        if (after->identity->configurationUsage != profile.flash.configurationUsage ||
+            after->identity->firmwareVersion != profile.flash.firmwareVersion) {
+          throw DeviceError("The mouse restarted, but the recovered firmware or configuration usage was unexpected. Run bloody status.");
+        }
+        return;
+      }
+    }
+    std::this_thread::sleep_for(kResetReconnectInterval);
+  }
+  throw DeviceError("The recovery reports were sent, but the mouse did not reconnect in normal mode. Run bloody status.");
 }
 
 ButtonSlots readButtonSlots() {
