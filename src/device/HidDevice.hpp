@@ -31,6 +31,7 @@ public:
   void saveStartupCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
   void saveCpiPreset(const DeviceProfile& profile, usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled) const;
   void setCpiPresetEnabled(const DeviceProfile& profile, usize presetIndex, bool enabled, const std::function<bool()>& cancelled) const;
+  void setCustomCpiEnabled(const DeviceProfile& profile, bool enabled, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

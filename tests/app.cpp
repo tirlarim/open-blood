@@ -72,6 +72,13 @@ TEST(CommandLine, UsesTheSameCpiForBothAxesWhenYIsOmitted) {
   EXPECT_EQ(edit.yCpi, 1300u);
 }
 
+TEST(CommandLine, ParsesCustomCpiProfileSelection) {
+  const std::array argv{"bloody", "cpi-custom", "disable"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  ASSERT_TRUE(std::holds_alternative<CpiCustomCommand>(command));
+  EXPECT_FALSE(std::get<CpiCustomCommand>(command).enabled);
+}
+
 TEST(CommandLine, RawRequiresSubcommand) {
   const std::array argv{"bloody", "raw"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);

@@ -19,7 +19,7 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## CPI and sensitivity
 
-- [ ] **CPI profile support**
+- [x] **CPI profile support**
   - [x] **Read**
     - [x] Read the saved factory and custom preset tables from flash.
       `bloody raw cpi-profile` shows the stored words for each preset.
@@ -39,20 +39,21 @@ prototype and WorkShop captures record progress toward unchecked items.
       Verified with 1000 × 2000, 2000 × 1000, and 1500 × 2000 CPI.
     - [x] Decode scaled X/Y values from the shared sensor code, including
       presets above the 6200 CPI base resolution limit.
-  - [ ] **Write**
+  - [x] **Write**
     - [x] Select an existing preset for the current session with
       `bloody cpi-select PRESET`. Verified 1000 → 2000 → 1000 CPI on
       macOS and checked that flash stayed unchanged.
     - [x] Save the startup preset with `bloody cpi-startup PRESET`. Verified
       that the A70 selected preset 4 after disconnecting and reconnecting USB.
-    - [ ] Edit and save the linked X/Y CPI value of one preset while preserving
-      the other preset entries. Verify the value after reconnecting.
-    - [ ] Enable or disable individual presets and verify which entries
-      the assigned CPI buttons select.
-    - [ ] Save independent X and Y CPI values for a preset. Verify both axes
-      after reconnecting.
-    - [ ] Enable or disable the custom CPI profile and verify the saved profile
-      source after reconnecting.
+    - [x] Edit and save the linked X/Y CPI value of one preset with
+      `bloody cpi-set PRESET CPI`. Verified 1300 × 1300 CPI after reconnecting.
+    - [x] Enable or disable presets at the end of the enabled range with
+      `bloody cpi-enable PRESET` and `bloody cpi-disable PRESET`. The assigned
+      CPI+ button selected preset 5 only while it was enabled.
+    - [x] Save independent X and Y CPI values with `bloody cpi-set PRESET X Y`.
+      Verified 3200 × 4700 CPI after reconnecting.
+    - [x] Enable or disable the custom CPI profile with `bloody cpi-custom`.
+      Verified startup from the factory and custom profiles after reconnecting.
 - [ ] **Read and set reporting rate and key response.**
 - [ ] **Determine where pointer speed, scroll wheel steps, and double-click
   speed are applied.** Verify whether each setting belongs to the device or

@@ -161,6 +161,17 @@ TEST(CpiProfile, RejectsDisablingAnInteriorOrStartupPreset) {
   EXPECT_THROW(static_cast<void>(makeCpiPresetAvailabilityRecord(startup, 3, false)), DeviceError);
 }
 
+TEST(CpiProfile, SwitchesTheProfileSourceByChangingOnlyTheMarker) {
+  auto expected = fourEnabledRecord;
+  expected[0] = std::byte{};
+  expected[1] = std::byte{};
+  const auto disabled = makeCustomCpiStateRecord(fourEnabledRecord, false);
+  EXPECT_EQ(disabled, expected);
+  EXPECT_EQ(decodeSavedCpiProfile(factoryRecord, disabled).source, CpiProfileSource::factory);
+  EXPECT_EQ(makeCustomCpiStateRecord(disabled, true), fourEnabledRecord);
+  EXPECT_EQ(makeCustomCpiStateRecord(fourEnabledRecord, true), fourEnabledRecord);
+}
+
 TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
   auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
   const auto chunks = makeCpiWriteChunks(expectedPayload);

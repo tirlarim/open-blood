@@ -277,7 +277,7 @@ void HidDevice::writeCustomCpiRecord(const CpiRecord& record) const {
       kProfileWriteFinish,
       static_cast<std::byte>(kCustomCpiWord >> 8u),
       static_cast<std::byte>(kCustomCpiWord & 0xffu)};
-  storeLittleEndianWord(finish, kFlashHeaderSize, kFlashProfileMarker);
+  storeLittleEndianWord(finish, kFlashHeaderSize, littleEndianWord(record, 0));
 
   std::exception_ptr failure;
   try {
@@ -325,6 +325,11 @@ void HidDevice::setCpiPresetEnabled(
     const std::function<bool()>& cancelled) const {
   const auto original = readCpiRecords(profile, cancelled).custom;
   saveCustomCpiRecord(profile, original, makeCpiPresetAvailabilityRecord(original, presetIndex, enabled), cancelled);
+}
+
+void HidDevice::setCustomCpiEnabled(const DeviceProfile& profile, const bool enabled, const std::function<bool()>& cancelled) const {
+  const auto original = readCpiRecords(profile, cancelled).custom;
+  saveCustomCpiRecord(profile, original, makeCustomCpiStateRecord(original, enabled), cancelled);
 }
 
 void HidDevice::saveCustomCpiRecord(

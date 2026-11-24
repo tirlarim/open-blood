@@ -372,12 +372,37 @@ For scaled values, Open Blood uses the larger axis as the base, capped at
 same 6200 CPI limit to either axis. All other preset words and the startup
 selection are preserved.
 
+The tested A70 retained linked 1300 × 1300 and independent 3200 × 4700
+presets after a USB power cycle. The full flash comparison covered the two
+preset edits and the enabled count change below. It found differences only
+in the edited fields and their checksums.
+
 ### Changing the enabled preset range
 
 `bloody cpi-enable` and `bloody cpi-disable` update word 4 of the custom
 profile and its checksums. The word stores the highest enabled zero-based
 index. Enabling adds the next row. Disabling removes the last row while
 preserving its X and Y values and retaining an enabled startup preset.
+
+On the tested A70, one press of the physical `1` button assigned to CPI+
+moved from preset 4 to preset 5 after enabling preset 5 and reconnecting.
+After disabling preset 5 and applying preset 4 with `cpi-select`, another
+press left preset 4 active. Preset 5 stayed disabled across the subsequent
+power cycles.
+
+### Choosing the profile source
+
+`bloody cpi-custom enable` commits the custom block with the `a4a4` marker.
+`bloody cpi-custom disable` commits it with the `0000` marker. Both use the
+verified custom-profile upload and compare the saved block on readback.
+The marker sits outside the checksums. The full flash comparison after
+disabling the profile showed a change only at word `0x2400`.
+
+The factory profile had startup preset 1 and the custom profile had
+startup preset 2 during testing. After disabling the custom profile and
+reconnecting, the A70 selected preset 1. After enabling it and reconnecting
+again, the A70 selected preset 2. Reinstating the original startup preset
+and selection restored the original flash image byte for byte.
 
 ## Side buttons and Reset on firmware `0x13`
 

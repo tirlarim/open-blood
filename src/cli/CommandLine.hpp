@@ -37,6 +37,10 @@ struct CpiPresetAvailabilityCommand {
   bool enabled;
 };
 
+struct CpiCustomCommand {
+  bool enabled;
+};
+
 struct CommandLineExit {
   i32 code;
 };
@@ -49,6 +53,7 @@ using ParsedCommandLine = std::variant<
     CpiStartupCommand,
     CpiSetCommand,
     CpiPresetAvailabilityCommand,
+    CpiCustomCommand,
     BackupCommand,
     CommandLineExit>;
 

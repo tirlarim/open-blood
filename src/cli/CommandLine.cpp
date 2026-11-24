@@ -41,6 +41,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   cpiSet->add_option("X", xCpi, "X-axis CPI in steps of 100")->required()->check(CLI::Range(kCpiStep, kMaxCpi));
   cpiSet->add_option("Y", yCpi, "Y-axis CPI in steps of 100 (defaults to X)")->check(CLI::Range(kCpiStep, kMaxCpi));
+  auto* cpiCustom = cli.add_subcommand("cpi-custom", "Choose the saved CPI profile source");
+  cpiCustom->require_subcommand(1, 1);
+  const auto* enableCustom = cpiCustom->add_subcommand("enable", "Use the custom CPI profile after reconnecting");
+  cpiCustom->add_subcommand("disable", "Use the factory CPI profile after reconnecting");
   auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
@@ -78,6 +82,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiEnable->parsed() || cpiDisable->parsed()) {
     return CpiPresetAvailabilityCommand{.presetIndex = static_cast<usize>(presetNumber - 1), .enabled = cpiEnable->parsed()};
+  }
+  if (cpiCustom->parsed()) {
+    return CpiCustomCommand{.enabled = enableCustom->parsed()};
   }
   if (rawCpiProfile->parsed()) {
     return CpiProfileCommand{.showRaw = true};

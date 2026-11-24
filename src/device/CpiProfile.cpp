@@ -195,6 +195,14 @@ CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, const usize p
   return packCustomCpiRecord(words);
 }
 
+CpiRecord makeCustomCpiStateRecord(CpiRecord record, const bool enabled) {
+  if (!decodeCustomCpiTable(unpackCpiWords(record))) {
+    throw DeviceError("Changing the profile source requires a valid saved custom CPI profile.");
+  }
+  storeLittleEndianWord(record, 0, enabled ? kFlashProfileMarker : u16{0});
+  return record;
+}
+
 std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record) {
   static_assert(kCpiRecordSize % kProfileWriteChunkSize == 0);
   std::array<HidReport, kCpiWriteChunkCount> chunks{};

@@ -334,4 +334,10 @@ void setCpiPresetEnabled(const usize presetIndex, const bool enabled, const std:
   });
 }
 
+void setCustomCpiEnabled(const bool enabled, const std::function<bool()>& cancelled) {
+  withSingleDevice("Changing the CPI profile source", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.setCustomCpiEnabled(profile, enabled, cancelled);
+  });
+}
+
 }  // namespace ob

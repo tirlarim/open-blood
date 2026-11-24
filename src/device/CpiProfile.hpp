@@ -53,6 +53,7 @@ struct CpiProfileStatus {
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
+[[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
 [[nodiscard]] std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
@@ -63,5 +64,6 @@ void selectCpiPreset(usize presetIndex, const std::function<bool()>& cancelled =
 void saveStartupCpiPreset(usize presetIndex, const std::function<bool()>& cancelled = {});
 void saveCpiPreset(usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled = {});
 void setCpiPresetEnabled(usize presetIndex, bool enabled, const std::function<bool()>& cancelled = {});
+void setCustomCpiEnabled(bool enabled, const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

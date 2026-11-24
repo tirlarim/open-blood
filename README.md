@@ -126,6 +126,17 @@ or `bloody cpi-disable 5`. Enable the next preset in order or disable the
 last enabled preset. To disable the saved startup preset, choose a different
 startup preset first. Reconnect the mouse to load the saved range.
 
+## Switch between custom and factory CPI profiles
+
+```sh
+./cmake-build-debug-native-apple/bloody cpi-custom disable
+./cmake-build-debug-native-apple/bloody cpi-custom enable
+```
+
+`disable` selects the factory profile for the next power cycle. `enable`
+selects the saved custom profile. Both commands preserve the saved custom
+presets and startup number. Reconnect the mouse to load the selected profile.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

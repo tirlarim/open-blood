@@ -172,6 +172,12 @@ i32 runCommand(const CpiPresetAvailabilityCommand& command) {
   return 0;
 }
 
+i32 runCommand(const CpiCustomCommand& command) {
+  withFlashInterrupts([&] { setCustomCpiEnabled(command.enabled, isFlashInterrupted); });
+  fmt::println("Saved CPI profile source: {}", command.enabled ? "custom" : "factory");
+  return 0;
+}
+
 i32 runCommand(const CommandLineExit& exit) {
   return exit.code;
 }
