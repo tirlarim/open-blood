@@ -70,6 +70,65 @@ TEST(ButtonAssignments, EncodesACompleteKeyboardTapForTheWheel) {
   EXPECT_EQ(decodeButtonAssignments(changed, true, 1).inputs[scrollUp].action, "Scroll Up");
 }
 
+TEST(ButtonAssignments, EncodesTheCapturedStandardAndModifierKeyPairs) {
+  struct Sample {
+    const char* key;
+    ButtonActionWords words;
+  };
+  constexpr std::array samples{
+      Sample{"print-screen", {0x2146, 0x2046}},
+      Sample{"keypad-enter", {0x2158, 0x2058}},
+      Sample{"left-shift", {0x2302, 0x2202}},
+      Sample{"right-alt", {0x2340, 0x2240}},
+  };
+  for (const auto& sample : samples) {
+    SCOPED_TRACE(sample.key);
+    const std::array argv{"bloody", "button-set", "middle", "--key", sample.key};
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    const auto record = makeButtonAssignmentRecord(makeButtonProfile(), 0, command.input, command.action);
+    const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(binding.words, sample.words);
+    EXPECT_EQ(binding.action, fmt::format("Keyboard {}", sample.key));
+  }
+}
+
+TEST(ButtonAssignments, EncodesTheCapturedModifierTapForTheWheel) {
+  const auto record = makeButtonAssignmentRecord(makeButtonProfile(), 0, ButtonInput::scrollUp, {ButtonActionKind::keyboard, 0xe1});
+  const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(ButtonInput::scrollUp)];
+  EXPECT_EQ(binding.action, "Keyboard left-shift");
+  EXPECT_FALSE(binding.words.release);
+  ASSERT_EQ(binding.words.press & 0xc000, 0xc000);
+  const usize offset = binding.words.press & 0x3fff;
+  constexpr std::array expected{0x2302, 0x2810, 0x2202, 0x262f};
+  ASSERT_LE((offset + expected.size()) * kFlashWordSize, record.size());
+  for (usize index = 0; index < expected.size(); ++index) {
+    EXPECT_EQ(littleEndianWord(record, (offset + index) * kFlashWordSize), expected[index]);
+  }
+}
+
+TEST(ButtonAssignments, EncodesCapturedMouseClicksForBothWheelDirections) {
+  const auto original = makeButtonProfile();
+  const auto up = makeButtonAssignmentRecord(original, 0, ButtonInput::scrollUp, {ButtonActionKind::mouse, 2});
+  const auto record = makeButtonAssignmentRecord(up, 0, ButtonInput::scrollDown, {ButtonActionKind::mouse, 3});
+  const auto bindings = decodeButtonAssignments(record, true, 0).inputs;
+  const auto check = [&](const ButtonInput input, const std::string_view label, const std::array<u16, 3>& expected) {
+    const auto& binding = bindings[std::to_underlying(input)];
+    EXPECT_EQ(binding.action, label);
+    EXPECT_FALSE(binding.words.release);
+    ASSERT_EQ(binding.words.press & 0xc000, 0xc000);
+    const usize offset = binding.words.press & 0x3fff;
+    ASSERT_LE((offset + expected.size()) * kFlashWordSize, record.size());
+    for (usize index = 0; index < expected.size(); ++index) {
+      EXPECT_EQ(littleEndianWord(record, (offset + index) * kFlashWordSize), expected[index]);
+    }
+  };
+  check(ButtonInput::scrollUp, "Mouse middle", {0x2504, 0x2404, 0x262f});
+  check(ButtonInput::scrollDown, "Mouse back", {0x2508, 0x2408, 0x262f});
+  const auto otherProfile = decodeButtonAssignments(record, true, 1).inputs;
+  EXPECT_EQ(otherProfile[std::to_underlying(ButtonInput::scrollUp)].action, "Scroll Up");
+  EXPECT_EQ(otherProfile[std::to_underlying(ButtonInput::scrollDown)].action, "Scroll Down");
+}
+
 TEST(ButtonAssignments, RefusesReservedInputs) {
   const auto record = makeButtonProfile();
   EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::top3, {ButtonActionKind::keyboard, 0x04}), DeviceError);

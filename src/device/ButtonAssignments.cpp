@@ -3,6 +3,7 @@
 #include "ProfileRecord.hpp"
 #include "commons/LittleEndian.hpp"
 #include <algorithm>
+#include <bit>
 #include <fmt/format.h>
 
 namespace ob {
@@ -55,6 +56,28 @@ ButtonActionWords readAction(const std::span<const std::byte> record, const Butt
 std::string keyboardName(const u16 usage) {
   const auto key = std::ranges::find(kKeyboardKeys, usage, &KeyboardKey::usage);
   return key == kKeyboardKeys.end() ? fmt::format("Keyboard usage 0x{:02x}", usage) : fmt::format("Keyboard {}", key->name);
+}
+
+std::optional<u16> keyboardUsage(const u16 press, const u16 release) {
+  const auto value = static_cast<u16>(press & 0xffu);
+  if ((press & 0xff00u) == kKeyboardPress && release == (kKeyboardRelease | value)) {
+    return value;
+  }
+  if ((press & 0xff00u) == kKeyboardModifierPress && release == (kKeyboardModifierRelease | value) &&
+      std::has_single_bit(value)) {
+    return static_cast<u16>(kFirstKeyboardModifier + std::countr_zero(value));
+  }
+  return std::nullopt;
+}
+
+std::optional<usize> mouseButtonIndex(const u16 press, const u16 release) {
+  for (usize index = 0; index < kMouseActionNames.size(); ++index) {
+    const auto mask = 1u << index;
+    if (press == (kMousePress | mask) && release == (kMouseRelease | mask)) {
+      return index;
+    }
+  }
+  return std::nullopt;
 }
 
 constexpr std::array kDoubleClickWords{
@@ -175,9 +198,6 @@ ButtonActionWords mediaWords(const MediaAction& media) {
 
 std::string describeAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
   const auto [press, release] = words;
-  if ((press & 0xff00u) == kKeyboardPress && release == (kKeyboardRelease | (press & 0xffu))) {
-    return keyboardName(static_cast<u16>(press & 0xffu));
-  }
   for (const auto& media : kMediaActions) {
     if (words == mediaWords(media)) {
       return std::string{media.label};
@@ -187,6 +207,12 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     return "Hold CPI (Sniper Rifle 1)";
   }
   if (release) {
+    if (const auto usage = keyboardUsage(press, *release)) {
+      return keyboardName(*usage);
+    }
+    if (const auto button = mouseButtonIndex(press, *release)) {
+      return fmt::format("Mouse {}", kMouseActionNames[*button]);
+    }
     for (usize index = 0; index < kSniperSequences.size(); ++index) {
       const auto& sequence = kSniperSequences[index];
       const bool releaseMatches =
@@ -200,12 +226,6 @@ std::string describeAction(const std::span<const std::byte> record, const Button
           matchesSequence(record, *release, shortcutRelease(shortcut.usage))) {
         return std::string{shortcut.label};
       }
-    }
-  }
-  for (usize index = 0; index < kMouseActionNames.size(); ++index) {
-    const auto mask = 1u << index;
-    if (press == (kMousePress | mask) && release == (kMouseRelease | mask)) {
-      return fmt::format("Mouse {}", kMouseActionNames[index]);
     }
   }
   if (!release || *release == kButtonNoAction) {
@@ -237,11 +257,15 @@ std::string describeAction(const std::span<const std::byte> record, const Button
   }
   if (!release && (press & kButtonSequenceFlag) == kButtonSequenceFlag) {
     const usize start = press & kButtonPointerMask;
-    if (start + 4 <= record.size() / kFlashWordSize) {
-      const auto key = word(record, start);
-      if ((key & 0xff00u) == kKeyboardPress && word(record, start + 1) == kWheelKeyDelay &&
-          word(record, start + 2) == (kKeyboardRelease | (key & 0xffu)) && word(record, start + 3) == kButtonSequenceEnd) {
-        return keyboardName(static_cast<u16>(key & 0xffu));
+    const auto total = record.size() / kFlashWordSize;
+    if (start + 3 <= total && word(record, start + 2) == kButtonSequenceEnd) {
+      if (const auto button = mouseButtonIndex(word(record, start), word(record, start + 1))) {
+        return fmt::format("Mouse {}", kMouseActionNames[*button]);
+      }
+    }
+    if (start + 4 <= total && word(record, start + 1) == kWheelKeyDelay && word(record, start + 3) == kButtonSequenceEnd) {
+      if (const auto usage = keyboardUsage(word(record, start), word(record, start + 2))) {
+        return keyboardName(*usage);
       }
     }
   }
@@ -298,8 +322,10 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       if (std::ranges::find(kKeyboardKeys, action.value, &KeyboardKey::usage) == kKeyboardKeys.end()) {
         throw DeviceError("Unrecognized keyboard usage 0x{:02x}.", action.value);
       }
-      const auto press = static_cast<u16>(kKeyboardPress | action.value);
-      const auto release = static_cast<u16>(kKeyboardRelease | action.value);
+      const bool isModifier = action.value >= kFirstKeyboardModifier && action.value <= kLastKeyboardModifier;
+      const auto value = isModifier ? (1u << (action.value - kFirstKeyboardModifier)) : action.value;
+      const auto press = static_cast<u16>((isModifier ? kKeyboardModifierPress : kKeyboardPress) | value);
+      const auto release = static_cast<u16>((isModifier ? kKeyboardModifierRelease : kKeyboardRelease) | value);
       if (!wheel) {
         return {press, release};
       }
@@ -307,9 +333,15 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       return {storeSequence(record, sequence), std::nullopt};
     }
     case ButtonActionKind::mouse:
-      if (!wheel && action.value < kMouseActionNames.size()) {
+      if (action.value < kMouseActionNames.size()) {
         const auto mask = 1u << action.value;
-        return {static_cast<u16>(kMousePress | mask), static_cast<u16>(kMouseRelease | mask)};
+        const auto press = static_cast<u16>(kMousePress | mask);
+        const auto release = static_cast<u16>(kMouseRelease | mask);
+        if (wheel) {
+          const std::array sequence{press, release, kButtonSequenceEnd};
+          return {storeSequence(record, sequence), std::nullopt};
+        }
+        return {press, release};
       }
       break;
     case ButtonActionKind::cpi: {

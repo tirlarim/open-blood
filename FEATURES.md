@@ -151,13 +151,17 @@ prototype and WorkShop captures record progress toward unchecked items.
     behavior for the supported actions, including built-in shortcuts whose
     Windows labels specify `Ctrl`. Check whether the submenu choices vary
     by input and profile before enforcing assignment constraints in the CLI.
-    - [ ] **No Setting and Keyboard…** No Setting suppressed middle click
-      on macOS. Map the keys available in the Keyboard dialog, starting
-      with the captured F8 example.
-    - [ ] **Mouse.** The CLI recognizes the captured Reverse Y-axis code.
+    - [x] **No Setting and Keyboard…** No Setting suppressed middle click
+      on macOS. Mapped 103 key regions in the English dialog and exposed
+      all 114 keyboard usages in the WorkShop catalog. Verified keypad,
+      Print Screen, and modifier encodings against a WorkShop upload.
+      Observed Shift and Keypad Enter HID events on macOS.
+    - [x] **Mouse.** The CLI recognizes the captured Reverse Y-axis code.
       Pointer and wheel direction stayed unchanged in macOS and Windows,
-      including with WorkShop open. Check click, side, and wheel actions
-      across inputs.
+      including with WorkShop open. The CLI writes click pairs on
+      physical buttons and click sequences on either wheel direction.
+      Observed Middle and Back button events from wheel assignments
+      on macOS.
     - [x] **CPI.** Verified CPI+ and CPI- step through presets and stop at
       the upper and lower bounds. CPI Cycling wraps to preset 1 from the
       last enabled preset, with preset 5 both enabled and disabled.
@@ -165,9 +169,9 @@ prototype and WorkShop captures record progress toward unchecked items.
       Delete, Double Click, Triple Click, Triple Fire, and All Minimum.
       Verified the shared shortcut sequence against WorkShop uploads.
       Observed Copy, Double Click, and Triple Click HID events on macOS.
-      Captured the remaining Office bindings,
-      including All Minimum (GUI+M) and Open a file (a Windows profile
-      path). Verify the remaining device and host actions.
+      Captured the remaining Office bindings. Confirmed that Open a
+      file, Paste Text, Minimum, and Maximum depend on WorkShop in
+      Windows. Verify the remaining on-device event sequences.
     - [ ] **Multi-Media Hot Keys.** The CLI encodes Consumer Control and
       System Control actions, including both Stops. Mute worked on macOS.
       Verified Browser Forward and Calculator HID events on macOS.

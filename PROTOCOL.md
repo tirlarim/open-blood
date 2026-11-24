@@ -674,6 +674,35 @@ sequence at word `0x81` was `2142 2810 2042 262f`. Restoring the original
 wheel and middle-click assignments reproduced the original logical profile
 block in the WorkShop upload.
 
+#### Keyboard and wheel click assignments
+
+The tested English WorkShop `KeyboardPanel` layout defines 103 clickable
+key regions. Its numeric IDs match USB HID keyboard usages. The shipped
+`Keyboard.xml` catalog contains 114 keyboard usages under
+`Simulator=6`, including international keys and Right GUI beyond the
+English layout. The CLI accepts these usages by name. The [USB HID Usage
+Tables](https://usb.org/sites/default/files/hut1_7.pdf) identify the
+standard keyboard usages.
+
+WorkShop wrote Keypad Enter as `2158 2058` and Print Screen as
+`2146 2046`. These use `2100 | usage` and `2000 | usage` like
+letter and function keys. Left Shift used the modifier pair
+`2302 2202`. Modifier usages `e0–e7` use the corresponding single bit
+in the low byte of `2300` on press and `2200` on release.
+The captured wheel assignment of Left Shift was
+`2302 2810 2202 262f`. It uses the same tap delay as ordinary keys.
+
+Wheel assignments have one table word per direction. One WorkShop
+upload assigned Middle Button to Up using the sequence
+`2504 2404 262f` and Back to Down using `2508 2408 262f`.
+The CLI writes and recognizes wheel click sequences in this format.
+On macOS, Open Blood assignments emitted HID press and release events
+for Left Shift (`07:e1`) and Keypad Enter (`07:58`). Rolling Up
+emitted middle-button events (`09:03`). Rolling Down emitted Back
+button events (`09:04`).
+
+#### Applying a button table
+
 Byte 7 of the `07 01` live status report holds the active button profile
 index in bits 0–2. After checking the saved profile, `bloody button-set`
 sends `07 0c` with the same index in byte 9 and its high bit set. This
@@ -773,7 +802,10 @@ actions even where the mouse flash contained `262e 262e`.
 | Mouse Gestures | `Simulator=2`, `Object=1`, `MacroName=Mouse.gestures` |
 | Screen Capture | `Simulator=16`, `Object=1` |
 | Open a file | `Simulator=20`, `Object=0`, file path in `MacroName` |
+| Paste Text | `Simulator=21`, `Object=0` |
 | All Minimum | `Simulator=24`, `Object=0`. WorkShop also compiled the GUI+M sequence into flash. |
+| Minimum | `Simulator=24`, `Object=1` |
+| Maximum | `Simulator=24`, `Object=2` |
 
 The shipped `Data/Mouse/English/Scripts/Gestures Library/Mouse.gestures`
 contains 16 XML gesture records. Its six assigned actions match the
@@ -791,6 +823,9 @@ opened the WorkShop capture UI, and the middle-button gesture ran
 through WorkShop. All three stopped responding after WorkShop closed,
 with the same assignments still saved on the mouse. They require a host
 process to implement the corresponding action.
+The Windows Notepad test showed the same dependency for Paste Text,
+Minimum, and Maximum. Each worked while WorkShop was open, and each
+stopped working after it closed.
 
 #### Multi-Media Hot Keys
 
@@ -810,9 +845,9 @@ catalog where an A70 upload is still missing.
 | Refresh | `227` | |
 | Search | `221` | |
 | My Favorite | `22a` | |
-| Web Browser | `223` | |
+| Web Browser | `223` | `3623 3223` |
 | E-mail | `18a` | |
-| Media Player | `183` | |
+| Media Player | `183` | `3583 3183` |
 | Previous Track | `0b6` | |
 | Next Track | `0b5` | |
 | Second Stop (playback) | `0b7` | `34b7 30b7` |

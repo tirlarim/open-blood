@@ -208,7 +208,9 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ./cmake-build-debug-native-apple/bloody buttons
 ./cmake-build-debug-native-apple/bloody buttons --profile 2
 ./cmake-build-debug-native-apple/bloody button-set middle --key a
+./cmake-build-debug-native-apple/bloody button-set forward --key keypad-enter
 ./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
+./cmake-build-debug-native-apple/bloody button-set scroll-up --mouse middle
 ./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
 ./cmake-build-debug-native-apple/bloody button-set n --cpi cycle
 ./cmake-build-debug-native-apple/bloody button-set forward --cpi hold
@@ -220,7 +222,8 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 `buttons` reads the active button profile by default and shows the raw
 words for unknown assignments. `button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
-keyboard keys, mouse clicks, vertical scrolling, CPI up/down/cycling,
+keyboard keys (including keypad keys and modifiers), button and wheel
+click assignments, vertical scrolling, CPI up/down/cycling,
 No Setting, and built-in Office and Multi-Media bindings.
 Use `--sniper 1` through `--sniper 6` on the right or either side button
 for the captured WorkShop Sniper Rifle presets. Preset 1 is also

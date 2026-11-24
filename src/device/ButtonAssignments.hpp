@@ -72,12 +72,30 @@ inline constexpr std::array kKeyboardKeys{
     KeyboardKey{"3", 0x20},       KeyboardKey{"4", 0x21},      KeyboardKey{"5", 0x22},         KeyboardKey{"6", 0x23},
     KeyboardKey{"7", 0x24},       KeyboardKey{"8", 0x25},      KeyboardKey{"9", 0x26},         KeyboardKey{"0", 0x27},
     KeyboardKey{"enter", 0x28},   KeyboardKey{"escape", 0x29}, KeyboardKey{"backspace", 0x2a}, KeyboardKey{"tab", 0x2b},
-    KeyboardKey{"space", 0x2c},   KeyboardKey{"f1", 0x3a},     KeyboardKey{"f2", 0x3b},        KeyboardKey{"f3", 0x3c},
+    KeyboardKey{"space", 0x2c},   KeyboardKey{"minus", 0x2d},  KeyboardKey{"equal", 0x2e},
+    KeyboardKey{"left-bracket", 0x2f}, KeyboardKey{"right-bracket", 0x30}, KeyboardKey{"backslash", 0x31},
+    KeyboardKey{"non-us-hash", 0x32}, KeyboardKey{"semicolon", 0x33}, KeyboardKey{"apostrophe", 0x34},
+    KeyboardKey{"grave-accent", 0x35}, KeyboardKey{"comma", 0x36}, KeyboardKey{"period", 0x37},
+    KeyboardKey{"slash", 0x38}, KeyboardKey{"caps-lock", 0x39},
+    KeyboardKey{"f1", 0x3a},      KeyboardKey{"f2", 0x3b},     KeyboardKey{"f3", 0x3c},
     KeyboardKey{"f4", 0x3d},      KeyboardKey{"f5", 0x3e},     KeyboardKey{"f6", 0x3f},        KeyboardKey{"f7", 0x40},
     KeyboardKey{"f8", 0x41},      KeyboardKey{"f9", 0x42},     KeyboardKey{"f10", 0x43},       KeyboardKey{"f11", 0x44},
-    KeyboardKey{"f12", 0x45},     KeyboardKey{"pause", 0x48},  KeyboardKey{"insert", 0x49},    KeyboardKey{"home", 0x4a},
+    KeyboardKey{"f12", 0x45},     KeyboardKey{"print-screen", 0x46}, KeyboardKey{"scroll-lock", 0x47},
+    KeyboardKey{"pause", 0x48},   KeyboardKey{"insert", 0x49}, KeyboardKey{"home", 0x4a},
     KeyboardKey{"page-up", 0x4b}, KeyboardKey{"delete", 0x4c}, KeyboardKey{"end", 0x4d},       KeyboardKey{"page-down", 0x4e},
-    KeyboardKey{"right", 0x4f},   KeyboardKey{"left", 0x50},   KeyboardKey{"down", 0x51},      KeyboardKey{"up", 0x52}};
+    KeyboardKey{"right", 0x4f},   KeyboardKey{"left", 0x50},   KeyboardKey{"down", 0x51},      KeyboardKey{"up", 0x52},
+    KeyboardKey{"num-lock", 0x53}, KeyboardKey{"keypad-slash", 0x54}, KeyboardKey{"keypad-asterisk", 0x55},
+    KeyboardKey{"keypad-minus", 0x56}, KeyboardKey{"keypad-plus", 0x57}, KeyboardKey{"keypad-enter", 0x58},
+    KeyboardKey{"keypad-1", 0x59}, KeyboardKey{"keypad-2", 0x5a}, KeyboardKey{"keypad-3", 0x5b},
+    KeyboardKey{"keypad-4", 0x5c}, KeyboardKey{"keypad-5", 0x5d}, KeyboardKey{"keypad-6", 0x5e},
+    KeyboardKey{"keypad-7", 0x5f}, KeyboardKey{"keypad-8", 0x60}, KeyboardKey{"keypad-9", 0x61},
+    KeyboardKey{"keypad-0", 0x62}, KeyboardKey{"keypad-period", 0x63}, KeyboardKey{"non-us-backslash", 0x64},
+    KeyboardKey{"application", 0x65}, KeyboardKey{"keypad-comma", 0x85},
+    KeyboardKey{"international-1", 0x87}, KeyboardKey{"international-2", 0x88}, KeyboardKey{"international-3", 0x89},
+    KeyboardKey{"international-4", 0x8a}, KeyboardKey{"international-5", 0x8b}, KeyboardKey{"lang-1", 0x90}, KeyboardKey{"lang-2", 0x91},
+    KeyboardKey{"left-control", 0xe0}, KeyboardKey{"left-shift", 0xe1}, KeyboardKey{"left-alt", 0xe2}, KeyboardKey{"left-gui", 0xe3},
+    KeyboardKey{"right-control", 0xe4}, KeyboardKey{"right-shift", 0xe5}, KeyboardKey{"right-alt", 0xe6}, KeyboardKey{"right-gui", 0xe7},
+};
 
 struct ButtonAction {
   ButtonActionKind kind;
