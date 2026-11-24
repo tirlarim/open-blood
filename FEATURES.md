@@ -83,9 +83,10 @@ prototype and WorkShop captures record progress toward unchecked items.
     comparison at 500 Hz confirmed that only the rate and two checksums
     changed. The A70 retained 500 Hz after reconnecting USB. Restoring
     2000 Hz returned the full flash image to its initial state.
-- [ ] **Determine where pointer speed and scroll wheel steps are applied.**
-  Verify whether each setting belongs to the device or the operating system
-  before exposing it on macOS.
+- [x] **Pointer speed.** Documented as a Windows setting. Changes made in
+  `main.cpl` are reflected in WorkShop.
+- [x] **Scroll wheel steps.** Documented as a Windows setting. Changes made
+  in `main.cpl` are reflected in WorkShop.
 - [ ] **Calibrate the sensor.** Verify the behavior of the calibration control
   and its persistence.
 
