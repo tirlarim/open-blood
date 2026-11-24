@@ -194,15 +194,22 @@ prototype and WorkShop captures record progress toward unchecked items.
       click sequence for preset 5, and the click and key sequence for
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
-- [ ] **Left Click Programming.**
+- [ ] **Basic Click Programming.** Support the bundled WorkShop presets
+  for `N` and `3`. The physical `1` button selects the fixed normal left
+  click.
   - [x] Verify where the A70 executes a click mode and a reassigned
     COMBO. The mouse emits the resulting button events without WorkShop.
     Triple hit and its yellow wheel indicator work after a restart.
   - [x] Locate the `N` and `3` sequence references in a saved profile
     and identify the associated WorkShop upload.
-  - [ ] Read and write click-mode assignments from the CLI.
-  - [ ] Verify inherited assignments, the left/right button swap, and
-    wheel LED controls.
+  - [ ] Read and write the four bundled presets from the CLI: **A-Left
+    key double hit**, **A-Left key triple hit**, **A-Left key four combos**,
+    and **M-Right key**.
+  - [ ] Capture and decode the **A-Left key four combos** preset.
+  - [ ] Verify CLI writes on the A70, including the emitted HID events
+    after a restart.
+- [ ] **Other Left Click Programming settings.** Verify inherited
+  assignments, the left/right button swap, and wheel LED controls.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
   selection by mouse button, keyboard key, or active application.
   - [x] Capture WorkShop's commands to enter the bootloader from Key
@@ -210,9 +217,10 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] Verify the transition from both programming modes on macOS.
     `bloody enter-bootloader` followed by `bloody recover --mode key|click`
     switches the A70 to the selected firmware.
-- [ ] **Assign combinations and macros.** Cover the Select Combo File and
-  Select Macro File menus, including storage and execution. Deferred until
-  after the built-in assignments and Left Click Programming.
+- [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click
+  Programming COMBOs and the Select Combo File and Select Macro File menus,
+  including storage and execution. Deferred until after Basic Click
+  Programming.
 - [ ] **Configure custom macOS button actions.** Track host-side actions
   separately from the assignments stored and executed by the mouse.
 
