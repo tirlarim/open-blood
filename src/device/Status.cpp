@@ -268,13 +268,13 @@ std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, cons
   return std::move(*fresh);
 }
 
-std::optional<DeviceStatus> waitForBootloaderReconnect(const DeviceProfile& profile, const DeviceStatus& previous) {
+std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, const DeviceStatus& previous, const bool requireNewEntry) {
   const auto deadline = std::chrono::steady_clock::now() + kBootloaderReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
     auto statuses = enumerateUsbDevices(profile);
     const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
     if (fresh != statuses.end() && fresh->state == ConnectionState::bootloader && fresh->registryEntryId &&
-        fresh->registryEntryId != previous.registryEntryId) {
+        (!requireNewEntry || fresh->registryEntryId != previous.registryEntryId)) {
       const HidDevices hidDevices(profile.vendorId);
       if (hidDevices.findBootloader(*fresh) != nullptr) {
         return std::move(*fresh);
@@ -391,15 +391,14 @@ void resetSettings(const std::function<bool()>& cancelled) {
   throw DeviceError("Settings were reset, but the mouse did not reconnect in normal mode. Run bloody status.");
 }
 
-DeviceStatus restartDevice(const RestartAction action, const std::function<bool()>& cancelled) {
-  const auto& profile = kDeviceProfile;
-  const DeviceLock lock;
+namespace {
+
+DeviceStatus restartSelectedDevice(
+    const DeviceProfile& profile,
+    DeviceStatus before,
+    const RestartAction action,
+    const std::function<bool()>& cancelled) {
   const bool enterBootloader = action == RestartAction::enterBootloader;
-  auto statuses = enumerateUsbDevices(profile);
-  if (statuses.size() != 1) {
-    throw DeviceError("Restart requires exactly one supported mouse. Found {}.", statuses.size());
-  }
-  auto before = std::move(statuses.front());
   if (!before.locationId || !before.registryEntryId) {
     throw DeviceError("Could not identify the mouse's USB connection before restart.");
   }
@@ -427,7 +426,7 @@ DeviceStatus restartDevice(const RestartAction action, const std::function<bool(
         if (!isHidConnectionInterrupted(error.result()) || attempt >= kRecoveryRetries) {
           throw;
         }
-        auto fresh = waitForBootloaderReconnect(profile, before);
+        auto fresh = waitForBootloader(profile, before, true);
         if (!fresh) {
           throw;
         }
@@ -480,15 +479,11 @@ DeviceStatus restartDevice(const RestartAction action, const std::function<bool(
   throw DeviceError("The mouse did not reconnect on the same USB port after restart. Run bloody status.");
 }
 
-void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled) {
-  const auto& profile = kDeviceProfile;
-  const DeviceLock lock;
-  auto statuses = enumerateUsbDevices(profile);
-  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state != ConnectionState::bootloader; });
-  if (statuses.size() != 1) {
-    throw DeviceError("Recovery requires exactly one mouse in bootloader mode (09da:d022). Found {}.", statuses.size());
-  }
-  auto current = std::move(statuses.front());
+void recoverSelectedA70(
+    const DeviceProfile& profile,
+    DeviceStatus current,
+    const A70RecoveryImage& image,
+    const std::function<bool()>& cancelled) {
   if (!current.locationId || !current.registryEntryId) {
     throw DeviceError("Could not identify the bootloader USB connection.");
   }
@@ -518,7 +513,7 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
       break;
     }
     const auto reportIndex = interruption->reportIndex;
-    auto fresh = attempt < kRecoveryRetries ? waitForBootloaderReconnect(profile, current) : std::nullopt;
+    auto fresh = attempt < kRecoveryRetries ? waitForBootloader(profile, current, true) : std::nullopt;
     if (!fresh) {
       throw iokitError(fmt::format("Recovery stopped at write report {} of {}", reportIndex + 1, image.reports().size() - 1),
                        interruption->result);
@@ -541,6 +536,47 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
     std::this_thread::sleep_for(kResetReconnectInterval);
   }
   throw DeviceError("The recovery reports were sent, but the mouse did not reconnect in normal mode. Run bloody status.");
+}
+
+}  // namespace
+
+DeviceStatus restartDevice(const RestartAction action, const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  auto statuses = enumerateUsbDevices(profile);
+  if (statuses.size() != 1) {
+    throw DeviceError("Restart requires exactly one supported mouse. Found {}.", statuses.size());
+  }
+  return restartSelectedDevice(profile, std::move(statuses.front()), action, cancelled);
+}
+
+void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  auto statuses = enumerateUsbDevices(profile);
+  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state != ConnectionState::bootloader; });
+  if (statuses.size() != 1) {
+    throw DeviceError("Recovery requires exactly one mouse in bootloader mode (09da:d022). Found {}.", statuses.size());
+  }
+  recoverSelectedA70(profile, std::move(statuses.front()), image, cancelled);
+}
+
+bool switchA70Mode(const A70RecoveryImage& image, const std::function<bool()>& cancelled) {
+  const auto& profile = kDeviceProfile;
+  const DeviceLock lock;
+  auto before = singleNormalDevice(profile, "Switching programming mode");
+  const auto current = withMatchingDevice(profile, before, &HidDevice::readIdentity);
+  if (current.configurationUsage == image.profile().configurationUsage && current.firmwareVersion == image.profile().firmwareVersion) {
+    return false;
+  }
+  const auto loader = restartSelectedDevice(profile, std::move(before), RestartAction::enterBootloader, cancelled);
+  auto ready = waitForBootloader(profile, loader, false);
+  if (!ready) {
+    throw DeviceError("The bootloader HID interface did not become available. Run bloody status, then bloody recover.");
+  }
+  // Finish the transition once the mouse is in the loader so cancellation cannot strand it there.
+  recoverSelectedA70(profile, std::move(*ready), image, {});
+  return true;
 }
 
 ButtonSlots readButtonSlots() {

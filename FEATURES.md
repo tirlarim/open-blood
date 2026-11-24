@@ -225,6 +225,9 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] Verify the transition from both programming modes on macOS.
     `bloody enter-bootloader` followed by `bloody recover --mode key|click`
     switches the A70 to the selected firmware.
+  - [x] Expose the complete transition as `bloody switch-mode MODE FIRMWARE --apply`.
+    The command validates the image first and uses the same USB port through
+    bootloader entry, flash upload, and normal-mode verification.
 - [ ] **Switch on-board button profiles in Full Key Programming.**
   - [x] Read the active profile and inspect a specific saved table with
     `bloody buttons --profile`.

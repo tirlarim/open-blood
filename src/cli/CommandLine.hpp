@@ -97,6 +97,12 @@ struct RecoverCommand {
   bool apply;
 };
 
+struct SwitchModeCommand {
+  std::string path;
+  A70RecoveryMode mode;
+  bool apply;
+};
+
 struct CpiPresetAvailabilityCommand {
   usize presetIndex;
   bool enabled;
@@ -138,6 +144,7 @@ using ParsedCommandLine = std::variant<
     RestartCommand,
     EnterBootloaderCommand,
     RecoverCommand,
+    SwitchModeCommand,
     CommandLineExit>;
 
 [[nodiscard]] ParsedCommandLine parseCommandLine(i32 argc, const char* const* argv);

@@ -24,6 +24,8 @@ std::string validateBackupParent(const std::string& value) {
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
   std::string firmwarePath;
+  std::string switchFirmwarePath;
+  std::string switchMode;
   std::string clickMode;
   std::string clickPreset;
   std::string clickSwap;
@@ -48,6 +50,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   bool noButtonAction{};
   bool saveSensorCalibration{};
   bool applyRecovery{};
+  bool applySwitchMode{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
@@ -154,6 +157,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->check(CLI::IsMember(recoveryModes))
       ->capture_default_str();
   recover->add_flag("--apply", applyRecovery, "Flash the A70 bootloader (overwrites saved settings)");
+  auto* switchProgrammingMode = cli.add_subcommand("switch-mode", "Switch the A70 between Key and Click Programming");
+  switchProgrammingMode->add_option("MODE", switchMode, "Programming mode to install")->required()->check(CLI::IsMember(recoveryModes));
+  switchProgrammingMode->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image")
+      ->required()
+      ->check(CLI::ExistingFile);
+  switchProgrammingMode->add_flag("--apply", applySwitchMode, "Switch modes and overwrite saved settings with factory defaults");
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
       ->check(validateBackupParent)
@@ -179,9 +188,14 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   if (enterBootloader->parsed()) {
     return EnterBootloaderCommand{};
   }
+  const auto modeFromArgument = [&](const std::string_view name) {
+    return static_cast<A70RecoveryMode>(std::ranges::find(recoveryModes, name) - recoveryModes.begin());
+  };
   if (recover->parsed()) {
-    const auto mode = std::ranges::find(recoveryModes, recoveryMode) - recoveryModes.begin();
-    return RecoverCommand{std::move(firmwarePath), static_cast<A70RecoveryMode>(mode), applyRecovery};
+    return RecoverCommand{std::move(firmwarePath), modeFromArgument(recoveryMode), applyRecovery};
+  }
+  if (switchProgrammingMode->parsed()) {
+    return SwitchModeCommand{std::move(switchFirmwarePath), modeFromArgument(switchMode), applySwitchMode};
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};

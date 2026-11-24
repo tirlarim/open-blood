@@ -47,6 +47,26 @@ TEST(CommandLine, ParsesRecoveryMode) {
   EXPECT_EQ(std::get<CommandLineExit>(invalid).code, 2);
 }
 
+TEST(CommandLine, SwitchModeRequiresExplicitModeAndApply) {
+  const std::array previewArgs{"bloody", "switch-mode", "key", __FILE__};
+  const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());
+  ASSERT_TRUE(std::holds_alternative<SwitchModeCommand>(preview));
+  EXPECT_EQ(std::get<SwitchModeCommand>(preview).mode, A70RecoveryMode::key);
+  EXPECT_EQ(std::get<SwitchModeCommand>(preview).path, __FILE__);
+  EXPECT_FALSE(std::get<SwitchModeCommand>(preview).apply);
+
+  const std::array applyArgs{"bloody", "switch-mode", "click", __FILE__, "--apply"};
+  const auto apply = parseCommandLine(static_cast<i32>(applyArgs.size()), applyArgs.data());
+  ASSERT_TRUE(std::holds_alternative<SwitchModeCommand>(apply));
+  EXPECT_EQ(std::get<SwitchModeCommand>(apply).mode, A70RecoveryMode::click);
+  EXPECT_TRUE(std::get<SwitchModeCommand>(apply).apply);
+
+  const std::array invalidArgs{"bloody", "switch-mode", "profile", __FILE__, "--apply"};
+  const auto invalid = parseCommandLine(static_cast<i32>(invalidArgs.size()), invalidArgs.data());
+  ASSERT_TRUE(std::holds_alternative<CommandLineExit>(invalid));
+  EXPECT_EQ(std::get<CommandLineExit>(invalid).code, 2);
+}
+
 namespace {
 
 TEST(App, ShowsHelp) {

@@ -33,6 +33,22 @@ A70 firmware `0x13` in Key Programming or Click Programming and verifies
 that `09da:d022` appears on the original USB port. Use `recover` to write
 the desired firmware and return to normal mode.
 
+## Switch programming modes from normal mode
+
+```sh
+bloody switch-mode click /path/to/A60cir_P3332A_4EC_3_13.sn8encode5 --apply
+bloody switch-mode key /path/to/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
+```
+
+Use the WorkShop image for the target mode. With `--apply`, the
+command enters the bootloader, installs the target firmware with its
+factory settings, and verifies the mode after restart. It skips the
+restart and flash upload if the A70 already runs that firmware.
+Without `--apply`, it validates the image offline.
+
+If the A70 is already in the loader, use `bloody recover` with the
+same firmware image and the corresponding `--mode`.
+
 ## Recover on macOS
 
 Select the programming mode and its corresponding firmware file from the

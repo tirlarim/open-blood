@@ -278,6 +278,10 @@ They save the requested change to flash and apply it in the same USB session.
 firmware `0x13`, `enter-bootloader` reboots into `09da:d022` from either
 programming mode. Use `bloody recover` to return to normal operation.
 
+From normal mode, `bloody switch-mode MODE FIRMWARE --apply` switches
+between `key` and `click` and loads the target mode's factory settings.
+See [Switch programming modes](docs/a70-recovery.md#switch-programming-modes-from-normal-mode).
+
 On an A70 in normal mode with firmware `0x13`, `reset` disables the custom
 CPI and button profiles, keeps the current brightness, and restarts the
 mouse with factory profiles. The command confirms that the normal USB

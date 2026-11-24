@@ -46,5 +46,6 @@ std::vector<DeviceStatus> scanDevices();
 void resetSettings(const std::function<bool()>& cancelled = {});
 [[nodiscard]] DeviceStatus restartDevice(RestartAction action, const std::function<bool()>& cancelled = {});
 void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& cancelled = {});
+[[nodiscard]] bool switchA70Mode(const A70RecoveryImage& image, const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

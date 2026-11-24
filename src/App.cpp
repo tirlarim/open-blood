@@ -167,6 +167,22 @@ i32 runCommand(const RecoverCommand& command) {
   return 0;
 }
 
+i32 runCommand(const SwitchModeCommand& command) {
+  const auto image = A70RecoveryImage::load(command.path, command.mode);
+  if (!command.apply) {
+    fmt::println("Verified A70 {} firmware. Use --apply to switch modes and load factory settings.", image.profile().name);
+    return 0;
+  }
+  fmt::println(stderr, "Keep the A70 connected while it switches programming modes.");
+  const auto switched = withFlashInterrupts([&] { return switchA70Mode(image, isFlashInterrupted); });
+  if (switched) {
+    fmt::println("The A70 restarted in {} with factory settings.", image.profile().name);
+  } else {
+    fmt::println("The A70 is already running {} firmware.", image.profile().name);
+  }
+  return 0;
+}
+
 i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   const auto result = readButtonSlots();
   fmt::println("Firmware family code: 0x{:04x}", result.firmwareFamily);
