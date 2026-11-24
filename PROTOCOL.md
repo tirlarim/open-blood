@@ -1045,7 +1045,12 @@ value and signature again, and repeats the interrupted sector from its
 erase report. It sends the validity marker after all flash blocks have
 been accepted.
 
-In the successful run, a USB reset interrupted report 820. The CLI
+In the Key Programming run, a USB reset interrupted report 820. The CLI
 reopened the loader, repeated the sector starting at report 817, and
 completed the upload. The A70 returned as `09da:5575`, firmware
 `0x13`, configuration usage `ff32:04ec` on the original port.
+
+In the Click Programming run, a USB reset interrupted report 857, the
+first report of its sector. The CLI reopened the loader and started
+again at report 857. The A70 returned as `09da:5575`, firmware
+`0x13`, configuration usage `ff32:04ef` on the original port.

@@ -27,11 +27,9 @@ installed WorkShop 8 `FW\USB` folder. Both images report firmware `0x13`.
 | `--mode key` (default) | Key Programming | `A60cir_P3332A_4EC_0_13.sn8encode5` | `ff32:04ec` |
 | `--mode click` | Click Programming | `A60cir_P3332A_4EC_3_13.sn8encode5` | `ff32:04ef` |
 
-The macOS CLI restored Key Programming on hardware. For Click Programming,
-the generated reports match a successful WorkShop recovery byte for byte.
-The Click Programming write through macOS still needs a hardware test.
-If macOS resets the USB connection during upload, the CLI can reopen the
-loader on the same port and repeat the interrupted flash sector.
+The macOS CLI restored both modes on an A70. In each test, macOS reset
+the USB connection during upload. The CLI reopened the loader on the same
+port and restarted the interrupted flash sector before completing recovery.
 
 1. Validate the file and build the report sequence offline.
 
