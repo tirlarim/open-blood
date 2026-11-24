@@ -195,19 +195,23 @@ prototype and WorkShop captures record progress toward unchecked items.
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
 - [ ] **Basic Click Programming.** Support the bundled WorkShop presets
-  for `N` and `3`. The physical `1` button selects the fixed normal left
-  click.
+  for `N` and `3`: **A-Left key double hit**, **A-Left key triple hit**,
+  **A-Left key four combos**, and **M-Right key**. The physical `1`
+  button selects the fixed normal left click.
   - [x] Verify where the A70 executes a click mode and a reassigned
     COMBO. The mouse emits the resulting button events without WorkShop.
     Triple hit and its yellow wheel indicator work after a restart.
-  - [x] Locate the `N` and `3` sequence references in a saved profile
-    and identify the associated WorkShop upload.
-  - [ ] Read and write the four bundled presets from the CLI: **A-Left
-    key double hit**, **A-Left key triple hit**, **A-Left key four combos**,
-    and **M-Right key**.
-  - [ ] Capture and decode the **A-Left key four combos** preset.
-  - [ ] Verify CLI writes on the A70, including the emitted HID events
-    after a restart.
+  - [ ] **Read**
+    - [x] Locate the `N` and `3` sequence references in a saved profile.
+    - [ ] Capture and decode the **A-Left key four combos** preset.
+    - [ ] Read the factory and custom click-mode assignments from the mouse
+      and show which bundled preset is saved for `N` and `3`.
+  - [ ] **Write**
+    - [x] Identify the profile upload and apply sequence used by WorkShop.
+    - [ ] Assign any bundled preset to `N` or `3` through the CLI and
+      save and apply it on the mouse.
+    - [ ] Verify CLI writes by reading the saved assignments back and
+      checking the emitted HID events after a restart.
 - [ ] **Other Left Click Programming settings.** Verify inherited
   assignments, the left/right button swap, and wheel LED controls.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
