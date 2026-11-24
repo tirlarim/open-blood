@@ -182,19 +182,45 @@ void HidDevice::saveClickProgramming(
   }
 }
 
+HidDevice::ButtonProfileRecord HidDevice::readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
+    return {.custom = true, .bytes = readCustomButtonProfile(profile, profile.flash, header, cancelled)};
+  }
+  std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
+  readFlash(profile, std::array{FlashRange{kFactoryButtonProfileWord, factory}}, cancelled);
+  return {.custom = false, .bytes = std::move(factory)};
+}
+
 ButtonAssignments HidDevice::readButtonAssignments(
     const DeviceProfile& profile,
     const std::optional<u8> tableIndex,
     const std::function<bool()>& cancelled) const {
+  const auto [custom, record] = readButtonProfile(profile, cancelled);
+  const auto index = tableIndex ? *tableIndex : custom ? activeButtonTable() : u8{0};
+  return decodeButtonAssignments(record, custom, index);
+}
+
+std::optional<ButtonInput> HidDevice::readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto [custom, record] = readButtonProfile(profile, cancelled);
+  return decodeButtonProfileTrigger(record, custom);
+}
+
+void HidDevice::saveButtonProfileTrigger(const DeviceProfile& profile, const ButtonInput input, const std::function<bool()>& cancelled)
+    const {
   ButtonProfileHeader header{};
   readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
-  if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
-    const auto record = readCustomButtonProfile(profile, profile.flash, header, cancelled);
-    return decodeButtonAssignments(record, true, tableIndex ? *tableIndex : activeButtonTable());
+  const auto original = readCustomButtonProfile(profile, profile.flash, header, cancelled);
+  const auto updated = makeButtonProfileTriggerRecord(original, input);
+  const auto index = activeButtonTable();
+  const auto apply = makeButtonProfileSelectionReport(updated, index);
+  saveCustomButtonProfile(profile, profile.flash, original, updated, cancelled);
+  try {
+    applyButtonTable(apply, index);
+  } catch (const DeviceError& error) {
+    throw DeviceError("The mouse trigger is saved, but the live update could not be confirmed. {}", error.message());
   }
-  std::array<std::byte, kFactoryButtonProfileReadWords * kFlashWordSize> factory{};
-  readFlash(profile, std::array{FlashRange{kFactoryButtonProfileWord, factory}}, cancelled);
-  return decodeButtonAssignments(factory, false, tableIndex.value_or(0));
 }
 
 void HidDevice::selectButtonProfile(const DeviceProfile& profile, const u8 tableIndex, const std::function<bool()>& cancelled) const {

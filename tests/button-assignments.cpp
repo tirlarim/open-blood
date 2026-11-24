@@ -69,6 +69,56 @@ TEST(ButtonAssignments, ParsesOneBasedProfileNumbers) {
   EXPECT_NE(rejected.code, 0);
 }
 
+TEST(ButtonAssignments, MovesTheProfileTriggerAcrossDistinctAndSharedTables) {
+  const auto original = makeButtonAssignmentRecord(makeButtonProfile(), 1, ButtonInput::topN, {ButtonActionKind::cpi, 1});
+  EXPECT_EQ(decodeButtonProfileTrigger(original, true), ButtonInput::top3);
+  const auto updated = makeButtonProfileTriggerRecord(original, ButtonInput::topN);
+  EXPECT_EQ(updated.size(), original.size());
+  EXPECT_EQ(decodeButtonProfileTrigger(updated, true), ButtonInput::topN);
+  EXPECT_EQ(makeButtonProfileTriggerRecord(updated, ButtonInput::topN), updated);
+  for (u8 index = 0; index < 3; ++index) {
+    const auto before = decodeButtonAssignments(original, true, index);
+    const auto after = decodeButtonAssignments(updated, true, index);
+    for (usize input = 0; input < kButtonInputNames.size(); ++input) {
+      const auto button = static_cast<ButtonInput>(input);
+      if (button == ButtonInput::topN) {
+        EXPECT_EQ(after.inputs[input].words, (ButtonActionWords{0x262a, 0x262e}));
+      } else if (button == ButtonInput::top3) {
+        EXPECT_EQ(after.inputs[input].words, (ButtonActionWords{0x262e, 0x262e}));
+      } else {
+        EXPECT_EQ(after.inputs[input].words, before.inputs[input].words);
+      }
+    }
+  }
+}
+
+TEST(ButtonAssignments, ReadsAndSetsAnUnassignedProfileTrigger) {
+  auto record = makeButtonProfile();
+  storeLittleEndianWord(record, (40 + 20) * kFlashWordSize, 0x262e);
+  updateProfileChecksums(record);
+  EXPECT_FALSE(decodeButtonProfileTrigger(record, true));
+  const auto updated = makeButtonProfileTriggerRecord(record, ButtonInput::middle);
+  EXPECT_EQ(decodeButtonProfileTrigger(updated, true), ButtonInput::middle);
+  EXPECT_THROW(static_cast<void>(makeButtonProfileTriggerRecord(record, ButtonInput::left)), DeviceError);
+}
+
+TEST(ButtonAssignments, RefusesAmbiguousProfileTriggers) {
+  auto record = makeButtonProfile();
+  storeLittleEndianWord(record, (40 + 18) * kFlashWordSize, 0x262a);
+  updateProfileChecksums(record);
+  EXPECT_THROW(static_cast<void>(decodeButtonProfileTrigger(record, true)), DeviceError);
+  EXPECT_THROW(static_cast<void>(makeButtonProfileTriggerRecord(record, ButtonInput::middle)), DeviceError);
+}
+
+TEST(ButtonAssignments, ParsesOnlySupportedTriggerButtons) {
+  const std::array valid{"bloody", "button-profile-trigger-set", "N"};
+  const auto command = std::get<ButtonProfileTriggerSetCommand>(parseCommandLine(static_cast<i32>(valid.size()), valid.data()));
+  EXPECT_EQ(command.input, ButtonInput::topN);
+  const std::array invalid{"bloody", "button-profile-trigger-set", "scroll-up"};
+  const auto rejected = std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(invalid.size()), invalid.data()));
+  EXPECT_NE(rejected.code, 0);
+}
+
 TEST(ButtonAssignments, DuplicatesSharedTableWithoutChangingOtherProfiles) {
   const auto record = makeButtonProfile();
   const auto changed = makeButtonAssignmentRecord(record, 1, ButtonInput::middle, {ButtonActionKind::keyboard, 0x04});

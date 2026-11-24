@@ -243,6 +243,18 @@ i32 runCommand(const ButtonProfileSelectCommand& command) {
   return 0;
 }
 
+i32 runCommand(const ButtonProfileTriggerCommand& /*unused*/) {
+  const auto trigger = withFlashInterrupts([] { return readButtonProfileTrigger(isFlashInterrupted); });
+  fmt::println("Mouse profile trigger: {}", trigger ? kButtonInputNames[std::to_underlying(*trigger)] : "none");
+  return 0;
+}
+
+i32 runCommand(const ButtonProfileTriggerSetCommand& command) {
+  withFlashInterrupts([&] { saveButtonProfileTrigger(command.input, isFlashInterrupted); });
+  fmt::println("Mouse profile trigger: {} (saved and applied)", kButtonInputNames[std::to_underlying(command.input)]);
+  return 0;
+}
+
 i32 runCommand(const KeyResponseCommand& /*unused*/) {
   const auto response = withFlashInterrupts([] { return readSavedKeyResponse(isFlashInterrupted); });
   fmt::println("Saved Key Response: {} ms ({} button profile)", response.milliseconds, response.customProfile ? "custom" : "factory");

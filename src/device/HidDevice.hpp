@@ -46,6 +46,9 @@ public:
       const;
   [[nodiscard]] ButtonAssignments
   readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::optional<ButtonInput> readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled)
+      const;
+  void saveButtonProfileTrigger(const DeviceProfile& profile, ButtonInput input, const std::function<bool()>& cancelled) const;
   void selectButtonProfile(const DeviceProfile& profile, u8 tableIndex, const std::function<bool()>& cancelled) const;
   void saveButtonAssignment(const DeviceProfile& profile, ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled)
       const;
@@ -86,6 +89,11 @@ private:
     CpiRecord custom;
   };
 
+  struct ButtonProfileRecord {
+    bool custom;
+    std::vector<std::byte> bytes;
+  };
+
   [[nodiscard]] IOReturn setFeature(const HidReport& request) const;
   void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
@@ -104,6 +112,7 @@ private:
       const FlashLayout& flash,
       std::span<const FlashRange> ranges,
       const std::function<bool()>& cancelled) const;
+  [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
       const DeviceProfile& profile,
       const FlashLayout& flash,

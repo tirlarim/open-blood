@@ -229,16 +229,29 @@ prototype and WorkShop captures record progress toward unchecked items.
     The command validates the image first and uses the same USB port through
     bootloader entry, flash upload, and normal-mode verification.
 - [ ] **Switch on-board button profiles in Full Key Programming.**
-  - [x] Read the active profile and inspect a specific saved table with
-    `bloody buttons --profile`.
-  - [x] Select a saved profile with `bloody button-profile-select PROFILE`.
-    Verified profiles 1–7 on the A70 and confirmed that the flash image
-    stayed unchanged.
-  - [ ] Read and configure the mouse-button trigger for profile switching.
-    WorkShop exposes this setting under **Other Settings → About Software
-    → Configure**. CLI support is deferred.
-  - [ ] Verify and support switching by keyboard key or active application.
-    Deferred.
+  - [ ] **Read**
+    - [x] Read the active profile and inspect a saved table with
+      `bloody buttons --profile`.
+    - [x] Read the shared physical profile-cycle button from flash with
+      `bloody button-profile-trigger`. Verified both `N` and `3` on the A70.
+    - [ ] Show profile availability. With M7 unchecked in WorkShop,
+      the device record contains six selectable slots.
+  - [ ] **Write**
+    - [x] Select a saved profile with `bloody button-profile-select PROFILE`.
+      Verified profiles 1–7 on the A70 and confirmed that the flash image
+      stayed unchanged.
+    - [x] Save and apply a shared physical profile-cycle button with
+      `bloody button-profile-trigger-set BUTTON`. Verified that the A70
+      cycled from M6 to M1 using the new trigger with M7 disabled.
+    - [ ] Set profile availability. Verify how WorkShop maps the remaining
+      profiles when a non-final profile is disabled.
+
+  WorkShop configures profile switching under **Other Settings → About
+  Software → Configure**. Verified that keyboard and active-application
+  triggers are handled by WorkShop. For each, it sent the same live
+  selection report as `bloody button-profile-select`. Host automation
+  belongs outside the on-device settings. WorkShop profile labels are
+  also host-side. Restoring the M2 label sent no flash upload.
 - [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click
   Programming COMBOs and the Select Combo File and Select Macro File menus,
   including storage and execution. Deferred until after Basic Click

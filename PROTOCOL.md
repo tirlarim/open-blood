@@ -717,6 +717,32 @@ matched byte for byte.
 After selecting `N` as the mouse trigger in WorkShop under
 **Other Settings → About Software → Configure**, the saved tables
 showed Profile Switch on `N` and No Setting on `3`.
+Comparing the two uploads showed that WorkShop writes `262a 262e`
+into the new trigger's slot and `262e 262e` into the old slot in
+each physical button table. The table directories, other assignments,
+and wheel tables were identical. Open Blood uses the same update,
+recomputes the two profile checksums, and reloads the current table.
+
+In **Keyboard hotkey** mode, applying the WorkShop settings released the
+physical trigger and restored the ordinary per-profile bindings for that
+button. After WorkShop received a keyboard shortcut for M2, it sent
+`07 0c 00 00 00 00 00 00 06 81 01` without a flash upload. The keyboard
+event is handled by WorkShop. The mouse receives the ordinary live
+profile selection. In **Working application** mode, bringing a Notepad++
+window to the foreground sent `07 0c 00 00 00 00 00 00 06 82 01` for M3.
+No flash upload accompanied the application switch.
+
+Disabling M7 in WorkShop lowered the saved highest table index from
+`06` to `05`. WorkShop rebuilt the directories with six entries and
+sent `05` as the table limit in `07 0c`. The compiled record for this
+configuration has six selectable slots. On macOS, the CLI rejected
+selection of profile 7. After Open Blood moved the trigger to `3`, one
+press cycled from M6 to M1. Restoring `N` reproduced the six-profile flash
+image byte for byte.
+
+A separate edit that restored the M2 label from **CycleTest** to
+**Gaming2** sent the live apply report without a flash upload.
+This label edit is handled on the host.
 
 When other profiles share the edited table,
 the CLI appends a private copy and updates only the selected directory

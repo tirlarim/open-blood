@@ -73,6 +73,19 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   buttonProfileSelect->add_option("PROFILE", buttonProfile, "Profile number")
       ->required()
       ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
+  const auto* buttonProfileTrigger = cli.add_subcommand("button-profile-trigger", "Read the saved mouse button that cycles profiles");
+  auto* buttonProfileTriggerSet =
+      cli.add_subcommand("button-profile-trigger-set", "Set the mouse button that cycles profiles, replacing its existing assignments");
+  constexpr auto triggerNames = [] {
+    std::array<const char*, kButtonProfileTriggerInputs.size()> names{};
+    std::ranges::transform(kButtonProfileTriggerInputs, names.begin(), [](const ButtonInput input) {
+      return kButtonInputNames[std::to_underlying(input)].data();
+    });
+    return names;
+  }();
+  buttonProfileTriggerSet->add_option("BUTTON", buttonInput, "Physical mouse button")
+      ->required()
+      ->transform(CLI::IsMember(triggerNames, CLI::ignore_case));
   auto* buttonSet = cli.add_subcommand("button-set", "Save and apply an assignment in the active custom button profile");
   buttonSet->add_option("INPUT", buttonInput, "Physical input")->required()->check(CLI::IsMember(kButtonInputNames));
   auto* actionOptions = buttonSet->add_option_group("Action");
@@ -220,6 +233,13 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttonProfileSelect->parsed()) {
     return ButtonProfileSelectCommand{.profile = static_cast<u8>(buttonProfile - 1)};
+  }
+  if (buttonProfileTrigger->parsed()) {
+    return ButtonProfileTriggerCommand{};
+  }
+  if (buttonProfileTriggerSet->parsed()) {
+    const auto input = std::ranges::find(kButtonInputNames, buttonInput) - kButtonInputNames.begin();
+    return ButtonProfileTriggerSetCommand{.input = static_cast<ButtonInput>(input)};
   }
   if (buttonSet->parsed()) {
     const auto indexOf = [](const auto& names, const std::string& name) {

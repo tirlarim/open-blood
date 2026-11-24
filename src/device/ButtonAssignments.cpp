@@ -54,6 +54,32 @@ ButtonActionWords readAction(const std::span<const std::byte> record, const Butt
   return {word(record, offset), isWheel(input) ? std::nullopt : std::optional{word(record, offset + 1)}};
 }
 
+constexpr ButtonActionWords kProfileTriggerAction{kButtonProfileSwitch, kButtonNoAction};
+
+std::optional<ButtonInput> readTableTrigger(const std::span<const std::byte> record, const ButtonTable& table) {
+  std::optional<ButtonInput> trigger;
+  for (u8 slot = 0; slot < std::to_underlying(ButtonInput::scrollUp); ++slot) {
+    const auto input = static_cast<ButtonInput>(slot);
+    const auto action = readAction(record, table, input);
+    if (action.press == kButtonProfileSwitch) {
+      if (trigger || action != kProfileTriggerAction ||
+          std::ranges::find(kButtonProfileTriggerInputs, input) == kButtonProfileTriggerInputs.end()) {
+        throw DeviceError("Unrecognized mouse trigger for button profile switching.");
+      }
+      trigger = input;
+    }
+  }
+  return trigger;
+}
+
+void verifyButtonProfile(const std::span<const std::byte> record, const bool custom) {
+  if (custom) {
+    verifyCustomButtonProfile(record);
+  } else if (word(record, 0) != kFlashProfileMarker || word(record, 1) != kFlashProfileMarker) {
+    throw DeviceError("Unrecognized factory button profile header.");
+  }
+}
+
 std::string keyboardName(const u16 usage) {
   const auto key = std::ranges::find(kKeyboardKeys, usage, &KeyboardKey::usage);
   return key == kKeyboardKeys.end() ? fmt::format("Keyboard usage 0x{:02x}", usage) : fmt::format("Keyboard {}", key->name);
@@ -362,11 +388,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
 }  // namespace
 
 ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> record, const bool custom, const u8 tableIndex) {
-  if (custom) {
-    verifyCustomButtonProfile(record);
-  } else if (word(record, 0) != kFlashProfileMarker || word(record, 1) != kFlashProfileMarker) {
-    throw DeviceError("Unrecognized factory button profile header.");
-  }
+  verifyButtonProfile(record, custom);
   const auto buttons = buttonTable(record, custom, tableIndex, false);
   const auto wheel = buttonTable(record, custom, tableIndex, true);
   ButtonAssignments result{.customProfile = custom, .tableIndex = tableIndex, .inputs = {}};
@@ -376,6 +398,48 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
     result.inputs[index] = {words, describeAction(record, words)};
   }
   return result;
+}
+
+std::optional<ButtonInput> decodeButtonProfileTrigger(const std::span<const std::byte> record, const bool custom) {
+  verifyButtonProfile(record, custom);
+  if (custom && word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+    throw DeviceError("Reading a mouse trigger requires a recognized Full Key Programming profile.");
+  }
+  const auto first = buttonTable(record, custom, 0, false);
+  const auto trigger = readTableTrigger(record, first);
+  for (u8 index = 1; index < first.count; ++index) {
+    if (readTableTrigger(record, buttonTable(record, custom, index, false)) != trigger) {
+      throw DeviceError("The saved button profiles use different mouse triggers.");
+    }
+  }
+  return trigger;
+}
+
+std::vector<std::byte> makeButtonProfileTriggerRecord(const std::span<const std::byte> record, const ButtonInput input) {
+  if (std::ranges::find(kButtonProfileTriggerInputs, input) == kButtonProfileTriggerInputs.end()) {
+    throw DeviceError("This input is unavailable as a mouse trigger for button profile switching.");
+  }
+  const auto trigger = decodeButtonProfileTrigger(record, true);
+  std::vector<std::byte> updated(record.begin(), record.end());
+  if (trigger == input) {
+    return updated;
+  }
+
+  const auto setAction = [&](const ButtonTable& table, const ButtonInput button, const u16 press) {
+    const auto offset = (table.start + inputOffset(button)) * kFlashWordSize;
+    storeLittleEndianWord(updated, offset, press);
+    storeLittleEndianWord(updated, offset + kFlashWordSize, kButtonNoAction);
+  };
+  const auto count = buttonTable(record, true, 0, false).count;
+  for (u8 index = 0; index < count; ++index) {
+    const auto table = buttonTable(record, true, index, false);
+    if (trigger) {
+      setAction(table, *trigger, kButtonNoAction);
+    }
+    setAction(table, input, kButtonProfileSwitch);
+  }
+  updateProfileChecksums(updated);
+  return updated;
 }
 
 HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> record, const u8 tableIndex) {
