@@ -160,11 +160,12 @@ prototype and WorkShop captures record progress toward unchecked items.
       across inputs.
     - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
       enabled presets.
-    - [ ] **Office Hot Keys.** Copy, Paste, Delete, Double Click, and
-      Triple Click have CLI encoders. Verified Copy's HID events and
-      Double Click on macOS. Triple Fire, Open Web, Paste Text,
-      and Minimum have captured records. Verify host behavior and capture
-      the remaining actions.
+    - [ ] **Office Hot Keys.** The CLI encodes all named Ctrl shortcuts,
+      Delete, Double Click, and Triple Click. Verified the shared shortcut
+      sequence against WorkShop uploads and observed Copy's HID events
+      and Double Click on macOS. Triple Fire, Open Web, Paste Text,
+      Minimum, and Maximum have captured records. Verify host behavior
+      and capture All Minimum and Open a file.
     - [ ] **Multi-Media Hot Keys.** Distinguish browser and playback actions,
       including the two Stop entries. The CLI encodes both Stops and Mute.
       Mute worked on macOS.

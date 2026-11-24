@@ -79,8 +79,25 @@ constexpr std::array kTripleClickWords{
     kRepeatedClickDelay,
     static_cast<u16>(kMouseRelease | 1),
     kButtonSequenceEnd};
-constexpr u16 kCopyKeyUsage = 0x06;
-constexpr u16 kPasteKeyUsage = 0x19;
+struct OfficeShortcut {
+  OfficeAction action;
+  std::string_view label;
+  u16 usage;
+};
+
+constexpr std::array kOfficeShortcuts{
+    OfficeShortcut{OfficeAction::copy, "Copy (Ctrl+C)", 0x06},
+    OfficeShortcut{OfficeAction::paste, "Paste (Ctrl+V)", 0x19},
+    OfficeShortcut{OfficeAction::cut, "Cut (Ctrl+X)", 0x1b},
+    OfficeShortcut{OfficeAction::search, "Search (Ctrl+F)", 0x09},
+    OfficeShortcut{OfficeAction::selectAll, "Select All (Ctrl+A)", 0x04},
+    OfficeShortcut{OfficeAction::undo, "Undo (Ctrl+Z)", 0x1d},
+    OfficeShortcut{OfficeAction::redo, "Redo (Ctrl+Y)", 0x1c},
+    OfficeShortcut{OfficeAction::newFile, "New File (Ctrl+N)", 0x11},
+    OfficeShortcut{OfficeAction::openFile, "Open File (Ctrl+O)", 0x12},
+    OfficeShortcut{OfficeAction::saveFile, "Save File (Ctrl+S)", 0x16},
+    OfficeShortcut{OfficeAction::print, "Print (Ctrl+P)", 0x13},
+};
 constexpr u16 kDeleteKeyUsage = 0x4c;
 
 constexpr std::array<u16, 3> shortcutPress(const u16 usage) {
@@ -118,12 +135,11 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     return "Hold CPI (Sniper Rifle 1)";
   }
   if (release) {
-    if (matchesSequence(record, press, shortcutPress(kCopyKeyUsage)) && matchesSequence(record, *release, shortcutRelease(kCopyKeyUsage))) {
-      return "Copy (Ctrl+C)";
-    }
-    if (matchesSequence(record, press, shortcutPress(kPasteKeyUsage)) &&
-        matchesSequence(record, *release, shortcutRelease(kPasteKeyUsage))) {
-      return "Paste (Ctrl+V)";
+    for (const auto& shortcut : kOfficeShortcuts) {
+      if (matchesSequence(record, press, shortcutPress(shortcut.usage)) &&
+          matchesSequence(record, *release, shortcutRelease(shortcut.usage))) {
+        return std::string{shortcut.label};
+      }
     }
   }
   for (usize index = 0; index < kMouseActionNames.size(); ++index) {
@@ -204,19 +220,19 @@ u16 storeSequence(std::vector<std::byte>& record, const std::span<const u16> wor
 }
 
 ButtonActionWords encodeOfficeAction(std::vector<std::byte>& record, const OfficeAction action) {
+  if (const auto shortcut = std::ranges::find(kOfficeShortcuts, action, &OfficeShortcut::action); shortcut != kOfficeShortcuts.end()) {
+    return {storeSequence(record, shortcutPress(shortcut->usage)), storeSequence(record, shortcutRelease(shortcut->usage))};
+  }
   switch (action) {
-    case OfficeAction::copy:
-      return {storeSequence(record, shortcutPress(kCopyKeyUsage)), storeSequence(record, shortcutRelease(kCopyKeyUsage))};
-    case OfficeAction::paste:
-      return {storeSequence(record, shortcutPress(kPasteKeyUsage)), storeSequence(record, shortcutRelease(kPasteKeyUsage))};
     case OfficeAction::deleteKey:
       return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
     case OfficeAction::doubleClick:
       return {storeSequence(record, kDoubleClickWords), kButtonNoAction};
     case OfficeAction::tripleClick:
       return {storeSequence(record, kTripleClickWords), kButtonNoAction};
+    default:
+      throw DeviceError("Unrecognized Office Hot Keys action.");
   }
-  throw DeviceError("Unrecognized Office Hot Keys action.");
 }
 
 ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput input, const ButtonAction action) {

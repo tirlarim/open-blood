@@ -132,6 +132,46 @@ TEST(ButtonAssignments, ReusesTheCapturedOfficeKeySequence) {
   EXPECT_EQ(makeButtonAssignmentRecord(changed, 0, ButtonInput::top1, copy), changed);
 }
 
+TEST(ButtonAssignments, EncodesCapturedOfficeShortcutsFromTheCli) {
+  struct Shortcut {
+    const char* argument;
+    std::string_view label;
+    u16 keyDown;
+    u16 keyUp;
+  };
+  constexpr std::array shortcuts{
+      Shortcut{"cut", "Cut (Ctrl+X)", 0x211b, 0x201b},
+      Shortcut{"search", "Search (Ctrl+F)", 0x2109, 0x2009},
+      Shortcut{"select-all", "Select All (Ctrl+A)", 0x2104, 0x2004},
+      Shortcut{"undo", "Undo (Ctrl+Z)", 0x211d, 0x201d},
+      Shortcut{"redo", "Redo (Ctrl+Y)", 0x211c, 0x201c},
+      Shortcut{"new-file", "New File (Ctrl+N)", 0x2111, 0x2011},
+      Shortcut{"open-file", "Open File (Ctrl+O)", 0x2112, 0x2012},
+      Shortcut{"save-file", "Save File (Ctrl+S)", 0x2116, 0x2016},
+      Shortcut{"print", "Print (Ctrl+P)", 0x2113, 0x2013},
+  };
+  const auto original = makeButtonProfile();
+  for (const auto& shortcut : shortcuts) {
+    SCOPED_TRACE(shortcut.argument);
+    const std::array argv{"bloody", "button-set", "middle", "--office", shortcut.argument};
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    const auto record = makeButtonAssignmentRecord(original, 0, command.input, command.action);
+    const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(binding.action, shortcut.label);
+    const auto check = [&](u16 pointer, const std::array<u16, 3>& expected) {
+      ASSERT_EQ(pointer & 0xc000, 0xc000);
+      const usize offset = pointer & 0x3fff;
+      ASSERT_LE((offset + expected.size()) * kFlashWordSize, record.size());
+      for (usize index = 0; index < expected.size(); ++index) {
+        EXPECT_EQ(littleEndianWord(record, (offset + index) * kFlashWordSize), expected[index]);
+      }
+    };
+    check(binding.words.press, {0x2301, shortcut.keyDown, 0x262f});
+    ASSERT_TRUE(binding.words.release);
+    check(*binding.words.release, {shortcut.keyUp, 0x2201, 0x262f});
+  }
+}
+
 TEST(ButtonAssignments, DistinguishesTheTwoCapturedStopActions) {
   const auto record = makeButtonProfile();
   const auto playback = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::media, 1});

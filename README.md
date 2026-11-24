@@ -225,7 +225,9 @@ Use `--cpi hold` on the right or either side button for WorkShop's
 Sniper Rifle 1. The mouse uses its temporary CPI override while you hold
 that button. `cpi-profile` reports the override and the selected normal
 preset while the override is active.
-Office Copy and Paste send Ctrl+C and Ctrl+V. The command protects the
+Office shortcuts send the Control key and the named letter, as in
+WorkShop. For example, `--office copy` sends Ctrl+C. The receiving macOS
+app controls how it handles that shortcut. The command protects the
 reserved profile switch and the first profile's left click. Use
 `button-set --help` for supported inputs and actions.
 

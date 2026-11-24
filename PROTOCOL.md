@@ -722,7 +722,7 @@ release entry means that release has no separate action.
 
 | WorkShop option | Saved button action |
 | --- | --- |
-| Copy and Paste | Press sequence `2301 21xx 262f`. Release sequence `20xx 2201 262f`. The keyboard usage is `06` for C and `19` for V. The modifier is left Control. |
+| Office keyboard shortcuts | Press sequence `2301 21xx 262f`. Release sequence `20xx 2201 262f`. The modifier is left Control. See the usage table below. |
 | Delete | Keyboard press `214c`, release `204c`. |
 | Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
 | Triple Fire | A distinct press sequence with three left-button pairs, delays, and movement words `408f` and `7f8f`. |
@@ -730,7 +730,25 @@ release entry means that release has no separate action.
 | First Stop (browser) | Consumer usage `226`, pair `3626 3226`. |
 | Second Stop (playback) | Consumer usage `0b7`, pair `34b7 30b7`. |
 | Open Web | A press sequence beginning with the GUI modifier and R, then keyboard input for a URL. WorkShop did not prompt for a URL during this capture. The user observed the Windows Run shortcut. |
-| Screen Capture, Mouse Gestures, Paste Text, Minimum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. Host dispatch and storage require a separate check. |
+| Screen Capture, Mouse Gestures, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. Host dispatch and storage require a separate check. |
+
+Two further profile uploads confirmed the same press and release
+sequences for every named Ctrl shortcut in the Office menu. The only
+variable in these sequences is the keyboard usage `xx`.
+
+| WorkShop action | Shortcut | Usage `xx` |
+| --- | --- | --- |
+| Cut | Ctrl+X | `1b` |
+| Copy | Ctrl+C | `06` |
+| Paste | Ctrl+V | `19` |
+| Search | Ctrl+F | `09` |
+| Select All | Ctrl+A | `04` |
+| Redo | Ctrl+Y | `1c` |
+| Undo | Ctrl+Z | `1d` |
+| New File | Ctrl+N | `11` |
+| Open File | Ctrl+O | `12` |
+| Save File | Ctrl+S | `16` |
+| Print | Ctrl+P | `13` |
 
 The A70 emitted left Control and keyboard C press/release events for the
 CLI Copy binding on macOS. The Double Click binding emitted successive
