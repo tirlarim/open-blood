@@ -131,8 +131,10 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] **Identify the inputs and tables.** Mapped the ten inputs to
     the button and wheel directories and found the active profile index
     in HID status.
-  - [ ] **Verify input editability across profiles.** Confirm per-profile
-    restrictions, including left click and the configured profile-switch key.
+  - [x] **Verify input editability across profiles.** WorkShop exposes the
+    left-click menu in Profiles 2–7. Profile 1 reserves the left click.
+    The configured mouse trigger, `3` in the tested setup, remains
+    reserved for profile switching.
   - [x] **Record the captured menus by input.** See the [WorkShop menu
     matrix](WORKSHOP_UI.md#full-key-programming-assignment-menus) for the
     captured left, middle, and right clicks, scroll directions, side buttons,

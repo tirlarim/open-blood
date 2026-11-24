@@ -130,9 +130,20 @@ TEST(ButtonAssignments, EncodesCapturedMouseClicksForBothWheelDirections) {
 }
 
 TEST(ButtonAssignments, RefusesReservedInputs) {
-  const auto record = makeButtonProfile();
-  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::top3, {ButtonActionKind::keyboard, 0x04}), DeviceError);
-  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::left, {ButtonActionKind::keyboard, 0x04}), DeviceError);
+  auto record = makeButtonProfile();
+  const ButtonAction key{ButtonActionKind::keyboard, 0x04};
+  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::top3, key), DeviceError);
+  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::left, key), DeviceError);
+  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 1, ButtonInput::top3, key), DeviceError);
+  const auto edited = makeButtonAssignmentRecord(record, 1, ButtonInput::left, key);
+  EXPECT_EQ(decodeButtonAssignments(edited, true, 1).inputs[std::to_underlying(ButtonInput::left)].action, "Keyboard a");
+  EXPECT_EQ(decodeButtonAssignments(edited, true, 0).inputs[std::to_underlying(ButtonInput::left)].action, "No Setting");
+
+  storeLittleEndianWord(record, (40 + 8) * kFlashWordSize, 0x262a);
+  storeLittleEndianWord(record, (40 + 20) * kFlashWordSize, 0x262e);
+  updateProfileChecksums(record);
+  EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::forward, key), DeviceError);
+  EXPECT_NO_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, ButtonInput::top3, key));
 }
 
 TEST(ButtonAssignments, ReadsTheActiveTableWithButtonStatusFlags) {
