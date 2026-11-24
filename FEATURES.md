@@ -127,7 +127,7 @@ prototype and WorkShop captures record progress toward unchecked items.
 
 ## Buttons, profiles, and macros
 
-- [ ] **Full Key Programming — built-in assignments**
+- [x] **Full Key Programming — built-in assignments**
   - [x] **Identify the inputs and tables.** Mapped the ten inputs to
     the button and wheel directories and found the active profile index
     in HID status.
@@ -147,13 +147,12 @@ prototype and WorkShop captures record progress toward unchecked items.
     click → `A` and wheel up → `B` immediately and after USB reconnect.
     Flash comparisons confirmed that the other six profiles kept their
     assignments. The CLI restored the original middle click and scrolling.
-  - [ ] **Decode and verify the remaining built-in options.** Capture named
+  - [x] **Decode and verify the remaining built-in options.** Capture named
     bindings in known slots. For each action, record the stored data and
     emitted HID event or the WorkShop/Windows dependency. Verify macOS
     behavior for the supported actions, including built-in shortcuts whose
     Windows labels specify `Ctrl`. Document host-only actions in the
-    protocol. Check whether the submenu choices vary
-    by input and profile before enforcing assignment constraints in the CLI.
+    protocol. Check submenu availability by input and profile.
     - [x] **No Setting and Keyboard…** No Setting suppressed middle click
       on macOS. Mapped 103 key regions in the English dialog and exposed
       all 114 keyboard usages in the WorkShop catalog. Verified keypad,
@@ -188,13 +187,13 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] **Mouse Gestures.** The button table saved the No Setting pair.
       The Windows profile references an XML gesture library. The test
       gesture worked with WorkShop open and stopped working when it closed.
-    - [ ] **Sniper Rifle.** Captured all six choices and identified the
+    - [x] **Sniper Rifle.** Captured all six choices and identified the
       bundled WorkShop templates. The CLI writes the captured presets
       on right and side buttons. On macOS, verified the CPI override
       for preset 1, click and override sequences for presets 2–4, the
       click sequence for preset 5, and the click and key sequence for
-      preset 6. Verify whether WorkShop can customize the bundled
-      templates.
+      preset 6. WorkShop's assignment menu selects a stock preset
+      directly.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile

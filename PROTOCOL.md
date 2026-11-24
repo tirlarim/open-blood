@@ -899,7 +899,9 @@ WorkShop ships six XML templates as `DefaultLog/<kernel>/Sniper/SniperN.amc`
 under its mouse data directory. Each template in `kernel4` matched the
 same-numbered template in `kernel3` byte for byte. The `KeyDown` and
 `KeyUp` scripts describe the press and release sequences observed in
-the profile uploads.
+the profile uploads. In Profile 2, selecting a number from the WorkShop
+right-click menu assigned the stock preset directly. This menu has no
+template editor.
 
 | Option | Press | Release |
 | --- | --- | --- |
