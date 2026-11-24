@@ -752,6 +752,20 @@ the sequences observed on this device.
 | Sniper Rifle 5 | `2502 28e6 2501 2810 2401 2832 2402 280a 262f` | `262e` |
 | Sniper Rifle 6 | `2501 2810 2401 2832 2120 2810 2020 2832 2114 2810 2014 2832 262f` | `262e` |
 
+Firmware `0x13` handles `2628` by enabling the CPI override and `2629`
+by clearing it. The override uses the low nibble of the byte loaded
+from CPI profile word `0x24` as an index into the 16 words at
+offsets `0x25–0x34`. Each word supplies one shared X/Y scale byte
+and one sensor register byte. The captured custom profile had index
+7 and word `0840` at offset `0x2c`. Release restores the CPI values
+for the active normal preset.
+
+`bloody button-set <input> --cpi hold` writes the Sniper Rifle 1 pair
+on the right or either side button. On macOS, the top side button
+set bit 7 of byte 6 in the `07 01` live status report while held and
+cleared it on release. The selected normal preset index remained 0
+throughout the test.
+
 ## Settings reset in normal mode on firmware `0x13`
 
 The WorkShop button-page Reset sent the following zero-padded 64-byte

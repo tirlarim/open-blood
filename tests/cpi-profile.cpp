@@ -466,6 +466,13 @@ TEST(CpiProfileOutput, LabelsActiveFactoryRow) {
   EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI (enabled)\n"));
 }
 
+TEST(CpiProfileOutput, ShowsTheTemporaryOverrideWithoutMarkingTheSelectedPresetActive) {
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4, .cpiOverride = true});
+  EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (enabled)\n"));
+  EXPECT_TRUE(output.ends_with("Temporary CPI override active (selected preset 5)\n"));
+}
+
 TEST(CpiProfileOutput, ShowsActiveIndexOutsideSavedTable) {
   const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 7});

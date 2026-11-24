@@ -399,9 +399,11 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     auto saved = device.readSavedCpiProfile(profile, cancelled);
     std::optional<u8> active;
+    bool cpiOverride = false;
     try {
       if (const auto live = device.readLiveCpiStatus()) {
         active = live->presetIndex;
+        cpiOverride = live->cpiOverride;
       }
     } catch (const DeviceError& error) {
       Logger::warning("{}", getExceptionChain(error));
@@ -409,7 +411,7 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
     if (cancelled && cancelled()) {
       throw DeviceError("CPI profile read interrupted.");
     }
-    return CpiProfileStatus{.saved = std::move(saved), .activePresetIndex = active};
+    return CpiProfileStatus{.saved = std::move(saved), .activePresetIndex = active, .cpiOverride = cpiOverride};
   });
 }
 

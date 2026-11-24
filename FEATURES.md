@@ -174,8 +174,10 @@ prototype and WorkShop captures record progress toward unchecked items.
       in the tested button slot. Determine how WorkShop dispatches it.
     - [ ] **Mouse Gestures.** The tested gesture binding saved the No Setting
       pair. Identify where assignments are stored and recognized.
-    - [ ] **Sniper Rifle.** Captured all six choices. Verify the associated
-      CPI override data and whether WorkShop can change the saved sequences.
+    - [ ] **Sniper Rifle.** Captured all six choices. The CLI supports
+      Sniper Rifle 1 as `--cpi hold` on right and side buttons. Verified
+      the live override flag on press and release on macOS. Verify the
+      remaining sequences and whether WorkShop can change them.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile

@@ -105,6 +105,10 @@ std::string formatRawCpiProfile(const SavedCpiProfile& profile) {
 }
 
 std::string formatCpiProfileStatus(const CpiProfileStatus& status) {
+  if (status.cpiOverride && status.activePresetIndex) {
+    return formatCpiTables(status.saved, false, std::nullopt) +
+           fmt::format("Temporary CPI override active (selected preset {})\n", *status.activePresetIndex + 1);
+  }
   const auto activeIndex = tablePresetIndex(status);
   auto output = formatCpiTables(status.saved, false, activeIndex);
   if (!status.activePresetIndex) {

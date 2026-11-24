@@ -98,6 +98,20 @@ TEST(ButtonAssignments, ReadsReverseYAxisAndEncodesCpiCycle) {
   EXPECT_EQ(reverseBinding.action, "Reverse Y-axis");
 }
 
+TEST(ButtonAssignments, EncodesTheHeldCpiOverrideForRightAndSideButtons) {
+  const auto record = makeButtonProfile();
+  const ButtonAction hold{ButtonActionKind::cpi, std::to_underlying(ButtonCpiAction::hold)};
+  for (const auto input : {ButtonInput::right, ButtonInput::back, ButtonInput::forward}) {
+    const auto changed = makeButtonAssignmentRecord(record, 0, input, hold);
+    const auto binding = decodeButtonAssignments(changed, true, 0).inputs[std::to_underlying(input)];
+    EXPECT_EQ(binding.words, (ButtonActionWords{0x2628, 0x2629}));
+    EXPECT_EQ(binding.action, "Hold CPI (Sniper Rifle 1)");
+  }
+  for (const auto input : {ButtonInput::middle, ButtonInput::topN, ButtonInput::scrollUp}) {
+    EXPECT_THROW(std::ignore = makeButtonAssignmentRecord(record, 0, input, hold), DeviceError);
+  }
+}
+
 TEST(ButtonAssignments, ReusesTheCapturedOfficeKeySequence) {
   const auto record = makeButtonProfile();
   const ButtonAction copy{ButtonActionKind::office, std::to_underlying(OfficeAction::copy)};

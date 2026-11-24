@@ -211,6 +211,7 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
 ./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
 ./cmake-build-debug-native-apple/bloody button-set n --cpi cycle
+./cmake-build-debug-native-apple/bloody button-set forward --cpi hold
 ./cmake-build-debug-native-apple/bloody button-set back --office double-click
 ./cmake-build-debug-native-apple/bloody button-set forward --media mute
 ```
@@ -220,6 +221,10 @@ words for unknown assignments. `button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
 keyboard keys, mouse clicks, vertical scrolling, CPI up/down/cycling,
 No Setting, and selected Office and Multi-Media actions.
+Use `--cpi hold` on the right or either side button for WorkShop's
+Sniper Rifle 1. The mouse uses its temporary CPI override while you hold
+that button. `cpi-profile` reports the override and the selected normal
+preset while the override is active.
 Office Copy and Paste send Ctrl+C and Ctrl+V. The command protects the
 reserved profile switch and the first profile's left click. Use
 `button-set --help` for supported inputs and actions.

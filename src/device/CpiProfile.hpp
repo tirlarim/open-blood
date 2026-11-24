@@ -47,6 +47,7 @@ struct SavedCpiProfile {
 struct CpiProfileStatus {
   SavedCpiProfile saved;
   std::optional<u8> activePresetIndex;
+  bool cpiOverride{};
 };
 
 struct LiveCpiStatus {

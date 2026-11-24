@@ -60,7 +60,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
   actionOptions->add_option("--mouse", mouseAction, "Mouse button action")->check(CLI::IsMember(kMouseActionNames));
   actionOptions->add_option("--scroll", scrollDirection, "Vertical scroll action")->check(CLI::IsMember(kButtonDirectionNames));
-  actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset")->check(CLI::IsMember(kButtonCpiActionNames));
+  actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset or hold the temporary override (Sniper Rifle 1)")
+      ->check(CLI::IsMember(kButtonCpiActionNames));
   actionOptions->add_option("--office", officeAction, "Built-in Office Hot Keys action")->check(CLI::IsMember(kOfficeActionNames));
   constexpr auto mediaNames = [] {
     std::array<std::string_view, kMediaActions.size()> names{};

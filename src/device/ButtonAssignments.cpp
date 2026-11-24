@@ -115,7 +115,7 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     }
   }
   if (press == kButtonSniperPress && release == kButtonSniperRelease) {
-    return "Sniper CPI override";
+    return "Hold CPI (Sniper Rifle 1)";
   }
   if (release) {
     if (matchesSequence(record, press, shortcutPress(kCopyKeyUsage)) && matchesSequence(record, *release, shortcutRelease(kCopyKeyUsage))) {
@@ -242,6 +242,10 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       break;
     case ButtonActionKind::cpi: {
       constexpr std::array words{kButtonCpiUp, kButtonCpiDown, kButtonCpiCycle};
+      if (action.value == std::to_underlying(ButtonCpiAction::hold) &&
+          (input == ButtonInput::right || input == ButtonInput::back || input == ButtonInput::forward)) {
+        return {kButtonSniperPress, kButtonSniperRelease};
+      }
       if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < words.size()) {
         return {words[action.value], kButtonNoAction};
       }
