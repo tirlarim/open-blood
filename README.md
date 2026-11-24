@@ -258,6 +258,9 @@ mouse with factory profiles. The command confirms that the normal USB
 and HID interfaces return. Use `bloody backup PATH` to keep a copy of
 the flash before resetting.
 
+For an A70 that appears as `09da:d022`, follow the
+[bootloader recovery procedure](docs/a70-recovery.md).
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

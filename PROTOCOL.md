@@ -967,3 +967,24 @@ remained 3. The only flash changes were `a4a4` to `0000` at words `0x2400`
 and `0x2600`. Writing back the original profiles restored the initial
 flash image byte for byte. This path starts in normal mode. Sending
 `07 00` to the bootloader previously left the device in bootloader mode.
+
+## Bootloader recovery in Windows
+
+On 2026-11-24, opening Left Click Programming in WorkShop was
+followed by the loss of mouse input and USB ID `09da:d022`.
+The first WorkShop window froze. After it closed, Windows
+enumerated the loader through UTM as a USB device and a HID device
+with status `OK`. The operator then started WorkShop 8 again.
+
+The Windows USB ETW trace mapped the loader to USB hub port 7.
+From about 11 to 16 seconds after WorkShop started, UCX recorded
+985 matching submissions and successful completions on its control
+pipe, followed by the loader disconnect. The guest trace exposed
+transfer metadata. It did not include HID report payloads and
+cannot establish which firmware bytes were written.
+
+The operator reported that the mouse worked again. On macOS,
+`bloody status` read `09da:5575`, family `0x04ec`, configuration
+usage `ff32:04ef`, and firmware byte `0x13`. The firmware byte
+was also `0x13` before this failure. Custom settings were not checked
+after this recovery. See the [recovery procedure](docs/a70-recovery.md).
