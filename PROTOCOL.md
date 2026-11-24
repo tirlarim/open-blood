@@ -637,13 +637,13 @@ and held `2508 2408` for Back and `2510 2410` for Forward. The first
 table starts 36 words after the index stored at word 11 of the block.
 Its first six words are the left, right and middle mouse action pairs.
 The inspector checks this prefix before decoding the next two pairs.
-The meanings of the different button tables remain unverified.
 
 The first table in the verified 640-word A70 backup also contains
 `2627 262e`, `2625 262e`, and `262a 262e` at zero-based slots 8, 9,
 and 10. These pairs match the [Bloodless button table](https://github.com/jmcjm/Bloodless/blob/d0e5d55/PROTOCOL.md#button-table)
 and the A70 WorkShop labels `CPI+`, `CPI-`, and `Mouse specific key` for
-the top buttons. The documented Back-to-F8 capture provides a keyboard
+the top buttons. `3` was reserved as the mouse trigger for profile switching
+in this configuration. The documented Back-to-F8 capture provides a keyboard
 binding example on the A70. Bloodless also documents modifier and key
 sequences for copy and paste on V7/V7M. Their execution on the A70 remains
 unverified.
@@ -651,6 +651,43 @@ unverified.
 The [A60cir protocol notes](https://github.com/Vakarux12/bloody-sn8encode-re/blob/master/PROTOCOL.md)
 describe comparable reports. [Bloodless](https://github.com/jmcjm/Bloodless)
 documents the configuration of a different Bloody family.
+
+## Full Key Programming on firmware `0x13`
+
+The high byte of header word 4 is the highest zero-based profile index.
+Header words 7 and 8 point to directories for button pairs and wheel
+actions. The entry for each profile points to its table. A factory header
+uses a `0x4000` flag on the directory pointers and reads its first profile.
+A custom directory can point several profiles to the same table.
+
+| Table | Position | Verified encoding |
+| --- | --- | --- |
+| Button pairs | Pairs 0–4 | Left, right, middle, Back, Forward |
+| Button pairs | Pairs 8–10 | Physical `1`, `N`, `3` |
+| Wheel | Word 0 | Scroll Down (`262c`) |
+| Wheel | Word 1 | Scroll Up (`262b`) |
+
+In WorkShop, the middle-click assignment of `A` used `2104 2004`. The
+wheel test assigned F9 to Up and F10 to Down. The wheel entries became
+`c085 c081` in Down/Up order. Each pointed to a key tap sequence. The F9
+sequence at word `0x81` was `2142 2810 2042 262f`. Restoring the original
+wheel and middle-click assignments reproduced the original logical profile
+block in the WorkShop upload.
+
+Byte 7 of the `07 01` live status report holds the active button profile
+index in bits 0–2. After checking the saved profile, `bloody button-set`
+sends `07 0c` with the same index in byte 9 and its high bit set. This
+reloads the active table. When other profiles share the edited table,
+the CLI appends a private copy and updates only the selected directory
+entry. Additional tables and wheel key sequences are appended without
+moving existing sections. The CLI copies the footer to the new logical
+end and recomputes both checksums.
+
+On macOS, middle click emitted `A` and one upward wheel step emitted `B`
+immediately and after USB reconnect. Full flash comparisons confirmed
+that the tables for profiles 2–7 matched their original bytes. The CLI
+restored both default actions. A separate lab restore reproduced the
+initial flash image byte for byte.
 
 ## Settings reset in normal mode on firmware `0x13`
 

@@ -31,11 +31,35 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 sensorCalibrationLevel{};
   i32 brightnessLevel{};
   std::string effectName;
+  i32 buttonProfile{};
+  std::string buttonInput;
+  std::string buttonKey;
+  std::string mouseAction;
+  std::string scrollDirection;
+  std::string cpiDirection;
+  bool noButtonAction{};
   bool saveSensorCalibration{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
+  auto* buttons = cli.add_subcommand("buttons", "Read button and wheel assignments");
+  const auto* profileOption = buttons->add_option("--profile", buttonProfile, "Profile number (defaults to active)")
+                                  ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
+  auto* buttonSet = cli.add_subcommand("button-set", "Save and apply an assignment in the active custom button profile");
+  buttonSet->add_option("INPUT", buttonInput, "Physical input")->required()->check(CLI::IsMember(kButtonInputNames));
+  auto* actionOptions = buttonSet->add_option_group("Action");
+  actionOptions->require_option(1, 1);
+  constexpr auto keyNames = [] {
+    std::array<std::string_view, kKeyboardKeys.size()> names{};
+    std::ranges::transform(kKeyboardKeys, names.begin(), &KeyboardKey::name);
+    return names;
+  }();
+  actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
+  actionOptions->add_option("--mouse", mouseAction, "Mouse button action")->check(CLI::IsMember(kMouseActionNames));
+  actionOptions->add_option("--scroll", scrollDirection, "Vertical scroll action")->check(CLI::IsMember(kButtonDirectionNames));
+  actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset")->check(CLI::IsMember(kButtonDirectionNames));
+  actionOptions->add_flag("--none", noButtonAction, "Use No Setting");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
   auto* brightnessSet = cli.add_subcommand("brightness-set", "Save and apply the lighting brightness");
   brightnessSet->add_option("LEVEL", brightnessLevel, "Lighting brightness (0 turns off all lighting)")
@@ -106,6 +130,25 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};
+  }
+  if (buttons->parsed()) {
+    return ButtonsCommand{.profile = profileOption->count() ? std::optional{static_cast<u8>(buttonProfile - 1)} : std::nullopt};
+  }
+  if (buttonSet->parsed()) {
+    const auto indexOf = [](const auto& names, const std::string& name) {
+      return static_cast<u8>(std::ranges::find(names, name) - names.begin());
+    };
+    ButtonAction action{.kind = ButtonActionKind::unassigned};
+    if (!buttonKey.empty()) {
+      action = {ButtonActionKind::keyboard, std::ranges::find(kKeyboardKeys, buttonKey, &KeyboardKey::name)->usage};
+    } else if (!mouseAction.empty()) {
+      action = {ButtonActionKind::mouse, indexOf(kMouseActionNames, mouseAction)};
+    } else if (!scrollDirection.empty()) {
+      action = {ButtonActionKind::scroll, indexOf(kButtonDirectionNames, scrollDirection)};
+    } else if (!cpiDirection.empty()) {
+      action = {ButtonActionKind::cpi, indexOf(kButtonDirectionNames, cpiDirection)};
+    }
+    return ButtonSetCommand{.input = static_cast<ButtonInput>(indexOf(kButtonInputNames, buttonInput)), .action = action};
   }
   if (keyResponse->parsed()) {
     return KeyResponseCommand{};

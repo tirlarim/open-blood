@@ -128,24 +128,23 @@ prototype and WorkShop captures record progress toward unchecked items.
 ## Buttons, profiles, and macros
 
 - [ ] **Full Key Programming — built-in assignments**
-  - [ ] **Identify the inputs and tables.** Map left, right, and middle
-    click, wheel up and down, both side buttons, and the physical `1`, `N`,
-    and `3` buttons to records in the factory and custom tables. Identify
-    the active table and which inputs WorkShop allows editing in each profile.
-    The side and top button action pairs are already documented.
+  - [x] **Identify the inputs and tables.** Mapped the ten inputs to
+    the button and wheel directories and found the active profile index
+    in HID status.
+  - [ ] **Verify input editability across profiles.** Confirm per-profile
+    restrictions, including left click and the configured profile-switch key.
   - [x] **Record the captured menus by input.** See the [WorkShop menu
     matrix](WORKSHOP_UI.md#full-key-programming-assignment-menus) for the
     captured left, middle, and right clicks, scroll directions, side buttons,
-    and `1` and `N`. The menu for `3` remains unconfirmed.
-  - [ ] **Read assignments.** Show the physical input, its action, and
-    the source profile. Preserve the raw data for unrecognized assignments.
-    Decode the captured Back-to-F8 binding and the default **Mouse specific
-    key** assignment on `3`.
-  - [ ] **Write and restore a single assignment on macOS.** Start with
-    the lower side button, `Back` → `F8` → `Back`. Confirm the saved record,
-    immediate behavior, and persistence after reconnecting USB. Compare flash
-    before and after to verify that only the intended assignment and any
-    required profile metadata changed.
+    and the top buttons. An unreserved `3` has the same menu as `1` and `N`.
+  - [x] **Read assignments.** `bloody buttons` reads the active table.
+    Use `--profile` to inspect a specific table. It shows raw words for
+    unrecognized actions and labels the **Mouse specific key** as a
+    profile-switch binding.
+  - [x] **Write and restore basic assignments on macOS.** Verified middle
+    click → `A` and wheel up → `B` immediately and after USB reconnect.
+    Flash comparisons confirmed that the other six profiles kept their
+    assignments. The CLI restored the original middle click and scrolling.
   - [ ] **Decode and verify the remaining built-in options.** Capture one
     changed binding at a time. For each action, record the stored data and
     emitted HID event or the WorkShop/Windows dependency. Verify macOS
@@ -172,7 +171,8 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile
-  selection and switching between Full Key Programming and Left Click Programming.
+  selection by mouse button, keyboard key, or active application, and
+  switching between Full Key Programming and Left Click Programming.
 - [ ] **Assign combinations and macros.** Cover the Select Combo File and
   Select Macro File menus, including storage and execution. Deferred until
   after the built-in assignments and Left Click Programming.

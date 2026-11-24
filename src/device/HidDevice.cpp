@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "HidDevice.hpp"
+#include "ButtonAssignments.hpp"
 #include "ButtonSlots.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
@@ -17,6 +18,11 @@
 namespace ob {
 namespace {
 
+struct LiveStatusCapture {
+  std::optional<LiveCpiStatus> status;
+  std::byte statusFlagsMask;
+};
+
 void receiveLiveCpiStatus(
     void* context,
     const IOReturn result,
@@ -29,8 +35,9 @@ void receiveLiveCpiStatus(
       length != static_cast<CFIndex>(kReportSize)) {
     return;
   }
-  if (const auto status = decodeLiveCpiStatus(std::as_bytes(std::span{report, kReportSize}))) {
-    *static_cast<std::optional<LiveCpiStatus>*>(context) = status;
+  auto& capture = *static_cast<LiveStatusCapture*>(context);
+  if (const auto status = decodeLiveCpiStatus(std::as_bytes(std::span{report, kReportSize}), capture.statusFlagsMask)) {
+    capture.status = status;
     CFRunLoopStop(CFRunLoopGetCurrent());
   }
 }
@@ -121,6 +128,52 @@ ButtonSlots HidDevice::readButtonSlots(const DeviceProfile& profile) const {
     result.slots[index] = ButtonSlot{.id = id, .value = configuration[offset + 1]};
   }
   return result;
+}
+
+u8 HidDevice::activeButtonTable() const {
+  const auto live = readLiveStatus(kLiveButtonTableStatusFlagsMask);
+  if (!live || live->buttonTableIndex >= kButtonProfileLimit) {
+    throw DeviceError("Could not read the active button profile. Release the mouse buttons and retry.");
+  }
+  return live->buttonTableIndex;
+}
+
+ButtonAssignments HidDevice::readButtonAssignments(
+    const DeviceProfile& profile,
+    const std::optional<u8> tableIndex,
+    const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
+    const auto record = readCustomButtonProfile(profile, header, cancelled);
+    return decodeButtonAssignments(record, true, tableIndex ? *tableIndex : activeButtonTable());
+  }
+  std::array<std::byte, kFactoryButtonProfileReadWords * kFlashWordSize> factory{};
+  readFlash(profile, std::array{FlashRange{kFactoryButtonProfileWord, factory}}, cancelled);
+  return decodeButtonAssignments(factory, false, tableIndex.value_or(0));
+}
+
+void HidDevice::saveButtonAssignment(
+    const DeviceProfile& profile,
+    const ButtonInput input,
+    const ButtonAction action,
+    const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  const auto original = readCustomButtonProfile(profile, header, cancelled);
+  const auto index = activeButtonTable();
+  const auto updated = makeButtonAssignmentRecord(original, index, input, action);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
+  auto apply = makeKeyResponseApplyReport(header);
+  apply[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag | index);
+  try {
+    sendFeature(apply);
+    if (activeButtonTable() != index) {
+      throw DeviceError("The mouse reported a different active button profile after the update.");
+    }
+  } catch (const DeviceError& error) {
+    throw DeviceError("The binding is saved, but the live update could not be confirmed. {}", error.message());
+  }
 }
 
 HidReport HidDevice::readFlashWindow(const u16 address) const {
@@ -610,15 +663,19 @@ void HidDevice::saveCustomCpiRecord(
 }
 
 std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
+  return readLiveStatus(std::byte{0xff});
+}
+
+std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFlagsMask) const {
   const auto runLoop = CFRunLoopGetCurrent();
   const auto mode = CFSTR("open-blood.live-cpi");
-  std::optional<LiveCpiStatus> status;
+  LiveStatusCapture capture{.status = std::nullopt, .statusFlagsMask = statusFlagsMask};
   std::array<u8, kReportSize> buffer{};
-  IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), receiveLiveCpiStatus, &status);
+  IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), receiveLiveCpiStatus, &capture);
   IOHIDDeviceScheduleWithRunLoop(device_, runLoop, mode);
   const auto unsubscribe = absl::Cleanup([&] {
     IOHIDDeviceUnscheduleFromRunLoop(device_, runLoop, mode);
-    IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), nullptr, &status);
+    IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), nullptr, &capture);
   });
 
   const auto requestStatus = [&] {
@@ -626,8 +683,8 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
     CFRunLoopRunInMode(mode, kLiveStatusTimeoutSeconds, false);
   };
   requestStatus();
-  if (status) {
-    return status;
+  if (capture.status) {
+    return capture.status;
   }
 
   HidReport enableReporting{kReportId, kSetLiveStatusReporting};
@@ -637,7 +694,7 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
     sendFeature(enableReporting);
     // Give the device time to start reporting before requesting a fresh sample.
     CFRunLoopRunInMode(mode, kLiveStatusWarmupSeconds, false);
-    status.reset();
+    capture.status.reset();
     requestStatus();
   } catch (...) {
     failure = std::current_exception();
@@ -650,7 +707,7 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
   if (failure) {
     std::rethrow_exception(failure);
   }
-  return status;
+  return capture.status;
 }
 
 }  // namespace ob

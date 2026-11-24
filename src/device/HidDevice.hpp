@@ -13,6 +13,9 @@ namespace ob {
 class DeviceError;
 struct DeviceIdentity;
 struct ButtonSlots;
+struct ButtonAssignments;
+struct ButtonAction;
+enum class ButtonInput : u8;
 struct CpiAxes;
 struct KeyResponse;
 struct LiveCpiStatus;
@@ -30,6 +33,10 @@ public:
 
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
+  [[nodiscard]] ButtonAssignments
+  readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
+  void saveButtonAssignment(const DeviceProfile& profile, ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled)
+      const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -66,6 +73,8 @@ private:
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
   [[nodiscard]] u8 readActiveBrightness() const;
+  [[nodiscard]] u8 activeButtonTable() const;
+  [[nodiscard]] std::optional<LiveCpiStatus> readLiveStatus(std::byte statusFlagsMask) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;

@@ -53,9 +53,12 @@ struct LiveCpiStatus {
   u8 presetIndex;
   u8 reportRateCode;
   bool cpiOverride;
+  u8 buttonTableIndex{};
 };
 
-[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(std::span<const std::byte> report);
+[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(
+    std::span<const std::byte> report,
+    std::byte statusFlagsMask = std::byte{0xff});
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);

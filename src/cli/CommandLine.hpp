@@ -1,5 +1,7 @@
 #pragma once
 
+#include "device/ButtonAssignments.hpp"
+#include <optional>
 #include <string>
 #include <types/types.h>
 #include <variant>
@@ -11,6 +13,15 @@ enum class LightingEffect : u8;
 struct StatusCommand {};
 
 struct ButtonSlotsCommand {};
+
+struct ButtonsCommand {
+  std::optional<u8> profile;
+};
+
+struct ButtonSetCommand {
+  ButtonInput input;
+  ButtonAction action;
+};
 
 struct KeyResponseCommand {};
 
@@ -84,6 +95,8 @@ struct CommandLineExit {
 using ParsedCommandLine = std::variant<
     StatusCommand,
     ButtonSlotsCommand,
+    ButtonsCommand,
+    ButtonSetCommand,
     KeyResponseCommand,
     KeyResponseSetCommand,
     BrightnessSetCommand,

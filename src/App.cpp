@@ -5,6 +5,7 @@
 #include "cli/CommandLine.hpp"
 #include "cli/CpiProfileOutput.hpp"
 #include "commons/FileDescriptor.hpp"
+#include "device/ButtonAssignments.hpp"
 #include "device/ButtonSlots.hpp"
 #include "device/CpiProfile.hpp"
 #include "device/FlashBackup.hpp"
@@ -146,6 +147,21 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   for (const auto& slot : result.slots) {
     fmt::println("0x{:02x}  0x{:02x}", slot.id, std::to_integer<u8>(slot.value));
   }
+  return 0;
+}
+
+i32 runCommand(const ButtonsCommand& command) {
+  const auto assignments = withFlashInterrupts([&] { return readButtonAssignments(command.profile, isFlashInterrupted); });
+  fmt::println("Button profile {} ({})", assignments.tableIndex + 1, assignments.customProfile ? "custom" : "factory");
+  for (usize index = 0; index < assignments.inputs.size(); ++index) {
+    fmt::println("  {:<11} {}", kButtonInputNames[index], assignments.inputs[index].action);
+  }
+  return 0;
+}
+
+i32 runCommand(const ButtonSetCommand& command) {
+  withFlashInterrupts([&] { saveButtonAssignment(command.input, command.action, isFlashInterrupted); });
+  fmt::println("Saved and applied assignment for {}", kButtonInputNames[std::to_underlying(command.input)]);
   return 0;
 }
 

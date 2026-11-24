@@ -202,6 +202,24 @@ the body and wheel lighting. `lighting-effect-set` accepts `lights-off`,
 custom button profile and applies it immediately. `bloody lighting` reports
 the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 
+## Read and change button assignments
+
+```sh
+./cmake-build-debug-native-apple/bloody buttons
+./cmake-build-debug-native-apple/bloody buttons --profile 2
+./cmake-build-debug-native-apple/bloody button-set middle --key a
+./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
+./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
+```
+
+`buttons` reads the active button profile by default and shows the raw
+words for unknown assignments. `button-set` saves and applies one binding
+in the active custom Full Key Programming profile. It supports individual
+keyboard keys, mouse clicks, scrolling, CPI up/down, and No Setting where
+supported. The command protects the reserved profile switch and the first
+profile's left click. Use `button-set --help` for supported inputs and
+actions.
+
 ## Reset settings
 
 ```sh

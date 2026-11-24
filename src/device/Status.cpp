@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "Status.hpp"
+#include "ButtonAssignments.hpp"
 #include "ButtonSlots.hpp"
 #include "Config.hpp"
 #include "CpiProfile.hpp"
@@ -345,6 +346,18 @@ void resetSettings(const std::function<bool()>& cancelled) {
 
 ButtonSlots readButtonSlots() {
   return withSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
+}
+
+ButtonAssignments readButtonAssignments(const std::optional<u8> tableIndex, const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading button assignments", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readButtonAssignments(profile, tableIndex, cancelled);
+  });
+}
+
+void saveButtonAssignment(const ButtonInput input, const ButtonAction action, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving a button assignment", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveButtonAssignment(profile, input, action, cancelled);
+  });
 }
 
 KeyResponse readSavedKeyResponse(const std::function<bool()>& cancelled) {

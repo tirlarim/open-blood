@@ -245,15 +245,17 @@ HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize pre
   return report;
 }
 
-std::optional<LiveCpiStatus> decodeLiveCpiStatus(const std::span<const std::byte> report) {
-  if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport || report[2] != std::byte{} ||
-      report[kLiveButtonOffset] != std::byte{} || (report[kLiveCpiPresetOffset] & kLiveCpiPressFlag) != std::byte{}) {
+std::optional<LiveCpiStatus> decodeLiveCpiStatus(const std::span<const std::byte> report, const std::byte statusFlagsMask) {
+  if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport ||
+      (report[2] & statusFlagsMask) != std::byte{} || report[kLiveButtonOffset] != std::byte{} ||
+      (report[kLiveCpiPresetOffset] & kLiveCpiPressFlag) != std::byte{}) {
     return std::nullopt;
   }
   return LiveCpiStatus{
       .presetIndex = std::to_integer<u8>(report[kLiveCpiPresetOffset] & kLiveCpiPresetMask),
       .reportRateCode = std::to_integer<u8>(report[kLiveReportRateOffset]),
-      .cpiOverride = (report[kLiveCpiOverrideOffset] & kLiveCpiOverrideFlag) != std::byte{}};
+      .cpiOverride = (report[kLiveCpiOverrideOffset] & kLiveCpiOverrideFlag) != std::byte{},
+      .buttonTableIndex = std::to_integer<u8>(report[kLiveButtonTableOffset] & kLiveButtonTableMask)};
 }
 
 SavedCpiProfile decodeSavedCpiProfile(
