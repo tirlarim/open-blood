@@ -55,6 +55,13 @@ TEST(CommandLine, RejectsCpiSelectionOutsideProtocolRange) {
   }
 }
 
+TEST(CommandLine, ParsesCpiStartupAsAZeroBasedIndex) {
+  const std::array argv{"bloody", "cpi-startup", "4"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  ASSERT_TRUE(std::holds_alternative<CpiStartupCommand>(command));
+  EXPECT_EQ(std::get<CpiStartupCommand>(command).presetIndex, 3u);
+}
+
 TEST(CommandLine, RawRequiresSubcommand) {
   const std::array argv{"bloody", "raw"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);

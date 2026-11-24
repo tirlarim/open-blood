@@ -98,6 +98,52 @@ TEST(CpiProfile, EncodesLiveSelectionAndRejectsDisabledPresets) {
   EXPECT_THROW(static_cast<void>(makeCpiSelectionReport(saved, 4)), DeviceError);
 }
 
+TEST(CpiProfile, UpdatesOnlyStartupIndexAndChecksums) {
+  auto expected = fourEnabledRecord;
+  expected[4] = std::byte{0xb1};
+  expected[6] = std::byte{0xcd};
+  expected[10] = std::byte{3};
+  const auto updated = makeStartupCpiRecord(fourEnabledRecord, 3);
+  EXPECT_EQ(updated, expected);
+  EXPECT_EQ(makeStartupCpiRecord(fourEnabledRecord, 0), fourEnabledRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, updated);
+  ASSERT_TRUE(saved.custom);
+  EXPECT_EQ(saved.custom->initialPresetIndex, 3u);
+}
+
+TEST(CpiProfile, RejectsSavingAnUnavailableStartupPreset) {
+  EXPECT_THROW(static_cast<void>(makeStartupCpiRecord(fourEnabledRecord, 4)), DeviceError);
+  auto disabled = fourEnabledRecord;
+  disabled[0] = std::byte{};
+  disabled[1] = std::byte{};
+  EXPECT_THROW(static_cast<void>(makeStartupCpiRecord(disabled, 3)), DeviceError);
+  auto corrupt = fourEnabledRecord;
+  corrupt[4] ^= std::byte{1};
+  EXPECT_THROW(static_cast<void>(makeStartupCpiRecord(corrupt, 3)), DeviceError);
+}
+
+TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
+  auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
+  const auto chunks = makeCpiWriteChunks(expectedPayload);
+  expectedPayload[0] = std::byte{0xff};
+  expectedPayload[1] = std::byte{0xff};
+  for (usize index = 0; index < chunks.size(); ++index) {
+    const std::array header{
+        std::byte{7},
+        std::byte{0x2f},
+        std::byte{0x79},
+        std::byte{0x24},
+        static_cast<std::byte>(index * 16),
+        std::byte{0x80},
+        std::byte{},
+        std::byte{},
+    };
+    EXPECT_TRUE(std::ranges::equal(std::span{chunks[index]}.first<8>(), header));
+    EXPECT_TRUE(std::ranges::equal(std::span{chunks[index]}.subspan<8, 32>(), std::span{expectedPayload}.subspan(index * 32, 32)));
+    EXPECT_TRUE(std::ranges::all_of(std::span{chunks[index]}.subspan<40>(), [](const auto value) { return value == std::byte{}; }));
+  }
+}
+
 TEST(CpiProfile, EncodesExactWorkShopStartupSelection) {
   auto record = fourEnabledRecord;
   record[4] = std::byte{0xaf};

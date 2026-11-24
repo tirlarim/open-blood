@@ -346,6 +346,22 @@ rejected the disabled fifth preset. Factory selection report construction
 is covered by a test with the factory table. Live verification used the
 custom table.
 
+### Saving the startup preset
+
+`bloody cpi-startup` reads the custom CPI block twice, validates the enabled
+marker and both checksums, and checks that the requested preset is enabled.
+It replaces word 5 and recomputes words 2 and 3. The command uploads the
+entire block at `0x2400` with `07 20` and `07 2f`. It writes `ffff` as the
+first word in the chunks and publishes `a4a4` in the final report. It then
+leaves write mode and verifies the entire saved block with two reads. The
+verified sequence omits the live selection `07 0d` and the WorkShop follow-up
+`07 13`. An already-saved selection skips the upload.
+
+On macOS, saving preset 4 changed words `0x2402`, `0x2403`, and `0x2405`
+in the full flash image. Preset 1 remained active until the USB cable was
+unplugged. After reconnecting, preset 4 was both active and saved at startup.
+The CLI rejected preset 5 while it was disabled.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

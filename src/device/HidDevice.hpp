@@ -27,11 +27,17 @@ public:
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
+  void saveStartupCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {
     u16 address;
     std::span<std::byte> bytes;
+  };
+
+  struct CpiRecords {
+    CpiRecord factory;
+    CpiRecord custom;
   };
 
   void sendFeature(const HidReport& request) const;
@@ -42,6 +48,9 @@ private:
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void setProfileWriteMode(bool enabled) const;
+  void writeCustomCpiRecord(const CpiRecord& record) const;
 
   IOHIDDeviceRef device_;
   u16 usage_;

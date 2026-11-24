@@ -23,40 +23,40 @@
 namespace ob {
 namespace {
 
-volatile std::sig_atomic_t flashReadInterrupted = 0;
+volatile std::sig_atomic_t flashInterrupted = 0;
 
-void interruptFlashRead(i32) {
-  flashReadInterrupted = 1;
+void interruptFlashOperation(i32) {
+  flashInterrupted = 1;
 }
 
-bool isFlashReadInterrupted() {
-  return flashReadInterrupted != 0;
+bool isFlashInterrupted() {
+  return flashInterrupted != 0;
 }
 
-struct sigaction installFlashReadHandler(i32 signal) {
+struct sigaction installFlashInterruptHandler(i32 signal) {
   struct sigaction action{};
-  action.sa_handler = interruptFlashRead;
+  action.sa_handler = interruptFlashOperation;
   sigemptyset(&action.sa_mask);
   struct sigaction previous{};
   if (sigaction(signal, &action, &previous) != 0) {
-    throw DeviceError("Could not install a flash read interrupt handler: {}.", std::error_code(errno, std::generic_category()).message());
+    throw DeviceError("Could not install a flash interrupt handler: {}.", std::error_code(errno, std::generic_category()).message());
   }
   return previous;
 }
 
 template <typename Action>
   requires std::invocable<const Action&>
-auto withFlashReadInterrupts(const Action& action) {
-  flashReadInterrupted = 0;
-  const auto previousInterrupt = installFlashReadHandler(SIGINT);
+auto withFlashInterrupts(const Action& action) {
+  flashInterrupted = 0;
+  const auto previousInterrupt = installFlashInterruptHandler(SIGINT);
   const auto restoreInterrupt = absl::Cleanup([&] { sigaction(SIGINT, &previousInterrupt, nullptr); });
-  const auto previousTermination = installFlashReadHandler(SIGTERM);
+  const auto previousTermination = installFlashInterruptHandler(SIGTERM);
   const auto restoreTermination = absl::Cleanup([&] { sigaction(SIGTERM, &previousTermination, nullptr); });
   return std::invoke(action);
 }
 
 void checkBackupInterruption() {
-  if (isFlashReadInterrupted()) {
+  if (isFlashInterrupted()) {
     throw BackupError("Flash backup interrupted.");
   }
 }
@@ -107,8 +107,8 @@ i32 runCommand(const BackupCommand& command) {
     throw BackupError("Could not check backup destination {}: {}.", path, std::error_code(errno, std::generic_category()).message());
   }
 
-  withFlashReadInterrupts([&] {
-    const auto image = readFlashBackup(isFlashReadInterrupted);
+  withFlashInterrupts([&] {
+    const auto image = readFlashBackup(isFlashInterrupted);
     checkBackupInterruption();
     writeBackup(path, image);
     fmt::println("Saved {} bytes after two matching reads to {}", image.size(), path);
@@ -138,19 +138,25 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
 }
 
 i32 runCommand(const CpiProfileCommand& command) {
-  withFlashReadInterrupts([&] {
+  withFlashInterrupts([&] {
     if (command.showRaw) {
-      fmt::print("{}", formatRawCpiProfile(readSavedCpiProfile(isFlashReadInterrupted)));
+      fmt::print("{}", formatRawCpiProfile(readSavedCpiProfile(isFlashInterrupted)));
     } else {
-      fmt::print("{}", formatCpiProfileStatus(readCpiProfileStatus(isFlashReadInterrupted)));
+      fmt::print("{}", formatCpiProfileStatus(readCpiProfileStatus(isFlashInterrupted)));
     }
   });
   return 0;
 }
 
 i32 runCommand(const CpiSelectCommand& command) {
-  withFlashReadInterrupts([&] { selectCpiPreset(command.presetIndex, isFlashReadInterrupted); });
+  withFlashInterrupts([&] { selectCpiPreset(command.presetIndex, isFlashInterrupted); });
   fmt::println("Active CPI preset: {}", command.presetIndex + 1);
+  return 0;
+}
+
+i32 runCommand(const CpiStartupCommand& command) {
+  withFlashInterrupts([&] { saveStartupCpiPreset(command.presetIndex, isFlashInterrupted); });
+  fmt::println("Saved startup CPI preset: {}", command.presetIndex + 1);
   return 0;
 }
 

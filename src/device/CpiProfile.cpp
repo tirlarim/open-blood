@@ -18,14 +18,14 @@ CpiWords unpackCpiWords(const std::span<const std::byte, kCpiRecordSize> record)
   return words;
 }
 
-bool validCustomCpiChecksums(const CpiWords& words) {
+std::array<u16, 2> customCpiChecksums(const CpiWords& words) {
   u32 sum = 0;
   u32 weighted = 0;
   for (usize index = kCpiPresetCountWord; index < words.size(); ++index) {
     sum += words[index];
     weighted += static_cast<u32>(index) * words[index];
   }
-  return static_cast<u16>(sum) == words[kCpiChecksumWord] && static_cast<u16>(weighted) == words[kCpiWeightedChecksumWord];
+  return {static_cast<u16>(sum), static_cast<u16>(weighted)};
 }
 
 std::optional<u16> decodeLinkedCpi(const u16 code) {
@@ -91,7 +91,56 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
   return table;
 }
 
+std::optional<CpiTable> decodeCustomCpiTable(const CpiWords& words) {
+  const auto marker = words[0];
+  const auto [sum, weighted] = customCpiChecksums(words);
+  if ((marker != 0 && marker != kFlashProfileMarker) || words[1] != kCustomCpiHeader || sum != words[kCpiChecksumWord] ||
+      weighted != words[kCpiWeightedChecksumWord]) {
+    return std::nullopt;
+  }
+  return decodeCpiTable(words, true);
+}
+
 }  // namespace
+
+CpiRecord makeStartupCpiRecord(CpiRecord record, const usize presetIndex) {
+  auto words = unpackCpiWords(record);
+  const auto table = decodeCustomCpiTable(words);
+  if (words[0] != kFlashProfileMarker || !table) {
+    throw DeviceError("Saving a startup preset requires a valid, enabled custom CPI profile.");
+  }
+  const auto enabledCount = *table->enabledPresetCount;
+  if (presetIndex >= enabledCount) {
+    throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, enabledCount);
+  }
+
+  words[kCpiInitialPresetWord] = static_cast<u16>(presetIndex);
+  const auto [sum, weighted] = customCpiChecksums(words);
+  storeLittleEndianWord(record, kCpiInitialPresetWord * kFlashWordSize, words[kCpiInitialPresetWord]);
+  storeLittleEndianWord(record, kCpiChecksumWord * kFlashWordSize, sum);
+  storeLittleEndianWord(record, kCpiWeightedChecksumWord * kFlashWordSize, weighted);
+  return record;
+}
+
+std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record) {
+  static_assert(kCpiRecordSize % kProfileWriteChunkSize == 0);
+  std::array<HidReport, kCpiWriteChunkCount> chunks{};
+  for (usize index = 0; index < chunks.size(); ++index) {
+    const auto address = kCustomCpiWord + index * kProfileWriteChunkWords;
+    auto& chunk = chunks[index];
+    chunk = {
+        kReportId,
+        kProfileTransfer,
+        kProfileWriteChunk,
+        static_cast<std::byte>(address >> 8u),
+        static_cast<std::byte>(address & 0xffu),
+        kProfileWriteFlag};
+    std::ranges::copy(std::span{record}.subspan(index * kProfileWriteChunkSize, kProfileWriteChunkSize), chunk.begin() + kFlashHeaderSize);
+  }
+  // The validity marker is published by the separate finish report.
+  storeLittleEndianWord(chunks.front(), kFlashHeaderSize, kCustomCpiHeader);
+  return chunks;
+}
 
 HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize presetIndex) {
   const auto* table = &profile.factory;
@@ -144,10 +193,7 @@ SavedCpiProfile decodeSavedCpiProfile(
 
   const auto customWords = unpackCpiWords(custom);
   const auto marker = customWords[0];
-  std::optional<CpiTable> customTable;
-  if ((marker == 0 || marker == kFlashProfileMarker) && customWords[1] == kCustomCpiHeader && validCustomCpiChecksums(customWords)) {
-    customTable = decodeCpiTable(customWords, true);
-  }
+  auto customTable = decodeCustomCpiTable(customWords);
 
   // The firmware selects its factory table when the low byte of the custom marker differs.
   auto source = CpiProfileSource::factory;

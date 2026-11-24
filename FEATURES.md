@@ -43,7 +43,8 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Select an existing preset for the current session with
       `bloody cpi-select PRESET`. Verified 1000 → 2000 → 1000 CPI on
       macOS and checked that flash stayed unchanged.
-    - [ ] Save the startup preset and verify the selection after a power cycle.
+    - [x] Save the startup preset with `bloody cpi-startup PRESET`. Verified
+      that the A70 selected preset 4 after disconnecting and reconnecting USB.
     - [ ] Edit and save the linked X/Y CPI value of one preset while preserving
       the other preset entries. Verify the value after reconnecting.
     - [ ] Enable or disable individual presets and verify which entries

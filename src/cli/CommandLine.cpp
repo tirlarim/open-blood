@@ -28,9 +28,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
   auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
-  cpiSelect->add_option("PRESET", presetNumber, "Preset number shown by cpi-profile")
-      ->required()
-      ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
+  auto* cpiStartup = cli.add_subcommand("cpi-startup", "Save an enabled custom CPI preset for power-on");
+  for (auto* command : {cpiSelect, cpiStartup}) {
+    command->add_option("PRESET", presetNumber, "Preset number shown by cpi-profile")
+        ->required()
+        ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
+  }
   auto* raw = cli.add_subcommand("raw", "Show raw device data for debugging");
   raw->require_subcommand(1, 1);
   const auto* rawCpiProfile = raw->add_subcommand("cpi-profile", "Show the raw words of the saved CPI presets");
@@ -59,6 +62,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (cpiSelect->parsed()) {
     return CpiSelectCommand{.presetIndex = static_cast<usize>(presetNumber - 1)};
+  }
+  if (cpiStartup->parsed()) {
+    return CpiStartupCommand{.presetIndex = static_cast<usize>(presetNumber - 1)};
   }
   if (rawCpiProfile->parsed()) {
     return CpiProfileCommand{.showRaw = true};

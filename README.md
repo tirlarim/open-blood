@@ -98,6 +98,17 @@ Pass an enabled preset number from `bloody cpi-profile`. The command
 reads the preset from the profile in use, applies it, and checks the active
 index. The saved startup selection still applies after a power cycle.
 
+## Save a startup CPI preset
+
+```sh
+./cmake-build-debug-native-apple/bloody cpi-startup 4
+```
+
+Pass an enabled preset number from an enabled custom profile.
+The command saves the selection in flash and verifies it by reading it back.
+The mouse uses the saved preset after the next power cycle. Use `cpi-select`
+to change the active preset in the current session.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

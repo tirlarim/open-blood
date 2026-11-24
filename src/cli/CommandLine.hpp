@@ -18,6 +18,10 @@ struct CpiSelectCommand {
   usize presetIndex;
 };
 
+struct CpiStartupCommand {
+  usize presetIndex;
+};
+
 struct BackupCommand {
   std::string path;
 };
@@ -27,7 +31,7 @@ struct CommandLineExit {
 };
 
 using ParsedCommandLine =
-    std::variant<StatusCommand, ButtonSlotsCommand, CpiProfileCommand, CpiSelectCommand, BackupCommand, CommandLineExit>;
+    std::variant<StatusCommand, ButtonSlotsCommand, CpiProfileCommand, CpiSelectCommand, CpiStartupCommand, BackupCommand, CommandLineExit>;
 
 [[nodiscard]] ParsedCommandLine parseCommandLine(i32 argc, const char* const* argv);
 

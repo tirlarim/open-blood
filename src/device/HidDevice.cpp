@@ -7,6 +7,7 @@
 #include "commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <mach/mach_error.h>
+#include <thread>
 #include <utility>
 
 namespace ob {
@@ -226,22 +227,26 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
   return image;
 }
 
-SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   std::array<std::byte, kFlashWordSize> family{};
   std::array<std::byte, 2 * kFlashWordSize> signature{};
-  std::array<std::byte, kCpiRecordSize> factory{};
-  std::array<std::byte, kCpiRecordSize> custom{};
+  CpiRecords records{};
   const std::array ranges{
       FlashRange{kFlashFamilyWord, family},
       FlashRange{kFlashSignatureWord, signature},
-      FlashRange{kFactoryCpiWord, factory},
-      FlashRange{kCustomCpiWord, custom}};
+      FlashRange{kFactoryCpiWord, records.factory},
+      FlashRange{kCustomCpiWord, records.custom}};
   readFlash(profile, ranges, cancelled);
   if (littleEndianWord(family, 0) != profile.firmwareFamily || littleEndianWord(signature, 0) != kFlashProfileMarker ||
       littleEndianWord(signature, kFlashWordSize) != profile.flash.firmwareVersion) {
     throw DeviceError("Unrecognized flash layout for the saved CPI profile.");
   }
-  return decodeSavedCpiProfile(factory, custom);
+  return records;
+}
+
+SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto records = readCpiRecords(profile, cancelled);
+  return decodeSavedCpiProfile(records.factory, records.custom);
 }
 
 void HidDevice::selectCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
@@ -252,6 +257,79 @@ void HidDevice::selectCpiPreset(const DeviceProfile& profile, const usize preset
   sendFeature(report);
   if (readActiveCpiPreset() != presetIndex) {
     throw DeviceError("Could not confirm CPI preset {} after sending the selection.", presetIndex + 1);
+  }
+}
+
+void HidDevice::setProfileWriteMode(const bool enabled) const {
+  HidReport request{kReportId, kProfileWriteMode};
+  request[kProfileWriteModeOffset] = static_cast<std::byte>(enabled);
+  const auto reply = exchange(request);
+  if (reply[kProfileWriteModeOffset] != request[kProfileWriteModeOffset]) {
+    throw DeviceError("The mouse did not confirm {} profile write mode.", enabled ? "entering" : "leaving");
+  }
+}
+
+void HidDevice::writeCustomCpiRecord(const CpiRecord& record) const {
+  const auto chunks = makeCpiWriteChunks(record);
+  HidReport finish{
+      kReportId,
+      kProfileTransfer,
+      kProfileWriteFinish,
+      static_cast<std::byte>(kCustomCpiWord >> 8u),
+      static_cast<std::byte>(kCustomCpiWord & 0xffu)};
+  storeLittleEndianWord(finish, kFlashHeaderSize, kFlashProfileMarker);
+
+  std::exception_ptr failure;
+  try {
+    setProfileWriteMode(true);
+    std::this_thread::sleep_for(kProfileFlashSettleTime);
+    for (const auto& chunk : chunks) {
+      sendFeature(chunk);
+      std::this_thread::sleep_for(kProfileFlashSettleTime);
+    }
+    sendFeature(finish);
+    std::this_thread::sleep_for(kProfileFlashSettleTime);
+  } catch (...) {
+    failure = std::current_exception();
+  }
+
+  // The mouse may have entered write mode before an error reached the host.
+  try {
+    setProfileWriteMode(false);
+  } catch (const DeviceError& error) {
+    throw DeviceError("Could not confirm that profile write mode closed. Reconnect the mouse. {}", error.message());
+  }
+  if (failure) {
+    std::rethrow_exception(failure);
+  }
+}
+
+void HidDevice::saveStartupCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto updated = makeStartupCpiRecord(records.custom, presetIndex);
+  if (updated == records.custom) {
+    return;
+  }
+
+  const HidReport request{
+      kReportId, kProfileTransfer, {}, static_cast<std::byte>(kCustomCpiWord >> 8u), static_cast<std::byte>(kCustomCpiWord & 0xffu)};
+  const auto header = exchange(request);
+  constexpr usize headerSize = kCpiPresetCountWord * kFlashWordSize;
+  if (!std::ranges::equal(std::span{header}.first(kFlashHeaderSize), std::span{request}.first(kFlashHeaderSize)) ||
+      !std::ranges::equal(std::span{header}.subspan(kFlashHeaderSize, headerSize), std::span{records.custom}.first(headerSize))) {
+    throw DeviceError("The custom CPI profile header changed before saving. Read the profile and retry.");
+  }
+  if (cancelled && cancelled()) {
+    throw DeviceError("Saving the startup CPI preset was interrupted before writing.");
+  }
+
+  // Complete the flash transaction and verify the result before allowing interruption again.
+  writeCustomCpiRecord(updated);
+  CpiRecord readback{};
+  const std::array ranges{FlashRange{kCustomCpiWord, readback}};
+  readFlash(profile, ranges, {});
+  if (readback != updated) {
+    throw DeviceError("The saved CPI profile did not match the requested update.");
   }
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <span>
 #include <string_view>
@@ -85,6 +86,18 @@ inline constexpr u16 kFactoryCpiWord = 0x1966;
 inline constexpr u16 kCustomCpiWord = 0x2400;
 inline constexpr usize kCpiRecordWords = 0x80;
 inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;
+using CpiRecord = std::array<std::byte, kCpiRecordSize>;
+
+inline constexpr std::byte kProfileWriteMode{0x20};
+inline constexpr usize kProfileWriteModeOffset = 7;
+inline constexpr std::byte kProfileTransfer{0x2f};
+inline constexpr std::byte kProfileWriteChunk{0x79};
+inline constexpr std::byte kProfileWriteFinish{0x01};
+inline constexpr std::byte kProfileWriteFlag{0x80};
+inline constexpr usize kProfileWriteChunkWords = 0x10;
+inline constexpr usize kProfileWriteChunkSize = kProfileWriteChunkWords * kFlashWordSize;
+inline constexpr usize kCpiWriteChunkCount = kCpiRecordWords / kProfileWriteChunkWords;
+inline constexpr auto kProfileFlashSettleTime = std::chrono::milliseconds{30};
 inline constexpr u16 kCustomCpiHeader = 0xffff;
 inline constexpr usize kCpiChecksumWord = 2;
 inline constexpr usize kCpiWeightedChecksumWord = 3;
