@@ -210,11 +210,12 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [x] **Reset settings in normal mode.** `bloody reset` switches to factory
   CPI and button profiles, preserves brightness, and verifies that the mouse
   returns in normal mode. Verified on the A70 with two matching flash reads.
-- [ ] **Recover from the bootloader on macOS.**
+- [x] **Recover from the bootloader on macOS.**
   - [x] Capture WorkShop's bootloader HID reports and identify its factory image.
   - [x] Generate the matching reports from the factory image in `bloody recover`.
-  - [ ] Verify `bloody recover --apply` from `09da:d022` on the A70.
-  - WorkShop 8 remains the [verified hardware recovery path](docs/a70-recovery.md).
+  - [x] Verify `bloody recover --apply` from `09da:d022` on the A70,
+    including resuming after a USB reset and returning to Key Programming.
+  - See the [recovery procedure](docs/a70-recovery.md) for the factory image and Windows fallback.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

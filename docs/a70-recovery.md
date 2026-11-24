@@ -21,8 +21,10 @@ that enumerates as `09da:d022`, use the firmware recovery procedure.
 
 The native command reproduces a successful WorkShop recovery into Key
 Programming mode (firmware `0x13`, configuration usage `ff32:04ec`).
-The report sequence has been verified offline. A hardware recovery with
-the macOS CLI is still pending.
+The macOS CLI restored an A70 from `09da:d022` and verified this
+identity after restart. If macOS resets the USB connection during upload,
+the CLI can reopen the loader on the same port and repeat the interrupted
+flash sector.
 
 Keep a copy of `A60cir_P3332A_4EC_0_13.sn8encode5` from the installed
 WorkShop 8 `FW\USB` folder. The CLI uses this file directly on macOS.

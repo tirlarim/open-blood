@@ -216,9 +216,6 @@ public:
         match = device;
       }
     }
-    if (match == nullptr) {
-      throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
-    }
     return match;
   }
 
@@ -252,6 +249,23 @@ DeviceStatus singleNormalDevice(const DeviceProfile& profile, const std::string_
     throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", description, statuses.size());
   }
   return std::move(statuses.front());
+}
+
+std::optional<DeviceStatus> waitForBootloaderReconnect(const DeviceProfile& profile, const DeviceStatus& previous) {
+  const auto deadline = std::chrono::steady_clock::now() + kBootloaderReconnectTimeout;
+  while (std::chrono::steady_clock::now() < deadline) {
+    auto statuses = enumerateUsbDevices(profile);
+    const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
+    if (fresh != statuses.end() && fresh->state == ConnectionState::bootloader && fresh->registryEntryId &&
+        fresh->registryEntryId != previous.registryEntryId) {
+      const HidDevices hidDevices(profile.vendorId);
+      if (hidDevices.findBootloader(*fresh) != nullptr) {
+        return std::move(*fresh);
+      }
+    }
+    std::this_thread::sleep_for(kResetReconnectInterval);
+  }
+  return std::nullopt;
 }
 
 template <typename Operation>
@@ -375,22 +389,53 @@ void recoverA70(const A70RecoveryImage& image, const std::function<bool()>& canc
   if (statuses.size() != 1) {
     throw DeviceError("Recovery requires exactly one mouse in bootloader mode (09da:d022). Found {}.", statuses.size());
   }
-  const auto& before = statuses.front();
-  if (!before.locationId || !before.registryEntryId) {
+  auto current = std::move(statuses.front());
+  if (!current.locationId || !current.registryEntryId) {
     throw DeviceError("Could not identify the bootloader USB connection.");
   }
-  {
-    const HidDevices hidDevices(profile.vendorId);
-    const HidDevice bootloader(hidDevices.findBootloader(before), 0);
-    bootloader.writeRecoveryFirmware(image, cancelled);
+
+  usize firstReport = 0;
+  bool writeInterrupted = false;
+  for (usize attempt = 0;; ++attempt) {
+    const auto interruption = [&]() -> std::optional<RecoveryWriteInterruption> {
+      const HidDevices hidDevices(profile.vendorId);
+      const auto target = hidDevices.findBootloader(current);
+      if (target == nullptr) {
+        throw DeviceError("The A70 bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
+      }
+      try {
+        const HidDevice bootloader(target, 0);
+        const auto progress = bootloader.writeRecoveryFirmware(image, firstReport, writeInterrupted ? std::function<bool()>{} : cancelled);
+        writeInterrupted = writeInterrupted || progress.has_value();
+        return progress;
+      } catch (const IokitError& error) {
+        if (!isHidConnectionInterrupted(error.result())) {
+          throw;
+        }
+        return RecoveryWriteInterruption{firstReport, error.result()};
+      }
+    }();
+    if (!interruption) {
+      break;
+    }
+    const auto reportIndex = interruption->reportIndex;
+    auto fresh = attempt < kRecoveryRetries ? waitForBootloaderReconnect(profile, current) : std::nullopt;
+    if (!fresh) {
+      throw iokitError(fmt::format("Recovery stopped at write report {} of {}", reportIndex + 1, image.reports().size() - 1),
+                       interruption->result);
+    }
+    // Replay the interrupted sector from its erase report. The final marker can be sent again on its own.
+    firstReport = reportIndex - reportIndex % kA70RecoveryBlocksPerSector;
+    current = std::move(*fresh);
+    Logger::info("Bootloader reconnected at report {}. Starting again from report {}.", reportIndex + 1, firstReport + 1);
   }
 
   const auto deadline = std::chrono::steady_clock::now() + kRecoveryReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
     auto connected = enumerateUsbDevices(profile);
-    const auto after = std::ranges::find(connected, before.locationId, &DeviceStatus::locationId);
+    const auto after = std::ranges::find(connected, current.locationId, &DeviceStatus::locationId);
     if (after != connected.end() && after->state == ConnectionState::detected && after->registryEntryId &&
-        after->registryEntryId != before.registryEntryId) {
+        after->registryEntryId != current.registryEntryId) {
       const HidDevices hidDevices(profile.vendorId);
       identifyDevice(*after, hidDevices, profile);
       if (after->identity) {

@@ -1022,3 +1022,18 @@ The SHA-256 of the concatenated 976 block reports, commit, and
 restart is `6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef`.
 The CLI checks this digest as well as the factory file's digest before
 opening a bootloader for recovery.
+
+### Native macOS recovery
+
+On the test Mac, the bootloader's interrupt endpoint `0x81` returned
+USB transaction errors. macOS reset the device about every 4.3 seconds,
+which interrupted the HID feature upload. The CLI waits for a new
+bootloader registry entry at the same USB location, checks its hardware
+value and signature again, and repeats the interrupted sector from its
+erase report. It sends the validity marker after all flash blocks have
+been accepted.
+
+In the successful run, a USB reset interrupted report 820. The CLI
+reopened the loader, repeated the sector starting at report 817, and
+completed the upload. The A70 returned as `09da:5575`, firmware
+`0x13`, configuration usage `ff32:04ec` on the original port.

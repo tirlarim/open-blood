@@ -51,9 +51,13 @@ void checkCancellation(const std::function<bool()>& cancelled) {
 
 }  // namespace
 
-DeviceError iokitError(std::string_view operation, const IOReturn result) {
+IokitError iokitError(std::string_view operation, const IOReturn result) {
   const char* message = mach_error_string(result);
-  return DeviceError("{}: {} (0x{:08x})", operation, message ? message : "IOKit error", static_cast<u32>(result));
+  return IokitError(result, fmt::format("{}: {} (0x{:08x})", operation, message ? message : "IOKit error", static_cast<u32>(result)));
+}
+
+bool isHidConnectionInterrupted(const IOReturn result) {
+  return result == kIOReturnNotReady || result == kIOReturnNoDevice || result == kIOReturnOffline;
 }
 
 HidDevice::HidDevice(IOHIDDeviceRef device, const u16 usage) : device_(device), usage_(usage) {
@@ -67,10 +71,13 @@ HidDevice::~HidDevice() {
   IOHIDDeviceClose(device_, kIOHIDOptionsTypeNone);
 }
 
-void HidDevice::sendFeature(const HidReport& request) const {
+IOReturn HidDevice::setFeature(const HidReport& request) const {
   constexpr auto reportId = std::to_integer<CFIndex>(kReportId);
-  const auto result =
-      IOHIDDeviceSetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<const u8*>(request.data()), request.size());
+  return IOHIDDeviceSetReport(device_, kIOHIDReportTypeFeature, reportId, reinterpret_cast<const u8*>(request.data()), request.size());
+}
+
+void HidDevice::sendFeature(const HidReport& request) const {
+  const auto result = setFeature(request);
   if (result != kIOReturnSuccess) {
     throw iokitError("Sending a HID feature report", result);
   }
@@ -307,7 +314,8 @@ void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<
   sendFeature({kReportId, kRestartDevice});
 }
 
-void HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const std::function<bool()>& cancelled) const {
+std::optional<RecoveryWriteInterruption> HidDevice::writeRecoveryFirmware(
+    const A70RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
   const auto hardware = exchange({kReportId, kBootloaderReadHardware});
   if (!std::ranges::equal(std::span{hardware}.subspan<kFlashHeaderSize, kA70BootloaderHardware.size()>(), kA70BootloaderHardware)) {
     throw DeviceError("The connected bootloader hardware does not match the verified A70.");
@@ -324,11 +332,13 @@ void HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const std::
 
   // Complete the update once an erase has started. Never commit after a failed block.
   const auto reports = image.reports();
-  for (usize index = 0; index + 1 < reports.size(); ++index) {
-    try {
-      sendFeature(reports[index]);
-    } catch (const DeviceError& error) {
-      throw DeviceError("Recovery stopped at write report {} of {}. {}", index + 1, reports.size() - 1, error.message());
+  for (usize index = firstReport; index + 1 < reports.size(); ++index) {
+    const auto result = setFeature(reports[index]);
+    if (isHidConnectionInterrupted(result)) {
+      return RecoveryWriteInterruption{index, result};
+    }
+    if (result != kIOReturnSuccess) {
+      throw iokitError(fmt::format("Recovery stopped at write report {} of {}", index + 1, reports.size() - 1), result);
     }
   }
   try {
@@ -337,6 +347,7 @@ void HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const std::
     // The bootloader may disconnect before the host receives the restart result.
     Logger::debug("{}", getExceptionChain(error));
   }
+  return std::nullopt;
 }
 
 KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {

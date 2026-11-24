@@ -114,6 +114,8 @@ inline constexpr u16 kA70RecoveryEndWord = 0x3e00;
 inline constexpr u16 kA70RecoverySectorWords = 128;
 inline constexpr u16 kA70RecoveryBlockWords = 16;
 inline constexpr usize kA70RecoveryBlockCount = (kA70RecoveryEndWord - kA70RecoveryFirstWord) / kA70RecoveryBlockWords;
+inline constexpr usize kA70RecoveryBlocksPerSector = kA70RecoverySectorWords / kA70RecoveryBlockWords;
+static_assert(kA70RecoveryFirstWord % kA70RecoverySectorWords == 0 && kA70RecoveryEndWord % kA70RecoverySectorWords == 0);
 inline constexpr usize kA70RecoveryLowProductIdWord = 0x0528;
 inline constexpr usize kA70RecoveryHighProductIdWord = 0x0529;
 inline constexpr u16 kA70RecoveryCommitMarker = 0xa4a4;
@@ -126,6 +128,8 @@ inline constexpr std::byte kBootloaderWrite{0x01};
 inline constexpr std::byte kBootloaderWriteBlock{0x78};
 inline constexpr std::byte kBootloaderWriteMode{0x60};
 inline constexpr std::byte kBootloaderEraseSector{0x80};
+inline constexpr usize kRecoveryRetries = 3;
+inline constexpr auto kBootloaderReconnectTimeout = std::chrono::seconds{2};
 inline constexpr auto kRecoveryReconnectTimeout = std::chrono::seconds{15};
 inline constexpr u16 kFlashAccessProbeAddress = 0x0200;
 inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{

@@ -10,8 +10,8 @@
 
 namespace ob {
 
-class DeviceError;
 class A70RecoveryImage;
+class IokitError;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
@@ -25,7 +25,13 @@ struct SavedCpiProfile;
 struct SensorCalibrationStatus;
 enum class LightingEffect : u8;
 
-[[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
+[[nodiscard]] IokitError iokitError(std::string_view operation, IOReturn result);
+[[nodiscard]] bool isHidConnectionInterrupted(IOReturn result);
+
+struct RecoveryWriteInterruption {
+  usize reportIndex;
+  IOReturn result;
+};
 
 class HidDevice : private NonCopyable {
 public:
@@ -40,7 +46,8 @@ public:
       const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
-  void writeRecoveryFirmware(const A70RecoveryImage& image, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::optional<RecoveryWriteInterruption> writeRecoveryFirmware(
+      const A70RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
   [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -71,6 +78,7 @@ private:
     CpiRecord custom;
   };
 
+  [[nodiscard]] IOReturn setFeature(const HidReport& request) const;
   void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
