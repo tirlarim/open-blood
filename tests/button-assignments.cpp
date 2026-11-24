@@ -85,6 +85,48 @@ TEST(ButtonAssignments, ReadsTheActiveTableWithButtonStatusFlags) {
   EXPECT_EQ(status->buttonTableIndex, 2);
 }
 
+TEST(ButtonAssignments, ReadsReverseYAxisAndEncodesCpiCycle) {
+  auto record = makeButtonProfile();
+  storeLittleEndianWord(record, (40 + 8) * kFlashWordSize, 0x260b);
+  updateProfileChecksums(record);
+  const auto cpi = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::cpi, 2});
+  const auto cycleBinding = decodeButtonAssignments(cpi, true, 0).inputs[std::to_underlying(ButtonInput::topN)];
+  const auto reverseBinding = decodeButtonAssignments(cpi, true, 0).inputs[std::to_underlying(ButtonInput::forward)];
+  EXPECT_EQ(cycleBinding.words, (ButtonActionWords{0x2626, 0x262e}));
+  EXPECT_EQ(cycleBinding.action, "CPI Cycling");
+  EXPECT_EQ(reverseBinding.words, (ButtonActionWords{0x260b, 0x262e}));
+  EXPECT_EQ(reverseBinding.action, "Reverse Y-axis");
+}
+
+TEST(ButtonAssignments, ReusesTheCapturedOfficeKeySequence) {
+  const auto record = makeButtonProfile();
+  const ButtonAction copy{ButtonActionKind::office, std::to_underlying(OfficeAction::copy)};
+  const auto changed = makeButtonAssignmentRecord(record, 0, ButtonInput::top1, copy);
+  const auto binding = decodeButtonAssignments(changed, true, 0).inputs[std::to_underlying(ButtonInput::top1)];
+  EXPECT_EQ(binding.action, "Copy (Ctrl+C)");
+  const auto assertWords = [&](const u16 reference, const std::array<u16, 3> expected) {
+    ASSERT_EQ(reference & 0xc000, 0xc000);
+    const auto start = static_cast<usize>(reference & 0x3fff);
+    ASSERT_LE(start + expected.size(), changed.size() / kFlashWordSize);
+    for (usize index = 0; index < expected.size(); ++index) {
+      EXPECT_EQ(littleEndianWord(changed, (start + index) * kFlashWordSize), expected[index]);
+    }
+  };
+  assertWords(binding.words.press, {0x2301, 0x2106, 0x262f});
+  ASSERT_TRUE(binding.words.release);
+  assertWords(*binding.words.release, {0x2006, 0x2201, 0x262f});
+  EXPECT_EQ(makeButtonAssignmentRecord(changed, 0, ButtonInput::top1, copy), changed);
+}
+
+TEST(ButtonAssignments, DistinguishesTheTwoCapturedStopActions) {
+  const auto record = makeButtonProfile();
+  const auto playback = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::media, 1});
+  const auto browser = makeButtonAssignmentRecord(playback, 0, ButtonInput::top1, {ButtonActionKind::media, 2});
+  const auto assignments = decodeButtonAssignments(browser, true, 0);
+  EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::topN)].words, (ButtonActionWords{0x34b7, 0x30b7}));
+  EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::top1)].words, (ButtonActionWords{0x3626, 0x3226}));
+}
+
 TEST(CommandLine, RequiresOneButtonAssignmentAction) {
   const std::array valid{"bloody", "button-set", "middle", "--key", "a"};
   const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(valid.size()), valid.data()));

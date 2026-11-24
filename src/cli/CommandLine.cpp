@@ -37,6 +37,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string mouseAction;
   std::string scrollDirection;
   std::string cpiDirection;
+  std::string officeAction;
+  std::string mediaAction;
   bool noButtonAction{};
   bool saveSensorCalibration{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
@@ -58,7 +60,14 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
   actionOptions->add_option("--mouse", mouseAction, "Mouse button action")->check(CLI::IsMember(kMouseActionNames));
   actionOptions->add_option("--scroll", scrollDirection, "Vertical scroll action")->check(CLI::IsMember(kButtonDirectionNames));
-  actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset")->check(CLI::IsMember(kButtonDirectionNames));
+  actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset")->check(CLI::IsMember(kButtonCpiActionNames));
+  actionOptions->add_option("--office", officeAction, "Built-in Office Hot Keys action")->check(CLI::IsMember(kOfficeActionNames));
+  constexpr auto mediaNames = [] {
+    std::array<std::string_view, kMediaActions.size()> names{};
+    std::ranges::transform(kMediaActions, names.begin(), &MediaAction::argument);
+    return names;
+  }();
+  actionOptions->add_option("--media", mediaAction, "Built-in Multi-Media Hot Keys action")->check(CLI::IsMember(mediaNames));
   actionOptions->add_flag("--none", noButtonAction, "Use No Setting");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
   auto* brightnessSet = cli.add_subcommand("brightness-set", "Save and apply the lighting brightness");
@@ -146,7 +155,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     } else if (!scrollDirection.empty()) {
       action = {ButtonActionKind::scroll, indexOf(kButtonDirectionNames, scrollDirection)};
     } else if (!cpiDirection.empty()) {
-      action = {ButtonActionKind::cpi, indexOf(kButtonDirectionNames, cpiDirection)};
+      action = {ButtonActionKind::cpi, indexOf(kButtonCpiActionNames, cpiDirection)};
+    } else if (!officeAction.empty()) {
+      action = {ButtonActionKind::office, indexOf(kOfficeActionNames, officeAction)};
+    } else if (!mediaAction.empty()) {
+      action = {ButtonActionKind::media, indexOf(mediaNames, mediaAction)};
     }
     return ButtonSetCommand{.input = static_cast<ButtonInput>(indexOf(kButtonInputNames, buttonInput)), .action = action};
   }

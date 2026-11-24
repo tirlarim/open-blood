@@ -145,29 +145,36 @@ prototype and WorkShop captures record progress toward unchecked items.
     click → `A` and wheel up → `B` immediately and after USB reconnect.
     Flash comparisons confirmed that the other six profiles kept their
     assignments. The CLI restored the original middle click and scrolling.
-  - [ ] **Decode and verify the remaining built-in options.** Capture one
-    changed binding at a time. For each action, record the stored data and
+  - [ ] **Decode and verify the remaining built-in options.** Capture named
+    bindings in known slots. For each action, record the stored data and
     emitted HID event or the WorkShop/Windows dependency. Verify macOS
     behavior for the supported actions, including built-in shortcuts whose
     Windows labels specify `Ctrl`. Check whether the submenu choices vary
     by input and profile before enforcing assignment constraints in the CLI.
-    - [ ] **No Setting and Keyboard…** Determine what No Setting does to
-      the input. Map the keys available in the Keyboard dialog, starting
+    - [ ] **No Setting and Keyboard…** No Setting suppressed middle click
+      on macOS. Map the keys available in the Keyboard dialog, starting
       with the captured F8 example.
-    - [ ] **Mouse.** Decode and verify the click, side, wheel, and Reverse
-      Y-axis actions in the [action list](WORKSHOP_UI.md#built-in-action-choices).
+    - [ ] **Mouse.** The CLI recognizes the captured Reverse Y-axis code.
+      The macOS pointer and wheel tests showed no reversal. Verify its WorkShop
+      behavior and check click, side, and wheel actions across inputs.
     - [ ] **CPI.** CPI-, CPI+, CPI Cycling. Verify how the actions traverse
       enabled presets.
-    - [ ] **Office Hot Keys.** Distinguish keyboard shortcuts, click actions,
-      and commands that depend on WorkShop or Windows.
+    - [ ] **Office Hot Keys.** Copy, Paste, Delete, Double Click, and
+      Triple Click have CLI encoders. Verified Copy's HID events and
+      Double Click on macOS. Triple Fire, Open Web, Paste Text,
+      and Minimum have captured records. Verify host behavior and capture
+      the remaining actions.
     - [ ] **Multi-Media Hot Keys.** Distinguish browser and playback actions,
-      including the two Stop entries. Identify the Sleep and Shut down
-      events without executing the corresponding OS actions.
-    - [ ] **Screen Function.** Determine how Screen Capture is dispatched.
-    - [ ] **Mouse Gestures.** Identify where gesture assignments are stored
-      and where the gesture is recognized.
-    - [ ] **Sniper Rifle.** Determine what the six selectable assignments
-      refer to and how their references are stored.
+      including the two Stop entries. The CLI encodes both Stops and Mute.
+      Mute worked on macOS.
+      Identify the Sleep and Shut down events without executing the
+      corresponding OS actions.
+    - [ ] **Screen Function.** Screen Capture saved the No Setting pair
+      in the tested button slot. Determine how WorkShop dispatches it.
+    - [ ] **Mouse Gestures.** The tested gesture binding saved the No Setting
+      pair. Identify where assignments are stored and recognized.
+    - [ ] **Sniper Rifle.** Captured all six choices. Verify the associated
+      CPI override data and whether WorkShop can change the saved sequences.
 - [ ] **Left Click Programming.** Cover the `1`, `N`, and `3` click modes,
   inherited assignments, left/right button swap, and wheel LED indicators.
 - [ ] **Switch on-board profiles and programming templates.** Cover profile

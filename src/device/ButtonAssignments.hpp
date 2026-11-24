@@ -9,12 +9,27 @@
 namespace ob {
 
 enum class ButtonInput : u8 { left, right, middle, back, forward, top1, topN, top3, scrollUp, scrollDown };
-enum class ButtonActionKind : u8 { keyboard, mouse, cpi, scroll, unassigned };
+enum class ButtonActionKind : u8 { keyboard, mouse, cpi, scroll, unassigned, office, media };
+enum class OfficeAction : u8 { copy, paste, deleteKey, doubleClick, tripleClick };
 
 inline constexpr std::array<std::string_view, 10>
     kButtonInputNames{"left", "right", "middle", "back", "forward", "1", "n", "3", "scroll-up", "scroll-down"};
 inline constexpr std::array<std::string_view, 5> kMouseActionNames{"left", "right", "middle", "back", "forward"};
+inline constexpr std::array<std::string_view, 3> kButtonCpiActionNames{"up", "down", "cycle"};
 inline constexpr std::array<std::string_view, 2> kButtonDirectionNames{"up", "down"};
+inline constexpr std::array<std::string_view, 5> kOfficeActionNames{"copy", "paste", "delete", "double-click", "triple-click"};
+
+struct MediaAction {
+  std::string_view argument;
+  std::string_view label;
+  u16 usage;
+};
+
+inline constexpr std::array kMediaActions{
+    MediaAction{"mute", "Mute", 0x0e2},
+    MediaAction{"playback-stop", "Playback Stop", 0x0b7},
+    MediaAction{"browser-stop", "Browser Stop", 0x226},
+};
 
 struct KeyboardKey {
   std::string_view name;

@@ -689,6 +689,64 @@ that the tables for profiles 2–7 matched their original bytes. The CLI
 restored both default actions. A separate lab restore reproduced the
 initial flash image byte for byte.
 
+### No Setting, Reverse Y-axis, and CPI Cycling
+
+A single WorkShop Apply on the first Full Key Programming profile
+captured these button assignments. Both checksums validated.
+
+| Input in the capture | WorkShop action | Press and release words |
+| --- | --- | --- |
+| Middle click | No Setting | `262e 262e` |
+| Upper side button | Reverse Y-axis | `260b 262e` |
+| `N` | CPI Cycling | `2626 262e` |
+
+The CLI accepts `--none` and `--cpi cycle`. With five presets enabled,
+pressing the CPI Cycling binding on macOS changed active preset 5 to
+preset 1. The CLI decodes Reverse Y-axis. With the captured words set
+on the A70, moving the mouse away from the operator produced negative
+HID Y counts both before and after pressing the assigned button.
+Upward wheel steps also retained positive HID wheel counts across a
+separate toggle test. Middle click set to No Setting produced no button
+event during the macOS test.
+
+### Office, media, and other assignment captures
+
+The button table points to sequences with `c000 | word_offset`.
+A sequence ends with `262f`. In these captures, `262e` in the
+release entry means that release has no separate action.
+
+| WorkShop option | Saved button action |
+| --- | --- |
+| Copy and Paste | Press sequence `2301 21xx 262f`. Release sequence `20xx 2201 262f`. The keyboard usage is `06` for C and `19` for V. The modifier is left Control. |
+| Delete | Keyboard press `214c`, release `204c`. |
+| Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
+| Triple Fire | A distinct press sequence with three left-button pairs, delays, and movement words `408f` and `7f8f`. |
+| Mute | Consumer usage `0e2`, pair `34e2 30e2`. |
+| First Stop (browser) | Consumer usage `226`, pair `3626 3226`. |
+| Second Stop (playback) | Consumer usage `0b7`, pair `34b7 30b7`. |
+| Open Web | A press sequence beginning with the GUI modifier and R, then keyboard input for a URL. WorkShop did not prompt for a URL during this capture. The user observed the Windows Run shortcut. |
+| Screen Capture, Mouse Gestures, Paste Text, Minimum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. Host dispatch and storage require a separate check. |
+
+The A70 emitted left Control and keyboard C press/release events for the
+CLI Copy binding on macOS. The Double Click binding emitted successive
+left-button down/up pairs. macOS applications choose how to handle the
+resulting input. The Mute binding toggled mute on macOS. The two Stop
+bindings match the captured press/release words on readback. Their
+application behavior remains unverified.
+
+The six Sniper Rifle options also produced different data. The profile
+contents may depend on WorkShop's configured presets. The table records
+the sequences observed on this device.
+
+| Option | Press | Release |
+| --- | --- | --- |
+| Sniper Rifle 1 | `2628` | `2629` |
+| Sniper Rifle 2 | `2502 2628 262f` | `2402 2629 262f` |
+| Sniper Rifle 3 | `2502 2810 2402 2628 262f` | `2402 2629 262f` |
+| Sniper Rifle 4 | `2502 2878 2402 2878 2502 2864 2402 2628 262f` | `2402 2629 262f` |
+| Sniper Rifle 5 | `2502 28e6 2501 2810 2401 2832 2402 280a 262f` | `262e` |
+| Sniper Rifle 6 | `2501 2810 2401 2832 2120 2810 2020 2832 2114 2810 2014 2832 262f` | `262e` |
+
 ## Settings reset in normal mode on firmware `0x13`
 
 The WorkShop button-page Reset sent the following zero-padded 64-byte

@@ -57,10 +57,74 @@ std::string keyboardName(const u16 usage) {
   return key == kKeyboardKeys.end() ? fmt::format("Keyboard usage 0x{:02x}", usage) : fmt::format("Keyboard {}", key->name);
 }
 
+constexpr std::array kDoubleClickWords{
+    static_cast<u16>(kMousePress | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMouseRelease | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMousePress | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMouseRelease | 1),
+    kButtonSequenceEnd};
+constexpr std::array kTripleClickWords{
+    static_cast<u16>(kMousePress | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMouseRelease | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMousePress | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMouseRelease | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMousePress | 1),
+    kRepeatedClickDelay,
+    static_cast<u16>(kMouseRelease | 1),
+    kButtonSequenceEnd};
+constexpr u16 kCopyKeyUsage = 0x06;
+constexpr u16 kPasteKeyUsage = 0x19;
+constexpr u16 kDeleteKeyUsage = 0x4c;
+
+constexpr std::array<u16, 3> shortcutPress(const u16 usage) {
+  return {kKeyboardCtrlPress, static_cast<u16>(kKeyboardPress | usage), kButtonSequenceEnd};
+}
+
+constexpr std::array<u16, 3> shortcutRelease(const u16 usage) {
+  return {static_cast<u16>(kKeyboardRelease | usage), kKeyboardCtrlRelease, kButtonSequenceEnd};
+}
+
+bool matchesSequence(const std::span<const std::byte> record, const u16 reference, const std::span<const u16> sequence) {
+  const auto start = static_cast<usize>(reference & kButtonPointerMask);
+  if ((reference & kButtonSequenceFlag) != kButtonSequenceFlag || start + sequence.size() > record.size() / kFlashWordSize) {
+    return false;
+  }
+  for (usize index = 0; index < sequence.size(); ++index) {
+    if (word(record, start + index) != sequence[index]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::string describeAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
   const auto [press, release] = words;
   if ((press & 0xff00u) == kKeyboardPress && release == (kKeyboardRelease | (press & 0xffu))) {
     return keyboardName(static_cast<u16>(press & 0xffu));
+  }
+  for (const auto& media : kMediaActions) {
+    if (press == (kConsumerPress | media.usage) && release == (kConsumerRelease | media.usage)) {
+      return std::string{media.label};
+    }
+  }
+  if (press == kButtonSniperPress && release == kButtonSniperRelease) {
+    return "Sniper CPI override";
+  }
+  if (release) {
+    if (matchesSequence(record, press, shortcutPress(kCopyKeyUsage)) && matchesSequence(record, *release, shortcutRelease(kCopyKeyUsage))) {
+      return "Copy (Ctrl+C)";
+    }
+    if (matchesSequence(record, press, shortcutPress(kPasteKeyUsage)) &&
+        matchesSequence(record, *release, shortcutRelease(kPasteKeyUsage))) {
+      return "Paste (Ctrl+V)";
+    }
   }
   for (usize index = 0; index < kMouseActionNames.size(); ++index) {
     const auto mask = 1u << index;
@@ -69,6 +133,12 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     }
   }
   if (!release || *release == kButtonNoAction) {
+    if (matchesSequence(record, press, kDoubleClickWords)) {
+      return "Double Click";
+    }
+    if (matchesSequence(record, press, kTripleClickWords)) {
+      return "Triple Click";
+    }
     switch (press) {
       case kButtonNoAction:
         return "No Setting";
@@ -78,6 +148,10 @@ std::string describeAction(const std::span<const std::byte> record, const Button
         return "CPI+";
       case kButtonCpiDown:
         return "CPI-";
+      case kButtonCpiCycle:
+        return "CPI Cycling";
+      case kButtonReverseY:
+        return "Reverse Y-axis";
       case kButtonScrollUp:
         return "Scroll Up";
       case kButtonScrollDown:
@@ -116,6 +190,35 @@ usize appendSection(std::vector<std::byte>& record, const std::span<const std::b
   return start;
 }
 
+u16 storeSequence(std::vector<std::byte>& record, const std::span<const u16> words) {
+  std::vector<std::byte> sequence(words.size() * kFlashWordSize);
+  for (usize index = 0; index < words.size(); ++index) {
+    storeLittleEndianWord(sequence, index * kFlashWordSize, words[index]);
+  }
+  for (usize offset = kButtonProfileHeaderSize; offset + sequence.size() <= record.size(); offset += kFlashWordSize) {
+    if (std::ranges::equal(std::span{record}.subspan(offset, sequence.size()), sequence)) {
+      return static_cast<u16>(kButtonSequenceFlag | (offset / kFlashWordSize));
+    }
+  }
+  return static_cast<u16>(kButtonSequenceFlag | appendSection(record, sequence));
+}
+
+ButtonActionWords encodeOfficeAction(std::vector<std::byte>& record, const OfficeAction action) {
+  switch (action) {
+    case OfficeAction::copy:
+      return {storeSequence(record, shortcutPress(kCopyKeyUsage)), storeSequence(record, shortcutRelease(kCopyKeyUsage))};
+    case OfficeAction::paste:
+      return {storeSequence(record, shortcutPress(kPasteKeyUsage)), storeSequence(record, shortcutRelease(kPasteKeyUsage))};
+    case OfficeAction::deleteKey:
+      return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
+    case OfficeAction::doubleClick:
+      return {storeSequence(record, kDoubleClickWords), kButtonNoAction};
+    case OfficeAction::tripleClick:
+      return {storeSequence(record, kTripleClickWords), kButtonNoAction};
+  }
+  throw DeviceError("Unrecognized Office Hot Keys action.");
+}
+
 ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput input, const ButtonAction action) {
   const auto wheel = isWheel(input);
   switch (action.kind) {
@@ -128,19 +231,8 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       if (!wheel) {
         return {press, release};
       }
-      std::array<std::byte, 4 * kFlashWordSize> sequence{};
-      storeLittleEndianWord(sequence, 0, press);
-      storeLittleEndianWord(sequence, kFlashWordSize, kWheelKeyDelay);
-      storeLittleEndianWord(sequence, 2 * kFlashWordSize, release);
-      storeLittleEndianWord(sequence, 3 * kFlashWordSize, kButtonSequenceEnd);
-      // Use the existing sequence on repeated writes of the same key.
-      for (usize offset = kButtonProfileHeaderSize; offset + sequence.size() <= record.size(); offset += kFlashWordSize) {
-        if (std::ranges::equal(std::span{record}.subspan(offset, sequence.size()), sequence)) {
-          return {static_cast<u16>(kButtonSequenceFlag | (offset / kFlashWordSize)), std::nullopt};
-        }
-      }
-      const auto start = appendSection(record, sequence);
-      return {static_cast<u16>(kButtonSequenceFlag | start), std::nullopt};
+      const std::array sequence{press, kWheelKeyDelay, release, kButtonSequenceEnd};
+      return {storeSequence(record, sequence), std::nullopt};
     }
     case ButtonActionKind::mouse:
       if (!wheel && action.value < kMouseActionNames.size()) {
@@ -148,11 +240,13 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
         return {static_cast<u16>(kMousePress | mask), static_cast<u16>(kMouseRelease | mask)};
       }
       break;
-    case ButtonActionKind::cpi:
-      if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < kButtonDirectionNames.size()) {
-        return {action.value == 0 ? kButtonCpiUp : kButtonCpiDown, kButtonNoAction};
+    case ButtonActionKind::cpi: {
+      constexpr std::array words{kButtonCpiUp, kButtonCpiDown, kButtonCpiCycle};
+      if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < words.size()) {
+        return {words[action.value], kButtonNoAction};
       }
       break;
+    }
     case ButtonActionKind::scroll:
       if (action.value < kButtonDirectionNames.size()) {
         return {action.value == 0 ? kButtonScrollUp : kButtonScrollDown, wheel ? std::nullopt : std::optional{kButtonNoAction}};
@@ -160,6 +254,17 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       break;
     case ButtonActionKind::unassigned:
       return {kButtonNoAction, wheel ? std::nullopt : std::optional{kButtonNoAction}};
+    case ButtonActionKind::office:
+      if (!wheel && input != ButtonInput::right) {
+        return encodeOfficeAction(record, static_cast<OfficeAction>(action.value));
+      }
+      break;
+    case ButtonActionKind::media:
+      if (!wheel && input != ButtonInput::right && action.value < kMediaActions.size()) {
+        const auto usage = kMediaActions[action.value].usage;
+        return {static_cast<u16>(kConsumerPress | usage), static_cast<u16>(kConsumerRelease | usage)};
+      }
+      break;
   }
   throw DeviceError("This action is unavailable for the selected input.");
 }

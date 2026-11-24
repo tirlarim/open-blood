@@ -210,15 +210,19 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ./cmake-build-debug-native-apple/bloody button-set middle --key a
 ./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
 ./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
+./cmake-build-debug-native-apple/bloody button-set n --cpi cycle
+./cmake-build-debug-native-apple/bloody button-set back --office double-click
+./cmake-build-debug-native-apple/bloody button-set forward --media mute
 ```
 
 `buttons` reads the active button profile by default and shows the raw
 words for unknown assignments. `button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
-keyboard keys, mouse clicks, scrolling, CPI up/down, and No Setting where
-supported. The command protects the reserved profile switch and the first
-profile's left click. Use `button-set --help` for supported inputs and
-actions.
+keyboard keys, mouse clicks, vertical scrolling, CPI up/down/cycling,
+No Setting, and selected Office and Multi-Media actions.
+Office Copy and Paste send Ctrl+C and Ctrl+V. The command protects the
+reserved profile switch and the first profile's left click. Use
+`button-set --help` for supported inputs and actions.
 
 ## Reset settings
 
