@@ -28,6 +28,7 @@ struct CpiTable {
   usize initialPresetIndex;
   std::optional<usize> enabledPresetCount;
   u16 reportRateCode;
+  u8 sensorCalibrationCode;
   std::vector<CpiPreset> presets;
 };
 
@@ -61,6 +62,7 @@ struct LiveCpiStatus {
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
 [[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
 [[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
+[[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, u8 level);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
     std::span<const std::byte, kCpiRecordSize> custom);

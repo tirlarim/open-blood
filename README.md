@@ -162,6 +162,18 @@ setting and the saved startup rate. `report-rate-set` accepts 125, 250,
 It verifies the saved profile and confirms the active rate without
 changing the selected CPI preset.
 
+## Read and set manual sensor calibration
+
+```sh
+./cmake-build-debug-native-apple/bloody calibration
+./cmake-build-debug-native-apple/bloody calibration-set 8
+```
+
+On the A70 with firmware `0x13`, `calibration` shows the active and saved
+levels and their modes. `calibration-set` accepts integer levels from 1 to
+16, selects manual Calibration mode, and saves the level in the enabled
+custom CPI profile. It verifies both the saved profile and the live level.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

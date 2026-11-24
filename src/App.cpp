@@ -10,6 +10,7 @@
 #include "device/FlashBackup.hpp"
 #include "device/KeyResponse.hpp"
 #include "device/ReportingRate.hpp"
+#include "device/SensorCalibration.hpp"
 #include "device/Status.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
@@ -170,6 +171,26 @@ i32 runCommand(const ReportingRateCommand& /*unused*/) {
 i32 runCommand(const ReportingRateSetCommand& command) {
   withFlashInterrupts([&] { saveReportingRate(command.hertz, isFlashInterrupted); });
   fmt::println("Saved and applied reporting rate: {} Hz", command.hertz);
+  return 0;
+}
+
+i32 runCommand(const SensorCalibrationCommand& /*unused*/) {
+  const auto status = withFlashInterrupts([] { return readSensorCalibrationStatus(isFlashInterrupted); });
+  const auto printLevel = [](const std::string_view label, const SensorCalibration calibration) {
+    fmt::println("{} sensor calibration: level {} ({})", label, calibration.level, calibration.manual ? "manual" : "preset");
+  };
+  printLevel("Active", status.active);
+  if (status.saved) {
+    printLevel("Saved", *status.saved);
+  } else {
+    fmt::println("Saved sensor calibration: unavailable");
+  }
+  return 0;
+}
+
+i32 runCommand(const SensorCalibrationSetCommand& command) {
+  withFlashInterrupts([&] { saveSensorCalibration(command.level, isFlashInterrupted); });
+  fmt::println("Saved and applied sensor calibration level {}", command.level);
   return 0;
 }
 

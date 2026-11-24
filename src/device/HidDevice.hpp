@@ -16,6 +16,7 @@ struct CpiAxes;
 struct KeyResponse;
 struct LiveCpiStatus;
 struct SavedCpiProfile;
+struct SensorCalibrationStatus;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
 
@@ -37,6 +38,9 @@ public:
   void setCpiPresetEnabled(const DeviceProfile& profile, usize presetIndex, bool enabled, const std::function<bool()>& cancelled) const;
   void setCustomCpiEnabled(const DeviceProfile& profile, bool enabled, const std::function<bool()>& cancelled) const;
   void saveReportingRate(const DeviceProfile& profile, u16 hertz, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(
+      const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveSensorCalibration(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

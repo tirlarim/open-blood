@@ -437,6 +437,33 @@ settings both read 500 Hz. Restoring 2000 Hz returned the flash image to
 its original state. These checks verify the configured rate. The USB
 packet interval remains unmeasured.
 
+## Manual sensor calibration on firmware `0x13`
+
+WorkShop exposes integer levels 1–16. With **Preset** selected, it shows
+level 16. In **Calibration** mode, the manual level is 16 minus the low
+nibble of the code. Bit 6 selects Calibration mode. The WorkShop trace
+showed `0x8c` for Preset and `0xcc` for level 4 in Calibration mode.
+Selecting level 1 sent `0xcf`.
+
+The zero-padded `07 13` request reads the active code in byte 8 of the
+feature reply. To apply a level, use `07 13 00 00 80 00 00 00 <code>`,
+with bit 7 set in the code as in WorkShop's live writes. The live reply
+can include that bit. The mode and level use the same encoding after USB
+power-up.
+
+The low byte of word 31 in the selected CPI profile holds the startup code.
+On the test A70, custom word `0x241f` originally held `0x004c` for level
+4. Factory word `0x1985` held `0xff00` for Preset mode. WorkShop sent
+`07 0a` after moving the slider to 1, but a full flash comparison showed
+no changes. After USB reconnection the mouse loaded level 4 again.
+
+`bloody calibration-set` saves the code with bit 7 clear to the custom
+CPI block, updates its two checksums, and verifies the block before the
+live `07 13` update. The A70 reported level 8 immediately and again after
+reconnecting. The full flash comparison found changes at words
+`0x2402`, `0x2403`, and `0x241f`. Restoring level 4 reproduced the
+original flash image.
+
 ## Key Response on firmware `0x13`
 
 The factory and custom button profile headers start at flash word addresses

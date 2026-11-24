@@ -88,15 +88,14 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [x] **Scroll wheel steps.** Documented as a Windows setting. Changes made
   in `main.cpl` are reflected in WorkShop.
 - [ ] **Sensor Calibration tab**
-  - [ ] **Manual setting**
-    - [ ] **Read.** Capture WorkShop while reading and changing the slider
-      to identify the setting. Verify the range, step, and encoding.
-      Show the selected level in the CLI and distinguish the active and
-      saved values if the mouse exposes both.
-    - [ ] **Write.** Set a valid slider level from the CLI. Verify when it
-      takes effect, read it back, and check persistence after reconnecting
-      USB. Compare the flash image to verify that unrelated settings are
-      preserved.
+  - [x] **Manual setting**
+    - [x] **Read.** `bloody calibration` shows the active and saved levels
+      and distinguishes Preset from manual Calibration mode. The WorkShop
+      slider uses integer levels from 1 to 16.
+    - [x] **Write.** `bloody calibration-set LEVEL` saves and applies a
+      manual level in a valid, enabled custom CPI profile. Verified level 8
+      immediately and after reconnecting USB. Only the calibration byte and
+      two checksums changed in the full flash comparison.
   - [ ] **Automatic calibration.** Capture the exchange from pressing
     **Calibration** until WorkShop displays the chosen level. Determine
     whether WorkShop or the mouse selects the level, what physical steps

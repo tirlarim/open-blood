@@ -5,6 +5,7 @@
 #include "device/CpiProfile.hpp"
 #include "device/ProfileRecord.hpp"
 #include "device/ReportingRate.hpp"
+#include "device/SensorCalibration.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
@@ -384,6 +385,30 @@ TEST(ReportingRate, ChangesOnlyTheRateWordAndChecksums) {
   const auto report = makeCpiSelectionReport(saved, 3);
   EXPECT_EQ(report[9], std::byte{3});
   EXPECT_EQ(report[13], std::byte{2});
+}
+
+TEST(SensorCalibration, DecodesPresetAndManualLevels) {
+  EXPECT_EQ(decodeSensorCalibration(0x8c), (SensorCalibration{.level = 16, .manual = false}));
+  EXPECT_EQ(decodeSensorCalibration(0x4c), (SensorCalibration{.level = 4, .manual = true}));
+  EXPECT_EQ(decodeSensorCalibration(0xcf), (SensorCalibration{.level = 1, .manual = true}));
+  EXPECT_EQ(encodeManualSensorCalibration(16), 0x40);
+}
+
+TEST(SensorCalibration, BuildsTheCapturedWriteRequest) {
+  const HidReport report{
+      std::byte{7}, std::byte{0x13}, {}, {}, std::byte{0x80}, {}, {}, {}, std::byte{0xcf},
+  };
+  EXPECT_EQ(makeSensorCalibrationWriteReport(encodeManualSensorCalibration(1)), report);
+}
+
+TEST(SensorCalibration, UpdatesOnlyTheCalibrationByteAndChecksums) {
+  auto expected = fourEnabledRecord;
+  const auto offset = 2 * kCpiSensorCalibrationWord;
+  const auto change = 0x4f - std::to_integer<i32>(expected[offset]);
+  storeLittleEndianWord(expected, 4, static_cast<u16>(littleEndianWord(expected, 4) + change));
+  storeLittleEndianWord(expected, 6, static_cast<u16>(littleEndianWord(expected, 6) + 31 * change));
+  expected[offset] = std::byte{0x4f};
+  EXPECT_EQ(makeSensorCalibrationRecord(fourEnabledRecord, 1), expected);
 }
 
 TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {

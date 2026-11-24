@@ -5,6 +5,7 @@
 #include "Error/DeviceError.hpp"
 #include "KeyResponse.hpp"
 #include "ProfileRecord.hpp"
+#include "SensorCalibration.hpp"
 #include "Status.hpp"
 #include "commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
@@ -401,6 +402,44 @@ void HidDevice::saveReportingRate(const DeviceProfile& profile, const u16 hertz,
     }
   } catch (const DeviceError& error) {
     throw DeviceError("The reporting rate was saved. Reconnect the mouse to apply it. {}", error.message());
+  }
+}
+
+SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled)
+    const {
+  const auto saved = readSavedCpiProfile(profile, cancelled);
+  const auto reply = exchange({kReportId, kSensorCalibration});
+  checkCancellation(cancelled);
+  SensorCalibrationStatus status{
+      .active = decodeSensorCalibration(std::to_integer<u8>(reply[kSensorCalibrationCodeOffset])), .saved = std::nullopt};
+  if (saved.source == CpiProfileSource::custom && saved.custom) {
+    status.saved = decodeSensorCalibration(saved.custom->sensorCalibrationCode);
+  } else if (saved.source == CpiProfileSource::factory) {
+    status.saved = decodeSensorCalibration(saved.factory.sensorCalibrationCode);
+  }
+  return status;
+}
+
+void HidDevice::saveSensorCalibration(const DeviceProfile& profile, const u8 level, const std::function<bool()>& cancelled) const {
+  const auto original = readCpiRecords(profile, cancelled).custom;
+  const auto updated = makeSensorCalibrationRecord(original, level);
+  const auto code = std::to_integer<u8>(updated[kCpiSensorCalibrationWord * kFlashWordSize]);
+  const auto live = exchange({kReportId, kSensorCalibration});
+  checkCancellation(cancelled);
+  saveCustomCpiRecord(profile, original, updated, cancelled);
+  const auto requested = decodeSensorCalibration(code);
+  if (decodeSensorCalibration(std::to_integer<u8>(live[kSensorCalibrationCodeOffset])) == requested) {
+    return;
+  }
+
+  try {
+    sendFeature(makeSensorCalibrationWriteReport(code));
+    const auto reply = exchange({kReportId, kSensorCalibration});
+    if (decodeSensorCalibration(std::to_integer<u8>(reply[kSensorCalibrationCodeOffset])) != requested) {
+      throw DeviceError("The active sensor calibration could not be confirmed.");
+    }
+  } catch (const DeviceError& error) {
+    throw DeviceError("Sensor calibration was saved. Reconnect the mouse to apply it. {}", error.message());
   }
 }
 

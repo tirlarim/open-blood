@@ -8,6 +8,7 @@
 #include "HidDevice.hpp"
 #include "KeyResponse.hpp"
 #include "ReportingRate.hpp"
+#include "SensorCalibration.hpp"
 #include "commons/CFPtr.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "commons/RegistryObject.hpp"
@@ -348,6 +349,18 @@ ReportingRateStatus readReportingRateStatus(const std::function<bool()>& cancell
 void saveReportingRate(const u16 hertz, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving the reporting rate", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.saveReportingRate(profile, hertz, cancelled);
+  });
+}
+
+SensorCalibrationStatus readSensorCalibrationStatus(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readSensorCalibrationStatus(profile, cancelled);
+  });
+}
+
+void saveSensorCalibration(const u8 level, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveSensorCalibration(profile, level, cancelled);
   });
 }
 

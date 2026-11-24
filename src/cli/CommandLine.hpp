@@ -18,6 +18,12 @@ struct ReportingRateSetCommand {
   u16 hertz;
 };
 
+struct SensorCalibrationCommand {};
+
+struct SensorCalibrationSetCommand {
+  u8 level;
+};
+
 struct KeyResponseSetCommand {
   u8 milliseconds;
 };
@@ -64,6 +70,8 @@ using ParsedCommandLine = std::variant<
     KeyResponseSetCommand,
     ReportingRateCommand,
     ReportingRateSetCommand,
+    SensorCalibrationCommand,
+    SensorCalibrationSetCommand,
     CpiProfileCommand,
     CpiSelectCommand,
     CpiStartupCommand,

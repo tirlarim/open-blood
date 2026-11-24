@@ -26,6 +26,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   u16 xCpi{};
   u16 yCpi{};
   u16 reportRateHertz{};
+  i32 sensorCalibrationLevel{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
@@ -34,6 +35,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
+  const auto* sensorCalibration = cli.add_subcommand("calibration", "Show the active and saved sensor calibration levels");
+  auto* sensorCalibrationSet = cli.add_subcommand("calibration-set", "Save and apply a manual sensor calibration level");
+  sensorCalibrationSet->add_option("LEVEL", sensorCalibrationLevel, "Manual calibration level")
+      ->required()
+      ->check(CLI::Range(static_cast<i32>(kMinSensorCalibrationLevel), static_cast<i32>(kMaxSensorCalibrationLevel)));
   auto* keyResponseSet = cli.add_subcommand("key-response-set", "Save and apply the Key Response delay");
   keyResponseSet->add_option("MS", keyResponseMilliseconds, "Key Response delay in milliseconds")
       ->required()
@@ -89,6 +95,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (reportingRateSet->parsed()) {
     return ReportingRateSetCommand{.hertz = reportRateHertz};
+  }
+  if (sensorCalibration->parsed()) {
+    return SensorCalibrationCommand{};
+  }
+  if (sensorCalibrationSet->parsed()) {
+    return SensorCalibrationSetCommand{.level = static_cast<u8>(sensorCalibrationLevel)};
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};

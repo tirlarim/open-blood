@@ -50,6 +50,22 @@ TEST(CommandLine, RejectsUnsupportedReportingRate) {
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
 }
 
+TEST(CommandLine, ParsesSensorCalibrationReadAndWrite) {
+  const std::array readArgv{"bloody", "calibration"};
+  EXPECT_TRUE(std::holds_alternative<SensorCalibrationCommand>(parseCommandLine(static_cast<i32>(readArgv.size()), readArgv.data())));
+  const std::array writeArgv{"bloody", "calibration-set", "16"};
+  const auto command = parseCommandLine(static_cast<i32>(writeArgv.size()), writeArgv.data());
+  ASSERT_TRUE(std::holds_alternative<SensorCalibrationSetCommand>(command));
+  EXPECT_EQ(std::get<SensorCalibrationSetCommand>(command).level, 16);
+}
+
+TEST(CommandLine, RejectsOutOfRangeSensorCalibration) {
+  for (const auto* value : {"0", "17"}) {
+    const std::array argv{"bloody", "calibration-set", value};
+    EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+  }
+}
+
 TEST(CommandLine, ParsesKeyResponseSetAtBothEndpoints) {
   for (const auto& [value, milliseconds] : {std::pair{"0", u8{0}}, std::pair{"16", u8{16}}}) {
     const std::array argv{"bloody", "key-response-set", value};

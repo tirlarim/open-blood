@@ -53,6 +53,7 @@ add_library(open_blood_engine STATIC
     src/device/KeyResponse.cpp
     src/device/ProfileRecord.cpp
     src/device/ReportingRate.cpp
+    src/device/SensorCalibration.cpp
     src/device/Status.cpp
 )
 target_compile_features(open_blood_engine PUBLIC cxx_std_26)

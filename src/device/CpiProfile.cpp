@@ -3,6 +3,7 @@
 #include "Error/DeviceError.hpp"
 #include "ProfileRecord.hpp"
 #include "ReportingRate.hpp"
+#include "SensorCalibration.hpp"
 #include "commons/LittleEndian.hpp"
 #include <limits>
 #include <utility>
@@ -75,6 +76,7 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
       .initialPresetIndex = initialPreset,
       .enabledPresetCount = custom ? std::optional{enabledCount} : std::nullopt,
       .reportRateCode = words[kCpiReportRateWord],
+      .sensorCalibrationCode = static_cast<u8>(words[kCpiSensorCalibrationWord]),
       .presets = {},
   };
   table.presets.reserve(count);
@@ -198,6 +200,15 @@ CpiRecord makeReportingRateRecord(CpiRecord record, const u16 hertz) {
     throw DeviceError("Saving the reporting rate requires a valid, enabled custom CPI profile.");
   }
   storeLittleEndianWord(record, kCpiReportRateWord * kFlashWordSize, encodeReportingRate(hertz));
+  updateProfileChecksums(record);
+  return record;
+}
+
+CpiRecord makeSensorCalibrationRecord(CpiRecord record, const u8 level) {
+  if (littleEndianWord(record, 0) != kFlashProfileMarker || !decodeCustomCpiTable(unpackCpiWords(record), record)) {
+    throw DeviceError("Saving sensor calibration requires a valid, enabled custom CPI profile.");
+  }
+  record[kCpiSensorCalibrationWord * kFlashWordSize] = static_cast<std::byte>(encodeManualSensorCalibration(level));
   updateProfileChecksums(record);
   return record;
 }

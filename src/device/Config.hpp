@@ -48,6 +48,15 @@ inline constexpr std::byte kReadConfiguration{0x02};
 inline constexpr std::byte kRequestLiveStatus{0x06};
 inline constexpr std::byte kSetLiveStatusReporting{0x09};
 inline constexpr std::byte kSetLiveCpiPreset{0x0d};
+inline constexpr std::byte kSensorCalibration{0x13};
+inline constexpr usize kSensorCalibrationWriteFlagOffset = 4;
+inline constexpr std::byte kSensorCalibrationWriteFlag{0x80};
+inline constexpr usize kSensorCalibrationCodeOffset = 8;
+inline constexpr u8 kSensorCalibrationManualFlag = 0x40;
+inline constexpr u8 kSensorCalibrationLiveFlag = 0x80;
+inline constexpr u8 kSensorCalibrationLevelMask = 0x0f;
+inline constexpr u8 kMinSensorCalibrationLevel = 1;
+inline constexpr u8 kMaxSensorCalibrationLevel = 16;
 inline constexpr usize kCpiSelectionOffset = 8;
 inline constexpr std::byte kLiveStatusReport{0x01};
 inline constexpr usize kLiveButtonOffset = 4;
@@ -128,6 +137,7 @@ inline constexpr usize kCpiInitialPresetWord = 5;
 inline constexpr usize kFirstCpiPresetWord = 6;
 inline constexpr usize kCpiPresetWords = 3;
 inline constexpr usize kCpiReportRateWord = 30;
+inline constexpr usize kCpiSensorCalibrationWord = 31;
 inline constexpr std::array<std::pair<u16, u8>, 5> kReportingRates{{
     {125, 0x08},
     {250, 0x04},
