@@ -295,6 +295,12 @@ KeyResponse readSavedKeyResponse(const std::function<bool()>& cancelled) {
   });
 }
 
+void saveKeyResponse(const u8 milliseconds, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving Key Response", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveKeyResponse(profile, milliseconds, cancelled);
+  });
+}
+
 SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readSavedCpiProfile(profile, cancelled);

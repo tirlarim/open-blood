@@ -2,6 +2,7 @@
 #include "App.hpp"
 #include "cli/CommandLine.hpp"
 #include <gtest/gtest.h>
+#include <utility>
 
 namespace ob {
 namespace {
@@ -31,6 +32,22 @@ TEST(CommandLine, ParsesKeyResponse) {
   const std::array argv{"bloody", "key-response"};
   const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
   EXPECT_TRUE(std::holds_alternative<KeyResponseCommand>(command));
+}
+
+TEST(CommandLine, ParsesKeyResponseSetAtBothEndpoints) {
+  for (const auto& [value, milliseconds] : {std::pair{"0", u8{0}}, std::pair{"16", u8{16}}}) {
+    const std::array argv{"bloody", "key-response-set", value};
+    const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+    ASSERT_TRUE(std::holds_alternative<KeyResponseSetCommand>(command));
+    EXPECT_EQ(std::get<KeyResponseSetCommand>(command).milliseconds, milliseconds);
+  }
+}
+
+TEST(CommandLine, RejectsInvalidKeyResponseDelays) {
+  for (const auto* value : {"-1", "17", "1.5"}) {
+    const std::array argv{"bloody", "key-response-set", value};
+    EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+  }
 }
 
 TEST(CommandLine, ParsesCpiProfile) {

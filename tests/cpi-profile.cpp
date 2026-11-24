@@ -2,6 +2,7 @@
 #include "Error/DeviceError.hpp"
 #include "cli/CpiProfileOutput.hpp"
 #include "device/CpiProfile.hpp"
+#include "device/ProfileRecord.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
@@ -174,7 +175,9 @@ TEST(CpiProfile, SwitchesTheProfileSourceByChangingOnlyTheMarker) {
 
 TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
   auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
-  const auto chunks = makeCpiWriteChunks(expectedPayload);
+  const auto reports = makeProfileWriteReports(kCustomCpiWord, expectedPayload, 1);
+  ASSERT_EQ(reports.size(), 9u);
+  const auto chunks = std::span{reports}.first<8>();
   expectedPayload[0] = std::byte{0xff};
   expectedPayload[1] = std::byte{0xff};
   for (usize index = 0; index < chunks.size(); ++index) {
@@ -192,6 +195,10 @@ TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
     EXPECT_TRUE(std::ranges::equal(std::span{chunks[index]}.subspan<8, 32>(), std::span{expectedPayload}.subspan(index * 32, 32)));
     EXPECT_TRUE(std::ranges::all_of(std::span{chunks[index]}.subspan<40>(), [](const auto value) { return value == std::byte{}; }));
   }
+  const HidReport finish{
+      std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x24},
+      std::byte{}, std::byte{}, std::byte{}, std::byte{}, std::byte{0xa4}, std::byte{0xa4}};
+  EXPECT_EQ(reports.back(), finish);
 }
 
 TEST(CpiProfile, EncodesExactWorkShopStartupSelection) {

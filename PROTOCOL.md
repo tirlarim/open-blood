@@ -431,6 +431,29 @@ bank 0 RAM address `0x25`. The firmware also loads that RAM byte from
 the selected button profile on startup. `bloody key-response` reads the
 saved setting through the flash window protocol.
 
+### Saving Key Response on macOS
+
+`bloody key-response-set MS` requires a valid, enabled custom button
+profile. It derives the block length from header word 13, adds ten words
+and rounds up to a 16-word boundary. Both stored checksums must match
+before the command edits the low byte of word 6 and recalculates them.
+
+The command uploads the complete block through `07 20` and `07 2f`.
+The chunks use `ffff` in both marker words. Two finish reports publish
+the markers at `0x2600` and `0x2601`. After leaving write mode, the command
+verifies the complete block with two matching flash reads. If the delay
+was already saved, it skips the flash upload.
+
+The command then sends `07 0c`. Byte 8 carries the button table limit
+from the high byte of profile word 4, and byte 10 carries the delay code.
+The firmware uses bit 7 of byte 9 to queue a button table change. The
+command leaves that bit clear to keep the current table selected.
+
+The macOS test saved 7 ms and read it back in the same USB session. A full
+flash comparison found changes at `0x2602`, `0x2603`, and `0x2606` only.
+The mouse retained 7 ms after disconnecting and reconnecting USB. Setting
+0 ms again restored the original flash image byte for byte.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

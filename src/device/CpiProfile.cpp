@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
+#include "ProfileRecord.hpp"
 #include "commons/LittleEndian.hpp"
 #include <limits>
 #include <utility>
@@ -16,16 +17,6 @@ CpiWords unpackCpiWords(const std::span<const std::byte, kCpiRecordSize> record)
     words[index] = littleEndianWord(record, index * kFlashWordSize);
   }
   return words;
-}
-
-std::array<u16, 2> customCpiChecksums(const CpiWords& words) {
-  u32 sum = 0;
-  u32 weighted = 0;
-  for (usize index = kCpiPresetCountWord; index < words.size(); ++index) {
-    sum += words[index];
-    weighted += static_cast<u32>(index) * words[index];
-  }
-  return {static_cast<u16>(sum), static_cast<u16>(weighted)};
 }
 
 u32 linkedCpiCode(const u32 cpi) {
@@ -95,32 +86,30 @@ std::optional<CpiTable> decodeCpiTable(const CpiWords& words, const bool custom)
   return table;
 }
 
-std::optional<CpiTable> decodeCustomCpiTable(const CpiWords& words) {
+std::optional<CpiTable> decodeCustomCpiTable(const CpiWords& words, const std::span<const std::byte, kCpiRecordSize> record) {
   const auto marker = words[0];
-  const auto [sum, weighted] = customCpiChecksums(words);
-  if ((marker != 0 && marker != kFlashProfileMarker) || words[1] != kCustomCpiHeader || sum != words[kCpiChecksumWord] ||
-      weighted != words[kCpiWeightedChecksumWord]) {
+  const auto [sum, weighted] = profileChecksums(record);
+  if ((marker != 0 && marker != kFlashProfileMarker) || words[1] != kCustomCpiHeader || sum != words[kProfileChecksumWord] ||
+      weighted != words[kProfileWeightedChecksumWord]) {
     return std::nullopt;
   }
   return decodeCpiTable(words, true);
 }
 
-CpiTable requireEnabledCustomCpiTable(const CpiWords& words) {
-  auto table = decodeCustomCpiTable(words);
+CpiTable requireEnabledCustomCpiTable(const CpiWords& words, const CpiRecord& record) {
+  auto table = decodeCustomCpiTable(words, record);
   if (words[0] != kFlashProfileMarker || !table) {
     throw DeviceError("Editing CPI presets requires a valid, enabled custom CPI profile.");
   }
   return std::move(*table);
 }
 
-CpiRecord packCustomCpiRecord(CpiWords words) {
-  const auto [sum, weighted] = customCpiChecksums(words);
-  words[kCpiChecksumWord] = sum;
-  words[kCpiWeightedChecksumWord] = weighted;
+CpiRecord packCustomCpiRecord(const CpiWords& words) {
   CpiRecord record{};
   for (usize index = 0; index < words.size(); ++index) {
     storeLittleEndianWord(record, index * kFlashWordSize, words[index]);
   }
+  updateProfileChecksums(record);
   return record;
 }
 
@@ -145,7 +134,7 @@ std::array<u16, kCpiPresetWords> encodeCpiAxes(const CpiAxes cpi) {
 
 CpiRecord makeStartupCpiRecord(const CpiRecord& record, const usize presetIndex) {
   auto words = unpackCpiWords(record);
-  const auto table = requireEnabledCustomCpiTable(words);
+  const auto table = requireEnabledCustomCpiTable(words, record);
   const auto enabledCount = *table.enabledPresetCount;
   if (presetIndex >= enabledCount) {
     throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, enabledCount);
@@ -157,7 +146,7 @@ CpiRecord makeStartupCpiRecord(const CpiRecord& record, const usize presetIndex)
 
 CpiRecord makeEditedCpiRecord(const CpiRecord& record, const usize presetIndex, const CpiAxes cpi) {
   auto words = unpackCpiWords(record);
-  const auto table = requireEnabledCustomCpiTable(words);
+  const auto table = requireEnabledCustomCpiTable(words, record);
   if (presetIndex >= table.presets.size()) {
     throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, table.presets.size());
   }
@@ -172,7 +161,7 @@ CpiRecord makeEditedCpiRecord(const CpiRecord& record, const usize presetIndex, 
 
 CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, const usize presetIndex, const bool enabled) {
   auto words = unpackCpiWords(record);
-  const auto table = requireEnabledCustomCpiTable(words);
+  const auto table = requireEnabledCustomCpiTable(words, record);
   if (presetIndex >= table.presets.size()) {
     throw DeviceError("CPI preset {} is unavailable. Choose a preset from 1 to {}.", presetIndex + 1, table.presets.size());
   }
@@ -196,31 +185,11 @@ CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, const usize p
 }
 
 CpiRecord makeCustomCpiStateRecord(CpiRecord record, const bool enabled) {
-  if (!decodeCustomCpiTable(unpackCpiWords(record))) {
+  if (!decodeCustomCpiTable(unpackCpiWords(record), record)) {
     throw DeviceError("Changing the profile source requires a valid saved custom CPI profile.");
   }
   storeLittleEndianWord(record, 0, enabled ? kFlashProfileMarker : u16{0});
   return record;
-}
-
-std::array<HidReport, kCpiWriteChunkCount> makeCpiWriteChunks(const CpiRecord& record) {
-  static_assert(kCpiRecordSize % kProfileWriteChunkSize == 0);
-  std::array<HidReport, kCpiWriteChunkCount> chunks{};
-  for (usize index = 0; index < chunks.size(); ++index) {
-    const auto address = kCustomCpiWord + index * kProfileWriteChunkWords;
-    auto& chunk = chunks[index];
-    chunk = {
-        kReportId,
-        kProfileTransfer,
-        kProfileWriteChunk,
-        static_cast<std::byte>(address >> 8u),
-        static_cast<std::byte>(address & 0xffu),
-        kProfileWriteFlag};
-    std::ranges::copy(std::span{record}.subspan(index * kProfileWriteChunkSize, kProfileWriteChunkSize), chunk.begin() + kFlashHeaderSize);
-  }
-  // The validity marker is published by the separate finish report.
-  storeLittleEndianWord(chunks.front(), kFlashHeaderSize, kCustomCpiHeader);
-  return chunks;
 }
 
 HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize presetIndex) {
@@ -274,7 +243,7 @@ SavedCpiProfile decodeSavedCpiProfile(
 
   const auto customWords = unpackCpiWords(custom);
   const auto marker = customWords[0];
-  auto customTable = decodeCustomCpiTable(customWords);
+  auto customTable = decodeCustomCpiTable(customWords, custom);
 
   // The firmware selects its factory table when the low byte of the custom marker differs.
   auto source = CpiProfileSource::factory;

@@ -4,6 +4,7 @@
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "KeyResponse.hpp"
+#include "ProfileRecord.hpp"
 #include "Status.hpp"
 #include "commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
@@ -236,6 +237,40 @@ KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const 
   return decodeKeyResponse(factory, custom);
 }
 
+void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
+  std::array<std::byte, kButtonProfileHeaderSize> header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  std::vector<std::byte> original(buttonProfileSize(header));
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, original}}, cancelled);
+  if (!std::ranges::equal(header, std::span{original}.first<kButtonProfileHeaderSize>())) {
+    throw DeviceError("The custom button profile header changed while reading. Read the profile and retry.");
+  }
+  const auto updated = makeKeyResponseRecord(original, milliseconds);
+  if (cancelled && cancelled()) {
+    throw DeviceError("Saving Key Response was interrupted before writing.");
+  }
+
+  if (updated != original) {
+    verifyProfileHeader(kCustomButtonProfileWord, original);
+    const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
+    std::vector<std::byte> readback(updated.size());
+    if (cancelled && cancelled()) {
+      throw DeviceError("Saving Key Response was interrupted before writing.");
+    }
+    // Complete the flash transaction and verify the result before allowing interruption again.
+    writeProfile(reports);
+    readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, readback}}, {});
+    if (readback != updated) {
+      throw DeviceError("The saved button profile did not match the requested Key Response update.");
+    }
+  }
+  try {
+    sendFeature(makeKeyResponseApplyReport(std::span{updated}.first<kButtonProfileHeaderSize>()));
+  } catch (const DeviceError& error) {
+    throw DeviceError("Key Response is saved, but the live update could not be sent. Reconnect the mouse. {}", error.message());
+  }
+}
+
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   std::array<std::byte, kFlashWordSize> family{};
   std::array<std::byte, 2 * kFlashWordSize> signature{};
@@ -278,26 +313,25 @@ void HidDevice::setProfileWriteMode(const bool enabled) const {
   }
 }
 
-void HidDevice::writeCustomCpiRecord(const CpiRecord& record) const {
-  const auto chunks = makeCpiWriteChunks(record);
-  HidReport finish{
-      kReportId,
-      kProfileTransfer,
-      kProfileWriteFinish,
-      static_cast<std::byte>(kCustomCpiWord >> 8u),
-      static_cast<std::byte>(kCustomCpiWord & 0xffu)};
-  storeLittleEndianWord(finish, kFlashHeaderSize, littleEndianWord(record, 0));
+void HidDevice::verifyProfileHeader(const u16 address, const std::span<const std::byte> expected) const {
+  const HidReport request{kReportId, kProfileTransfer, {}, static_cast<std::byte>(address >> 8u), static_cast<std::byte>(address & 0xffu)};
+  const auto reply = exchange(request);
+  constexpr usize headerSize = kProfileDataWord * kFlashWordSize;
+  if (!std::ranges::equal(std::span{reply}.first<kFlashHeaderSize>(), std::span{request}.first<kFlashHeaderSize>()) ||
+      !std::ranges::equal(std::span{reply}.subspan<kFlashHeaderSize, headerSize>(), expected.first<headerSize>())) {
+    throw DeviceError("The profile header at word 0x{:04x} changed before saving. Read the profile and retry.", address);
+  }
+}
 
+void HidDevice::writeProfile(const std::span<const HidReport> reports) const {
   std::exception_ptr failure;
   try {
     setProfileWriteMode(true);
     std::this_thread::sleep_for(kProfileFlashSettleTime);
-    for (const auto& chunk : chunks) {
-      sendFeature(chunk);
+    for (const auto& report : reports) {
+      sendFeature(report);
       std::this_thread::sleep_for(kProfileFlashSettleTime);
     }
-    sendFeature(finish);
-    std::this_thread::sleep_for(kProfileFlashSettleTime);
   } catch (...) {
     failure = std::current_exception();
   }
@@ -350,20 +384,14 @@ void HidDevice::saveCustomCpiRecord(
     return;
   }
 
-  const HidReport request{
-      kReportId, kProfileTransfer, {}, static_cast<std::byte>(kCustomCpiWord >> 8u), static_cast<std::byte>(kCustomCpiWord & 0xffu)};
-  const auto header = exchange(request);
-  constexpr usize headerSize = kCpiPresetCountWord * kFlashWordSize;
-  if (!std::ranges::equal(std::span{header}.first(kFlashHeaderSize), std::span{request}.first(kFlashHeaderSize)) ||
-      !std::ranges::equal(std::span{header}.subspan(kFlashHeaderSize, headerSize), std::span{original}.first(headerSize))) {
-    throw DeviceError("The custom CPI profile header changed before saving. Read the profile and retry.");
-  }
+  verifyProfileHeader(kCustomCpiWord, original);
+  const auto reports = makeProfileWriteReports(kCustomCpiWord, updated, 1);
   if (cancelled && cancelled()) {
     throw DeviceError("Saving the custom CPI profile was interrupted before writing.");
   }
 
   // Complete the flash transaction and verify the result before allowing interruption again.
-  writeCustomCpiRecord(updated);
+  writeProfile(reports);
   CpiRecord readback{};
   const std::array ranges{FlashRange{kCustomCpiWord, readback}};
   readFlash(profile, ranges, {});

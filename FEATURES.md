@@ -55,7 +55,7 @@ prototype and WorkShop captures record progress toward unchecked items.
     - [x] Enable or disable the custom CPI profile with `bloody cpi-custom`.
       Verified startup from the factory and custom profiles after reconnecting.
 - [ ] **Key Response tab**
-  - [ ] **Key Response (ms)**
+  - [x] **Key Response (ms)**
     - [x] **Read**
       - [x] Locate the saved setting. Each factory or custom button profile
         has one value shared by all its button tables and CPI presets.
@@ -64,11 +64,13 @@ prototype and WorkShop captures record progress toward unchecked items.
         The WorkShop slider advances in 1 ms increments.
       - [x] Identify when the setting takes effect. WorkShop Apply saves and
         activates the selected delay. The firmware loads it at startup.
-    - [ ] **Write**
-      - [ ] Accept supported millisecond values and update Key Response while
-        preserving other settings.
-      - [ ] Verify the written value by reading it back. Check when the new
-        value takes effect and whether it persists after reconnecting USB.
+    - [x] **Write**
+      - [x] Save 0–16 ms with `bloody key-response-set MS` in a valid,
+        enabled custom button profile. A full flash comparison confirmed
+        that only the delay and its two checksums changed.
+      - [x] Verify the saved block and send the live update in the same
+        USB session. The A70 retained 7 ms after reconnecting. Restoring
+        0 ms returned the full flash image to its initial state.
   - [ ] **Double-click speed**
     - [ ] Check whether the Slow–Fast slider changes the mouse, the Windows
       double-click interval, or both. Compare the Windows setting and HID

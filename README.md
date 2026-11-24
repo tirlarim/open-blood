@@ -137,15 +137,17 @@ startup preset first. Reconnect the mouse to load the saved range.
 selects the saved custom profile. Both commands preserve the saved custom
 presets and startup number. Reconnect the mouse to load the selected profile.
 
-## Read the saved Key Response delay
+## Read and set the Key Response delay
 
 ```sh
 ./cmake-build-debug-native-apple/bloody key-response
+./cmake-build-debug-native-apple/bloody key-response-set 7
 ```
 
-On the A70 with firmware `0x13`, the command shows the delay saved in flash
-and identifies the button profile that supplies it. WorkShop exposes
-0–16 ms in steps of 1 ms. Apply saves and activates the selected delay.
+On the A70 with firmware `0x13`, `key-response` shows the delay saved in
+flash and identifies its button profile. `key-response-set` accepts an
+integer from 0 to 16 ms. It requires a valid, enabled custom button profile.
+The command verifies the saved setting before applying the new delay.
 
 ## Architecture
 

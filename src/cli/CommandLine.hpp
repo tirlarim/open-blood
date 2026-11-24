@@ -12,6 +12,10 @@ struct ButtonSlotsCommand {};
 
 struct KeyResponseCommand {};
 
+struct KeyResponseSetCommand {
+  u8 milliseconds;
+};
+
 struct CpiProfileCommand {
   bool showRaw{};
 };
@@ -51,6 +55,7 @@ using ParsedCommandLine = std::variant<
     StatusCommand,
     ButtonSlotsCommand,
     KeyResponseCommand,
+    KeyResponseSetCommand,
     CpiProfileCommand,
     CpiSelectCommand,
     CpiStartupCommand,

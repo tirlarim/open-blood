@@ -47,7 +47,13 @@ find_package(CLI11 CONFIG REQUIRED)
 find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
 
-add_library(open_blood_engine STATIC src/device/CpiProfile.cpp src/device/HidDevice.cpp src/device/KeyResponse.cpp src/device/Status.cpp)
+add_library(open_blood_engine STATIC
+    src/device/CpiProfile.cpp
+    src/device/HidDevice.cpp
+    src/device/KeyResponse.cpp
+    src/device/ProfileRecord.cpp
+    src/device/Status.cpp
+)
 target_compile_features(open_blood_engine PUBLIC cxx_std_26)
 target_include_directories(open_blood_engine PUBLIC "${SRC_DIR}")
 target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")

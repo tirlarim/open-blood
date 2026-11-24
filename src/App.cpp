@@ -144,6 +144,12 @@ i32 runCommand(const KeyResponseCommand& /*unused*/) {
   return 0;
 }
 
+i32 runCommand(const KeyResponseSetCommand& command) {
+  withFlashInterrupts([&] { saveKeyResponse(command.milliseconds, isFlashInterrupted); });
+  fmt::println("Saved and applied Key Response: {} ms", command.milliseconds);
+  return 0;
+}
+
 i32 runCommand(const CpiProfileCommand& command) {
   withFlashInterrupts([&] {
     if (command.showRaw) {

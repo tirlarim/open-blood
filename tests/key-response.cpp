@@ -1,6 +1,7 @@
 #include "Error/DeviceError.hpp"
 #include "commons/LittleEndian.hpp"
 #include "device/KeyResponse.hpp"
+#include "device/ProfileRecord.hpp"
 #include <gtest/gtest.h>
 #include <tuple>
 
@@ -13,6 +14,19 @@ constexpr auto kFactoryHeader = [] {
   storeLittleEndianWord(header, 2, 0xa4a4);
   storeLittleEndianWord(header, 12, 0x0001);
   return header;
+}();
+
+constexpr auto kCustomRecord = [] {
+  std::array<std::byte, 1280> record{};
+  storeLittleEndianWord(record, 0, 0xa4a4);
+  storeLittleEndianWord(record, 2, 0xa4a4);
+  storeLittleEndianWord(record, 4, 0x0960);
+  storeLittleEndianWord(record, 6, 0x4a69);
+  storeLittleEndianWord(record, 8, 0x0600);
+  storeLittleEndianWord(record, 12, 0x0001);
+  storeLittleEndianWord(record, 26, 0x026f);
+  storeLittleEndianWord(record, 40, 0x00f0);
+  return record;
 }();
 
 TEST(KeyResponse, UsesFactoryDelayWhenCustomProfileIsDisabled) {
@@ -49,6 +63,50 @@ TEST(KeyResponse, RejectsInvalidDelayCodes) {
 
 TEST(KeyResponse, RejectsUnrecognizedFactoryHeader) {
   EXPECT_THROW(std::ignore = decodeKeyResponse(KeyResponseHeader{}, kFactoryHeader), DeviceError);
+}
+
+TEST(KeyResponse, ChangesOnlyTheSavedDelayAndChecksums) {
+  auto expected = kCustomRecord;
+  storeLittleEndianWord(expected, 4, 0x0967);
+  storeLittleEndianWord(expected, 6, 0x4a93);
+  storeLittleEndianWord(expected, 12, 0x0008);
+  EXPECT_TRUE(std::ranges::equal(makeKeyResponseRecord(kCustomRecord, 7), expected));
+  EXPECT_TRUE(std::ranges::equal(makeKeyResponseRecord(kCustomRecord, 0), kCustomRecord));
+}
+
+TEST(KeyResponse, RejectsUnrecognizedButtonProfilesAndDelays) {
+  EXPECT_THROW(std::ignore = makeKeyResponseRecord(kCustomRecord, 17), DeviceError);
+  EXPECT_THROW(std::ignore = makeKeyResponseRecord(std::span{kCustomRecord}.first<32>(), 7), DeviceError);
+  auto damaged = kCustomRecord;
+  damaged.back() = std::byte{1};
+  EXPECT_THROW(std::ignore = makeKeyResponseRecord(damaged, 7), DeviceError);
+  storeLittleEndianWord(damaged, 0, 0);
+  EXPECT_THROW(std::ignore = makeKeyResponseRecord(damaged, 7), DeviceError);
+}
+
+TEST(KeyResponse, PublishesBothButtonMarkersAfterTheFullUpload) {
+  const auto updated = makeKeyResponseRecord(kCustomRecord, 16);
+  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
+  ASSERT_EQ(reports.size(), 42u);
+  EXPECT_EQ(littleEndianWord(reports.front(), 8), 0xffffu);
+  EXPECT_EQ(littleEndianWord(reports.front(), 10), 0xffffu);
+  EXPECT_EQ(reports.front()[20], std::byte{0x11});
+  EXPECT_EQ(reports[39][3], std::byte{0x28});
+  EXPECT_EQ(reports[39][4], std::byte{0x70});
+  HidReport finish{
+      std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x26},
+      std::byte{}, std::byte{}, std::byte{}, std::byte{}, std::byte{0xa4}, std::byte{0xa4}};
+  EXPECT_EQ(reports[40], finish);
+  finish[4] = std::byte{1};
+  EXPECT_EQ(reports[41], finish);
+}
+
+TEST(KeyResponse, AppliesDelayWithoutAButtonTableSwitch) {
+  const auto updated = makeKeyResponseRecord(kCustomRecord, 7);
+  HidReport expected{std::byte{7}, std::byte{0x0c}};
+  expected[8] = std::byte{6};
+  expected[10] = std::byte{8};
+  EXPECT_EQ(makeKeyResponseApplyReport(std::span{updated}.first<kButtonProfileHeaderSize>()), expected);
 }
 
 }  // namespace

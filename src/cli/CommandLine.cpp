@@ -22,6 +22,7 @@ std::string validateBackupParent(const std::string& value) {
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
   i32 presetNumber{};
+  i32 keyResponseMilliseconds{};
   u16 xCpi{};
   u16 yCpi{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
@@ -29,6 +30,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
+  auto* keyResponseSet = cli.add_subcommand("key-response-set", "Save and apply the Key Response delay");
+  keyResponseSet->add_option("MS", keyResponseMilliseconds, "Key Response delay in milliseconds")
+      ->required()
+      ->check(CLI::Range(0, static_cast<i32>(kMaxKeyResponseMilliseconds)));
   const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
   auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
   auto* cpiStartup = cli.add_subcommand("cpi-startup", "Save an enabled custom CPI preset for power-on");
@@ -71,6 +76,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (keyResponse->parsed()) {
     return KeyResponseCommand{};
+  }
+  if (keyResponseSet->parsed()) {
+    return KeyResponseSetCommand{.milliseconds = static_cast<u8>(keyResponseMilliseconds)};
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};
