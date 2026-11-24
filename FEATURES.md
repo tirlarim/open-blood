@@ -96,6 +96,10 @@ prototype and WorkShop captures record progress toward unchecked items.
       manual level in a valid, enabled custom CPI profile. Verified level 8
       immediately and after reconnecting USB. Only the calibration byte and
       two checksums changed in the full flash comparison.
+  - [x] **Preset mode behavior.** WorkShop displays level 16 and disables
+    the slider in Preset. Switching back to Calibration restores the
+    previous manual level. Confirmed with a UI check and matching HID
+    reports.
   - [ ] **Automatic calibration.** Capture the exchange from pressing
     **Calibration** until WorkShop displays the chosen level. Determine
     whether WorkShop or the mouse selects the level, what physical steps

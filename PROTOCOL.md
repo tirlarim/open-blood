@@ -439,11 +439,17 @@ packet interval remains unmeasured.
 
 ## Manual sensor calibration on firmware `0x13`
 
-WorkShop exposes integer levels 1–16. With **Preset** selected, it shows
-level 16. In **Calibration** mode, the manual level is 16 minus the low
-nibble of the code. Bit 6 selects Calibration mode. The WorkShop trace
-showed `0x8c` for Preset and `0xcc` for level 4 in Calibration mode.
-Selecting level 1 sent `0xcf`.
+WorkShop exposes integer levels 1–16 in **Calibration** mode. The manual
+level is 16 minus the low nibble of the code. Bit 6 selects Calibration
+mode. The WorkShop trace showed `0x8c` when switching to **Preset** and
+`0xcc` when returning to level 4 in **Calibration**. Moving the slider
+to level 1 in Calibration sent `0xcf`.
+
+WorkShop displays level 16 and disables the slider in **Preset**. In a
+separate test, selecting Preset with a previous manual level of 1 sent
+`0x8f`. Returning to Calibration restored level 1 in WorkShop and sent
+`0xcf`. Only the mode bit changed. The low nibble retained the manual
+level while Preset was selected.
 
 The zero-padded `07 13` request reads the active code in byte 8 of the
 feature reply. To apply a level, use `07 13 00 00 80 00 00 00 <code>`,
@@ -454,8 +460,11 @@ power-up.
 The low byte of word 31 in the selected CPI profile holds the startup code.
 On the test A70, custom word `0x241f` originally held `0x004c` for level
 4. Factory word `0x1985` held `0xff00` for Preset mode. WorkShop sent
-`07 0a` after moving the slider to 1, but a full flash comparison showed
-no changes. After USB reconnection the mouse loaded level 4 again.
+`07 0a` after moving the slider to 1. The flash image remained unchanged,
+and the mouse loaded level 4 after reconnecting. The next WorkShop launch
+reapplied the level it had remembered and uploaded a CPI block with
+`0x004f` at word `0x241f`. The startup upload changed this word and the
+two checksums.
 
 `bloody calibration-set` saves the code with bit 7 clear to the custom
 CPI block, updates its two checksums, and verifies the block before the
