@@ -27,6 +27,12 @@ TEST(CommandLine, ParsesButtonSlots) {
   EXPECT_TRUE(std::holds_alternative<ButtonSlotsCommand>(command));
 }
 
+TEST(CommandLine, ParsesKeyResponse) {
+  const std::array argv{"bloody", "key-response"};
+  const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  EXPECT_TRUE(std::holds_alternative<KeyResponseCommand>(command));
+}
+
 TEST(CommandLine, ParsesCpiProfile) {
   const std::array argv{"bloody", "cpi-profile"};
   const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());

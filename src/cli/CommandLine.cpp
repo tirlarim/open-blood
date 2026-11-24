@@ -28,6 +28,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
+  const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
   const auto* cpiProfile = cli.add_subcommand("cpi-profile", "Show the active CPI preset and settings saved in flash");
   auto* cpiSelect = cli.add_subcommand("cpi-select", "Select an enabled CPI preset until the mouse restarts");
   auto* cpiStartup = cli.add_subcommand("cpi-startup", "Save an enabled custom CPI preset for power-on");
@@ -67,6 +68,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};
+  }
+  if (keyResponse->parsed()) {
+    return KeyResponseCommand{};
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};

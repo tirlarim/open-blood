@@ -404,6 +404,33 @@ reconnecting, the A70 selected preset 1. After enabling it and reconnecting
 again, the A70 selected preset 2. Reinstating the original startup preset
 and selection restored the original flash image byte for byte.
 
+## Key Response on firmware `0x13`
+
+The factory and custom button profile headers start at flash word addresses
+`0x199c` and `0x2600`. Firmware uses the custom header when the low byte of
+its first word is `0xa4`. Otherwise it uses the factory header. The low byte
+of header word 6 holds one Key Response setting for all button tables in
+the selected profile. CPI preset selection is independent of this setting.
+
+The WorkShop slider shows 0–16 ms in 1 ms increments. The stored low byte
+is the number of milliseconds plus one. The initial flash image had
+`0x0001` at custom word `0x2606` with WorkShop showing 0 ms. WorkShop
+uploaded `0x0008` at 7 ms and `0x0011` at 16 ms. After the 16 ms test,
+two matching reads showed that only this word and the two custom button
+profile checksums at `0x2602–0x2603` had changed. The factory header
+still held `0x0001` at word `0x19a2`. Restoring 0 ms in WorkShop
+returned the entire flash image to its initial state.
+
+WorkShop applies Key Response changes only when the user selects Apply.
+This saves and activates the selected delay in one operation. Apply uploads
+the button profile, then sends a 64-byte feature report beginning with
+`07 0c 00 00 00 00 00 00 06 80`.
+WorkShop also sent this report at launch with the initial 0 ms setting.
+Byte 10 contains the delay code. The `0x0c` handler writes it to
+bank 0 RAM address `0x25`. The firmware also loads that RAM byte from
+the selected button profile on startup. `bloody key-response` reads the
+saved setting through the flash window protocol.
+
 ## Side buttons and Reset on firmware `0x13`
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting

@@ -137,6 +137,16 @@ startup preset first. Reconnect the mouse to load the saved range.
 selects the saved custom profile. Both commands preserve the saved custom
 presets and startup number. Reconnect the mouse to load the selected profile.
 
+## Read the saved Key Response delay
+
+```sh
+./cmake-build-debug-native-apple/bloody key-response
+```
+
+On the A70 with firmware `0x13`, the command shows the delay saved in flash
+and identifies the button profile that supplies it. WorkShop exposes
+0–16 ms in steps of 1 ms. Apply saves and activates the selected delay.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,

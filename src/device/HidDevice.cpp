@@ -3,6 +3,7 @@
 #include "ButtonSlots.hpp"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
+#include "KeyResponse.hpp"
 #include "Status.hpp"
 #include "commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
@@ -225,6 +226,14 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
   const std::array ranges{FlashRange{0, image}};
   readFlash(profile, ranges, cancelled);
   return image;
+}
+
+KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  KeyResponseHeader factory{};
+  KeyResponseHeader custom{};
+  const std::array ranges{FlashRange{kFactoryButtonProfileWord, factory}, FlashRange{kCustomButtonProfileWord, custom}};
+  readFlash(profile, ranges, cancelled);
+  return decodeKeyResponse(factory, custom);
 }
 
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {

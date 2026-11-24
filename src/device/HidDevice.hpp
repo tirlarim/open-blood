@@ -13,6 +13,7 @@ class DeviceError;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct CpiAxes;
+struct KeyResponse;
 struct SavedCpiProfile;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
@@ -25,6 +26,7 @@ public:
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;

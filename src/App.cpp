@@ -8,6 +8,7 @@
 #include "device/ButtonSlots.hpp"
 #include "device/CpiProfile.hpp"
 #include "device/FlashBackup.hpp"
+#include "device/KeyResponse.hpp"
 #include "device/Status.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
@@ -134,6 +135,12 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
   for (const auto& slot : result.slots) {
     fmt::println("0x{:02x}  0x{:02x}", slot.id, std::to_integer<u8>(slot.value));
   }
+  return 0;
+}
+
+i32 runCommand(const KeyResponseCommand& /*unused*/) {
+  const auto response = withFlashInterrupts([] { return readSavedKeyResponse(isFlashInterrupted); });
+  fmt::println("Saved Key Response: {} ms ({} button profile)", response.milliseconds, response.customProfile ? "custom" : "factory");
   return 0;
 }
 

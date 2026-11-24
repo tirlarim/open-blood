@@ -6,6 +6,7 @@
 #include "Error/DeviceError.hpp"
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
+#include "KeyResponse.hpp"
 #include "commons/CFPtr.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "commons/RegistryObject.hpp"
@@ -286,6 +287,12 @@ std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
 
 ButtonSlots readButtonSlots() {
   return withSingleDevice("Reading button slots", &HidDevice::readButtonSlots);
+}
+
+KeyResponse readSavedKeyResponse(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading saved Key Response", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readSavedKeyResponse(profile, cancelled);
+  });
 }
 
 SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {

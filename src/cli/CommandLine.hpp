@@ -10,6 +10,8 @@ struct StatusCommand {};
 
 struct ButtonSlotsCommand {};
 
+struct KeyResponseCommand {};
+
 struct CpiProfileCommand {
   bool showRaw{};
 };
@@ -48,6 +50,7 @@ struct CommandLineExit {
 using ParsedCommandLine = std::variant<
     StatusCommand,
     ButtonSlotsCommand,
+    KeyResponseCommand,
     CpiProfileCommand,
     CpiSelectCommand,
     CpiStartupCommand,

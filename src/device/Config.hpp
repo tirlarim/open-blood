@@ -88,6 +88,14 @@ inline constexpr usize kCpiRecordWords = 0x80;
 inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;
 using CpiRecord = std::array<std::byte, kCpiRecordSize>;
 
+inline constexpr u16 kFactoryButtonProfileWord = 0x199c;
+inline constexpr u16 kCustomButtonProfileWord = 0x2600;
+inline constexpr usize kKeyResponseCodeOffset = 6 * kFlashWordSize;
+inline constexpr usize kKeyResponseHeaderSize = kKeyResponseCodeOffset + kFlashWordSize;
+inline constexpr u8 kCustomButtonProfileMarker = 0xa4;
+inline constexpr u8 kMinKeyResponseCode = 1;
+inline constexpr u8 kMaxKeyResponseCode = 17;
+
 inline constexpr std::byte kProfileWriteMode{0x20};
 inline constexpr usize kProfileWriteModeOffset = 7;
 inline constexpr std::byte kProfileTransfer{0x2f};

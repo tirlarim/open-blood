@@ -4,6 +4,7 @@ include(GoogleTest)
 add_executable(open_blood_tests
     app.cpp
     cpi-profile.cpp
+    key-response.cpp
     "${SRC_DIR}/App.cpp"
     "${SRC_DIR}/cli/CommandLine.cpp"
     "${SRC_DIR}/cli/CpiProfileOutput.cpp"
