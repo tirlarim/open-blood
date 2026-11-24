@@ -14,6 +14,7 @@ struct DeviceIdentity;
 struct ButtonSlots;
 struct CpiAxes;
 struct KeyResponse;
+struct LiveCpiStatus;
 struct SavedCpiProfile;
 
 [[nodiscard]] DeviceError iokitError(std::string_view operation, IOReturn result);
@@ -29,12 +30,13 @@ public:
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
-  [[nodiscard]] std::optional<u8> readActiveCpiPreset() const;
+  [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
   void saveStartupCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
   void saveCpiPreset(const DeviceProfile& profile, usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled) const;
   void setCpiPresetEnabled(const DeviceProfile& profile, usize presetIndex, bool enabled, const std::function<bool()>& cancelled) const;
   void setCustomCpiEnabled(const DeviceProfile& profile, bool enabled, const std::function<bool()>& cancelled) const;
+  void saveReportingRate(const DeviceProfile& profile, u16 hertz, const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

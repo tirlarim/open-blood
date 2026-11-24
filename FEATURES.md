@@ -74,7 +74,15 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] **Double-click speed.** Documented as a Windows setting. WorkShop
     maps Slow to 900 ms and Fast to 200 ms in 70 ms steps.
     See [Double-click speed](WORKSHOP_UI.md#double-click-speed).
-- [ ] **Read and set reporting rate.**
+- [x] **Reporting Rate tab**
+  - [x] **Read.** `bloody report-rate` shows the active rate reported by the
+    mouse and the saved startup rate. WorkShop offers 125, 250, 500, 1000,
+    and 2000 Hz.
+  - [x] **Write.** `bloody report-rate-set HZ` saves and applies one of the
+    five rates while keeping the active CPI preset selected. A full flash
+    comparison at 500 Hz confirmed that only the rate and two checksums
+    changed. The A70 retained 500 Hz after reconnecting USB. Restoring
+    2000 Hz returned the full flash image to its initial state.
 - [ ] **Determine where pointer speed and scroll wheel steps are applied.**
   Verify whether each setting belongs to the device or the operating system
   before exposing it on macOS.

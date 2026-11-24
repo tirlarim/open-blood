@@ -34,6 +34,22 @@ TEST(CommandLine, ParsesKeyResponse) {
   EXPECT_TRUE(std::holds_alternative<KeyResponseCommand>(command));
 }
 
+TEST(CommandLine, ParsesReportingRateReadAndWrite) {
+  const std::array readArgv{"bloody", "report-rate"};
+  EXPECT_TRUE(std::holds_alternative<ReportingRateCommand>(parseCommandLine(static_cast<i32>(readArgv.size()), readArgv.data())));
+  for (const auto& [value, hertz] : {std::pair{"125", u16{125}}, std::pair{"500", u16{500}}, std::pair{"2000", u16{2000}}}) {
+    const std::array argv{"bloody", "report-rate-set", value};
+    const auto command = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+    ASSERT_TRUE(std::holds_alternative<ReportingRateSetCommand>(command));
+    EXPECT_EQ(std::get<ReportingRateSetCommand>(command).hertz, hertz);
+  }
+}
+
+TEST(CommandLine, RejectsUnsupportedReportingRate) {
+  const std::array argv{"bloody", "report-rate-set", "750"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 2);
+}
+
 TEST(CommandLine, ParsesKeyResponseSetAtBothEndpoints) {
   for (const auto& [value, milliseconds] : {std::pair{"0", u8{0}}, std::pair{"16", u8{16}}}) {
     const std::array argv{"bloody", "key-response-set", value};

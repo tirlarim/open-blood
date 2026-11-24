@@ -48,12 +48,19 @@ struct CpiProfileStatus {
   std::optional<u8> activePresetIndex;
 };
 
-[[nodiscard]] std::optional<u8> decodeActiveCpiPreset(std::span<const std::byte> report);
+struct LiveCpiStatus {
+  u8 presetIndex;
+  u8 reportRateCode;
+  bool cpiOverride;
+};
+
+[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(std::span<const std::byte> report);
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
 [[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
+[[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
     std::span<const std::byte, kCpiRecordSize> custom);

@@ -25,11 +25,15 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 keyResponseMilliseconds{};
   u16 xCpi{};
   u16 yCpi{};
+  u16 reportRateHertz{};
   CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");
   const auto* keyResponse = cli.add_subcommand("key-response", "Read the Key Response delay saved in the mouse");
+  const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
+  auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
+  reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
   auto* keyResponseSet = cli.add_subcommand("key-response-set", "Save and apply the Key Response delay");
   keyResponseSet->add_option("MS", keyResponseMilliseconds, "Key Response delay in milliseconds")
       ->required()
@@ -79,6 +83,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (keyResponseSet->parsed()) {
     return KeyResponseSetCommand{.milliseconds = static_cast<u8>(keyResponseMilliseconds)};
+  }
+  if (reportingRate->parsed()) {
+    return ReportingRateCommand{};
+  }
+  if (reportingRateSet->parsed()) {
+    return ReportingRateSetCommand{.hertz = reportRateHertz};
   }
   if (cpiProfile->parsed()) {
     return CpiProfileCommand{};

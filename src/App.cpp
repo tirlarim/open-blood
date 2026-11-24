@@ -9,6 +9,7 @@
 #include "device/CpiProfile.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/KeyResponse.hpp"
+#include "device/ReportingRate.hpp"
 #include "device/Status.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
@@ -147,6 +148,28 @@ i32 runCommand(const KeyResponseCommand& /*unused*/) {
 i32 runCommand(const KeyResponseSetCommand& command) {
   withFlashInterrupts([&] { saveKeyResponse(command.milliseconds, isFlashInterrupted); });
   fmt::println("Saved and applied Key Response: {} ms", command.milliseconds);
+  return 0;
+}
+
+i32 runCommand(const ReportingRateCommand& /*unused*/) {
+  const auto rates = withFlashInterrupts([] { return readReportingRateStatus(isFlashInterrupted); });
+  const auto printRate = [](const std::string_view label, const std::optional<u16> code) {
+    if (!code) {
+      fmt::println("{} reporting rate: unavailable", label);
+    } else if (const auto rate = decodeReportingRate(*code)) {
+      fmt::println("{} reporting rate: {} Hz", label, *rate);
+    } else {
+      fmt::println("{} reporting rate: unknown (code 0x{:02x})", label, *code);
+    }
+  };
+  printRate("Active", rates.liveCode);
+  printRate("Saved", rates.savedCode);
+  return 0;
+}
+
+i32 runCommand(const ReportingRateSetCommand& command) {
+  withFlashInterrupts([&] { saveReportingRate(command.hertz, isFlashInterrupted); });
+  fmt::println("Saved and applied reporting rate: {} Hz", command.hertz);
   return 0;
 }
 

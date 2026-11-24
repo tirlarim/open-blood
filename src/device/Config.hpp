@@ -6,6 +6,7 @@
 #include <span>
 #include <string_view>
 #include <types/types.h>
+#include <utility>
 
 namespace ob {
 
@@ -51,6 +52,9 @@ inline constexpr usize kCpiSelectionOffset = 8;
 inline constexpr std::byte kLiveStatusReport{0x01};
 inline constexpr usize kLiveButtonOffset = 4;
 inline constexpr usize kLiveStatusEnableOffset = 8;
+inline constexpr usize kLiveCpiOverrideOffset = 6;
+inline constexpr std::byte kLiveCpiOverrideFlag{0x80};
+inline constexpr usize kLiveReportRateOffset = 11;
 inline constexpr usize kLiveCpiPresetOffset = 12;
 inline constexpr std::byte kLiveCpiPresetMask{0x07};
 inline constexpr std::byte kLiveCpiPressFlag{0x08};
@@ -124,6 +128,13 @@ inline constexpr usize kCpiInitialPresetWord = 5;
 inline constexpr usize kFirstCpiPresetWord = 6;
 inline constexpr usize kCpiPresetWords = 3;
 inline constexpr usize kCpiReportRateWord = 30;
+inline constexpr std::array<std::pair<u16, u8>, 5> kReportingRates{{
+    {125, 0x08},
+    {250, 0x04},
+    {500, 0x02},
+    {1000, 0x01},
+    {2000, 0x11},
+}};
 inline constexpr usize kWorkShopCpiPresetCount = 5;
 inline constexpr usize kMaxCpiPresets = 8;
 

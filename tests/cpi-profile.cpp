@@ -1,8 +1,10 @@
 #include "pch.h"
 #include "Error/DeviceError.hpp"
 #include "cli/CpiProfileOutput.hpp"
+#include "commons/LittleEndian.hpp"
 #include "device/CpiProfile.hpp"
 #include "device/ProfileRecord.hpp"
+#include "device/ReportingRate.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
@@ -343,25 +345,58 @@ TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
   EXPECT_TRUE(raw.contains("6: raw 0040 0041 0016 (enabled)\n"));
 }
 
-TEST(CpiProfile, DecodesActivePresetFromIdleInputReport) {
+TEST(CpiProfile, DecodesActivePresetAndRateCodeFromIdleInputReport) {
   std::array<std::byte, 64> report{std::byte{7}, std::byte{1}};
+  report[11] = std::byte{0x11};
   report[12] = std::byte{4};
-  EXPECT_EQ(decodeActiveCpiPreset(report), 4);
+  const auto status = decodeLiveCpiStatus(report);
+  ASSERT_TRUE(status);
+  EXPECT_EQ(status->presetIndex, 4);
+  EXPECT_EQ(status->reportRateCode, 0x11);
+  EXPECT_FALSE(status->cpiOverride);
   report[12] = std::byte{};
-  EXPECT_EQ(decodeActiveCpiPreset(report), 0);
+  report[6] = std::byte{0x80};
+  const auto firstPreset = decodeLiveCpiStatus(report);
+  ASSERT_TRUE(firstPreset);
+  EXPECT_EQ(firstPreset->presetIndex, 0);
+  EXPECT_TRUE(firstPreset->cpiOverride);
+}
+
+TEST(ReportingRate, DecodesTheFiveWorkShopCodes) {
+  EXPECT_EQ(decodeReportingRate(0x08), 125);
+  EXPECT_EQ(decodeReportingRate(0x04), 250);
+  EXPECT_EQ(decodeReportingRate(0x02), 500);
+  EXPECT_EQ(decodeReportingRate(0x01), 1000);
+  EXPECT_EQ(decodeReportingRate(0x11), 2000);
+  EXPECT_FALSE(decodeReportingRate(0x0101));
+  EXPECT_THROW(std::ignore = encodeReportingRate(750), DeviceError);
+}
+
+TEST(ReportingRate, ChangesOnlyTheRateWordAndChecksums) {
+  auto expected = fourEnabledRecord;
+  const auto change = littleEndianWord(expected, 2 * kCpiReportRateWord) - 2;
+  storeLittleEndianWord(expected, 4, static_cast<u16>(littleEndianWord(expected, 4) - change));
+  storeLittleEndianWord(expected, 6, static_cast<u16>(littleEndianWord(expected, 6) - change * 30));
+  storeLittleEndianWord(expected, 60, 0x02);
+  const auto updated = makeReportingRateRecord(fourEnabledRecord, 500);
+  EXPECT_EQ(updated, expected);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, updated);
+  const auto report = makeCpiSelectionReport(saved, 3);
+  EXPECT_EQ(report[9], std::byte{3});
+  EXPECT_EQ(report[13], std::byte{2});
 }
 
 TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
   std::array<std::byte, 64> report{std::byte{7}, std::byte{1}};
-  EXPECT_FALSE(decodeActiveCpiPreset(std::span{report}.first<63>()));
+  EXPECT_FALSE(decodeLiveCpiStatus(std::span{report}.first<63>()));
   report[1] = std::byte{6};
-  EXPECT_FALSE(decodeActiveCpiPreset(report));
+  EXPECT_FALSE(decodeLiveCpiStatus(report));
   report[1] = std::byte{1};
   report[4] = std::byte{2};
   report[12] = std::byte{0x0b};
-  EXPECT_FALSE(decodeActiveCpiPreset(report));
+  EXPECT_FALSE(decodeLiveCpiStatus(report));
   report[4] = std::byte{};
-  EXPECT_FALSE(decodeActiveCpiPreset(report));
+  EXPECT_FALSE(decodeLiveCpiStatus(report));
 }
 
 TEST(CpiProfileOutput, LabelsActiveAndSavedStartupRows) {

@@ -7,6 +7,7 @@
 #include "FlashBackup.hpp"
 #include "HidDevice.hpp"
 #include "KeyResponse.hpp"
+#include "ReportingRate.hpp"
 #include "commons/CFPtr.hpp"
 #include "commons/FileDescriptor.hpp"
 #include "commons/RegistryObject.hpp"
@@ -312,7 +313,9 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
     auto saved = device.readSavedCpiProfile(profile, cancelled);
     std::optional<u8> active;
     try {
-      active = device.readActiveCpiPreset();
+      if (const auto live = device.readLiveCpiStatus()) {
+        active = live->presetIndex;
+      }
     } catch (const DeviceError& error) {
       Logger::warning("{}", getExceptionChain(error));
     }
@@ -320,6 +323,31 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
       throw DeviceError("CPI profile read interrupted.");
     }
     return CpiProfileStatus{.saved = std::move(saved), .activePresetIndex = active};
+  });
+}
+
+ReportingRateStatus readReportingRateStatus(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading the reporting rate", [&](const HidDevice& device, const DeviceProfile& profile) {
+    const auto saved = device.readSavedCpiProfile(profile, cancelled);
+    ReportingRateStatus status;
+    if (saved.source == CpiProfileSource::custom && saved.custom) {
+      status.savedCode = saved.custom->reportRateCode;
+    } else if (saved.source == CpiProfileSource::factory) {
+      status.savedCode = saved.factory.reportRateCode;
+    }
+    if (const auto live = device.readLiveCpiStatus()) {
+      status.liveCode = live->reportRateCode;
+    }
+    if (cancelled && cancelled()) {
+      throw DeviceError("Reporting rate read interrupted.");
+    }
+    return status;
+  });
+}
+
+void saveReportingRate(const u16 hertz, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving the reporting rate", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveReportingRate(profile, hertz, cancelled);
   });
 }
 

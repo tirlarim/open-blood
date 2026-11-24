@@ -2,6 +2,7 @@
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "ProfileRecord.hpp"
+#include "ReportingRate.hpp"
 #include "commons/LittleEndian.hpp"
 #include <limits>
 #include <utility>
@@ -192,6 +193,15 @@ CpiRecord makeCustomCpiStateRecord(CpiRecord record, const bool enabled) {
   return record;
 }
 
+CpiRecord makeReportingRateRecord(CpiRecord record, const u16 hertz) {
+  if (littleEndianWord(record, 0) != kFlashProfileMarker || !decodeCustomCpiTable(unpackCpiWords(record), record)) {
+    throw DeviceError("Saving the reporting rate requires a valid, enabled custom CPI profile.");
+  }
+  storeLittleEndianWord(record, kCpiReportRateWord * kFlashWordSize, encodeReportingRate(hertz));
+  updateProfileChecksums(record);
+  return record;
+}
+
 HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize presetIndex) {
   const auto* table = &profile.factory;
   if (profile.source == CpiProfileSource::custom && profile.custom) {
@@ -224,12 +234,15 @@ HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize pre
   return report;
 }
 
-std::optional<u8> decodeActiveCpiPreset(const std::span<const std::byte> report) {
+std::optional<LiveCpiStatus> decodeLiveCpiStatus(const std::span<const std::byte> report) {
   if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport || report[2] != std::byte{} ||
       report[kLiveButtonOffset] != std::byte{} || (report[kLiveCpiPresetOffset] & kLiveCpiPressFlag) != std::byte{}) {
     return std::nullopt;
   }
-  return std::to_integer<u8>(report[kLiveCpiPresetOffset] & kLiveCpiPresetMask);
+  return LiveCpiStatus{
+      .presetIndex = std::to_integer<u8>(report[kLiveCpiPresetOffset] & kLiveCpiPresetMask),
+      .reportRateCode = std::to_integer<u8>(report[kLiveReportRateOffset]),
+      .cpiOverride = (report[kLiveCpiOverrideOffset] & kLiveCpiOverrideFlag) != std::byte{}};
 }
 
 SavedCpiProfile decodeSavedCpiProfile(

@@ -15,7 +15,7 @@
 namespace ob {
 namespace {
 
-void receiveActiveCpiPreset(
+void receiveLiveCpiStatus(
     void* context,
     const IOReturn result,
     void*,
@@ -27,8 +27,8 @@ void receiveActiveCpiPreset(
       length != static_cast<CFIndex>(kReportSize)) {
     return;
   }
-  if (const auto preset = decodeActiveCpiPreset(std::as_bytes(std::span{report, kReportSize}))) {
-    *static_cast<std::optional<u8>*>(context) = preset;
+  if (const auto status = decodeLiveCpiStatus(std::as_bytes(std::span{report, kReportSize}))) {
+    *static_cast<std::optional<LiveCpiStatus>*>(context) = status;
     CFRunLoopStop(CFRunLoopGetCurrent());
   }
 }
@@ -299,7 +299,8 @@ void HidDevice::selectCpiPreset(const DeviceProfile& profile, const usize preset
     throw DeviceError("CPI preset selection interrupted.");
   }
   sendFeature(report);
-  if (readActiveCpiPreset() != presetIndex) {
+  const auto live = readLiveCpiStatus();
+  if (!live || live->presetIndex != presetIndex) {
     throw DeviceError("Could not confirm CPI preset {} after sending the selection.", presetIndex + 1);
   }
 }
@@ -375,6 +376,34 @@ void HidDevice::setCustomCpiEnabled(const DeviceProfile& profile, const bool ena
   saveCustomCpiRecord(profile, original, makeCustomCpiStateRecord(original, enabled), cancelled);
 }
 
+void HidDevice::saveReportingRate(const DeviceProfile& profile, const u16 hertz, const std::function<bool()>& cancelled) const {
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto updated = makeReportingRateRecord(records.custom, hertz);
+  const auto saved = decodeSavedCpiProfile(records.factory, updated);
+  const auto live = readLiveCpiStatus();
+  if (!live || live->cpiOverride) {
+    throw DeviceError("Could not confirm the current CPI preset. Release the mouse buttons and retry.");
+  }
+  const auto request = makeCpiSelectionReport(saved, live->presetIndex);
+  if (cancelled && cancelled()) {
+    throw DeviceError("Saving the reporting rate was interrupted before writing.");
+  }
+  saveCustomCpiRecord(profile, records.custom, updated, cancelled);
+  if (live->reportRateCode == saved.custom->reportRateCode) {
+    return;
+  }
+
+  try {
+    sendFeature(request);
+    const auto confirmed = readLiveCpiStatus();
+    if (!confirmed || confirmed->reportRateCode != saved.custom->reportRateCode) {
+      throw DeviceError("The active reporting rate could not be confirmed.");
+    }
+  } catch (const DeviceError& error) {
+    throw DeviceError("The reporting rate was saved. Reconnect the mouse to apply it. {}", error.message());
+  }
+}
+
 void HidDevice::saveCustomCpiRecord(
     const DeviceProfile& profile,
     const CpiRecord& original,
@@ -400,25 +429,25 @@ void HidDevice::saveCustomCpiRecord(
   }
 }
 
-std::optional<u8> HidDevice::readActiveCpiPreset() const {
+std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
   const auto runLoop = CFRunLoopGetCurrent();
   const auto mode = CFSTR("open-blood.live-cpi");
-  std::optional<u8> preset;
+  std::optional<LiveCpiStatus> status;
   std::array<u8, kReportSize> buffer{};
-  IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), receiveActiveCpiPreset, &preset);
+  IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), receiveLiveCpiStatus, &status);
   IOHIDDeviceScheduleWithRunLoop(device_, runLoop, mode);
   const auto unsubscribe = absl::Cleanup([&] {
     IOHIDDeviceUnscheduleFromRunLoop(device_, runLoop, mode);
-    IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), nullptr, &preset);
+    IOHIDDeviceRegisterInputReportCallback(device_, buffer.data(), buffer.size(), nullptr, &status);
   });
 
-  const auto requestPreset = [&] {
+  const auto requestStatus = [&] {
     sendFeature({kReportId, kRequestLiveStatus});
     CFRunLoopRunInMode(mode, kLiveStatusTimeoutSeconds, false);
   };
-  requestPreset();
-  if (preset) {
-    return preset;
+  requestStatus();
+  if (status) {
+    return status;
   }
 
   HidReport enableReporting{kReportId, kSetLiveStatusReporting};
@@ -428,8 +457,8 @@ std::optional<u8> HidDevice::readActiveCpiPreset() const {
     sendFeature(enableReporting);
     // Give the device time to start reporting before requesting a fresh sample.
     CFRunLoopRunInMode(mode, kLiveStatusWarmupSeconds, false);
-    preset.reset();
-    requestPreset();
+    status.reset();
+    requestStatus();
   } catch (...) {
     failure = std::current_exception();
   }
@@ -441,7 +470,7 @@ std::optional<u8> HidDevice::readActiveCpiPreset() const {
   if (failure) {
     std::rethrow_exception(failure);
   }
-  return preset;
+  return status;
 }
 
 }  // namespace ob

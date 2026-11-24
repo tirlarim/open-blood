@@ -149,6 +149,19 @@ flash and identifies its button profile. `key-response-set` accepts an
 integer from 0 to 16 ms. It requires a valid, enabled custom button profile.
 The command verifies the saved setting before applying the new delay.
 
+## Read and set the reporting rate
+
+```sh
+./cmake-build-debug-native-apple/bloody report-rate
+./cmake-build-debug-native-apple/bloody report-rate-set 500
+```
+
+On the A70 with firmware `0x13`, `report-rate` shows the active device
+setting and the saved startup rate. `report-rate-set` accepts 125, 250,
+500, 1000, or 2000 Hz and requires a valid, enabled custom CPI profile.
+It verifies the saved profile and confirms the active rate without
+changing the selected CPI preset.
+
 ## Architecture
 
 The C++ engine target, `open_blood_engine`, owns USB discovery, HID access,
