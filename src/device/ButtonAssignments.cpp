@@ -14,7 +14,6 @@ struct ButtonTable {
   usize directory;
   usize start;
   usize words;
-  usize count;
 };
 
 u16 word(const std::span<const std::byte> record, const usize index) {
@@ -33,11 +32,22 @@ usize inputOffset(const ButtonInput input) {
   return offsets.at(std::to_underlying(input));
 }
 
-ButtonTable buttonTable(const std::span<const std::byte> record, const bool custom, const u8 index, const bool wheel) {
-  const usize count = custom ? static_cast<usize>(word(record, kButtonTableLimitWord) >> 8u) + 1 : 1;
+u8 buttonProfileCount(const std::span<const std::byte> record, const bool custom) {
+  const auto count = custom ? (word(record, kButtonTableLimitWord) >> 8u) + 1 : 1;
+  if (std::cmp_greater(count, kButtonProfileLimit)) {
+    throw DeviceError("Unrecognized button profile count.");
+  }
+  return static_cast<u8>(count);
+}
+
+usize profileDirectory(const std::span<const std::byte> record, const usize headerWord) {
+  return word(record, headerWord) & kButtonPointerMask;
+}
+
+ButtonTable buttonTable(const std::span<const std::byte> record, const u8 count, const u8 index, const bool wheel) {
   const auto total = record.size() / kFlashWordSize;
-  const auto directory = static_cast<usize>(word(record, wheel ? kWheelDirectoryWord : kButtonDirectoryWord) & kButtonPointerMask);
-  if (count > kButtonProfileLimit || index >= count || directory < kButtonProfileHeaderSize / kFlashWordSize || directory + count > total) {
+  const auto directory = profileDirectory(record, wheel ? kWheelDirectoryWord : kButtonDirectoryWord);
+  if (index >= count || directory < kButtonProfileHeaderSize / kFlashWordSize || directory + count > total) {
     throw DeviceError("Unrecognized button profile table directory.");
   }
   const auto start = static_cast<usize>(word(record, directory + index) & kButtonPointerMask);
@@ -46,7 +56,37 @@ ButtonTable buttonTable(const std::span<const std::byte> record, const bool cust
       (start < directory + count && directory < start + words)) {
     throw DeviceError("Unrecognized button profile table location.");
   }
-  return {directory, start, words, count};
+  return {directory, start, words};
+}
+
+std::optional<u8> storedButtonProfileCount(const std::span<const std::byte> record, const u8 enabledCount) {
+  const auto buttons = profileDirectory(record, kButtonDirectoryWord);
+  const auto wheels = profileDirectory(record, kWheelDirectoryWord);
+  const auto auxiliary = profileDirectory(record, kButtonAuxiliaryDirectoryWord);
+  const auto footer = word(record, kButtonProfileLastSectionWord);
+  constexpr auto wordsPerProfile = 1 + kWheelTableWords;
+  if (buttons < kButtonProfileHeaderSize / kFlashWordSize || wheels <= buttons || (wheels - buttons) % wordsPerProfile != 0) {
+    return std::nullopt;
+  }
+  // WorkShop places the button pointers and the original two-word wheel tables before the wheel directory.
+  const auto slots = (wheels - buttons) / wordsPerProfile;
+  if (slots < enabledCount || slots > kButtonProfileLimit || auxiliary < wheels + slots || auxiliary + slots > footer) {
+    return std::nullopt;
+  }
+  for (usize index = 0; index < slots; ++index) {
+    const auto button = profileDirectory(record, buttons + index);
+    const auto wheel = profileDirectory(record, wheels + index);
+    const auto extra = profileDirectory(record, auxiliary + index);
+    const auto originalWheel = buttons + slots + index * kWheelTableWords;
+    // An assignment edit may append a private table beyond the original directories.
+    if (button < kButtonProfileHeaderSize / kFlashWordSize || button + kButtonTableWords > footer ||
+        (button + kButtonTableWords > buttons && button < auxiliary + slots) ||
+        (wheel != originalWheel && (wheel < auxiliary + slots || wheel + kWheelTableWords > footer)) || extra < wheels + slots ||
+        extra >= auxiliary) {
+      return std::nullopt;
+    }
+  }
+  return static_cast<u8>(slots);
 }
 
 ButtonActionWords readAction(const std::span<const std::byte> record, const ButtonTable& table, const ButtonInput input) {
@@ -387,10 +427,45 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
 
 }  // namespace
 
+ButtonProfileStatus decodeButtonProfileStatus(const std::span<const std::byte> record, const bool custom, const u8 activeIndex) {
+  verifyButtonProfile(record, custom);
+  if (custom && word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+    throw DeviceError("Reading profile availability requires a recognized Full Key Programming profile.");
+  }
+  const auto count = buttonProfileCount(record, custom);
+  for (u8 index = 0; index < count; ++index) {
+    buttonTable(record, count, index, false);
+    buttonTable(record, count, index, true);
+  }
+  return {
+      .enabledCount = count,
+      .storedCount = custom ? storedButtonProfileCount(record, count).value_or(count) : count,
+      .activeIndex = activeIndex};
+}
+
+std::vector<std::byte> makeButtonProfileCountRecord(const std::span<const std::byte> record, const u8 enabledCount) {
+  verifyCustomButtonProfile(record);
+  if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+    throw DeviceError("Setting profile availability requires a recognized Full Key Programming profile.");
+  }
+  const auto count = storedButtonProfileCount(record, buttonProfileCount(record, true));
+  if (!count) {
+    throw DeviceError("Unrecognized button profile directory layout for setting availability.");
+  }
+  if (enabledCount == 0 || enabledCount > *count) {
+    throw DeviceError("The enabled count must be between 1 and {}. Only {} profiles are stored on the mouse.", *count, *count);
+  }
+  std::vector<std::byte> updated(record.begin(), record.end());
+  updated[kButtonTableLimitWord * kFlashWordSize + 1] = static_cast<std::byte>(enabledCount - 1);
+  updateProfileChecksums(updated);
+  return updated;
+}
+
 ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> record, const bool custom, const u8 tableIndex) {
   verifyButtonProfile(record, custom);
-  const auto buttons = buttonTable(record, custom, tableIndex, false);
-  const auto wheel = buttonTable(record, custom, tableIndex, true);
+  const auto count = buttonProfileCount(record, custom);
+  const auto buttons = buttonTable(record, count, tableIndex, false);
+  const auto wheel = buttonTable(record, count, tableIndex, true);
   ButtonAssignments result{.customProfile = custom, .tableIndex = tableIndex, .inputs = {}};
   for (usize index = 0; index < result.inputs.size(); ++index) {
     const auto input = static_cast<ButtonInput>(index);
@@ -405,10 +480,12 @@ std::optional<ButtonInput> decodeButtonProfileTrigger(const std::span<const std:
   if (custom && word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
     throw DeviceError("Reading a mouse trigger requires a recognized Full Key Programming profile.");
   }
-  const auto first = buttonTable(record, custom, 0, false);
+  const auto enabledCount = buttonProfileCount(record, custom);
+  const auto count = custom ? storedButtonProfileCount(record, enabledCount).value_or(enabledCount) : enabledCount;
+  const auto first = buttonTable(record, count, 0, false);
   const auto trigger = readTableTrigger(record, first);
-  for (u8 index = 1; index < first.count; ++index) {
-    if (readTableTrigger(record, buttonTable(record, custom, index, false)) != trigger) {
+  for (u8 index = 1; index < count; ++index) {
+    if (readTableTrigger(record, buttonTable(record, count, index, false)) != trigger) {
       throw DeviceError("The saved button profiles use different mouse triggers.");
     }
   }
@@ -430,9 +507,10 @@ std::vector<std::byte> makeButtonProfileTriggerRecord(const std::span<const std:
     storeLittleEndianWord(updated, offset, press);
     storeLittleEndianWord(updated, offset + kFlashWordSize, kButtonNoAction);
   };
-  const auto count = buttonTable(record, true, 0, false).count;
+  const auto enabledCount = buttonProfileCount(record, true);
+  const auto count = storedButtonProfileCount(record, enabledCount).value_or(enabledCount);
   for (u8 index = 0; index < count; ++index) {
-    const auto table = buttonTable(record, true, index, false);
+    const auto table = buttonTable(record, count, index, false);
     if (trigger) {
       setAction(table, *trigger, kButtonNoAction);
     }
@@ -447,12 +525,12 @@ HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> reco
   if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
     throw DeviceError("Selecting a button profile requires a recognized Full Key Programming profile.");
   }
-  const auto count = static_cast<usize>(word(record, kButtonTableLimitWord) >> 8u) + 1;
+  const auto count = buttonProfileCount(record, true);
   if (tableIndex >= count) {
     throw DeviceError("Button profile {} is unavailable. The mouse has {} saved profiles.", tableIndex + 1, count);
   }
-  buttonTable(record, true, tableIndex, false);
-  buttonTable(record, true, tableIndex, true);
+  buttonTable(record, count, tableIndex, false);
+  buttonTable(record, count, tableIndex, true);
   auto report = makeKeyResponseApplyReport(record.first<kButtonProfileHeaderSize>());
   report[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag | tableIndex);
   return report;
@@ -467,7 +545,8 @@ std::vector<std::byte> makeButtonAssignmentRecord(
   if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
     throw DeviceError("Writing an assignment requires a recognized Full Key Programming profile.");
   }
-  const auto table = buttonTable(record, true, tableIndex, isWheel(input));
+  const auto enabledCount = buttonProfileCount(record, true);
+  const auto table = buttonTable(record, enabledCount, tableIndex, isWheel(input));
   const auto original = readAction(record, table, input);
   if ((input == ButtonInput::left && tableIndex == 0) || original.press == kButtonProfileSwitch) {
     throw DeviceError("The selected input is reserved in this profile.");
@@ -477,9 +556,10 @@ std::vector<std::byte> makeButtonAssignmentRecord(
   if (assignment == original) {
     return updated;
   }
-  const auto pointers = std::span{record}.subspan(table.directory * kFlashWordSize, table.count * kFlashWordSize);
+  const auto count = storedButtonProfileCount(record, enabledCount).value_or(enabledCount);
+  const auto pointers = std::span{record}.subspan(table.directory * kFlashWordSize, count * kFlashWordSize);
   usize references = 0;
-  for (usize index = 0; index < table.count; ++index) {
+  for (usize index = 0; index < count; ++index) {
     references += (word(pointers, index) & kButtonPointerMask) == table.start;
   }
   auto destination = table.start;

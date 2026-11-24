@@ -38,6 +38,77 @@ auto makeButtonProfile() {
   return record;
 }
 
+auto makeWorkShopProfile(const u8 count = 3) {
+  auto record = makeButtonProfile();
+  const auto set = [&](const usize index, const u16 value) {
+    storeLittleEndianWord(record, index * kFlashWordSize, value);
+  };
+  constexpr u16 buttons = 100;
+  const auto wheels = static_cast<u16>(buttons + 3 * count);
+  constexpr u16 auxiliary = 130;
+  set(4, static_cast<u16>((count - 1) << 8u));
+  set(7, buttons);
+  set(8, wheels);
+  set(9, auxiliary);
+  for (usize index = 0; index < count; ++index) {
+    const auto wheel = static_cast<u16>(buttons + count + 2 * index);
+    set(buttons + index, 40);
+    set(wheel, 0x262c);
+    set(wheel + 1, 0x262b);
+    set(wheels + index, wheel);
+    set(auxiliary + index, 120);
+  }
+  updateProfileChecksums(record);
+  return record;
+}
+
+TEST(ButtonAssignments, ChangesTheEnabledCountAndRetainsDisabledProfiles) {
+  const auto original = makeWorkShopProfile();
+  const auto reduced = makeButtonProfileCountRecord(original, 2);
+  const auto status = decodeButtonProfileStatus(reduced, true, 0);
+  EXPECT_EQ(status.enabledCount, 2);
+  EXPECT_EQ(status.storedCount, 3);
+  EXPECT_EQ(status.activeIndex, 0);
+  EXPECT_THROW(static_cast<void>(makeButtonProfileSelectionReport(reduced, 2)), DeviceError);
+  EXPECT_TRUE(std::ranges::equal(makeButtonProfileCountRecord(reduced, 3), original));
+  for (usize index = 0; index < reduced.size(); ++index) {
+    if (index / kFlashWordSize != kProfileChecksumWord && index / kFlashWordSize != kProfileWeightedChecksumWord &&
+        index != kButtonTableLimitWord * kFlashWordSize + 1) {
+      EXPECT_EQ(reduced[index], original[index]);
+    }
+  }
+}
+
+TEST(ButtonAssignments, RetainsTheAssignmentsOfDisabledProfilesWhenEditingTheActiveProfile) {
+  const auto original = makeWorkShopProfile();
+  const auto reduced = makeButtonProfileCountRecord(original, 1);
+  const auto changed = makeButtonAssignmentRecord(reduced, 0, ButtonInput::middle, {ButtonActionKind::keyboard, 0x04});
+  const auto withNewTrigger = makeButtonProfileTriggerRecord(changed, ButtonInput::topN);
+  const auto reenabled = makeButtonProfileCountRecord(withNewTrigger, 3);
+  const auto middle = std::to_underlying(ButtonInput::middle);
+  EXPECT_EQ(decodeButtonAssignments(reenabled, true, 0).inputs[middle].action, "Keyboard a");
+  EXPECT_EQ(decodeButtonAssignments(reenabled, true, 1).inputs[middle].action, "Mouse middle");
+  EXPECT_EQ(decodeButtonProfileTrigger(reenabled, true), ButtonInput::topN);
+}
+
+TEST(ButtonAssignments, RejectsCountsThatRequireMissingProfiles) {
+  const auto record = makeWorkShopProfile(2);
+  const auto status = decodeButtonProfileStatus(record, true, 0);
+  EXPECT_EQ(status.enabledCount, 2);
+  EXPECT_EQ(status.storedCount, 2);
+  EXPECT_THROW(static_cast<void>(makeButtonProfileCountRecord(record, 3)), DeviceError);
+  EXPECT_THROW(static_cast<void>(makeButtonProfileCountRecord(record, 0)), DeviceError);
+}
+
+TEST(ButtonAssignments, ParsesTheEnabledProfileCount) {
+  const std::array valid{"bloody", "button-profile-count-set", "2"};
+  const auto command = std::get<ButtonProfileCountSetCommand>(parseCommandLine(static_cast<i32>(valid.size()), valid.data()));
+  EXPECT_EQ(command.enabledCount, 2);
+  const std::array invalid{"bloody", "button-profile-count-set", "0"};
+  const auto rejected = std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(invalid.size()), invalid.data()));
+  EXPECT_NE(rejected.code, 0);
+}
+
 TEST(ButtonAssignments, ReadsPhysicalAndWheelAssignmentsFromTheirDirectories) {
   const auto record = makeButtonProfile();
   const auto assignments = decodeButtonAssignments(record, true, 1);

@@ -16,6 +16,7 @@ class IokitError;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
+struct ButtonProfileStatus;
 struct ButtonAction;
 enum class ButtonInput : u8;
 struct CpiAxes;
@@ -46,6 +47,8 @@ public:
       const;
   [[nodiscard]] ButtonAssignments
   readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] ButtonProfileStatus readButtonProfileStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] u8 saveButtonProfileCount(const DeviceProfile& profile, u8 enabledCount, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<ButtonInput> readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled)
       const;
   void saveButtonProfileTrigger(const DeviceProfile& profile, ButtonInput input, const std::function<bool()>& cancelled) const;

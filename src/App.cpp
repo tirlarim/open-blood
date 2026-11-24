@@ -243,6 +243,27 @@ i32 runCommand(const ButtonProfileSelectCommand& command) {
   return 0;
 }
 
+i32 runCommand(const ButtonProfilesCommand& /*unused*/) {
+  const auto profiles = withFlashInterrupts([] { return readButtonProfileStatus(isFlashInterrupted); });
+  for (usize index = 0; index < kButtonProfileLimit; ++index) {
+    auto state = "enabled";
+    if (index >= profiles.storedCount) {
+      state = "not stored";
+    } else if (index >= profiles.enabledCount) {
+      state = "disabled";
+    }
+    fmt::println("Profile {}: {}{}", index + 1, state, index == profiles.activeIndex ? " (active)" : "");
+  }
+  return 0;
+}
+
+i32 runCommand(const ButtonProfileCountSetCommand& command) {
+  const auto index = withFlashInterrupts([&] { return saveButtonProfileCount(command.enabledCount, isFlashInterrupted); });
+  fmt::println("Enabled button profiles: {}", command.enabledCount);
+  fmt::println("Active button profile: {}", index + 1);
+  return 0;
+}
+
 i32 runCommand(const ButtonProfileTriggerCommand& /*unused*/) {
   const auto trigger = withFlashInterrupts([] { return readButtonProfileTrigger(isFlashInterrupted); });
   fmt::println("Mouse profile trigger: {}", trigger ? kButtonInputNames[std::to_underlying(*trigger)] : "none");

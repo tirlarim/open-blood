@@ -263,6 +263,7 @@ inline constexpr std::array<u16, 2> kCustomClickLastRelease{0x2401, 0x262f};
 inline constexpr std::array<u16, 3> kClickRightSequence{0x2502, 0x2840, 0x262f};
 inline constexpr usize kButtonDirectoryWord = 7;
 inline constexpr usize kWheelDirectoryWord = 8;
+inline constexpr usize kButtonAuxiliaryDirectoryWord = 9;
 inline constexpr usize kButtonProfileLimit = 7;
 inline constexpr usize kButtonTableWords = 48;
 inline constexpr usize kWheelTableWords = 2;

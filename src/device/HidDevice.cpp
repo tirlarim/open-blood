@@ -202,6 +202,28 @@ ButtonAssignments HidDevice::readButtonAssignments(
   return decodeButtonAssignments(record, custom, index);
 }
 
+ButtonProfileStatus HidDevice::readButtonProfileStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto [custom, record] = readButtonProfile(profile, cancelled);
+  return decodeButtonProfileStatus(record, custom, activeButtonTable());
+}
+
+u8 HidDevice::saveButtonProfileCount(const DeviceProfile& profile, const u8 enabledCount, const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  const auto original = readCustomButtonProfile(profile, profile.flash, header, cancelled);
+  const auto updated = makeButtonProfileCountRecord(original, enabledCount);
+  const auto currentIndex = activeButtonTable();
+  const auto index = currentIndex < enabledCount ? currentIndex : u8{0};
+  const auto apply = makeButtonProfileSelectionReport(updated, index);
+  saveCustomButtonProfile(profile, profile.flash, original, updated, cancelled);
+  try {
+    applyButtonTable(apply, index);
+  } catch (const DeviceError& error) {
+    throw DeviceError("The enabled count is saved, but the live update could not be confirmed. {}", error.message());
+  }
+  return index;
+}
+
 std::optional<ButtonInput> HidDevice::readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   const auto [custom, record] = readButtonProfile(profile, cancelled);
   return decodeButtonProfileTrigger(record, custom);

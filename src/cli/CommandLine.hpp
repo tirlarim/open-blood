@@ -30,6 +30,12 @@ struct ButtonProfileSelectCommand {
   u8 profile;
 };
 
+struct ButtonProfilesCommand {};
+
+struct ButtonProfileCountSetCommand {
+  u8 enabledCount;
+};
+
 struct ButtonProfileTriggerCommand {};
 
 struct ButtonProfileTriggerSetCommand {
@@ -133,6 +139,8 @@ using ParsedCommandLine = std::variant<
     ClickProgrammingSetCommand,
     ButtonsCommand,
     ButtonProfileSelectCommand,
+    ButtonProfilesCommand,
+    ButtonProfileCountSetCommand,
     ButtonProfileTriggerCommand,
     ButtonProfileTriggerSetCommand,
     ButtonSetCommand,

@@ -69,6 +69,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   auto* buttons = cli.add_subcommand("buttons", "Read button and wheel assignments");
   const auto* profileOption = buttons->add_option("--profile", buttonProfile, "Profile number (defaults to active)")
                                   ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
+  const auto* buttonProfiles = cli.add_subcommand("button-profiles", "Show which Full Key Programming profiles are enabled");
+  auto* buttonProfileCountSet = cli.add_subcommand("button-profile-count-set", "Set how many stored button profiles are enabled");
+  buttonProfileCountSet->add_option("COUNT", buttonProfile, "Number of enabled profiles, starting from profile 1")
+      ->required()
+      ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
   auto* buttonProfileSelect = cli.add_subcommand("button-profile-select", "Select a saved Full Key Programming button profile");
   buttonProfileSelect->add_option("PROFILE", buttonProfile, "Profile number")
       ->required()
@@ -233,6 +238,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttonProfileSelect->parsed()) {
     return ButtonProfileSelectCommand{.profile = static_cast<u8>(buttonProfile - 1)};
+  }
+  if (buttonProfiles->parsed()) {
+    return ButtonProfilesCommand{};
+  }
+  if (buttonProfileCountSet->parsed()) {
+    return ButtonProfileCountSetCommand{.enabledCount = static_cast<u8>(buttonProfile)};
   }
   if (buttonProfileTrigger->parsed()) {
     return ButtonProfileTriggerCommand{};

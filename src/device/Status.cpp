@@ -601,6 +601,18 @@ ButtonAssignments readButtonAssignments(const std::optional<u8> tableIndex, cons
   });
 }
 
+ButtonProfileStatus readButtonProfileStatus(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading button profile availability", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readButtonProfileStatus(profile, cancelled);
+  });
+}
+
+u8 saveButtonProfileCount(const u8 enabledCount, const std::function<bool()>& cancelled) {
+  return withSingleDevice("Setting the enabled button profile count", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.saveButtonProfileCount(profile, enabledCount, cancelled);
+  });
+}
+
 std::optional<ButtonInput> readButtonProfileTrigger(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the button profile trigger", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readButtonProfileTrigger(profile, cancelled);

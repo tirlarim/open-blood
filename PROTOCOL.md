@@ -740,6 +740,24 @@ selection of profile 7. After Open Blood moved the trigger to `3`, one
 press cycled from M6 to M1. Restoring `N` reproduced the six-profile flash
 image byte for byte.
 
+In **Mouse specific key** mode, WorkShop only disables a contiguous
+tail of the profile list. Turning off M3 also turned off M4–M7. The
+resulting upload contained two profiles. WorkShop restored the M3 test
+binding when it uploaded all seven again.
+
+Open Blood retains the original directories and changes the enabled count
+in the high byte of header word 4. The original wheel directory starts
+after the physical button pointers and their two-word wheel tables.
+The distance between the directory starts, divided by three, gives the
+number of stored profiles in this layout. The CLI checks the directories
+and their pointers before using that count. The active limit is still
+the one in word 4. The CLI uses the stored count when checking whether
+an edited table is shared, including by a disabled profile.
+On the A70, reducing seven enabled profiles to two changed only word 4
+and the two checksums. The mouse cycled from profile 2 to 1 and kept the
+two-profile limit after restart. Re-enabling all seven restored the M3
+test binding and the original flash image.
+
 A separate edit that restored the M2 label from **CycleTest** to
 **Gaming2** sent the live apply report without a flash upload.
 This label edit is handled on the host.

@@ -127,6 +127,16 @@ struct ButtonAssignments {
   std::array<ButtonAssignment, kButtonInputNames.size()> inputs;
 };
 
+struct ButtonProfileStatus {
+  u8 enabledCount;
+  u8 storedCount;
+  u8 activeIndex;
+};
+
+[[nodiscard]] ButtonProfileStatus decodeButtonProfileStatus(std::span<const std::byte> record, bool custom, u8 activeIndex);
+[[nodiscard]] std::vector<std::byte> makeButtonProfileCountRecord(std::span<const std::byte> record, u8 enabledCount);
+[[nodiscard]] ButtonProfileStatus readButtonProfileStatus(const std::function<bool()>& cancelled = {});
+[[nodiscard]] u8 saveButtonProfileCount(u8 enabledCount, const std::function<bool()>& cancelled = {});
 [[nodiscard]] ButtonAssignments decodeButtonAssignments(std::span<const std::byte> record, bool custom, u8 tableIndex);
 [[nodiscard]] std::optional<ButtonInput> decodeButtonProfileTrigger(std::span<const std::byte> record, bool custom);
 [[nodiscard]] std::vector<std::byte> makeButtonProfileTriggerRecord(std::span<const std::byte> record, ButtonInput input);

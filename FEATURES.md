@@ -228,23 +228,26 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] Expose the complete transition as `bloody switch-mode MODE FIRMWARE --apply`.
     The command validates the image first and uses the same USB port through
     bootloader entry, flash upload, and normal-mode verification.
-- [ ] **Switch on-board button profiles in Full Key Programming.**
-  - [ ] **Read**
+- [x] **Switch on-board button profiles in Full Key Programming.**
+  - [x] **Read**
     - [x] Read the active profile and inspect a saved table with
       `bloody buttons --profile`.
     - [x] Read the shared physical profile-cycle button from flash with
       `bloody button-profile-trigger`. Verified both `N` and `3` on the A70.
-    - [ ] Show profile availability. With M7 unchecked in WorkShop,
-      the device record contains six selectable slots.
-  - [ ] **Write**
+    - [x] Show enabled, disabled, and missing profiles with
+      `bloody button-profiles`.
+  - [x] **Write**
     - [x] Select a saved profile with `bloody button-profile-select PROFILE`.
       Verified profiles 1–7 on the A70 and confirmed that the flash image
       stayed unchanged.
     - [x] Save and apply a shared physical profile-cycle button with
       `bloody button-profile-trigger-set BUTTON`. Verified that the A70
       cycled from M6 to M1 using the new trigger with M7 disabled.
-    - [ ] Set profile availability. Verify how WorkShop maps the remaining
-      profiles when a non-final profile is disabled.
+    - [x] Set how many stored profiles are enabled with
+      `bloody button-profile-count-set COUNT`. WorkShop only disables a
+      contiguous tail in mouse-button mode. The CLI keeps those profiles
+      in flash. On the A70, verified cycling, persistence after restart,
+      and re-enabling all seven profiles with their original assignments.
 
   WorkShop configures profile switching under **Other Settings → About
   Software → Configure**. Verified that keyboard and active-application
