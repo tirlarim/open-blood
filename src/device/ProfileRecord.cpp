@@ -18,6 +18,16 @@ usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSiz
   return ((words + kProfileWriteChunkWords - 1) / kProfileWriteChunkWords) * kProfileWriteChunkSize;
 }
 
+usize buttonProfileWriteSize(const usize recordSize) {
+  static_assert(kCustomButtonProfileWord % kButtonProfileEraseBlockWords == 0);
+  static_assert(kMaxButtonProfileWords % kButtonProfileEraseBlockWords == 0);
+  constexpr auto blockSize = kButtonProfileEraseBlockWords * kFlashWordSize;
+  if (recordSize == 0 || recordSize % kProfileWriteChunkSize != 0 || recordSize > kMaxButtonProfileWords * kFlashWordSize) {
+    throw DeviceError("Invalid custom button profile write length.");
+  }
+  return ((recordSize + blockSize - 1) / blockSize) * blockSize;
+}
+
 void verifyCustomButtonProfile(const std::span<const std::byte> record) {
   if (record.size() < kButtonProfileHeaderSize || buttonProfileSize(record.first<kButtonProfileHeaderSize>()) != record.size()) {
     throw DeviceError("The custom button profile length does not match its header.");

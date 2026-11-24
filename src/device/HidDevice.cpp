@@ -335,15 +335,22 @@ void HidDevice::saveCustomButtonProfile(
   if (std::ranges::equal(original, updated)) {
     return;
   }
+  std::vector<std::byte> image(buttonProfileWriteSize(std::max(original.size(), updated.size())));
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, image}}, cancelled);
+  if (!std::ranges::equal(original, std::span{image}.first(original.size()))) {
+    throw DeviceError("The custom button profile changed before saving. Read the profile and retry.");
+  }
+  // The firmware erases a whole block on the first chunk written at its address.
+  std::ranges::copy(updated, image.begin());
   verifyProfileHeader(kCustomButtonProfileWord, original);
-  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
-  std::vector<std::byte> readback(updated.size());
+  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, image, 2);
+  std::vector<std::byte> readback(image.size());
   checkCancellation(cancelled);
   // Complete the flash transaction and verify the result before allowing interruption again.
   writeProfile(reports);
   readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, readback}}, {});
-  if (!std::ranges::equal(readback, updated)) {
-    throw DeviceError("The saved button profile did not match the requested update.");
+  if (!std::ranges::equal(readback, image)) {
+    throw DeviceError("The saved button profile or the rest of its flash block did not match the requested update.");
   }
 }
 

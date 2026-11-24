@@ -8,6 +8,7 @@ namespace ob {
 using ButtonProfileHeader = std::array<std::byte, kButtonProfileHeaderSize>;
 
 [[nodiscard]] usize buttonProfileSize(std::span<const std::byte, kButtonProfileHeaderSize> header);
+[[nodiscard]] usize buttonProfileWriteSize(usize recordSize);
 void verifyCustomButtonProfile(std::span<const std::byte> record);
 [[nodiscard]] std::array<u16, 2> profileChecksums(std::span<const std::byte> record);
 void updateProfileChecksums(std::span<std::byte> record);

@@ -712,6 +712,14 @@ entry. Additional tables and wheel key sequences are appended without
 moving existing sections. The CLI copies the footer to the new logical
 end and recomputes both checksums.
 
+On firmware `0x13`, an upload that grew the custom record from 640 to
+864 words erased the tail from `0x2960` to `0x29ff` even though the
+last 16-word transfer ended at `0x295f`. The CLI preserves the existing
+bytes after the logical record, rounds the write to complete 256-word
+erase blocks, and verifies the resulting bytes across the full write
+range. The logical record size and checksums still exclude the
+preserved tail.
+
 On macOS, middle click emitted `A` and one upward wheel step emitted `B`
 immediately and after USB reconnect. Full flash comparisons confirmed
 that the tables for profiles 2–7 matched their original bytes. The CLI

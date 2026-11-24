@@ -15,6 +15,16 @@ TEST(ProfileRecord, BuildsTheCapturedResetReports) {
   EXPECT_EQ(makeProfileMarkerReport(kCustomButtonProfileWord, 0), buttonClear);
 }
 
+TEST(ProfileRecord, RoundsButtonWritesToCompleteEraseBlocks) {
+  EXPECT_EQ(buttonProfileWriteSize(0x280 * kFlashWordSize), 0x300 * kFlashWordSize);
+  EXPECT_EQ(buttonProfileWriteSize(0x300 * kFlashWordSize), 0x300 * kFlashWordSize);
+  EXPECT_EQ(buttonProfileWriteSize(0x360 * kFlashWordSize), 0x400 * kFlashWordSize);
+  EXPECT_EQ(buttonProfileWriteSize(0x400 * kFlashWordSize), 0x400 * kFlashWordSize);
+  EXPECT_THROW(std::ignore = buttonProfileWriteSize(0x410 * kFlashWordSize), DeviceError);
+  EXPECT_THROW(std::ignore = buttonProfileWriteSize(0x361 * kFlashWordSize), DeviceError);
+  EXPECT_THROW(std::ignore = buttonProfileWriteSize(0), DeviceError);
+}
+
 constexpr auto kFactoryHeader = [] {
   KeyResponseHeader header{};
   storeLittleEndianWord(header, 0, 0xa4a4);

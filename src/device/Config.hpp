@@ -154,6 +154,7 @@ inline constexpr std::array<u16, 14> kLightingOffWords{
 };
 inline constexpr usize kButtonProfileEndWords = 10;
 inline constexpr usize kMaxButtonProfileWords = 0x400;
+inline constexpr usize kButtonProfileEraseBlockWords = 0x100;
 inline constexpr std::byte kApplyButtonSettings{0x0c};
 inline constexpr usize kButtonTableLimitWord = 4;
 inline constexpr usize kButtonProfileModeWord = 5;
