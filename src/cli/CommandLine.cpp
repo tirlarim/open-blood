@@ -69,6 +69,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   auto* buttons = cli.add_subcommand("buttons", "Read button and wheel assignments");
   const auto* profileOption = buttons->add_option("--profile", buttonProfile, "Profile number (defaults to active)")
                                   ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
+  auto* buttonProfileSelect = cli.add_subcommand("button-profile-select", "Select a saved Full Key Programming button profile");
+  buttonProfileSelect->add_option("PROFILE", buttonProfile, "Profile number")
+      ->required()
+      ->check(CLI::Range(1, static_cast<i32>(kButtonProfileLimit)));
   auto* buttonSet = cli.add_subcommand("button-set", "Save and apply an assignment in the active custom button profile");
   buttonSet->add_option("INPUT", buttonInput, "Physical input")->required()->check(CLI::IsMember(kButtonInputNames));
   auto* actionOptions = buttonSet->add_option_group("Action");
@@ -213,6 +217,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (buttons->parsed()) {
     return ButtonsCommand{.profile = profileOption->count() ? std::optional{static_cast<u8>(buttonProfile - 1)} : std::nullopt};
+  }
+  if (buttonProfileSelect->parsed()) {
+    return ButtonProfileSelectCommand{.profile = static_cast<u8>(buttonProfile - 1)};
   }
   if (buttonSet->parsed()) {
     const auto indexOf = [](const auto& names, const std::string& name) {

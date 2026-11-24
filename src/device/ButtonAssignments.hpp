@@ -121,9 +121,11 @@ struct ButtonAssignments {
 };
 
 [[nodiscard]] ButtonAssignments decodeButtonAssignments(std::span<const std::byte> record, bool custom, u8 tableIndex);
+[[nodiscard]] HidReport makeButtonProfileSelectionReport(std::span<const std::byte> record, u8 tableIndex);
 [[nodiscard]] std::vector<std::byte>
 makeButtonAssignmentRecord(std::span<const std::byte> record, u8 tableIndex, ButtonInput input, ButtonAction action);
 [[nodiscard]] ButtonAssignments readButtonAssignments(std::optional<u8> tableIndex, const std::function<bool()>& cancelled = {});
+void selectButtonProfile(u8 tableIndex, const std::function<bool()>& cancelled = {});
 void saveButtonAssignment(ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled = {});
 
 }  // namespace ob

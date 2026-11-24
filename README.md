@@ -207,6 +207,7 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ```sh
 ./cmake-build-debug-native-apple/bloody buttons
 ./cmake-build-debug-native-apple/bloody buttons --profile 2
+./cmake-build-debug-native-apple/bloody button-profile-select 2
 ./cmake-build-debug-native-apple/bloody button-set middle --key a
 ./cmake-build-debug-native-apple/bloody button-set forward --key keypad-enter
 ./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
@@ -220,7 +221,11 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ```
 
 `buttons` reads the active button profile by default and shows the raw
-words for unknown assignments. `button-set` saves and applies one binding
+words for unknown assignments. `button-profile-select` activates a saved
+profile from 1 to 7 in Full Key Programming and checks the live profile
+number. It leaves flash unchanged. Factory settings provide only profile 1.
+
+`button-set` saves and applies one binding
 in the active custom Full Key Programming profile. It supports individual
 keyboard keys (including keypad keys and modifiers), button and wheel
 click assignments, vertical scrolling, CPI up/down/cycling,

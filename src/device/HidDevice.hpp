@@ -46,6 +46,7 @@ public:
       const;
   [[nodiscard]] ButtonAssignments
   readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
+  void selectButtonProfile(const DeviceProfile& profile, u8 tableIndex, const std::function<bool()>& cancelled) const;
   void saveButtonAssignment(const DeviceProfile& profile, ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled)
       const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -91,6 +92,7 @@ private:
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
   [[nodiscard]] u8 readActiveBrightness() const;
   [[nodiscard]] u8 activeButtonTable() const;
+  void applyButtonTable(const HidReport& report, u8 tableIndex) const;
   [[nodiscard]] std::optional<LiveCpiStatus> readLiveStatus(std::byte statusFlagsMask) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;

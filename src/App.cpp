@@ -237,6 +237,12 @@ i32 runCommand(const ButtonSetCommand& command) {
   return 0;
 }
 
+i32 runCommand(const ButtonProfileSelectCommand& command) {
+  withFlashInterrupts([&] { selectButtonProfile(command.profile, isFlashInterrupted); });
+  fmt::println("Active button profile: {}", command.profile + 1);
+  return 0;
+}
+
 i32 runCommand(const KeyResponseCommand& /*unused*/) {
   const auto response = withFlashInterrupts([] { return readSavedKeyResponse(isFlashInterrupted); });
   fmt::println("Saved Key Response: {} ms ({} button profile)", response.milliseconds, response.customProfile ? "custom" : "factory");

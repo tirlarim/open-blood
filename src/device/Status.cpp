@@ -601,6 +601,12 @@ ButtonAssignments readButtonAssignments(const std::optional<u8> tableIndex, cons
   });
 }
 
+void selectButtonProfile(const u8 tableIndex, const std::function<bool()>& cancelled) {
+  withSingleDevice("Selecting a button profile", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.selectButtonProfile(profile, tableIndex, cancelled);
+  });
+}
+
 void saveButtonAssignment(const ButtonInput input, const ButtonAction action, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving a button assignment", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.saveButtonAssignment(profile, input, action, cancelled);

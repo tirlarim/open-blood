@@ -704,9 +704,20 @@ button events (`09:04`).
 #### Applying a button table
 
 Byte 7 of the `07 01` live status report holds the active button profile
-index in bits 0–2. After checking the saved profile, `bloody button-set`
-sends `07 0c` with the same index in byte 9 and its high bit set. This
-reloads the active table. When other profiles share the edited table,
+index in bits 0–2. In `07 0c`, byte 8 holds the highest saved table
+index, byte 9 holds the requested index with its high bit set, and byte 10
+holds the saved Key Response code. `bloody button-profile-select`
+validates the saved button and wheel table pointers, sends this report,
+and checks the live index. `bloody button-set` uses the same report with
+the current index to reload the active table after saving. On firmware
+`0x13`, the mouse reported each of the seven requested profiles. Two
+verified 32,768-byte flash backups taken before and after selection
+matched byte for byte.
+
+After selecting N as the mouse trigger in WorkShop's Configure dialog,
+the saved tables showed Profile Switch on N and No Setting on `3`.
+
+When other profiles share the edited table,
 the CLI appends a private copy and updates only the selected directory
 entry. Additional tables and wheel key sequences are appended without
 moving existing sections. The CLI copies the footer to the new logical

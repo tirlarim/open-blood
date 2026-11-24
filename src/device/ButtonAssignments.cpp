@@ -1,5 +1,6 @@
 #include "ButtonAssignments.hpp"
 #include "Error/DeviceError.hpp"
+#include "KeyResponse.hpp"
 #include "ProfileRecord.hpp"
 #include "commons/LittleEndian.hpp"
 #include <algorithm>
@@ -375,6 +376,22 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
     result.inputs[index] = {words, describeAction(record, words)};
   }
   return result;
+}
+
+HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> record, const u8 tableIndex) {
+  verifyCustomButtonProfile(record);
+  if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+    throw DeviceError("Selecting a button profile requires a recognized Full Key Programming profile.");
+  }
+  const auto count = static_cast<usize>(word(record, kButtonTableLimitWord) >> 8u) + 1;
+  if (tableIndex >= count) {
+    throw DeviceError("Button profile {} is unavailable. The mouse has {} saved profiles.", tableIndex + 1, count);
+  }
+  buttonTable(record, true, tableIndex, false);
+  buttonTable(record, true, tableIndex, true);
+  auto report = makeKeyResponseApplyReport(record.first<kButtonProfileHeaderSize>());
+  report[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag | tableIndex);
+  return report;
 }
 
 std::vector<std::byte> makeButtonAssignmentRecord(

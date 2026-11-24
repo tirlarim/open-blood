@@ -47,6 +47,28 @@ TEST(ButtonAssignments, ReadsPhysicalAndWheelAssignmentsFromTheirDirectories) {
   EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::scrollDown)].action, "Scroll Down");
 }
 
+TEST(ButtonAssignments, SelectsTheRequestedTableAndKeepsTheSavedDelay) {
+  auto record = makeButtonProfile();
+  storeLittleEndianWord(record, kKeyResponseCodeOffset, 0x0008);
+  updateProfileChecksums(record);
+  const auto report = makeButtonProfileSelectionReport(record, 2);
+  EXPECT_EQ(report[0], std::byte{0x07});
+  EXPECT_EQ(report[1], std::byte{0x0c});
+  EXPECT_EQ(report[8], std::byte{0x02});
+  EXPECT_EQ(report[9], std::byte{0x82});
+  EXPECT_EQ(report[10], std::byte{0x08});
+  EXPECT_THROW(static_cast<void>(makeButtonProfileSelectionReport(record, 3)), DeviceError);
+}
+
+TEST(ButtonAssignments, ParsesOneBasedProfileNumbers) {
+  const std::array valid{"bloody", "button-profile-select", "7"};
+  const auto command = std::get<ButtonProfileSelectCommand>(parseCommandLine(static_cast<i32>(valid.size()), valid.data()));
+  EXPECT_EQ(command.profile, 6);
+  const std::array invalid{"bloody", "button-profile-select", "8"};
+  const auto rejected = std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(invalid.size()), invalid.data()));
+  EXPECT_NE(rejected.code, 0);
+}
+
 TEST(ButtonAssignments, DuplicatesSharedTableWithoutChangingOtherProfiles) {
   const auto record = makeButtonProfile();
   const auto changed = makeButtonAssignmentRecord(record, 1, ButtonInput::middle, {ButtonActionKind::keyboard, 0x04});

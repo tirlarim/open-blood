@@ -231,10 +231,13 @@ prototype and WorkShop captures record progress toward unchecked items.
 - [ ] **Switch on-board button profiles in Full Key Programming.**
   - [x] Read the active profile and inspect a specific saved table with
     `bloody buttons --profile`.
-  - [ ] Select an on-board button profile directly from the CLI and verify
-    the new active profile on the mouse.
+  - [x] Select a saved profile with `bloody button-profile-select PROFILE`.
+    Verified profiles 1–7 on the A70 and confirmed that the flash image
+    stayed unchanged.
   - [ ] Read and configure the mouse-button trigger for profile switching.
+    Deferred.
   - [ ] Verify and support switching by keyboard key or active application.
+    Deferred.
 - [ ] **Assign arbitrary COMBOs and macros.** Cover custom Left Click
   Programming COMBOs and the Select Combo File and Select Macro File menus,
   including storage and execution. Deferred until after Basic Click

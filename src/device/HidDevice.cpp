@@ -147,6 +147,13 @@ u8 HidDevice::activeButtonTable() const {
   return live->buttonTableIndex;
 }
 
+void HidDevice::applyButtonTable(const HidReport& report, const u8 tableIndex) const {
+  sendFeature(report);
+  if (activeButtonTable() != tableIndex) {
+    throw DeviceError("The mouse did not report button profile {} as active after selection.", tableIndex + 1);
+  }
+}
+
 ClickProgramming HidDevice::readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   std::array<std::byte, kFactoryClickProfileWords * kFlashWordSize> factory{};
   std::array<std::byte, kMaxButtonProfileWords * kFlashWordSize> custom{};
@@ -190,6 +197,21 @@ ButtonAssignments HidDevice::readButtonAssignments(
   return decodeButtonAssignments(factory, false, tableIndex.value_or(0));
 }
 
+void HidDevice::selectButtonProfile(const DeviceProfile& profile, const u8 tableIndex, const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  if (std::to_integer<u8>(header.front()) != kCustomButtonProfileMarker) {
+    if (tableIndex != 0 || activeButtonTable() != 0) {
+      throw DeviceError("Only button profile 1 is available with factory settings.");
+    }
+    return;
+  }
+  const auto record = readCustomButtonProfile(profile, profile.flash, header, cancelled);
+  const auto report = makeButtonProfileSelectionReport(record, tableIndex);
+  checkCancellation(cancelled);
+  applyButtonTable(report, tableIndex);
+}
+
 void HidDevice::saveButtonAssignment(
     const DeviceProfile& profile,
     const ButtonInput input,
@@ -200,14 +222,10 @@ void HidDevice::saveButtonAssignment(
   const auto original = readCustomButtonProfile(profile, profile.flash, header, cancelled);
   const auto index = activeButtonTable();
   const auto updated = makeButtonAssignmentRecord(original, index, input, action);
+  const auto apply = makeButtonProfileSelectionReport(updated, index);
   saveCustomButtonProfile(profile, profile.flash, original, updated, cancelled);
-  auto apply = makeKeyResponseApplyReport(header);
-  apply[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag | index);
   try {
-    sendFeature(apply);
-    if (activeButtonTable() != index) {
-      throw DeviceError("The mouse reported a different active button profile after the update.");
-    }
+    applyButtonTable(apply, index);
   } catch (const DeviceError& error) {
     throw DeviceError("The binding is saved, but the live update could not be confirmed. {}", error.message());
   }
