@@ -54,7 +54,23 @@ prototype and WorkShop captures record progress toward unchecked items.
       Verified 3200 × 4700 CPI after reconnecting.
     - [x] Enable or disable the custom CPI profile with `bloody cpi-custom`.
       Verified startup from the factory and custom profiles after reconnecting.
-- [ ] **Read and set reporting rate and key response.**
+- [ ] **Key Response**
+  - [ ] **Read**
+    - [ ] Identify where WorkShop stores Key Response and whether the
+      setting is shared across profiles or stored per profile.
+    - [ ] Decode and display Key Response in milliseconds. Compare the
+      readback at the WorkShop slider endpoints of 0 and 16 ms and at an
+      intermediate value. Verify the supported increment.
+    - [ ] Determine when the setting takes effect and whether the active
+      value can differ from the saved value. Read both if the device exposes
+      them separately.
+  - [ ] **Write**
+    - [ ] Accept supported millisecond values and update Key Response while
+      preserving other settings.
+    - [ ] Verify the written value by reading it back. Check when the new
+      value takes effect and whether it persists after disconnecting and
+      reconnecting USB.
+- [ ] **Read and set reporting rate.**
 - [ ] **Determine where pointer speed, scroll wheel steps, and double-click
   speed are applied.** Verify whether each setting belongs to the device or
   the operating system before exposing it on macOS.
