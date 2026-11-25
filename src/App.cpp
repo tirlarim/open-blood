@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "App.hpp"
 #include "Error/BackupError.hpp"
 #include "Error/DeviceError.hpp"

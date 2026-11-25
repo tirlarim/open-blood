@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "CommandLine.hpp"
 #include "device/Config.hpp"
 #include "device/DeviceProfile.hpp"

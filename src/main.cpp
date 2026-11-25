@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "App.hpp"
 
 i32 main(const i32 argc, char** argv) try {

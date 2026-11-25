@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "CpiProfileOutput.hpp"
 #include "device/CpiProfile.hpp"
 #include <fmt/ranges.h>

@@ -1,4 +1,3 @@
-#include "pch.h"
 #include "CpiProfile.hpp"
 #include "Error/DeviceError.hpp"
 #include "ProfileRecord.hpp"
