@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "a70",
+      "name": "A70",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "productId": "5575",
+      "configurationPage": "ff32",
+      "firmwareFamily": "04ec",
+      "configurationUsages": ["04ec", "04ed", "04ef"],
+      "flashLayouts": [
+        {"mode": "key", "usage": "04ec", "version": "13", "wordCount": 16384},
+        {"mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384}
+      ],
+      "bootloader": {
+        "format": "sn8encode5",
+        "productId": "d022",
+        "hardware": "0f4a",
+        "signature": "f38c6a50"
+      }
+    }
+  ]
+}

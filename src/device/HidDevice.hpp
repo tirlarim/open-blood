@@ -12,7 +12,7 @@
 
 namespace ob {
 
-class A70RecoveryImage;
+class RecoveryImage;
 struct DeviceIdentity;
 struct ButtonSlots;
 struct ButtonAssignments;
@@ -36,6 +36,7 @@ class HidDevice : private NonCopyable {
 public:
   HidDevice(HidConnection connection, u16 usage);
 
+  [[nodiscard]] HidIdentity readHidIdentity() const;
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] ClickProgramming readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -54,10 +55,10 @@ public:
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void restart() const;
-  void requestA70Bootloader() const;
-  void verifyA70Bootloader() const;
-  [[nodiscard]] std::optional<RecoveryWriteInterruption> writeRecoveryFirmware(
-      const A70RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
+  void requestBootloader() const;
+  void verifyBootloader(const BootloaderProfile& profile) const;
+  [[nodiscard]] std::optional<RecoveryWriteInterruption>
+  writeRecoveryFirmware(const RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
   [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -71,11 +72,13 @@ public:
   void setCpiPresetEnabled(const DeviceProfile& profile, usize presetIndex, bool enabled, const std::function<bool()>& cancelled) const;
   void setCustomCpiEnabled(const DeviceProfile& profile, bool enabled, const std::function<bool()>& cancelled) const;
   void saveReportingRate(const DeviceProfile& profile, u16 hertz, const std::function<bool()>& cancelled) const;
-  [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(
-      const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled)
+      const;
   void saveSensorCalibration(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
   [[nodiscard]] u8 measureSensorCalibration(
-      const DeviceProfile& profile, const std::function<void()>& waitForMovement, const std::function<bool()>& cancelled) const;
+      const DeviceProfile& profile,
+      const std::function<void()>& waitForMovement,
+      const std::function<bool()>& cancelled) const;
 
 private:
   struct FlashRange {

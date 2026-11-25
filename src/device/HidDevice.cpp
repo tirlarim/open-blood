@@ -9,6 +9,7 @@
 #include "Lighting.hpp"
 #include "ProfileRecord.hpp"
 #include "SensorCalibration.hpp"
+#include "Sn8RecoveryConfig.hpp"
 #include "Status.hpp"
 #include "commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
@@ -50,19 +51,30 @@ HidReport HidDevice::readConfiguration(const DeviceProfile& profile) const {
   return reply;
 }
 
-DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
+HidIdentity HidDevice::readHidIdentity() const {
   const auto info = exchange({kReportId, kReadDeviceInfo});
-  if (littleEndianWord(info, kConfigurationUsageOffset) != usage_) {
-    throw DeviceError("The device reported a different configuration usage.");
-  }
-
-  const auto configuration = readConfiguration(profile);
-  return DeviceIdentity{
-      .modelName = std::string{profile.modelName},
-      .configurationPage = profile.configurationPage,
-      .configurationUsage = usage_,
+  const auto configuration = exchange({kReportId, kReadConfiguration});
+  return {
+      .configurationUsage = littleEndianWord(info, kConfigurationUsageOffset),
       .firmwareFamily = littleEndianWord(configuration, kFirmwareFamilyOffset),
       .firmwareVersion = std::to_integer<u8>(info[kFirmwareVersionOffset]),
+  };
+}
+
+DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
+  const auto identity = readHidIdentity();
+  if (identity.configurationUsage != usage_) {
+    throw DeviceError("The device reported a different configuration usage.");
+  }
+  if (identity.firmwareFamily != profile.firmwareFamily) {
+    throw DeviceError("Unexpected firmware family: 0x{:04x}.", identity.firmwareFamily);
+  }
+  return DeviceIdentity{
+      .modelName = profile.modelName,
+      .configurationPage = profile.configurationPage,
+      .configurationUsage = usage_,
+      .firmwareFamily = identity.firmwareFamily,
+      .firmwareVersion = identity.firmwareVersion,
   };
 }
 
@@ -368,27 +380,27 @@ void HidDevice::restart() const {
   sendFeature({kReportId, kRestartDevice});
 }
 
-void HidDevice::requestA70Bootloader() const {
-  sendFeature(kA70EnterBootloaderReport);
-  std::this_thread::sleep_for(kA70EnterBootloaderSettleTime);
+void HidDevice::requestBootloader() const {
+  sendFeature(kEnterBootloaderReport);
+  std::this_thread::sleep_for(kEnterBootloaderSettleTime);
 }
 
-void HidDevice::verifyA70Bootloader() const {
+void HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
   const auto hardware = exchange({kReportId, kBootloaderReadHardware});
-  if (!std::ranges::equal(std::span{hardware}.subspan<kFlashHeaderSize, kA70BootloaderHardware.size()>(), kA70BootloaderHardware)) {
-    throw DeviceError("The connected bootloader hardware does not match the verified A70.");
+  if (!std::ranges::equal(std::span{hardware}.subspan(kFlashHeaderSize, profile.hardware.size()), profile.hardware)) {
+    throw DeviceError("The connected bootloader hardware does not match the catalog.");
   }
   for (usize attempt = 0; attempt < kBootloaderSignatureReads; ++attempt) {
     const auto signature = exchange({kReportId, kBootloaderReadSignature});
-    if (!std::ranges::equal(std::span{signature}.subspan<kFlashHeaderSize, kA70BootloaderSignature.size()>(), kA70BootloaderSignature)) {
-      throw DeviceError("The connected bootloader signature does not match the verified A70.");
+    if (!std::ranges::equal(std::span{signature}.subspan(kFlashHeaderSize, profile.signature.size()), profile.signature)) {
+      throw DeviceError("The connected bootloader signature does not match the catalog.");
     }
   }
 }
 
 std::optional<RecoveryWriteInterruption>
-HidDevice::writeRecoveryFirmware(const A70RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
-  verifyA70Bootloader();
+HidDevice::writeRecoveryFirmware(const RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
+  verifyBootloader(*image.device().bootloader);
   if (cancelled && cancelled()) {
     throw DeviceError("Recovery cancelled before the first flash write.");
   }
@@ -665,8 +677,7 @@ void HidDevice::saveReportingRate(const DeviceProfile& profile, const u16 hertz,
   }
 }
 
-SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled)
-    const {
+SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   const auto saved = readSavedCpiProfile(profile, cancelled);
   const auto reply = exchange({kReportId, kSensorCalibration});
   checkCancellation(cancelled);
@@ -704,7 +715,9 @@ void HidDevice::saveSensorCalibration(const DeviceProfile& profile, const u8 lev
 }
 
 u8 HidDevice::measureSensorCalibration(
-    const DeviceProfile& profile, const std::function<void()>& waitForMovement, const std::function<bool()>& cancelled) const {
+    const DeviceProfile& profile,
+    const std::function<void()>& waitForMovement,
+    const std::function<bool()>& cancelled) const {
   static_cast<void>(requireFlashLayout(profile, FlashFormat::keyProgramming));
 
   const auto readSample = [&] {

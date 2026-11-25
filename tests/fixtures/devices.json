@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "models": [
+    {
+      "id": "example-one",
+      "name": "Example One",
+      "protocol": "bloody-hid",
+      "vendorId": "fffe",
+      "productId": "0001",
+      "configurationPage": "ff00",
+      "firmwareFamily": "0001",
+      "configurationUsages": ["0002"],
+      "flashLayouts": [
+        {"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384}
+      ],
+      "bootloader": {"format": "sn8encode5", "productId": "0003", "hardware": "0102", "signature": "03040506"}
+    },
+    {
+      "id": "example-two",
+      "name": "Example Two",
+      "protocol": "bloody-hid",
+      "vendorId": "fffe",
+      "productId": "0001",
+      "configurationPage": "ff00",
+      "firmwareFamily": "0003",
+      "configurationUsages": ["0002", "0004"],
+      "bootloader": {"format": "sn8encode5", "productId": "0003", "hardware": "0102", "signature": "03040506"}
+    },
+    {
+      "id": "example-ambiguous",
+      "name": "Example Ambiguous",
+      "protocol": "bloody-hid",
+      "vendorId": "fffe",
+      "productId": "0001",
+      "configurationPage": "ff00",
+      "firmwareFamily": "0003",
+      "configurationUsages": ["0004"]
+    }
+  ]
+}

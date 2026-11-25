@@ -21,6 +21,7 @@
       "version>=": "0.15.0"
     },
     "logger",
+    "nlohmann-json",
     "random",
     "traitify",
     "types"

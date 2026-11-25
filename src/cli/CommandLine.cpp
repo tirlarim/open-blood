@@ -1,8 +1,8 @@
 #include "pch.h"
 #include "CommandLine.hpp"
 #include "device/Config.hpp"
+#include "device/DeviceProfile.hpp"
 #include "device/Lighting.hpp"
-#include "device/models/A70Recovery.hpp"
 #include <CLI/CLI.hpp>
 #include <algorithm>
 #include <filesystem>
@@ -30,7 +30,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string clickMode;
   std::string clickPreset;
   std::string clickSwap;
-  std::string recoveryMode{recoveryProfile(A70RecoveryMode::key).argument};
+  std::string recoveryMode{kProgrammingModes.front()};
   i32 presetNumber{};
   i32 keyResponseMilliseconds{};
   u16 xCpi{};
@@ -166,22 +166,15 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   auto* backup = cli.add_subcommand("backup", "Save two matching reads of the device flash to a new file");
   const auto* reset = cli.add_subcommand("reset", "Switch to factory CPI and button profiles and restart the mouse");
   const auto* restart = cli.add_subcommand("restart", "Restart the mouse and report its USB state");
-  const auto* enterBootloader = cli.add_subcommand("enter-bootloader", "Restart a supported A70 in its firmware loader");
-  auto* recover = cli.add_subcommand("recover", "Validate or restore factory firmware for an A70 bootloader");
-  recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")
-      ->required()
-      ->check(CLI::ExistingFile);
-  constexpr auto recoveryModes = [] {
-    std::array<std::string_view, kA70RecoveryProfiles.size()> modes{};
-    std::ranges::transform(kA70RecoveryProfiles, modes.begin(), &A70RecoveryProfile::argument);
-    return modes;
-  }();
+  const auto* enterBootloader = cli.add_subcommand("enter-bootloader", "Restart a supported mouse in its firmware loader");
+  auto* recover = cli.add_subcommand("recover", "Validate or restore verified factory firmware");
+  recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")->required()->check(CLI::ExistingFile);
   recover->add_option("--mode", recoveryMode, "Programming mode to restore")
-      ->check(CLI::IsMember(recoveryModes))
+      ->check(CLI::IsMember(kProgrammingModes))
       ->capture_default_str();
-  recover->add_flag("--apply", applyRecovery, "Flash the A70 bootloader (overwrites saved settings)");
-  auto* switchProgrammingMode = cli.add_subcommand("switch-mode", "Switch the A70 between Key and Click Programming");
-  switchProgrammingMode->add_option("MODE", switchMode, "Programming mode to install")->required()->check(CLI::IsMember(recoveryModes));
+  recover->add_flag("--apply", applyRecovery, "Restore the verified image (overwrites saved settings)");
+  auto* switchProgrammingMode = cli.add_subcommand("switch-mode", "Switch the mouse between Key and Click Programming");
+  switchProgrammingMode->add_option("MODE", switchMode, "Programming mode to install")->required()->check(CLI::IsMember(kProgrammingModes));
   switchProgrammingMode->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image")
       ->required()
       ->check(CLI::ExistingFile);
@@ -212,7 +205,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     return EnterBootloaderCommand{};
   }
   const auto modeFromArgument = [&](const std::string_view name) {
-    return static_cast<A70RecoveryMode>(std::ranges::find(recoveryModes, name) - recoveryModes.begin());
+    return static_cast<FlashFormat>(std::ranges::find(kProgrammingModes, name) - kProgrammingModes.begin());
   };
   if (recover->parsed()) {
     return RecoverCommand{std::move(firmwarePath), modeFromArgument(recoveryMode), applyRecovery};

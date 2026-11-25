@@ -9,7 +9,7 @@
 
 namespace ob {
 
-enum class A70RecoveryMode : u8;
+enum class FlashFormat;
 enum class LightingEffect : u8;
 
 struct StatusCommand {};
@@ -109,13 +109,13 @@ struct EnterBootloaderCommand {};
 
 struct RecoverCommand {
   std::string path;
-  A70RecoveryMode mode;
+  FlashFormat mode;
   bool apply;
 };
 
 struct SwitchModeCommand {
   std::string path;
-  A70RecoveryMode mode;
+  FlashFormat mode;
   bool apply;
 };
 

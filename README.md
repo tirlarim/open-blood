@@ -23,6 +23,12 @@ The build script keeps Ninja output in a log. On failure it shows the
 last 30 lines and the path to the full log. Pass a CMake target as the
 second argument to build only that target.
 
+The macOS CLI loads `resources/devices.json` and
+`resources/firmware.json` beside the executable. CMake copies them
+into the build directory. Keep that directory layout when copying the
+CLI. See [Adding a model](ARCHITECTURE.md#adding-a-model) for the
+catalog format.
+
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 `BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
 

@@ -1,5 +1,7 @@
 #include "FirmwareRecovery.hpp"
+#include "DeviceCatalog.hpp"
 #include "Error/DeviceError.hpp"
+#include "Sn8RecoveryConfig.hpp"
 #include "commons/LittleEndian.hpp"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
@@ -9,15 +11,10 @@
 namespace ob {
 namespace {
 
-[[nodiscard]] std::string sha256(const std::span<const std::byte> bytes) {
+[[nodiscard]] std::array<u8, CC_SHA256_DIGEST_LENGTH> sha256(const std::span<const std::byte> bytes) {
   std::array<u8, CC_SHA256_DIGEST_LENGTH> digest{};
   CC_SHA256(bytes.data(), static_cast<CC_LONG>(bytes.size()), digest.data());
-  std::string result;
-  result.reserve(digest.size() * 2);
-  for (const auto value : digest) {
-    fmt::format_to(std::back_inserter(result), "{:02x}", value);
-  }
-  return result;
+  return digest;
 }
 
 [[nodiscard]] HidReport bootloaderWriteHeader(const std::byte opcode, const u16 word, const std::byte flags) {
@@ -33,26 +30,42 @@ namespace {
 
 }  // namespace
 
-A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path, const A70RecoveryMode mode) {
-  const auto& profile = recoveryProfile(mode);
+RecoveryImage RecoveryImage::load(const DeviceCatalog& catalog, const fs::path& path, const FlashFormat mode) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
     throw DeviceError("Could not open recovery firmware {}.", path.string());
   }
 
-  std::array<std::byte, kA70RecoveryEncodedBodySize + kWorkShopFirmwareSeedSize> encoded{};
-  if (!file.read(reinterpret_cast<char*>(encoded.data()), encoded.size()) || file.peek() != std::char_traits<char>::eof() ||
-      sha256(encoded) != profile.firmwareSha256) {
-    throw DeviceError("Unsupported recovery firmware for {}. Expected the verified {} image.", profile.name, profile.firmwareFile);
+  std::array<std::byte, kSn8RecoveryEncodedBodySize + kWorkShopFirmwareSeedSize> encoded{};
+  if (!file.read(reinterpret_cast<char*>(encoded.data()), encoded.size()) || file.peek() != std::char_traits<char>::eof()) {
+    throw DeviceError("Unexpected recovery image size for {}.", path.string());
+  }
+  const auto digest = sha256(encoded);
+  const DeviceProfile* target = nullptr;
+  const FlashLayout* layout = nullptr;
+  for (const auto& profile : catalog.profiles()) {
+    for (const auto& candidate : profile.flashLayouts) {
+      if (candidate.format != mode || !candidate.recoveryImage || candidate.recoveryImage->sha256 != digest) {
+        continue;
+      }
+      if (target) {
+        throw DeviceError("The recovery image matches multiple catalog targets.");
+      }
+      target = &profile;
+      layout = &candidate;
+    }
+  }
+  if (!target || layout->wordCount < kSn8RecoveryEndWord) {
+    throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", path.string());
   }
 
   // The WorkShop container is AES-128-ECB with an appended four-byte XOR seed.
-  auto encrypted = std::span{encoded}.first<kA70RecoveryEncodedBodySize>();
+  auto encrypted = std::span{encoded}.first<kSn8RecoveryEncodedBodySize>();
   const auto seed = std::span{encoded}.last<kWorkShopFirmwareSeedSize>();
   for (usize offset = 0; offset < encrypted.size(); ++offset) {
     encrypted[offset] ^= seed[offset % seed.size()];
   }
-  std::array<std::byte, kA70RecoveryEncodedBodySize> decoded{};
+  std::array<std::byte, kSn8RecoveryEncodedBodySize> decoded{};
   usize written = 0;
   const auto result = CCCrypt(
       kCCDecrypt,
@@ -67,33 +80,33 @@ A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path, const
       decoded.size(),
       &written);
   if (result != kCCSuccess || written != decoded.size()) {
-    throw DeviceError("Could not decode the verified A70 recovery firmware.");
+    throw DeviceError("Could not decode the verified {} recovery firmware.", target->modelName);
   }
 
-  std::span flash = std::span{decoded}.subspan<kA70RecoveryImageHeaderSize>();
+  std::span flash = std::span{decoded}.subspan<kSn8RecoveryImageHeaderSize>();
   // WorkShop stages the image with an erased validity marker and the normal USB PID.
-  storeLittleEndianWord(flash, kA70RecoveryFirstWord * kFlashWordSize, 0xffff);
-  flash[kA70RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(kA70Profile.normalProductId & 0xffu);
-  flash[kA70RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(kA70Profile.normalProductId >> 8u);
+  storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
+  flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(target->normalProductId & 0xffu);
+  flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(target->normalProductId >> 8u);
 
   std::vector<HidReport> reports;
-  reports.reserve(kA70RecoveryBlockCount + 2);
-  for (u16 word = kA70RecoveryFirstWord; word < kA70RecoveryEndWord; word += kA70RecoveryBlockWords) {
-    const auto flags = word % kA70RecoverySectorWords == 0 ? kBootloaderWriteMode | kBootloaderEraseSector : kBootloaderWriteMode;
+  reports.reserve(kSn8RecoveryBlockCount + 2);
+  for (u16 word = kSn8RecoveryFirstWord; word < kSn8RecoveryEndWord; word += kSn8RecoveryBlockWords) {
+    const auto flags = word % kSn8RecoverySectorWords == 0 ? kBootloaderWriteMode | kBootloaderEraseSector : kBootloaderWriteMode;
     auto report = bootloaderWriteHeader(kBootloaderWriteBlock, word, flags);
-    const auto block = flash.subspan(word * kFlashWordSize, kA70RecoveryBlockWords * kFlashWordSize);
+    const auto block = flash.subspan(word * kFlashWordSize, kSn8RecoveryBlockWords * kFlashWordSize);
     std::ranges::copy(block, report.begin() + kFlashHeaderSize);
     reports.push_back(report);
   }
-  auto commit = bootloaderWriteHeader(std::byte{}, kA70RecoveryFirstWord, kBootloaderWriteMode);
-  storeLittleEndianWord(commit, kFlashHeaderSize, kA70RecoveryCommitMarker);
+  auto commit = bootloaderWriteHeader(std::byte{}, kSn8RecoveryFirstWord, kBootloaderWriteMode);
+  storeLittleEndianWord(commit, kFlashHeaderSize, kSn8RecoveryCommitMarker);
   reports.push_back(commit);
   reports.push_back({kReportId, kRestartDevice});
 
-  if (sha256(std::as_bytes(std::span{reports})) != profile.reportsSha256) {
-    throw DeviceError("The generated recovery reports do not match the verified WorkShop capture.");
+  if (sha256(std::as_bytes(std::span{reports})) != layout->recoveryImage->reportsSha256) {
+    throw DeviceError("The generated recovery reports for {} do not match the verified WorkShop capture.", layout->recoveryImage->file);
   }
-  return A70RecoveryImage(std::move(reports), mode);
+  return RecoveryImage(std::move(reports), *target, *layout);
 }
 
 }  // namespace ob

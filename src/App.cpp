@@ -9,6 +9,7 @@
 #include "device/ButtonSlots.hpp"
 #include "device/ClickProgramming.hpp"
 #include "device/CpiProfile.hpp"
+#include "device/DeviceCatalog.hpp"
 #include "device/FirmwareRecovery.hpp"
 #include "device/FlashBackup.hpp"
 #include "device/KeyResponse.hpp"
@@ -153,32 +154,36 @@ i32 runCommand(const EnterBootloaderCommand& /*unused*/) {
 }
 
 i32 runCommand(const RecoverCommand& command) {
-  const auto image = A70RecoveryImage::load(command.path, command.mode);
-  const auto& profile = image.profile();
+  const auto image = RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  const auto& model = image.device().modelName;
   if (!command.apply) {
     fmt::println(
-        "Verified A70 {} firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
-        profile.name, profile.firmwareVersion, kA70RecoveryBlockCount);
+        "Verified {} {} firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
+        model,
+        image.modeName(),
+        image.layout().firmwareVersion,
+        image.reports().size() - 2);
     return 0;
   }
-  fmt::println(stderr, "Keep the A70 connected until recovery completes.");
-  withFlashInterrupts([&] { recoverA70(image, isFlashInterrupted); });
-  fmt::println("The A70 restarted in normal mode with {} firmware 0x{:02x}.", profile.name, profile.firmwareVersion);
+  fmt::println(stderr, "Keep the {} connected until recovery completes.", model);
+  withFlashInterrupts([&] { recoverFirmware(image, isFlashInterrupted); });
+  fmt::println("The {} restarted in normal mode with {} firmware 0x{:02x}.", model, image.modeName(), image.layout().firmwareVersion);
   return 0;
 }
 
 i32 runCommand(const SwitchModeCommand& command) {
-  const auto image = A70RecoveryImage::load(command.path, command.mode);
+  const auto image = RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  const auto& model = image.device().modelName;
   if (!command.apply) {
-    fmt::println("Verified A70 {} firmware. Use --apply to switch modes and load factory settings.", image.profile().name);
+    fmt::println("Verified {} {} firmware. Use --apply to switch modes and load factory settings.", model, image.modeName());
     return 0;
   }
-  fmt::println(stderr, "Keep the A70 connected while it switches programming modes.");
-  const auto switched = withFlashInterrupts([&] { return switchA70Mode(image, isFlashInterrupted); });
+  fmt::println(stderr, "Keep the {} connected while it switches programming modes.", model);
+  const auto switched = withFlashInterrupts([&] { return switchProgrammingMode(image, isFlashInterrupted); });
   if (switched) {
-    fmt::println("The A70 restarted in {} with factory settings.", image.profile().name);
+    fmt::println("The {} restarted in {} with factory settings.", model, image.modeName());
   } else {
-    fmt::println("The A70 is already running {} firmware.", image.profile().name);
+    fmt::println("The {} is already running {} firmware.", model, image.modeName());
   }
   return 0;
 }

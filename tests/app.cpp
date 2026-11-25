@@ -2,7 +2,7 @@
 #include "App.hpp"
 #include "cli/CommandLine.hpp"
 #include "device/Config.hpp"
-#include "device/models/A70Recovery.hpp"
+#include "device/DeviceProfile.hpp"
 #include <gtest/gtest.h>
 #include <utility>
 
@@ -28,7 +28,7 @@ TEST(CommandLine, RecoveryOnlyWritesWhenExplicitlyRequested) {
   const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());
   ASSERT_TRUE(std::holds_alternative<RecoverCommand>(preview));
   EXPECT_EQ(std::get<RecoverCommand>(preview).path, __FILE__);
-  EXPECT_EQ(std::get<RecoverCommand>(preview).mode, A70RecoveryMode::key);
+  EXPECT_EQ(std::get<RecoverCommand>(preview).mode, FlashFormat::keyProgramming);
   EXPECT_FALSE(std::get<RecoverCommand>(preview).apply);
   const std::array applyArgs{"bloody", "recover", __FILE__, "--apply"};
   const auto apply = parseCommandLine(static_cast<i32>(applyArgs.size()), applyArgs.data());
@@ -40,7 +40,7 @@ TEST(CommandLine, ParsesRecoveryMode) {
   const std::array clickArgs{"bloody", "recover", __FILE__, "--mode", "click"};
   const auto parsed = parseCommandLine(static_cast<i32>(clickArgs.size()), clickArgs.data());
   ASSERT_TRUE(std::holds_alternative<RecoverCommand>(parsed));
-  EXPECT_EQ(std::get<RecoverCommand>(parsed).mode, A70RecoveryMode::click);
+  EXPECT_EQ(std::get<RecoverCommand>(parsed).mode, FlashFormat::clickProgramming);
 
   const std::array invalidArgs{"bloody", "recover", __FILE__, "--mode", "automatic"};
   const auto invalid = parseCommandLine(static_cast<i32>(invalidArgs.size()), invalidArgs.data());
@@ -52,14 +52,14 @@ TEST(CommandLine, SwitchModeRequiresExplicitModeAndApply) {
   const std::array previewArgs{"bloody", "switch-mode", "key", __FILE__};
   const auto preview = parseCommandLine(static_cast<i32>(previewArgs.size()), previewArgs.data());
   ASSERT_TRUE(std::holds_alternative<SwitchModeCommand>(preview));
-  EXPECT_EQ(std::get<SwitchModeCommand>(preview).mode, A70RecoveryMode::key);
+  EXPECT_EQ(std::get<SwitchModeCommand>(preview).mode, FlashFormat::keyProgramming);
   EXPECT_EQ(std::get<SwitchModeCommand>(preview).path, __FILE__);
   EXPECT_FALSE(std::get<SwitchModeCommand>(preview).apply);
 
   const std::array applyArgs{"bloody", "switch-mode", "click", __FILE__, "--apply"};
   const auto apply = parseCommandLine(static_cast<i32>(applyArgs.size()), applyArgs.data());
   ASSERT_TRUE(std::holds_alternative<SwitchModeCommand>(apply));
-  EXPECT_EQ(std::get<SwitchModeCommand>(apply).mode, A70RecoveryMode::click);
+  EXPECT_EQ(std::get<SwitchModeCommand>(apply).mode, FlashFormat::clickProgramming);
   EXPECT_TRUE(std::get<SwitchModeCommand>(apply).apply);
 
   const std::array invalidArgs{"bloody", "switch-mode", "profile", __FILE__, "--apply"};
