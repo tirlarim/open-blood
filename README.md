@@ -26,6 +26,25 @@ second argument to build only that target.
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 `BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
 
+### Windows core
+
+Use an ARM64 Developer PowerShell for Visual Studio 2022 with CMake 4.4
+or later, Ninja, and `VCPKG_ROOT` set. Git needs access to the private
+helpers submodule and TLR vcpkg registry and source repositories.
+
+```powershell
+git submodule update --init --recursive
+cmake -S . -B cmake-build-debug-windows -G Ninja `
+  -DCMAKE_BUILD_TYPE=Debug `
+  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=arm64-windows -DVCPKG_HOST_TRIPLET=arm64-windows
+cmake --build cmake-build-debug-windows --target open_blood_core
+```
+
+Ninja builds the core with MSVC directly. CMake can also generate a
+solution with its Visual Studio generator. The CLI and USB discovery
+currently require macOS.
+
 ## Check device status
 
 ```sh

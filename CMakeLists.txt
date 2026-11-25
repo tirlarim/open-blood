@@ -11,6 +11,10 @@ list(APPEND CMAKE_MODULE_PATH
 
 project(open_blood LANGUAGES CXX)
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND NOT "cxx_std_26" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+  set(CMAKE_CXX_STANDARD 23)
+endif()
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
 
@@ -56,7 +60,7 @@ add_library(open_blood_core STATIC
     src/device/SensorCalibration.cpp
     src/platform/HidConnection.cpp
 )
-target_compile_features(open_blood_core PUBLIC cxx_std_26)
+target_compile_features(open_blood_core PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
 target_include_directories(open_blood_core PUBLIC "${SRC_DIR}")
 target_precompile_headers(open_blood_core PRIVATE "${PCH_HEADER}")
 target_link_libraries(open_blood_core

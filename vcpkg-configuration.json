@@ -12,7 +12,7 @@
     },
     {
       "kind": "git",
-      "baseline": "1cafb484427a1b94001ca9b21b9294f35cdd3363",
+      "baseline": "006aea68fd8d0d067f2084dc51dc791c6468c53e",
       "repository": "git@github.com:tirlarim/tirlarim-vcpkg-registry.git",
       "packages": [
         "logger",
