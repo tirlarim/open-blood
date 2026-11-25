@@ -6,6 +6,7 @@ add_executable(open_blood_tests
     button-assignments.cpp
     click-programming.cpp
     cpi-profile.cpp
+    device-catalog.cpp
     key-response.cpp
     lighting.cpp
     "${SRC_DIR}/App.cpp"

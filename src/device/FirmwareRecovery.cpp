@@ -1,6 +1,7 @@
 #include "FirmwareRecovery.hpp"
 #include "Error/DeviceError.hpp"
 #include "commons/LittleEndian.hpp"
+#include "models/A70.hpp"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
 #include <algorithm>
@@ -73,8 +74,8 @@ A70RecoveryImage A70RecoveryImage::load(const std::filesystem::path& path, const
   std::span flash = std::span{decoded}.subspan<kA70RecoveryImageHeaderSize>();
   // WorkShop stages the image with an erased validity marker and the normal USB PID.
   storeLittleEndianWord(flash, kA70RecoveryFirstWord * kFlashWordSize, 0xffff);
-  flash[kA70RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(kDeviceProfile.normalProductId & 0xffu);
-  flash[kA70RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(kDeviceProfile.normalProductId >> 8u);
+  flash[kA70RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(kA70Profile.normalProductId & 0xffu);
+  flash[kA70RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(kA70Profile.normalProductId >> 8u);
 
   std::vector<HidReport> reports;
   reports.reserve(kA70RecoveryBlockCount + 2);

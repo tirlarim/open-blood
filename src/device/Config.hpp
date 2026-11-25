@@ -1,5 +1,6 @@
 #pragma once
 
+#include "models/A70.hpp"
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -9,40 +10,6 @@
 #include <utility>
 
 namespace ob {
-
-struct FlashLayout {
-  u16 configurationUsage;
-  u8 firmwareVersion;
-  u16 wordCount;
-};
-
-struct DeviceProfile {
-  std::string_view modelName;
-  u16 vendorId;
-  u16 normalProductId;
-  u16 bootloaderProductId;
-  u16 configurationPage;
-  u16 firmwareFamily;
-  std::span<const u16> configurationUsages;
-  FlashLayout flash;
-};
-
-inline constexpr std::array<u16, 3> kConfigurationUsages{0x04ec, 0x04ed, 0x04ef};
-inline constexpr DeviceProfile kDeviceProfile{
-    .modelName = "A70",
-    .vendorId = 0x09da,
-    .normalProductId = 0x5575,
-    .bootloaderProductId = 0xd022,
-    .configurationPage = 0xff32,
-    .firmwareFamily = 0x04ec,
-    .configurationUsages = kConfigurationUsages,
-    .flash = {.configurationUsage = 0x04ec, .firmwareVersion = 0x13, .wordCount = 0x4000},
-};
-inline constexpr FlashLayout kA70ClickProgrammingFlash{
-    .configurationUsage = 0x04ef,
-    .firmwareVersion = 0x13,
-    .wordCount = kDeviceProfile.flash.wordCount,
-};
 
 inline constexpr usize kReportSize = 64;
 using HidReport = std::array<std::byte, kReportSize>;
