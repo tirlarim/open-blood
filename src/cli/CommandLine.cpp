@@ -2,6 +2,7 @@
 #include "CommandLine.hpp"
 #include "device/Config.hpp"
 #include "device/Lighting.hpp"
+#include "device/models/A70Recovery.hpp"
 #include <CLI/CLI.hpp>
 #include <algorithm>
 #include <filesystem>

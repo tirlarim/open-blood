@@ -2,6 +2,7 @@
 #include "App.hpp"
 #include "cli/CommandLine.hpp"
 #include "device/Config.hpp"
+#include "device/models/A70Recovery.hpp"
 #include <gtest/gtest.h>
 #include <utility>
 

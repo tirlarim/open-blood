@@ -14,7 +14,7 @@ constexpr DeviceProfile kExampleProfile{
     .configurationPage = 0xff00,
     .firmwareFamily = 0x0003,
     .configurationUsages = kExampleUsages,
-    .flash = {},
+    .flashLayouts = {},
 };
 constexpr std::array kTestCatalog{&kA70Profile, &kExampleProfile};
 
@@ -49,6 +49,36 @@ TEST(DeviceCatalog, DistinguishesABootloaderFromANormalModeCandidate) {
   EXPECT_FALSE(isKnownBootloader(kTestCatalog, 0x09da, 0x5575));
   EXPECT_FALSE(isKnownBootloader(kTestCatalog, 0xfffe, 0));
   EXPECT_EQ(findDeviceProfile(kTestCatalog, 0x09da, 0xd022), nullptr);
+}
+
+TEST(DeviceCatalog, SelectsTheVerifiedLayoutForEachA70ProgrammingMode) {
+  const auto* key = kA70Profile.findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ec, 0x13);
+  const auto* click = kA70Profile.findFlashLayout(FlashFormat::clickProgramming, 0x04ec, 0x04ef, 0x13);
+  ASSERT_NE(key, nullptr);
+  ASSERT_NE(click, nullptr);
+  EXPECT_EQ(key->wordCount, 0x4000);
+  EXPECT_EQ(click->wordCount, 0x4000);
+
+  EXPECT_EQ(kA70Profile.findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ef, 0x13), nullptr);
+  EXPECT_EQ(kA70Profile.findFlashLayout(FlashFormat::clickProgramming, 0x04ec, 0x04ec, 0x13), nullptr);
+  EXPECT_EQ(kA70Profile.findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ed, 0x13), nullptr);
+  EXPECT_EQ(kA70Profile.findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ec, 0x0f), nullptr);
+  EXPECT_EQ(kA70Profile.findFlashLayout(FlashFormat::clickProgramming, 0x0003, 0x04ef, 0x13), nullptr);
+}
+
+TEST(DeviceCatalog, ProvidesFlashAccessOnlyForLayoutsDeclaredByTheSelectedModel) {
+  const auto* detected = findDeviceProfile(kTestCatalog, 0xfffe, 0x0001);
+  ASSERT_NE(detected, nullptr);
+  EXPECT_EQ(detected->findFlashLayout(FlashFormat::keyProgramming, 0x0003, 0x0002, 0x01), nullptr);
+
+  constexpr std::array layouts{
+      FlashLayout{.format = FlashFormat::keyProgramming, .configurationUsage = 0x0002, .firmwareVersion = 0x01, .wordCount = 0x2000}};
+  auto example = *detected;
+  example.flashLayouts = layouts;
+  const auto* layout = example.findFlashLayout(FlashFormat::keyProgramming, 0x0003, 0x0002, 0x01);
+  ASSERT_NE(layout, nullptr);
+  EXPECT_EQ(layout->wordCount, 0x2000);
+  EXPECT_EQ(example.findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ec, 0x13), nullptr);
 }
 
 }  // namespace

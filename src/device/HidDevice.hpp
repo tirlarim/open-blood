@@ -2,6 +2,7 @@
 
 #include "ClickProgramming.hpp"
 #include "Config.hpp"
+#include "DeviceProfile.hpp"
 #include "ProfileRecord.hpp"
 #include "platform/HidConnection.hpp"
 #include <functional>
@@ -103,24 +104,25 @@ private:
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
-  void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] const FlashLayout& requireFlashLayout(const DeviceProfile& profile, FlashFormat format) const;
   void readFlash(
       const DeviceProfile& profile,
-      const FlashLayout& flash,
       std::span<const FlashRange> ranges,
-      const std::function<bool()>& cancelled) const;
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
+  void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
       const DeviceProfile& profile,
-      const FlashLayout& flash,
       const ButtonProfileHeader& header,
-      const std::function<bool()>& cancelled) const;
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
   void saveCustomButtonProfile(
       const DeviceProfile& profile,
-      const FlashLayout& flash,
       std::span<const std::byte> original,
       std::span<const std::byte> updated,
-      const std::function<bool()>& cancelled) const;
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
   [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void setProfileWriteMode(bool enabled) const;
   void verifyProfileHeader(u16 address, std::span<const std::byte> expected) const;

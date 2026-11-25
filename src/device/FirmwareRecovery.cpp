@@ -1,7 +1,6 @@
 #include "FirmwareRecovery.hpp"
 #include "Error/DeviceError.hpp"
 #include "commons/LittleEndian.hpp"
-#include "models/A70.hpp"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
 #include <algorithm>
