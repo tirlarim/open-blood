@@ -60,6 +60,9 @@ return `{}` on success unless specified.
 | `buttonDelay.set` | `milliseconds` | |
 | `calibration.get` | | `active` and `saved`, with `level` and `manual` |
 | `calibration.set` | `level` | |
+| `calibration.setDefault` | | |
+| `calibration.measureStart`, `calibration.measureCancel` | | |
+| `calibration.measureFinish` | | `level` |
 | `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect` |
 | `lighting.setBrightness` | `level` | |
 | `lighting.setEffect` | `effect` ID from `service.info` | |
@@ -122,5 +125,22 @@ uses the engine's image and hardware checks. Send model, mode and version
 from the catalog rather than a file path. Show a pending state until the
 reply and rescan after a mode change or recovery.
 
-The v1 endpoint supports manual sensor calibration. Interactive sampling
-and custom image import are future additions.
+`calibration.get` reports `manual: false` for the sensor's default
+calibration, WorkShop's Preset mode. Its `level` is then the manual level
+that the firmware keeps for a return to manual mode; the sensor does not
+use it meanwhile, so show the mode rather than the number. `calibration.set` selects a
+manual level, and `calibration.setDefault` returns to the default. Both
+save the custom CPI profile and can be sent in `device.apply`.
+
+To measure a level, ask the user to put the mouse on the tracking surface
+and send `calibration.measureStart`. While the user moves the mouse in a Z,
+the sensor records the measurement. `calibration.measureFinish` returns
+the measured `level` and ends the measurement; it reports a device error
+when the mouse recorded nothing usable, for example when it was lifted.
+`calibration.measureCancel` ends it without a result. The steps are
+separate requests, so the service does not block during the movement and
+other requests can run in between; send cancel when the user abandons the
+measurement. A new start discards a measurement that another client left
+running. The result is not saved: send it with `calibration.set`.
+
+Custom firmware image import is a future addition.

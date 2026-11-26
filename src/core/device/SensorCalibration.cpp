@@ -4,7 +4,7 @@ namespace ob {
 
 SensorCalibration decodeSensorCalibration(const u8 code) {
   const bool manual = (code & kSensorCalibrationManualFlag) != 0;
-  const auto offset = manual ? code & kSensorCalibrationLevelMask : 0;
+  const auto offset = code & kSensorCalibrationLevelMask;
   return SensorCalibration{.level = static_cast<u8>(kMaxSensorCalibrationLevel - offset), .manual = manual};
 }
 
@@ -13,6 +13,13 @@ u8 encodeManualSensorCalibration(const u8 level) {
     throw DeviceError("Sensor calibration level must be from {} to {}.", kMinSensorCalibrationLevel, kMaxSensorCalibrationLevel);
   }
   return static_cast<u8>(kSensorCalibrationManualFlag | (kMaxSensorCalibrationLevel - level));
+}
+
+u8 encodeSensorCalibration(const SensorCalibration calibration, const u8 previous) {
+  if (calibration.manual) {
+    return encodeManualSensorCalibration(calibration.level);
+  }
+  return static_cast<u8>(previous & kSensorCalibrationLevelMask);
 }
 
 HidReport makeSensorCalibrationWriteReport(const u8 code) {

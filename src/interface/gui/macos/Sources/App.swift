@@ -97,7 +97,7 @@ private final class DeviceController {
         case error(String)
     }
 
-    private enum Operation { case refresh, inspectPreset, apply, install }
+    private enum Operation { case refresh, inspectPreset, apply, install, calibrate }
 
     private let client = CoreClient()
     private var operation: Operation?
@@ -113,7 +113,8 @@ private final class DeviceController {
 
     var isBusy: Bool { operation != nil }
     var isWriting: Bool { operation == .apply || operation == .install }
-    var blocksWindow: Bool { isBusy && operation != .apply }
+    // The calibration sheet stays usable, so measuring does not block the window.
+    var blocksWindow: Bool { isBusy && operation != .apply && operation != .calibrate }
     var canApply: Bool { !isBusy && hasEdits }
     var canRefresh: Bool { !isBusy && !hasEdits }
 
@@ -200,6 +201,32 @@ private final class DeviceController {
            (1...max(1, settings.enabledButtonPresets)).contains(presetToInspect) {
             await inspectPreset(presetToInspect, device: current, settings: settings)
         }
+    }
+
+    // Automatic sensor calibration: start when the user begins the movement and finish when
+    // it ends. The measured level is not saved.
+    func startCalibration() async throws {
+        guard !isBusy, case .connected = screen else { throw CoreClientError.busy }
+        operation = .calibrate
+        do {
+            try await client.execute(.init("calibration.measureStart"))
+        } catch {
+            if operation == .calibrate { operation = nil }
+            throw error
+        }
+    }
+
+    func finishCalibration() async throws -> Int {
+        guard operation == .calibrate else { throw CoreClientError.busy }
+        defer { if operation == .calibrate { operation = nil } }
+        let measurement: CoreCalibrationMeasurement = try await client.request(.init("calibration.measureFinish"))
+        return measurement.level
+    }
+
+    func cancelCalibration() async {
+        guard operation == .calibrate else { return }
+        operation = nil
+        try? await client.execute(.init("calibration.measureCancel"))
     }
 
     func revert() {
@@ -341,7 +368,7 @@ private struct DeviceWindow: View {
             StatusPanel(title: "Input Monitoring", icon: "lock.shield", isBusy: controller.isBusy) {
                 Text("Allow OpenBlood to open the mouse’s HID interface in System Settings → Privacy & Security → Input Monitoring.")
                     .foregroundStyle(OnePagePalette.secondaryText)
-                Button("Allow Access…") {
+                Button("Allow Access") {
                     if CGRequestListenEventAccess() {
                         Task { await controller.refresh() }
                     } else {
@@ -364,7 +391,12 @@ private struct DeviceWindow: View {
                 onSwitchFirmware: { image in Task { await controller.install(image, on: device, recover: false) } },
                 onInspectPreset: { preset in Task { await controller.inspectPreset(preset, device: device, settings: settings) } },
                 onRevert: controller.revert,
-                onApply: { Task { await controller.apply() } }
+                onApply: { Task { await controller.apply() } },
+                calibration: CalibrationActions(
+                    start: { try await controller.startCalibration() },
+                    finish: { try await controller.finishCalibration() },
+                    cancel: { await controller.cancelCalibration() }
+                )
             )
             .id(device.connectionId)
         case let .recovery(device, target):

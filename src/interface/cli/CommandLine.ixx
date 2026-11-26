@@ -65,6 +65,8 @@ struct SensorCalibrationSetCommand {
   u8 level;
 };
 
+struct SensorCalibrationDefaultCommand {};
+
 struct SensorCalibrationAutoCommand {
   bool save;
 };
@@ -149,6 +151,7 @@ using ParsedCommandLine = std::variant<
     ReportingRateSetCommand,
     SensorCalibrationCommand,
     SensorCalibrationSetCommand,
+    SensorCalibrationDefaultCommand,
     SensorCalibrationAutoCommand,
     CpiProfileCommand,
     CpiSelectCommand,

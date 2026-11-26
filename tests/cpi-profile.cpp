@@ -385,10 +385,19 @@ TEST(ReportingRate, ChangesOnlyTheRateWordAndChecksums) {
 }
 
 TEST(SensorCalibration, DecodesPresetAndManualLevels) {
-  EXPECT_EQ(decodeSensorCalibration(0x8c), (SensorCalibration{.level = 16, .manual = false}));
+  // Default (Preset) mode keeps the manual level bits.
+  EXPECT_EQ(decodeSensorCalibration(0x8c), (SensorCalibration{.level = 4, .manual = false}));
+  EXPECT_EQ(decodeSensorCalibration(0x00), (SensorCalibration{.level = 16, .manual = false}));
   EXPECT_EQ(decodeSensorCalibration(0x4c), (SensorCalibration{.level = 4, .manual = true}));
   EXPECT_EQ(decodeSensorCalibration(0xcf), (SensorCalibration{.level = 1, .manual = true}));
   EXPECT_EQ(encodeManualSensorCalibration(16), 0x40);
+}
+
+TEST(SensorCalibration, DefaultModeKeepsTheManualLevelBits) {
+  EXPECT_EQ(encodeSensorCalibration({.level = 16, .manual = false}, 0x4c), 0x0c);
+  EXPECT_EQ(encodeSensorCalibration({.level = 1, .manual = false}, 0x00), 0x00);
+  EXPECT_EQ(encodeSensorCalibration({.level = 3, .manual = true}, 0x0c), 0x4d);
+  EXPECT_EQ(decodeSensorCalibration(0x0c), (SensorCalibration{.level = 4, .manual = false}));
 }
 
 TEST(SensorCalibration, BuildsTheCapturedWriteRequest) {
@@ -425,7 +434,19 @@ TEST(SensorCalibration, UpdatesOnlyTheCalibrationByteAndChecksums) {
   storeLittleEndianWord(expected, 4, static_cast<u16>(littleEndianWord(expected, 4) + change));
   storeLittleEndianWord(expected, 6, static_cast<u16>(littleEndianWord(expected, 6) + 31 * change));
   expected[offset] = std::byte{0x4f};
-  EXPECT_EQ(makeSensorCalibrationRecord(fourEnabledRecord, 1), expected);
+  EXPECT_EQ(makeSensorCalibrationRecord(fourEnabledRecord, {.level = 1, .manual = true}), expected);
+}
+
+TEST(SensorCalibration, SavesDefaultModeWithChecksums) {
+  const auto manual = makeSensorCalibrationRecord(fourEnabledRecord, {.level = 4, .manual = true});
+  auto expected = manual;
+  const auto offset = 2 * kCpiSensorCalibrationWord;
+  ASSERT_EQ(expected[offset], std::byte{0x4c});
+  const auto change = 0x0c - 0x4c;
+  storeLittleEndianWord(expected, 4, static_cast<u16>(littleEndianWord(expected, 4) + change));
+  storeLittleEndianWord(expected, 6, static_cast<u16>(littleEndianWord(expected, 6) + 31 * change));
+  expected[offset] = std::byte{0x0c};
+  EXPECT_EQ(makeSensorCalibrationRecord(manual, {.level = 16, .manual = false}), expected);
 }
 
 TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {

@@ -100,6 +100,13 @@ toward unchecked items.
     the slider in Preset. Switching back to Calibration restores the
     previous manual level. Confirmed with a UI check and matching HID
     reports.
+  - [x] **Select the default (Preset) mode.** `bloody calibration-default`
+    and the protocol's `calibration.setDefault` clear the manual flag and
+    keep the level bits, as WorkShop does. Reads report the kept level with
+    the mode instead of WorkShop's 16. Verified on the A70 on Linux: active
+    and saved readback in Preset mode, and only the calibration byte and two
+    checksums changed. Restoring level 3 reproduced the original
+    flash image.
   - [x] **Automatic calibration**
     - [x] Capture and decode the WorkShop sequence. The mouse measures
       while the left button is held. WorkShop applies the result on release
@@ -112,6 +119,10 @@ toward unchecked items.
       report level 16 with the mouse off the surface.
     - [x] Apply and save the measured level with `--save`. Verified on the
       A70 and compared the full flash image after restoring the original level.
+    - [x] Measure from a GUI. The protocol splits the measurement into
+      `calibration.measureStart`, `measureFinish`, and `measureCancel`. The
+      macOS and Linux apps start on a held left button and finish on its
+      release, like WorkShop, and put the level into the draft.
 
 ## Lighting
 

@@ -62,7 +62,7 @@ The build number is the number of commits reachable from `HEAD`
 keeps the same number. With a shallow clone or a source archive, About shows
 `—` for the unavailable build number.
 
-On first launch, choose **Allow Access…** to request Input Monitoring for
+On first launch, choose **Allow Access** to request Input Monitoring for
 OpenBlood. The app supports one connected mouse at a time.
 
 Closing the last window quits OpenBlood. If a device write is already in
@@ -80,6 +80,13 @@ Apply holds the shared device lock for the complete batch. If another
 OpenBlood process is using the mouse, Apply reports that the device is busy
 and keeps the edits available for retry.
 
-Interactive automatic calibration, custom keyboard chords, ordinary
-button editing in Left Click Programming, and local firmware files
-await core support.
+**Calibration** chooses between **Sensor default** and **Manual**. The
+sensor default (WorkShop's Preset mode) is the sensor's built-in
+calibration and has no level, so the level slider appears only for Manual.
+WorkShop shows 16 for the default instead, which is not a level the sensor
+uses. **Auto Calibrate** measures a manual level: hold the left button on
+the measurement area, move the mouse in a Z across the surface, and
+release. The measured level goes into the unsaved changes.
+
+Custom keyboard chords, ordinary button editing in Left Click Programming,
+and local firmware files await core support.

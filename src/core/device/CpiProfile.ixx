@@ -3,6 +3,7 @@ export module ob:core.device.CpiProfile;
 import std;
 import foundation;
 import :core.device.Config;
+import :core.device.SensorCalibration;
 
 export namespace ob {
 
@@ -62,7 +63,7 @@ struct LiveCpiStatus {
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
 [[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
 [[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
-[[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, u8 level);
+[[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, SensorCalibration calibration);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
     std::span<const std::byte, kCpiRecordSize> custom);

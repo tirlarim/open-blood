@@ -305,7 +305,11 @@ i32 runCommand(const ReportingRateSetCommand& command) {
 i32 runCommand(const SensorCalibrationCommand& /*unused*/) {
   const auto status = withFlashInterrupts([] { return readSensorCalibrationStatus(isFlashInterrupted); });
   const auto printLevel = [](const std::string_view label, const SensorCalibration calibration) {
-    fmt::println("{} sensor calibration: level {} ({})", label, calibration.level, calibration.manual ? "manual" : "preset");
+    if (calibration.manual) {
+      fmt::println("{} sensor calibration: level {} (manual)", label, calibration.level);
+    } else {
+      fmt::println("{} sensor calibration: default (manual level {} kept)", label, calibration.level);
+    }
   };
   printLevel("Active", status.active);
   if (status.saved) {
@@ -319,6 +323,12 @@ i32 runCommand(const SensorCalibrationCommand& /*unused*/) {
 i32 runCommand(const SensorCalibrationSetCommand& command) {
   withFlashInterrupts([&] { saveSensorCalibration(command.level, isFlashInterrupted); });
   fmt::println("Saved and applied sensor calibration level {}", command.level);
+  return 0;
+}
+
+i32 runCommand(const SensorCalibrationDefaultCommand&) {
+  withFlashInterrupts([&] { saveDefaultSensorCalibration(isFlashInterrupted); });
+  fmt::println("Saved and applied the default sensor calibration");
   return 0;
 }
 

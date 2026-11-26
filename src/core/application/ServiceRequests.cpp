@@ -434,6 +434,9 @@ std::optional<SettingsWrite> prepareSettingsWrite(const std::string_view method,
   if (method == "calibration.set") {
     return setting(saveSensorCalibration, integer<u8>(params, "level", kMinSensorCalibrationLevel, kMaxSensorCalibrationLevel));
   }
+  if (method == "calibration.setDefault") {
+    return setting(saveDefaultSensorCalibration);
+  }
   if (method == "lighting.setBrightness") {
     return setting(saveBrightness, integer<u8>(params, "level", 0, kMaxBrightness));
   }
@@ -516,6 +519,17 @@ std::optional<Json> write(const std::string_view method, const Json& params, con
   }
   if (method == "device.apply") {
     return applySettings(params, cancelled);
+  }
+  if (method == "calibration.measureStart") {
+    startSensorCalibrationMeasurement(cancelled);
+    return Json::object();
+  }
+  if (method == "calibration.measureFinish") {
+    return Json{{"level", finishSensorCalibrationMeasurement(cancelled)}};
+  }
+  if (method == "calibration.measureCancel") {
+    cancelSensorCalibrationMeasurement();
+    return Json::object();
   }
   if (method == "device.restart") {
     return deviceJson(restartDevice(RestartAction::restart, cancelled));

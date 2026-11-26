@@ -697,7 +697,31 @@ SensorCalibrationStatus readSensorCalibrationStatus(const std::function<bool()>&
 
 void saveSensorCalibration(const u8 level, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
-    device.saveSensorCalibration(profile, level, cancelled);
+    device.saveSensorCalibration(profile, {.level = level, .manual = true}, cancelled);
+  });
+}
+
+void saveDefaultSensorCalibration(const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving default sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveSensorCalibration(profile, {.level = kMaxSensorCalibrationLevel, .manual = false}, cancelled);
+  });
+}
+
+void startSensorCalibrationMeasurement(const std::function<bool()>& cancelled) {
+  withSingleDevice("Starting sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.startSensorCalibrationMeasurement(profile, cancelled);
+  });
+}
+
+u8 finishSensorCalibrationMeasurement(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Finishing sensor calibration", [&](const HidDevice& device, const DeviceProfile&) {
+    return device.finishSensorCalibrationMeasurement(cancelled);
+  });
+}
+
+void cancelSensorCalibrationMeasurement() {
+  withSingleDevice("Cancelling sensor calibration", [](const HidDevice& device, const DeviceProfile&) {
+    device.cancelSensorCalibrationMeasurement();
   });
 }
 
@@ -705,7 +729,7 @@ u8 measureSensorCalibration(const std::function<void()>& waitForMovement, const 
   return withSingleDevice("Measuring sensor calibration", [&](const HidDevice& device, const DeviceProfile& profile) {
     const auto level = device.measureSensorCalibration(profile, waitForMovement, cancelled);
     if (save) {
-      device.saveSensorCalibration(profile, level, cancelled);
+      device.saveSensorCalibration(profile, {.level = level, .manual = true}, cancelled);
     }
     return level;
   });

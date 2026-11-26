@@ -135,6 +135,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   sensorCalibrationSet->add_option("LEVEL", sensorCalibrationLevel, "Manual calibration level")
       ->required()
       ->check(CLI::Range(static_cast<i32>(kMinSensorCalibrationLevel), static_cast<i32>(kMaxSensorCalibrationLevel)));
+  const auto* sensorCalibrationDefault =
+      cli.add_subcommand("calibration-default", "Save and apply the sensor's default calibration (WorkShop's Preset mode)");
   auto* sensorCalibrationAuto = cli.add_subcommand("calibration-auto", "Measure a sensor calibration level interactively");
   sensorCalibrationAuto->add_flag("--save", saveSensorCalibration, "Apply and save the measured level");
   auto* keyResponseSet = cli.add_subcommand("key-response-set", "Save and apply the Key Response delay");
@@ -293,6 +295,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (sensorCalibrationSet->parsed()) {
     return SensorCalibrationSetCommand{.level = static_cast<u8>(sensorCalibrationLevel)};
+  }
+  if (sensorCalibrationDefault->parsed()) {
+    return SensorCalibrationDefaultCommand{};
   }
   if (sensorCalibrationAuto->parsed()) {
     return SensorCalibrationAutoCommand{.save = saveSensorCalibration};

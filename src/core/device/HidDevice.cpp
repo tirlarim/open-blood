@@ -682,9 +682,10 @@ SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfi
   return status;
 }
 
-void HidDevice::saveSensorCalibration(const DeviceProfile& profile, const u8 level, const std::function<bool()>& cancelled) const {
+void HidDevice::saveSensorCalibration(
+    const DeviceProfile& profile, const SensorCalibration calibration, const std::function<bool()>& cancelled) const {
   const auto original = readCpiRecords(profile, cancelled).custom;
-  const auto updated = makeSensorCalibrationRecord(original, level);
+  const auto updated = makeSensorCalibrationRecord(original, calibration);
   const auto code = std::to_integer<u8>(updated[kCpiSensorCalibrationWord * kFlashWordSize]);
   const auto live = exchange({kReportId, kSensorCalibration});
   checkCancellation(cancelled);
@@ -709,48 +710,59 @@ u8 HidDevice::measureSensorCalibration(
     const DeviceProfile& profile,
     const std::function<void()>& waitForMovement,
     const std::function<bool()>& cancelled) const {
-  static_cast<void>(requireFlashLayout(profile, FlashFormat::keyProgramming));
-
-  const auto readSample = [&] {
-    const auto reply = exchange({kReportId, kSensorCalibration});
-    return std::to_integer<u8>(reply[kSensorCalibrationMeasurementOffset]);
-  };
-  const auto stopMeasurement = [&] {
-    sendFeature(makeSensorCalibrationMeasurementReport(false));
-    if (readSample() != kSensorCalibrationIdleSample) {
-      throw DeviceError("The mouse did not report an idle calibration state.");
-    }
-  };
-  if (cancelled && cancelled()) {
-    throw DeviceError("Sensor calibration interrupted.");
-  }
-  stopMeasurement();
-
+  startSensorCalibrationMeasurement(profile, cancelled);
   std::exception_ptr failure;
-  u8 sample{};
   try {
-    sendFeature(makeSensorCalibrationMeasurementReport(true));
     waitForMovement();
     if (cancelled && cancelled()) {
       throw DeviceError("Sensor calibration interrupted.");
     }
-    // Disabling measurement resets the sample, so read it first.
-    sample = readSample();
+    return finishSensorCalibrationMeasurement(cancelled);
   } catch (...) {
     failure = std::current_exception();
   }
-  try {
-    stopMeasurement();
-  } catch (const DeviceError& error) {
-    throw DeviceError("Could not confirm that sensor calibration stopped. Reconnect the mouse. {}", error.message());
+  cancelSensorCalibrationMeasurement();
+  std::rethrow_exception(failure);
+}
+
+void HidDevice::startSensorCalibrationMeasurement(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  static_cast<void>(requireFlashLayout(profile, FlashFormat::keyProgramming));
+  if (cancelled && cancelled()) {
+    throw DeviceError("Sensor calibration interrupted.");
   }
-  if (failure) {
-    std::rethrow_exception(failure);
-  }
+  // Stopping first discards a measurement that an earlier client left running.
+  stopSensorCalibrationMeasurement();
+  sendFeature(makeSensorCalibrationMeasurementReport(true));
+}
+
+u8 HidDevice::finishSensorCalibrationMeasurement(const std::function<bool()>& cancelled) const {
+  // Disabling measurement resets the sample, so read it first.
+  const auto sample = readSensorCalibrationSample();
+  cancelSensorCalibrationMeasurement();
   if (cancelled && cancelled()) {
     throw DeviceError("Sensor calibration interrupted.");
   }
   return decodeSensorCalibrationMeasurement(sample);
+}
+
+void HidDevice::cancelSensorCalibrationMeasurement() const {
+  try {
+    stopSensorCalibrationMeasurement();
+  } catch (const DeviceError& error) {
+    throw DeviceError("Could not confirm that sensor calibration stopped. Reconnect the mouse. {}", error.message());
+  }
+}
+
+u8 HidDevice::readSensorCalibrationSample() const {
+  const auto reply = exchange({kReportId, kSensorCalibration});
+  return std::to_integer<u8>(reply[kSensorCalibrationMeasurementOffset]);
+}
+
+void HidDevice::stopSensorCalibrationMeasurement() const {
+  sendFeature(makeSensorCalibrationMeasurementReport(false));
+  if (readSensorCalibrationSample() != kSensorCalibrationIdleSample) {
+    throw DeviceError("The mouse did not report an idle calibration state.");
+  }
 }
 
 void HidDevice::saveCustomCpiRecord(

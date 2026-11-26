@@ -80,6 +80,14 @@ TEST(ServiceRequests, ValidatesEveryBatchCommandBeforeWriting) {
       fmt::format("level must be between 0 and {}.", kMaxBrightness));
 }
 
+TEST(ServiceRequests, AcceptsDefaultCalibrationInABatch) {
+  // The default calibration passes validation, so the invalid second command is reported.
+  EXPECT_EQ(
+      errorMessage(request(
+          R"({"version":1,"method":"device.apply","params":{"connectionId":"1","commands":[{"method":"calibration.setDefault"},{"method":"lighting.setBrightness","params":{"level":9}}]}})")),
+      fmt::format("level must be between 0 and {}.", kMaxBrightness));
+}
+
 TEST(ServiceRequests, StopsWhenTheClientHasDisconnected) {
   const ServiceHost host{.cancelled = [] { return true; }};
   EXPECT_EQ(errorCode(request(R"({"version":1,"method":"service.info"})", host)), "cancelled");

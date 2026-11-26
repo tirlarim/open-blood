@@ -65,13 +65,19 @@ public:
   void saveReportingRate(const DeviceProfile& profile, u16 hertz, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled)
       const;
-  void saveSensorCalibration(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
+  void saveSensorCalibration(const DeviceProfile& profile, SensorCalibration calibration, const std::function<bool()>& cancelled) const;
   [[nodiscard]] u8 measureSensorCalibration(
       const DeviceProfile& profile,
       const std::function<void()>& waitForMovement,
       const std::function<bool()>& cancelled) const;
+  void startSensorCalibrationMeasurement(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] u8 finishSensorCalibrationMeasurement(const std::function<bool()>& cancelled) const;
+  void cancelSensorCalibrationMeasurement() const;
 
 private:
+  [[nodiscard]] u8 readSensorCalibrationSample() const;
+  void stopSensorCalibrationMeasurement() const;
+
   struct FlashRange {
     u16 address;
     std::span<std::byte> bytes;

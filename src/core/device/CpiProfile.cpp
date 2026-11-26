@@ -196,11 +196,12 @@ CpiRecord makeReportingRateRecord(CpiRecord record, const u16 hertz) {
   return record;
 }
 
-CpiRecord makeSensorCalibrationRecord(CpiRecord record, const u8 level) {
+CpiRecord makeSensorCalibrationRecord(CpiRecord record, const SensorCalibration calibration) {
   if (littleEndianWord(record, 0) != kFlashProfileMarker || !decodeCustomCpiTable(unpackCpiWords(record), record)) {
     throw DeviceError("Saving sensor calibration requires a valid, enabled custom CPI profile.");
   }
-  record[kCpiSensorCalibrationWord * kFlashWordSize] = static_cast<std::byte>(encodeManualSensorCalibration(level));
+  auto& code = record[kCpiSensorCalibrationWord * kFlashWordSize];
+  code = static_cast<std::byte>(encodeSensorCalibration(calibration, std::to_integer<u8>(code)));
   updateProfileChecksums(record);
   return record;
 }

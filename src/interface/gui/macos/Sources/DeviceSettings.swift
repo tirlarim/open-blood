@@ -160,6 +160,7 @@ struct SettingsDraft: Equatable {
     var reportingRate: Int?
     var keyResponse: Int?
     var calibrationLevel: Int?
+    var usesDefaultCalibration = false
     var brightness: Int?
     var lightingEffect: String?
     var clickActions: [String: ClickAction] = [:]
@@ -204,6 +205,7 @@ final class DeviceSettings {
             reportingRate: rate?.savedHz ?? rate?.activeHz,
             keyResponse: delay?.milliseconds,
             calibrationLevel: calibration?.saved?.level ?? calibration?.active.level,
+            usesDefaultCalibration: (calibration?.saved ?? calibration?.active)?.manual == false,
             brightness: lighting?.savedBrightness ?? lighting?.activeBrightness,
             lightingEffect: lighting?.savedEffect,
             clickActions: customClicks ? clicks?.custom?.assignments ?? [:] : clicks?.factory ?? [:],
@@ -275,6 +277,7 @@ final class DeviceSettings {
         keepNewValue(\.reportingRate)
         keepNewValue(\.keyResponse)
         keepNewValue(\.calibrationLevel)
+        keepNewValue(\.usesDefaultCalibration)
         keepNewValue(\.brightness)
         keepNewValue(\.lightingEffect)
         keepNewValue(\.swapsButtons)
@@ -298,14 +301,19 @@ final class DeviceSettings {
 
     var edits: [CoreCommand] {
         var requests = resolution?.edits ?? []
-        for (method, key, current, previous) in [
-            ("reportingRate.set", "hertz", draft.reportingRate, saved.reportingRate),
-            ("buttonDelay.set", "milliseconds", draft.keyResponse, saved.keyResponse),
-            ("calibration.set", "level", draft.calibrationLevel, saved.calibrationLevel),
-            ("lighting.setBrightness", "level", draft.brightness, saved.brightness)
-        ] where current != previous {
-            if let current { requests.append(.init(method, [key: current])) }
+        func number(_ method: String, _ key: String, _ current: Int?, _ previous: Int?) {
+            if current != previous, let current { requests.append(.init(method, [key: current])) }
         }
+        number("reportingRate.set", "hertz", draft.reportingRate, saved.reportingRate)
+        number("buttonDelay.set", "milliseconds", draft.keyResponse, saved.keyResponse)
+        if draft.usesDefaultCalibration {
+            if !saved.usesDefaultCalibration { requests.append(.init("calibration.setDefault")) }
+        } else {
+            // Leaving default mode writes the level even when it matches the decoded default.
+            number("calibration.set", "level", draft.calibrationLevel,
+                   saved.usesDefaultCalibration ? nil : saved.calibrationLevel)
+        }
+        number("lighting.setBrightness", "level", draft.brightness, saved.brightness)
         if draft.lightingEffect != saved.lightingEffect, let effect = draft.lightingEffect {
             requests.append(.init("lighting.setEffect", ["effect": effect]))
         }

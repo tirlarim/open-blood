@@ -256,17 +256,22 @@ It verifies the saved profile and confirms the active rate without
 changing the selected CPI preset. In a virtual machine, use a low rate;
 see [Known issues](#known-issues).
 
-## Read and set manual sensor calibration
+## Read and set sensor calibration
 
 ```sh
 ./cmake-build-debug-native-llvm/bloody calibration
 ./cmake-build-debug-native-llvm/bloody calibration-set 8
+./cmake-build-debug-native-llvm/bloody calibration-default
 ```
 
 On the A70 with firmware `0x13`, `calibration` shows the active and saved
 levels and their modes. `calibration-set` accepts integer levels from 1 to
 16, selects manual Calibration mode, and saves the level in the enabled
 custom CPI profile. It verifies both the saved profile and the live level.
+`calibration-default` selects the sensor's default calibration, WorkShop's
+Preset mode, the same way. It keeps the manual level bits, as WorkShop does,
+and `calibration` reports them as the kept manual level. WorkShop shows 16
+in Preset mode instead; that number is not a level the sensor uses.
 
 ## Measure a sensor calibration level
 

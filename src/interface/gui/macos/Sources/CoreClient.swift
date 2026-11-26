@@ -81,12 +81,14 @@ enum CoreClientError: LocalizedError {
     case invalidReply
     case disconnected
     case unsupportedFirmware
+    case busy
 
     var errorDescription: String? {
         switch self {
         case .invalidReply: "OpenBlood Core returned an invalid reply."
         case .disconnected: "The mouse connection changed. Refresh its settings and try again."
         case .unsupportedFirmware: "This firmware does not have a verified settings layout."
+        case .busy: "Wait for the current mouse operation to finish, then try again."
         }
     }
 }
@@ -177,6 +179,8 @@ struct CoreButtonDelay: Decodable {
     let milliseconds: Int
     let custom: Bool
 }
+
+struct CoreCalibrationMeasurement: Decodable { let level: Int }
 
 struct CoreCalibration: Decodable {
     struct Level: Decodable {

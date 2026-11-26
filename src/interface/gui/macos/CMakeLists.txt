@@ -15,6 +15,7 @@ set_source_files_properties(${asset_files} PROPERTIES MACOSX_PACKAGE_LOCATION Re
 
 add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/AboutView.swift
+    Sources/AutoCalibrationSheet.swift
     Sources/App.swift
     Sources/ButtonActions.swift
     Sources/ButtonAssignmentSheet.swift

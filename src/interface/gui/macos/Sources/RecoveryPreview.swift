@@ -64,7 +64,7 @@ struct CatalogFirmwareRecovery: View {
             }
             .padding(.vertical, 6)
 
-            Button("Recover Firmware…", systemImage: "arrow.clockwise") { showsConfirmation = true }
+            Button("Recover Firmware", systemImage: "arrow.clockwise") { showsConfirmation = true }
                 .buttonStyle(.borderedProminent)
         }
         .sheet(isPresented: $showsConfirmation) {

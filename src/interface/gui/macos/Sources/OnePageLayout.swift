@@ -27,6 +27,7 @@ struct OnePageLayout: View {
     let onInspectPreset: (Int) -> Void
     let onRevert: () -> Void
     let onApply: () -> Void
+    let calibration: CalibrationActions
 
     private struct AssignmentEditor: Identifiable {
         let input: PreviewInput
@@ -35,6 +36,7 @@ struct OnePageLayout: View {
     }
 
     @State private var pendingFirmware: RecoveryFirmware?
+    @State private var showsAutoCalibration = false
     @State private var editingInput: AssignmentEditor?
     @State private var keyboardLayout = KeyboardLayout.current
     private let accent = OnePagePalette.accent
@@ -77,6 +79,12 @@ struct OnePageLayout: View {
                 layout: keyboardLayout
             ) { assignment in
                 settings.assign(assignment, to: editor.input, in: editor.preset ?? 1)
+            }
+        }
+        .sheet(isPresented: $showsAutoCalibration) {
+            AutoCalibrationSheet(actions: calibration) { level in
+                settings.draft.calibrationLevel = level
+                settings.draft.usesDefaultCalibration = false
             }
         }
         .sheet(item: $pendingFirmware) { image in
@@ -391,12 +399,59 @@ struct OnePageLayout: View {
 
                 Divider()
 
+                // The sensor's default calibration has no level, so the mode comes first
+                // and the level appears only in manual mode.
+                ViewThatFits(in: .horizontal) {
+                    calibration(compact: false)
+                    calibration(compact: true)
+                }
+            }
+        }
+    }
+
+    private func calibration(compact: Bool) -> some View {
+        let writable = settings.resolution?.writable == true
+        let autoCalibrate = Button("Auto Calibrate", systemImage: "scope") { showsAutoCalibration = true }
+            .font(.system(size: 12))
+            .controlSize(.small)
+            .disabled(!writable)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                Text("Calibration")
+                    .font(.system(size: 12))
+                    .foregroundStyle(OnePagePalette.secondaryText)
+                    .frame(width: SettingSlider.defaultLabelWidth, alignment: .leading)
+                Picker("Calibration mode", selection: $settings.draft.usesDefaultCalibration) {
+                    Text("Sensor default").tag(true)
+                    Text("Manual").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(!writable)
+                Spacer(minLength: 8)
+                if !compact { autoCalibrate }
+            }
+            if settings.draft.usesDefaultCalibration {
+                Text("The sensor uses its built-in calibration. Choose Manual or Auto Calibrate to tune it for this surface.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(OnePagePalette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, SettingSlider.defaultLabelWidth + 12)
+            } else {
                 SettingSlider(
-                    title: "Calibration",
+                    title: "Level",
                     value: $settings.draft.calibrationLevel,
                     steps: settings.limits.calibrationLevel.values,
-                    isEnabled: settings.resolution?.writable == true
+                    isEnabled: writable
                 )
+            }
+            if compact {
+                HStack {
+                    Spacer()
+                    autoCalibrate
+                }
             }
         }
     }

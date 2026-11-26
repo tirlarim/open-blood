@@ -158,6 +158,9 @@ TEST(CommandLine, ParsesSensorCalibrationReadAndWrite) {
   const auto command = parseCommandLine(static_cast<i32>(writeArgv.size()), writeArgv.data());
   ASSERT_TRUE(std::holds_alternative<SensorCalibrationSetCommand>(command));
   EXPECT_EQ(std::get<SensorCalibrationSetCommand>(command).level, 16);
+  const std::array defaultArgv{"bloody", "calibration-default"};
+  EXPECT_TRUE(std::holds_alternative<SensorCalibrationDefaultCommand>(
+      parseCommandLine(static_cast<i32>(defaultArgv.size()), defaultArgv.data())));
 }
 
 TEST(CommandLine, RejectsOutOfRangeSensorCalibration) {
