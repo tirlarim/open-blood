@@ -53,17 +53,43 @@ add_custom_target(open_blood_build_number
     BYPRODUCTS "${build_number_file}"
     VERBATIM
 )
+# Debug builds use an Apple Development identity when one is installed, such as the free
+# Personal Team certificate from Xcode. Its stable designated requirement keeps the Input
+# Monitoring permission across rebuilds. Other builds are signed ad hoc so that no
+# certificate details, which include the Apple ID email, ship with the app.
+set(OPEN_BLOOD_CODESIGN_IDENTITY "" CACHE STRING
+    "Identity for signing OpenBlood.app. Empty selects Apple Development for Debug and ad hoc otherwise.")
+set(sign_identity "${OPEN_BLOOD_CODESIGN_IDENTITY}")
+if(sign_identity STREQUAL "" AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+  execute_process(COMMAND security find-identity -v -p codesigning
+      OUTPUT_VARIABLE codesigning_identities ERROR_QUIET)
+  # Use the certificate hash so that the name and email stay out of build logs.
+  if(codesigning_identities MATCHES "\\) ([0-9A-F]+) \"Apple Development: ")
+    set(sign_identity "${CMAKE_MATCH_1}")
+  endif()
+endif()
+if(sign_identity STREQUAL "")
+  set(sign_identity "-")
+  message(STATUS "OpenBlood.app signing: ad hoc")
+else()
+  string(SUBSTRING "${sign_identity}" 0 8 sign_identity_label)
+  message(STATUS "OpenBlood.app signing: identity ${sign_identity_label}")
+endif()
+set(sign_identity_file "${CMAKE_CURRENT_BINARY_DIR}/app-sign-identity.txt")
+file(CONFIGURE OUTPUT "${sign_identity_file}" CONTENT "${sign_identity}\n")
+
 add_custom_command(OUTPUT "${package_stamp}"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${embedded_xpc}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/XPCServices"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "$<TARGET_BUNDLE_DIR:open_blood_xpc>" "${embedded_xpc}"
     COMMAND "${CMAKE_COMMAND}" "-DAPP_BUNDLE=${app_bundle}" "-DBUILD_NUMBER_FILE=${build_number_file}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/WriteBuildMetadata.cmake"
-    COMMAND codesign --force --sign - "${embedded_xpc}"
-    COMMAND codesign --force --sign - "${app_bundle}"
+    COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${embedded_xpc}"
+    COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${app_bundle}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${package_stamp}"
     DEPENDS open_blood_gui open_blood_xpc "${build_number_file}" ${asset_files}
             "${app_bundle}/Contents/Info.plist" WriteBuildMetadata.cmake "${xpc_source_dir}/Info.plist"
+            "${sign_identity_file}"
     VERBATIM
 )
 add_custom_target(open_blood_app ALL DEPENDS "${package_stamp}")
