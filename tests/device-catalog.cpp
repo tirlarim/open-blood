@@ -1,5 +1,5 @@
-#include "Error/DeviceError.hpp"
 #include "core/device/DeviceCatalog.hpp"
+#include "error/DeviceError.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {

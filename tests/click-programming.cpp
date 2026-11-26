@@ -1,7 +1,7 @@
-#include "Error/DeviceError.hpp"
 #include "core/commons/LittleEndian.hpp"
 #include "core/device/ClickProgramming.hpp"
 #include "core/device/ProfileRecord.hpp"
+#include "error/DeviceError.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
