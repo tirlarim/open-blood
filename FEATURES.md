@@ -300,6 +300,12 @@ toward unchecked items.
   firmware catalogs and the verified recovery images, links only system
   libraries, and needs no XPC service or resource files. Verified that a
   copy in an empty directory previews both recovery images.
+- [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
+  drag-to-install image with a branded background and an Applications
+  link. The app is signed ad hoc by default.
+- [ ] **Sign and notarize public macOS releases.** The packaging script
+  accepts a Developer ID identity and a `notarytool` profile. Not yet
+  verified with a Developer ID certificate.
 
 ## macOS app
 

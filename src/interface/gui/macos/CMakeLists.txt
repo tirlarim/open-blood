@@ -67,3 +67,11 @@ add_custom_command(OUTPUT "${package_stamp}"
     VERBATIM
 )
 add_custom_target(open_blood_app ALL DEPENDS "${package_stamp}")
+
+# Not part of ALL: requires create-dmg and rsvg-convert and talks to Finder.
+add_custom_target(open_blood_dmg
+    COMMAND "${PROJECT_SOURCE_DIR}/scripts/package-dmg.sh" "${app_bundle}" "${PROJECT_BINARY_DIR}"
+    DEPENDS open_blood_app
+    USES_TERMINAL
+    VERBATIM
+)

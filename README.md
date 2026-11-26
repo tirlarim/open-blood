@@ -34,6 +34,18 @@ format.
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 `BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
 
+### macOS disk image
+
+```sh
+brew install create-dmg librsvg
+cmake --preset release-arm64-apple
+./scripts/build.sh cmake-build-release-arm64-apple open_blood_dmg
+```
+
+This builds `OpenBlood-VERSION-BUILD-macos-arm64.dmg` in the build
+directory. See [Disk image](src/interface/gui/macos/README.md#disk-image)
+for signing and notarization.
+
 ### Windows core
 
 Use an ARM64 Developer PowerShell for Visual Studio 2022 with CMake 4.4

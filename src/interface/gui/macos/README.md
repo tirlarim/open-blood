@@ -8,6 +8,38 @@ Build it from the repository root with the macOS CMake profile.
 open cmake-build-debug-native-apple/OpenBlood.app
 ```
 
+## Disk image
+
+`open_blood_dmg` packages the app into a drag-to-install disk image with
+a branded background, the app icon as the volume icon, and an
+Applications link. It needs `create-dmg` and `rsvg-convert`:
+
+```sh
+brew install create-dmg librsvg
+cmake --preset release-arm64-apple
+./scripts/build.sh cmake-build-release-arm64-apple open_blood_dmg
+```
+
+The image is written to the build directory as
+`OpenBlood-VERSION-BUILD-macos-ARCH.dmg`. Use an `arm64` or `x86_64`
+preset for distribution. The `native` presets tune the code for the
+build machine's CPU. The script copies the app without debug symbols and
+signs it again. The [background](../../../../packaging/macos/dmg-background.svg)
+is kept as SVG and rendered to a Retina TIFF at packaging time. Finder lays out the
+window through AppleScript, so the first run asks to allow the terminal
+to control Finder. Set `OPEN_BLOOD_DMG_NO_FINDER=1` on a machine without
+a GUI session to skip the layout.
+
+Without `OPEN_BLOOD_SIGN_IDENTITY`, the app is signed ad hoc. On another
+Mac, Gatekeeper blocks the downloaded app until the user allows it in
+**System Settings → Privacy & Security**. For public releases, set
+`OPEN_BLOOD_SIGN_IDENTITY` to a Developer ID Application identity and
+`OPEN_BLOOD_NOTARY_PROFILE` to a `notarytool` keychain profile. The
+script then signs with the hardened runtime, notarizes the image, and
+staples the ticket.
+
+## Using the app
+
 The About window shows the app version, build number, and packaging date.
 The build number is the number of commits reachable from `HEAD`
 (`git rev-list --count HEAD`). Rebuilding the same commit in a full clone
