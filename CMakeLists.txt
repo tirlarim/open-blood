@@ -80,62 +80,15 @@ embed_binary_assets(embedded_resource_sources "${RESOURCES_DIR}" ${bundled_resou
 generate_embedded_asset_index(embedded_resource_header embedded_resource_index "${RESOURCES_DIR}")
 get_filename_component(embedded_resource_include "${embedded_resource_header}" DIRECTORY)
 
+include(ModuleSources)
+
 # The `ob` module: device protocol, platform access, and the operations on the connected mouse.
+collect_module_sources("${SRC_DIR}" core_interfaces core_sources EXCLUDE interface platform/macos/xpc)
 add_library(open_blood_core STATIC)
 configure_clang_target(open_blood_core)
 target_sources(open_blood_core
-    PUBLIC
-    FILE_SET cxx_modules TYPE CXX_MODULES
-    BASE_DIRS "${SRC_DIR}"
-    FILES
-    src/foundation.ixx
-    src/ob.ixx
-    src/core/application/FlashBackup.ixx
-    src/core/application/Status.ixx
-    src/core/commons/LittleEndian.ixx
-    src/core/device/ButtonAssignments.ixx
-    src/core/device/ButtonSlots.ixx
-    src/core/device/ClickProgramming.ixx
-    src/core/device/Config.ixx
-    src/core/device/CpiProfile.ixx
-    src/core/device/DeviceCatalog.ixx
-    src/core/device/DeviceProfile.ixx
-    src/core/device/FirmwareRecovery.ixx
-    src/core/device/HidDevice.ixx
-    src/core/device/KeyResponse.ixx
-    src/core/device/Lighting.ixx
-    src/core/device/ProfileRecord.ixx
-    src/core/device/ReportingRate.ixx
-    src/core/device/SensorCalibration.ixx
-    src/core/device/Sn8RecoveryConfig.ixx
-    src/error/BackupError.ixx
-    src/error/DeviceError.ixx
-    src/platform/LogLocation.ixx
-    src/platform/hidapi/HidConnection.ixx
-    src/platform/macos/CFPtr.ixx
-    src/platform/macos/DeviceCatalogResources.ixx
-    src/platform/macos/DeviceLock.ixx
-    src/platform/macos/RegistryObject.ixx
-    src/platform/posix/FileDescriptor.ixx
-    PRIVATE
-    src/core/application/Status.cpp
-    src/core/device/ButtonAssignments.cpp
-    src/core/device/ClickProgramming.cpp
-    src/core/device/CpiProfile.cpp
-    src/core/device/DeviceCatalog.cpp
-    src/core/device/FirmwareRecovery.cpp
-    src/core/device/HidDevice.cpp
-    src/core/device/KeyResponse.cpp
-    src/core/device/Lighting.cpp
-    src/core/device/ProfileRecord.cpp
-    src/core/device/ReportingRate.cpp
-    src/core/device/SensorCalibration.cpp
-    src/platform/LogLocation.cpp
-    src/platform/hidapi/HidConnection.cpp
-    src/platform/macos/DeviceCatalogResources.cpp
-    src/platform/macos/DeviceLock.cpp
-    ${embedded_resource_sources}
-    "${embedded_resource_index}"
+    PUBLIC FILE_SET cxx_modules TYPE CXX_MODULES BASE_DIRS "${SRC_DIR}" FILES ${core_interfaces}
+    PRIVATE ${core_sources} ${embedded_resource_sources} "${embedded_resource_index}"
 )
 target_include_directories(open_blood_core PRIVATE "${embedded_resource_include}")
 target_link_libraries(open_blood_core
@@ -156,21 +109,12 @@ apply_target_flags_for_stacktrace(open_blood_core)
 enable_clang_time_trace(open_blood_core)
 
 # The `ob.cli` module, shared by the bloody executable and the tests.
+collect_module_sources("${SRC_DIR}/interface/cli" cli_interfaces cli_sources)
 add_library(open_blood_cli STATIC)
 configure_clang_target(open_blood_cli)
 target_sources(open_blood_cli
-    PUBLIC
-    FILE_SET cxx_modules TYPE CXX_MODULES
-    BASE_DIRS "${SRC_DIR}"
-    FILES
-    src/interface/cli/Cli.ixx
-    src/interface/cli/App.ixx
-    src/interface/cli/CommandLine.ixx
-    src/interface/cli/CpiProfileOutput.ixx
-    PRIVATE
-    src/interface/cli/App.cpp
-    src/interface/cli/CommandLine.cpp
-    src/interface/cli/CpiProfileOutput.cpp
+    PUBLIC FILE_SET cxx_modules TYPE CXX_MODULES BASE_DIRS "${SRC_DIR}" FILES ${cli_interfaces}
+    PRIVATE ${cli_sources}
 )
 target_link_libraries(open_blood_cli PUBLIC open_blood_core PRIVATE CLI11::CLI11)
 apply_target_flags_for_stacktrace(open_blood_cli)

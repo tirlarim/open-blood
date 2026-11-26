@@ -29,7 +29,8 @@ to read the CMake 4.5 project model with `CMake File API: Index: 0`; see
 
 The `ob` module holds the engine and the `ob.cli` module holds the
 command-line interface. Each `.ixx` partition sits next to its `.cpp`
-implementation under `src/`. The XPC service's Objective-C++ code calls the
+implementation under `src/`, and CMake picks up new files there without
+listing them. The XPC service's Objective-C++ code calls the
 engine through the plain C++ header
 [`Requests.hpp`](src/platform/macos/xpc/Requests.hpp).
 The executables link the libc++ of the selected Homebrew LLVM keg
