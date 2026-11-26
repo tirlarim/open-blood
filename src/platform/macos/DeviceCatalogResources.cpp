@@ -1,5 +1,5 @@
 #include "Error/DeviceError.hpp"
-#include "device/DeviceCatalog.hpp"
+#include "core/device/DeviceCatalog.hpp"
 #include <mach-o/dyld.h>
 
 namespace ob {

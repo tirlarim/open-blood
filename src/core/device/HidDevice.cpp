@@ -10,8 +10,8 @@
 #include "ProfileRecord.hpp"
 #include "SensorCalibration.hpp"
 #include "Sn8RecoveryConfig.hpp"
-#include "Status.hpp"
-#include "commons/LittleEndian.hpp"
+#include "core/application/Status.hpp"
+#include "core/commons/LittleEndian.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <thread>
 #include <utility>

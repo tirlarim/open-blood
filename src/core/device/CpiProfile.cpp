@@ -3,7 +3,7 @@
 #include "ProfileRecord.hpp"
 #include "ReportingRate.hpp"
 #include "SensorCalibration.hpp"
-#include "commons/LittleEndian.hpp"
+#include "core/commons/LittleEndian.hpp"
 #include <limits>
 #include <utility>
 

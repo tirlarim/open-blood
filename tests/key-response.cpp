@@ -1,7 +1,7 @@
 #include "Error/DeviceError.hpp"
-#include "commons/LittleEndian.hpp"
-#include "device/KeyResponse.hpp"
-#include "device/ProfileRecord.hpp"
+#include "core/commons/LittleEndian.hpp"
+#include "core/device/KeyResponse.hpp"
+#include "core/device/ProfileRecord.hpp"
 #include <gtest/gtest.h>
 #include <tuple>
 

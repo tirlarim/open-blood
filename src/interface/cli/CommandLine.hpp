@@ -1,7 +1,7 @@
 #pragma once
 
-#include "device/ButtonAssignments.hpp"
-#include "device/ClickProgramming.hpp"
+#include "core/device/ButtonAssignments.hpp"
+#include "core/device/ClickProgramming.hpp"
 #include <optional>
 #include <string>
 #include <types/types.h>

@@ -4,7 +4,7 @@
 #include "Config.hpp"
 #include "DeviceProfile.hpp"
 #include "ProfileRecord.hpp"
-#include "platform/HidConnection.hpp"
+#include "platform/hidapi/HidConnection.hpp"
 #include <functional>
 #include <optional>
 #include <traitify/copy_move/NonCopyable.hpp>

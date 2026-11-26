@@ -355,11 +355,11 @@ for console output. The targets use the shared headers template PCH and
 fixed-width types. Device errors carry their captured stack and the entry
 point reports them through the shared logger.
 
-Device IDs and HID protocol constants live in `src/device/Config.hpp`.
-The A70 is the only configured model. Shared Core Foundation and IOKit
-ownership utilities live in `src/commons/`.
+The [device catalog](resources/devices.json) currently describes the A70.
+HID protocol constants live in [`Config.hpp`](src/core/device/Config.hpp).
+Core Foundation and IOKit ownership utilities live in
+[`src/platform/macos/`](src/platform/macos/).
 
-The CLI links the engine in-process for now. A one-shot status request
-needs only the current process. A future XPC service will own the engine
-for the UI and other graphical clients. The CLI can use the same service
-when shared device ownership or long-lived monitoring becomes necessary.
+The CLI links the engine in-process. Native GUIs will call the same
+device operations through platform adapters. See the
+[repository layout](ARCHITECTURE.md#repository-layout) for their locations.

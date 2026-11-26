@@ -1,9 +1,9 @@
 #include "Error/DeviceError.hpp"
-#include "cli/CommandLine.hpp"
-#include "commons/LittleEndian.hpp"
-#include "device/ButtonAssignments.hpp"
-#include "device/CpiProfile.hpp"
-#include "device/ProfileRecord.hpp"
+#include "interface/cli/CommandLine.hpp"
+#include "core/commons/LittleEndian.hpp"
+#include "core/device/ButtonAssignments.hpp"
+#include "core/device/CpiProfile.hpp"
+#include "core/device/ProfileRecord.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {

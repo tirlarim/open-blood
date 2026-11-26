@@ -51,17 +51,17 @@ find_package(hidapi 0.15 CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 
 add_library(open_blood_core STATIC
-    src/device/ButtonAssignments.cpp
-    src/device/ClickProgramming.cpp
-    src/device/CpiProfile.cpp
-    src/device/DeviceCatalog.cpp
-    src/device/HidDevice.cpp
-    src/device/KeyResponse.cpp
-    src/device/Lighting.cpp
-    src/device/ProfileRecord.cpp
-    src/device/ReportingRate.cpp
-    src/device/SensorCalibration.cpp
-    src/platform/HidConnection.cpp
+    src/core/device/ButtonAssignments.cpp
+    src/core/device/ClickProgramming.cpp
+    src/core/device/CpiProfile.cpp
+    src/core/device/DeviceCatalog.cpp
+    src/core/device/HidDevice.cpp
+    src/core/device/KeyResponse.cpp
+    src/core/device/Lighting.cpp
+    src/core/device/ProfileRecord.cpp
+    src/core/device/ReportingRate.cpp
+    src/core/device/SensorCalibration.cpp
+    src/platform/hidapi/HidConnection.cpp
 )
 target_compile_features(open_blood_core PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
 target_include_directories(open_blood_core PUBLIC "${SRC_DIR}")
@@ -99,7 +99,11 @@ find_package(CLI11 CONFIG REQUIRED)
 find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
 
-add_library(open_blood_engine STATIC src/device/FirmwareRecovery.cpp src/device/Status.cpp src/platform/DeviceCatalogResources.cpp)
+add_library(open_blood_engine STATIC
+    src/core/application/Status.cpp
+    src/core/device/FirmwareRecovery.cpp
+    src/platform/macos/DeviceCatalogResources.cpp
+)
 target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
 target_link_libraries(open_blood_engine
     PUBLIC
@@ -112,7 +116,12 @@ target_link_libraries(open_blood_engine
 apply_target_flags_for_stacktrace(open_blood_engine)
 enable_clang_time_trace(open_blood_engine)
 
-add_executable(bloody src/main.cpp src/App.cpp src/cli/CommandLine.cpp src/cli/CpiProfileOutput.cpp)
+add_executable(bloody
+    src/interface/cli/App.cpp
+    src/interface/cli/CommandLine.cpp
+    src/interface/cli/CpiProfileOutput.cpp
+    src/interface/cli/main.cpp
+)
 target_compile_features(bloody PRIVATE cxx_std_26)
 target_precompile_headers(bloody PRIVATE "${PCH_HEADER}")
 target_link_libraries(bloody PRIVATE open_blood_engine CLI11::CLI11 absl::cleanup)

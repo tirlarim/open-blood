@@ -1,8 +1,8 @@
-#include "device/Lighting.hpp"
+#include "core/device/Lighting.hpp"
 #include "Error/DeviceError.hpp"
-#include "cli/CommandLine.hpp"
-#include "commons/LittleEndian.hpp"
-#include "device/ProfileRecord.hpp"
+#include "interface/cli/CommandLine.hpp"
+#include "core/commons/LittleEndian.hpp"
+#include "core/device/ProfileRecord.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {

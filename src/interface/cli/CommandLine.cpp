@@ -1,7 +1,7 @@
 #include "CommandLine.hpp"
-#include "device/Config.hpp"
-#include "device/DeviceProfile.hpp"
-#include "device/Lighting.hpp"
+#include "core/device/Config.hpp"
+#include "core/device/DeviceProfile.hpp"
+#include "core/device/Lighting.hpp"
 #include <CLI/CLI.hpp>
 #include <algorithm>
 #include <filesystem>

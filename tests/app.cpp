@@ -1,8 +1,8 @@
 #include "pch.h"
-#include "App.hpp"
-#include "cli/CommandLine.hpp"
-#include "device/Config.hpp"
-#include "device/DeviceProfile.hpp"
+#include "interface/cli/App.hpp"
+#include "interface/cli/CommandLine.hpp"
+#include "core/device/Config.hpp"
+#include "core/device/DeviceProfile.hpp"
 #include <gtest/gtest.h>
 #include <utility>
 

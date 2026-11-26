@@ -9,9 +9,9 @@ add_executable(open_blood_tests
     device-catalog.cpp
     key-response.cpp
     lighting.cpp
-    "${SRC_DIR}/App.cpp"
-    "${SRC_DIR}/cli/CommandLine.cpp"
-    "${SRC_DIR}/cli/CpiProfileOutput.cpp"
+    "${SRC_DIR}/interface/cli/App.cpp"
+    "${SRC_DIR}/interface/cli/CommandLine.cpp"
+    "${SRC_DIR}/interface/cli/CpiProfileOutput.cpp"
 )
 target_link_libraries(open_blood_tests PRIVATE open_blood_engine CLI11::CLI11 GTest::gtest_main absl::cleanup)
 target_precompile_headers(open_blood_tests PRIVATE "${PCH_HEADER}")

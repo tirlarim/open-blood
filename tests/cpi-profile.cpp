@@ -1,11 +1,11 @@
 #include "pch.h"
 #include "Error/DeviceError.hpp"
-#include "cli/CpiProfileOutput.hpp"
-#include "commons/LittleEndian.hpp"
-#include "device/CpiProfile.hpp"
-#include "device/ProfileRecord.hpp"
-#include "device/ReportingRate.hpp"
-#include "device/SensorCalibration.hpp"
+#include "interface/cli/CpiProfileOutput.hpp"
+#include "core/commons/LittleEndian.hpp"
+#include "core/device/CpiProfile.hpp"
+#include "core/device/ProfileRecord.hpp"
+#include "core/device/ReportingRate.hpp"
+#include "core/device/SensorCalibration.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {

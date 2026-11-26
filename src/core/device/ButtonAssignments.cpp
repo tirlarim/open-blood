@@ -2,7 +2,7 @@
 #include "Error/DeviceError.hpp"
 #include "KeyResponse.hpp"
 #include "ProfileRecord.hpp"
-#include "commons/LittleEndian.hpp"
+#include "core/commons/LittleEndian.hpp"
 #include <algorithm>
 #include <bit>
 #include <fmt/format.h>

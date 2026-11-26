@@ -2,7 +2,7 @@
 #include "DeviceCatalog.hpp"
 #include "Error/DeviceError.hpp"
 #include "Sn8RecoveryConfig.hpp"
-#include "commons/LittleEndian.hpp"
+#include "core/commons/LittleEndian.hpp"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
 #include <algorithm>

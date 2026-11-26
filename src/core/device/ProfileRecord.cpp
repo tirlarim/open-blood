@@ -1,6 +1,6 @@
 #include "ProfileRecord.hpp"
 #include "Error/DeviceError.hpp"
-#include "commons/LittleEndian.hpp"
+#include "core/commons/LittleEndian.hpp"
 #include <algorithm>
 #include <limits>
 

@@ -1,5 +1,5 @@
 #include "CpiProfileOutput.hpp"
-#include "device/CpiProfile.hpp"
+#include "core/device/CpiProfile.hpp"
 #include <fmt/ranges.h>
 
 namespace ob {

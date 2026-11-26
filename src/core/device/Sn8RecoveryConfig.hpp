@@ -1,6 +1,6 @@
 #pragma once
 
-#include "device/Config.hpp"
+#include "Config.hpp"
 #include <array>
 #include <chrono>
 #include <cstddef>
