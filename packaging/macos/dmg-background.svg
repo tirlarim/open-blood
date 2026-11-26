@@ -12,14 +12,14 @@
   <text x="97" y="70" font-family="SF Pro Text, Helvetica Neue, Helvetica, sans-serif" font-size="12" fill="#ffffff" fill-opacity="0.72">Settings for A4Tech Bloody mice</text>
   <!-- Finder draws item names black in Light Mode and white in Dark Mode.
        The footer gray keeps about 4.5:1 contrast with either color. -->
-  <clipPath id="card-left"><rect x="80" y="112" width="180" height="186" rx="14"/></clipPath>
-  <clipPath id="card-right"><rect x="380" y="112" width="180" height="186" rx="14"/></clipPath>
-  <rect x="80" y="112" width="180" height="186" fill="#1a1a1d" clip-path="url(#card-left)"/>
+  <clipPath id="card-left"><rect x="80" y="128" width="180" height="170" rx="14"/></clipPath>
+  <clipPath id="card-right"><rect x="380" y="128" width="180" height="170" rx="14"/></clipPath>
+  <rect x="80" y="128" width="180" height="170" fill="#1a1a1d" clip-path="url(#card-left)"/>
   <rect x="80" y="262" width="180" height="36" fill="#76767b" clip-path="url(#card-left)"/>
-  <rect x="80.5" y="112.5" width="179" height="185" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
-  <rect x="380" y="112" width="180" height="186" fill="#1a1a1d" clip-path="url(#card-right)"/>
+  <rect x="80.5" y="128.5" width="179" height="169" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
+  <rect x="380" y="128" width="180" height="170" fill="#1a1a1d" clip-path="url(#card-right)"/>
   <rect x="380" y="262" width="180" height="36" fill="#76767b" clip-path="url(#card-right)"/>
-  <rect x="380.5" y="112.5" width="179" height="185" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
+  <rect x="380.5" y="128.5" width="179" height="169" rx="13.5" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
   <line x1="282" y1="206" x2="352" y2="206" stroke="#ff0013" stroke-width="4" stroke-linecap="round" marker-end="url(#head)"/>
   <text x="320" y="344" text-anchor="middle" font-family="SF Pro Text, Helvetica Neue, Helvetica, sans-serif" font-size="13" fill="#ffffff" fill-opacity="0.72">Drag OpenBlood to Applications to install</text>
 </svg>
