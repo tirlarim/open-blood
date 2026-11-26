@@ -45,18 +45,19 @@ target_link_options(open_blood_gui PRIVATE -target "${swift_target}")
 set(app_bundle "$<TARGET_BUNDLE_DIR:open_blood_gui>")
 set(embedded_xpc "${app_bundle}/Contents/XPCServices/OpenBloodCore.xpc")
 set(package_stamp "${CMAKE_CURRENT_BINARY_DIR}/app-package.stamp")
+set(build_number_file "${CMAKE_CURRENT_BINARY_DIR}/app-build-number.txt")
 get_target_property(xpc_resources open_blood_xpc SOURCES)
 list(FILTER xpc_resources INCLUDE REGEX "^/")
 add_custom_command(OUTPUT "${package_stamp}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/XPCServices"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "$<TARGET_BUNDLE_DIR:open_blood_xpc>" "${embedded_xpc}"
-    COMMAND "${CMAKE_COMMAND}" "-DBUILD_DATE_FILE=${app_bundle}/Contents/Resources/BuildDate.txt"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/WriteBuildDate.cmake"
+    COMMAND "${CMAKE_COMMAND}" "-DAPP_BUNDLE=${app_bundle}" "-DBUILD_NUMBER_FILE=${build_number_file}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/WriteBuildMetadata.cmake"
     COMMAND codesign --force --sign - "${embedded_xpc}"
     COMMAND codesign --force --sign - "${app_bundle}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${package_stamp}"
     DEPENDS open_blood_gui open_blood_xpc ${asset_files} ${xpc_resources}
-            Info.plist WriteBuildDate.cmake "${xpc_source_dir}/Info.plist"
+            "${app_bundle}/Contents/Info.plist" WriteBuildMetadata.cmake "${xpc_source_dir}/Info.plist"
     VERBATIM
 )
 add_custom_target(open_blood_app ALL DEPENDS "${package_stamp}")

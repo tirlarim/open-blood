@@ -8,6 +8,10 @@ Build it from the repository root with the macOS CMake profile.
 open cmake-build-debug-native-apple/OpenBlood.app
 ```
 
+Each time CMake packages the app, it increments the build number for that
+build directory. An up-to-date build keeps the previous number. The About
+window shows the app version, build number, and packaging date.
+
 On first launch, choose **Allow Access…** to request Input Monitoring for
 OpenBlood. The app supports one connected mouse at a time.
 

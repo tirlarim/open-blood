@@ -8,7 +8,7 @@ struct AboutView: View {
     private let email = "stasromanov800@gmail.com"
 
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? build
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     private var buildDate: Date? {
@@ -86,8 +86,9 @@ struct AboutView: View {
         }
     }
 
+    @ViewBuilder
     private func externalLink(_ title: String, destination: URL) -> some View {
-        Link(destination: destination) {
+        let link = Link(destination: destination) {
             HStack(spacing: 4) {
                 Text(title)
                 Image(systemName: "arrow.up.right")
@@ -98,5 +99,23 @@ struct AboutView: View {
             .font(.system(size: 12))
         }
         .foregroundStyle(OnePagePalette.text)
+
+        if #available(macOS 15.0, *) {
+            link.pointerStyle(.link)
+        } else {
+            link.background { LinkCursorArea().allowsHitTesting(false) }
+        }
+    }
+}
+
+private struct LinkCursorArea: NSViewRepresentable {
+    func makeNSView(context: Context) -> CursorView { CursorView() }
+    func updateNSView(_ nsView: CursorView, context: Context) {}
+
+    final class CursorView: NSView {
+        override func resetCursorRects() {
+            super.resetCursorRects()
+            addCursorRect(visibleRect, cursor: .pointingHand)
+        }
     }
 }
