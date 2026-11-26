@@ -88,14 +88,13 @@ struct OnePageLayout: View {
     }
 
     private func page(width: CGFloat) -> some View {
-        let contentWidth = width - 2 * horizontalPadding
-        return VStack(spacing: 0) {
+        VStack(spacing: 0) {
             deviceHeader.padding(.vertical, 12)
 
             if width >= Self.wideLayoutMinimumWidth {
-                wideLayout(width: contentWidth)
+                wideLayout
             } else {
-                narrowLayout(width: contentWidth)
+                narrowLayout
             }
         }
         .padding(.horizontal, horizontalPadding)
@@ -104,37 +103,31 @@ struct OnePageLayout: View {
     }
 
     @ViewBuilder
-    private func wideLayout(width: CGFloat) -> some View {
+    private var wideLayout: some View {
         if mode == .fullKey {
-            let leftWidth = (width - columnSpacing) * 0.54
             VStack(spacing: rowSpacing) {
-                HStack(alignment: .top, spacing: columnSpacing) {
-                    resolution.frame(width: leftWidth)
-                    buttons
-                }
-
-                HStack(alignment: .top, spacing: columnSpacing) {
-                    performance.frame(width: leftWidth)
-                    lighting()
-                }
+                columns(resolution, buttons)
+                columns(performance, lighting())
             }
         } else {
             buttons
         }
     }
 
-    private func narrowLayout(width: CGFloat) -> some View {
+    private var narrowLayout: some View {
         VStack(spacing: rowSpacing) {
             buttons
             if mode == .fullKey {
                 resolution
-
-                HStack(alignment: .top, spacing: columnSpacing) {
-                    performance
-                        .frame(width: (width - columnSpacing) * 0.58)
-                    lighting(compact: true)
-                }
+                columns(performance, lighting(compact: true))
             }
+        }
+    }
+
+    private func columns<Left: View, Right: View>(_ left: Left, _ right: Right) -> some View {
+        HStack(alignment: .top, spacing: columnSpacing) {
+            left.frame(minWidth: 0, maxWidth: .infinity)
+            right.frame(minWidth: 0, maxWidth: .infinity)
         }
     }
 
