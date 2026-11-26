@@ -84,8 +84,8 @@ void writeBackup(const std::string& path, const std::span<const std::byte> image
   }
 
   checkBackupInterruption();
-  if (renamex_np(temporary.c_str(), path.c_str(), RENAME_EXCL) != 0) {
-    throw BackupError("Could not publish backup {}: {}.", path, std::error_code(errno, std::generic_category()).message());
+  if (const auto error = renameNoReplace(temporary, path)) {
+    throw BackupError("Could not publish backup {}: {}.", path, error.message());
   }
   std::move(removePartial).Cancel();
 }
@@ -112,7 +112,7 @@ i32 runCommand(const BackupCommand& command) {
 i32 runCommand(const StatusCommand& /*unused*/) {
   const auto devices = scanDevices();
   if (devices.empty()) {
-    fmt::println("No supported Bloody mouse is visible to macOS.");
+    fmt::println("No supported Bloody mouse is visible to {}.", kOperatingSystem);
   }
   for (const auto& device : devices) {
     device.printStatus();

@@ -14,14 +14,32 @@ namespace {
 
 thread_local usize lockDepth = 0;
 
-i32 openUserLock() {
+#if defined(__APPLE__)
+inline constexpr std::string_view kMachineLockPath = "/private/tmp/com.tirlarim.openblood.device.lock";
+#else
+inline constexpr std::string_view kMachineLockPath = "/tmp/com.tirlarim.openblood.device.lock";
+#endif
+
+[[nodiscard]] fs::path userLockPath() {
+#if defined(__APPLE__)
   std::array<char, PATH_MAX> directory{};
   const auto length = confstr(_CS_DARWIN_USER_TEMP_DIR, directory.data(), directory.size());
   if (length == 0 || length > directory.size()) {
     throw DeviceError("Could not find the user temporary directory for the device lock.");
   }
   // Keep older OpenBlood builds and the C prototype on the same lock.
-  const auto path = fs::path{directory.data()} / "bloody-a70.lock";
+  return fs::path{directory.data()} / "bloody-a70.lock";
+#else
+  // The per-user runtime directory is private to the user and cleared at logout.
+  if (const auto* runtime = std::getenv("XDG_RUNTIME_DIR"); runtime && fs::path{runtime}.is_absolute()) {
+    return fs::path{runtime} / "open-blood-device.lock";
+  }
+  return fs::path{"/tmp"} / std::format("open-blood-device-{}.lock", getuid());
+#endif
+}
+
+i32 openUserLock() {
+  const auto path = userLockPath();
   const auto fd = open(path.c_str(), O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
   if (fd < 0) {
     throw DeviceError("Could not open the device lock: {}.", std::error_code(errno, std::generic_category()).message());
@@ -30,7 +48,14 @@ i32 openUserLock() {
 }
 
 i32 openMachineLock() {
-  const auto fd = open("/private/tmp/com.tirlarim.openblood.device.lock", O_CREAT | O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0644);
+  // Open an existing lock without O_CREAT: Linux protected_regular refuses to create over
+  // a file that another user owns in a sticky directory such as /tmp.
+  const std::string path{kMachineLockPath};
+  constexpr auto flags = O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK;
+  auto fd = open(path.c_str(), flags);
+  if (fd < 0 && errno == ENOENT) {
+    fd = open(path.c_str(), flags | O_CREAT, 0644);
+  }
   if (fd < 0) {
     throw DeviceError("Could not open the shared device lock: {}.", std::error_code(errno, std::generic_category()).message());
   }

@@ -1,4 +1,4 @@
-export module ob:platform.macos.DeviceLock;
+export module ob:platform.posix.DeviceLock;
 
 import std;
 import foundation;

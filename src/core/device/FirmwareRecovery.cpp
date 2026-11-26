@@ -1,17 +1,43 @@
 module;
 
-#include <CommonCrypto/CommonCryptor.h>
-#include <CommonCrypto/CommonDigest.h>
+#include <absl/cleanup/cleanup.h>
+#include <mbedtls/aes.h>
+#include <mbedtls/sha256.h>
 
 module ob;
 
 namespace ob {
 namespace {
 
-[[nodiscard]] std::array<u8, CC_SHA256_DIGEST_LENGTH> sha256(const std::span<const std::byte> bytes) {
-  std::array<u8, CC_SHA256_DIGEST_LENGTH> digest{};
-  CC_SHA256(bytes.data(), static_cast<CC_LONG>(bytes.size()), digest.data());
+inline constexpr usize kSha256DigestSize = 32;
+inline constexpr usize kAesBlockSize = 16;
+
+[[nodiscard]] std::array<u8, kSha256DigestSize> sha256(const std::span<const std::byte> bytes) {
+  std::array<u8, kSha256DigestSize> digest{};
+  if (mbedtls_sha256(reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size(), digest.data(), 0) != 0) {
+    throw DeviceError("Could not compute a SHA-256 digest.");
+  }
   return digest;
+}
+
+// Decrypts whole AES-ECB blocks without padding.
+[[nodiscard]] bool decryptAesEcb(const std::span<const u8> key, const std::span<const std::byte> input, const std::span<std::byte> output) {
+  if (input.size() != output.size() || input.size() % kAesBlockSize != 0) {
+    return false;
+  }
+  mbedtls_aes_context context;
+  mbedtls_aes_init(&context);
+  const auto release = absl::Cleanup([&] { mbedtls_aes_free(&context); });
+  if (mbedtls_aes_setkey_dec(&context, key.data(), static_cast<unsigned>(key.size() * 8)) != 0) {
+    return false;
+  }
+  for (usize offset = 0; offset < input.size(); offset += kAesBlockSize) {
+    const auto* block = reinterpret_cast<const unsigned char*>(input.data() + offset);
+    if (mbedtls_aes_crypt_ecb(&context, MBEDTLS_AES_DECRYPT, block, reinterpret_cast<unsigned char*>(output.data() + offset)) != 0) {
+      return false;
+    }
+  }
+  return true;
 }
 
 [[nodiscard]] HidReport bootloaderWriteHeader(const std::byte opcode, const u16 word, const std::byte flags) {
@@ -74,20 +100,7 @@ RecoveryImage RecoveryImage::decode(
     encrypted[offset] ^= seed[offset % seed.size()];
   }
   std::array<std::byte, kSn8RecoveryEncodedBodySize> decoded{};
-  usize written = 0;
-  const auto result = CCCrypt(
-      kCCDecrypt,
-      kCCAlgorithmAES,
-      kCCOptionECBMode,
-      kWorkShopFirmwareContainerKey.data(),
-      kWorkShopFirmwareContainerKey.size(),
-      nullptr,
-      encrypted.data(),
-      encrypted.size(),
-      decoded.data(),
-      decoded.size(),
-      &written);
-  if (result != kCCSuccess || written != decoded.size()) {
+  if (!decryptAesEcb(kWorkShopFirmwareContainerKey, encrypted, decoded)) {
     throw DeviceError("Could not decode the verified {} recovery firmware.", target->modelName);
   }
 

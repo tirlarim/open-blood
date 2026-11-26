@@ -1,90 +1,28 @@
 module;
 
-#include <CoreFoundation/CoreFoundation.h>
-#include <IOKit/IOKitLib.h>
 #include <fmt/format.h>
 #include <hidapi/hidapi.h>
-#include <mach/mach_error.h>
 
 module ob;
 
 namespace ob {
 namespace {
 
-[[nodiscard]] std::optional<u32> unsignedProperty(CFTypeRef value) {
-  if (value == nullptr || CFGetTypeID(value) != CFNumberGetTypeID()) {
-    return std::nullopt;
-  }
-  i64 number = 0;
-  if (!CFNumberGetValue(static_cast<CFNumberRef>(value), kCFNumberSInt64Type, &number) || number < 0 ||
-      std::cmp_greater(number, std::numeric_limits<u32>::max())) {
-    return std::nullopt;
-  }
-  return static_cast<u32>(number);
-}
-
-[[nodiscard]] CFPtr<CFTypeRef> registryProperty(io_registry_entry_t service, CFStringRef key) {
-  return CFPtr<CFTypeRef>{IORegistryEntryCreateCFProperty(service, key, kCFAllocatorDefault, kNilOptions)};
-}
-
-[[nodiscard]] std::optional<u64> registryEntryId(const io_registry_entry_t service) {
-  u64 id{};
-  if (IORegistryEntryGetRegistryEntryID(service, &id) != KERN_SUCCESS) {
-    return std::nullopt;
-  }
-  return id;
-}
-
-[[nodiscard]] std::string usbProductName(io_registry_entry_t service) {
-  const auto name = registryProperty(service, CFSTR("USB Product Name"));
-  if (!name || CFGetTypeID(name.get()) != CFStringGetTypeID()) {
-    return {};
-  }
-
-  // USB string descriptors contain at most 126 UTF-16 code units.
-  std::array<char, 512> utf8{};
-  if (!CFStringGetCString(static_cast<CFStringRef>(name.get()), utf8.data(), utf8.size(), kCFStringEncodingUTF8)) {
-    return {};
-  }
-  return utf8.data();
-}
-
-std::vector<DeviceStatus> enumerateUsbDevices() {
+std::vector<DeviceStatus> catalogUsbDevices() {
   const auto& catalog = bundledDeviceCatalog();
-  const auto* matching = IOServiceMatching("IOUSBHostDevice");
-  if (matching == nullptr) {
-    throw DeviceError("Could not create a USB device filter.");
-  }
-
-  io_iterator_t iterator = IO_OBJECT_NULL;
-  const auto result = IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator);
-  if (result != KERN_SUCCESS) {
-    throw DeviceError("Enumerating USB devices: {} (0x{:08x})", mach_error_string(result), static_cast<u32>(result));
-  }
-  const RegistryObject devices(iterator);
-
   std::vector<DeviceStatus> statuses;
-  while (const auto entry = IOIteratorNext(devices.get())) {
-    const RegistryObject service(entry);
-    const auto vendor = unsignedProperty(registryProperty(entry, CFSTR("idVendor")).get());
-    const auto product = unsignedProperty(registryProperty(entry, CFSTR("idProduct")).get());
-    if (!vendor || !product || !std::in_range<u16>(*vendor) || !std::in_range<u16>(*product)) {
-      continue;
-    }
-
-    const auto vendorId = static_cast<u16>(*vendor);
-    const auto productId = static_cast<u16>(*product);
-    const bool inBootloader = catalog.hasBootloaderUsb(vendorId, productId);
-    if (!inBootloader && !catalog.hasNormalUsb(vendorId, productId)) {
+  for (auto& usb : enumerateUsbDevices()) {
+    const bool inBootloader = catalog.hasBootloaderUsb(usb.vendorId, usb.productId);
+    if (!inBootloader && !catalog.hasNormalUsb(usb.vendorId, usb.productId)) {
       continue;
     }
     statuses.push_back(
         DeviceStatus{
-            .vendorId = vendorId,
-            .productId = productId,
-            .locationId = unsignedProperty(registryProperty(entry, CFSTR("locationID")).get()),
-            .registryEntryId = registryEntryId(entry),
-            .usbProduct = usbProductName(entry),
+            .vendorId = usb.vendorId,
+            .productId = usb.productId,
+            .locationId = usb.locationId,
+            .registryEntryId = usb.connectionId,
+            .usbProduct = std::move(usb.product),
             .state = inBootloader ? ConnectionState::bootloader : ConnectionState::detected,
             .identity = std::nullopt,
             .detail = inBootloader ? "Bootloader USB ID detected." : "HID configuration interface unavailable.",
@@ -202,7 +140,7 @@ std::optional<ConnectedDevice> connectDevice(const DeviceStatus& status) {
 ConnectedDevice requireConnectedDevice(const DeviceStatus& status) {
   auto match = connectDevice(status);
   if (!match) {
-    throw DeviceError("The mouse's HID configuration interface is unavailable to macOS.");
+    throw DeviceError("The mouse's HID configuration interface is unavailable to {}.{}", kOperatingSystem, kHidAccessHint);
   }
   return std::move(*match);
 }
@@ -225,7 +163,7 @@ const DeviceProfile* identifyDevice(DeviceStatus& status) {
 }
 
 DeviceStatus singleNormalDevice(const std::string_view description) {
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   std::erase_if(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::bootloader; });
   if (statuses.size() != 1) {
     throw DeviceError("{} requires exactly one supported mouse in normal mode. Found {}.", description, statuses.size());
@@ -234,7 +172,7 @@ DeviceStatus singleNormalDevice(const std::string_view description) {
 }
 
 std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, const DeviceStatus& previous) {
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
   if (fresh == statuses.end() || !fresh->registryEntryId || fresh->registryEntryId == previous.registryEntryId) {
     return std::nullopt;
@@ -252,7 +190,7 @@ std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, cons
 std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, const DeviceStatus& previous, const bool requireNewEntry) {
   const auto deadline = std::chrono::steady_clock::now() + kBootloaderReconnectTimeout;
   while (std::chrono::steady_clock::now() < deadline) {
-    auto statuses = enumerateUsbDevices();
+    auto statuses = catalogUsbDevices();
     const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
     if (fresh != statuses.end() && fresh->state == ConnectionState::bootloader &&
         profile.matchesBootloaderUsb(fresh->vendorId, fresh->productId) && fresh->registryEntryId &&
@@ -314,7 +252,7 @@ void DeviceStatus::printStatus() const {
 }
 
 std::vector<DeviceStatus> scanDevices() {
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   if (std::ranges::none_of(statuses, [](const DeviceStatus& status) { return status.state == ConnectionState::detected; })) {
     return statuses;
   }
@@ -330,7 +268,7 @@ std::vector<DeviceStatus> scanDevices() {
 
 std::optional<std::string> identifyRecoveryModel() {
   const DeviceLock lock;
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   std::erase_if(statuses, [](const DeviceStatus& status) { return status.state != ConnectionState::bootloader; });
   if (statuses.size() != 1) {
     return std::nullopt;
@@ -422,7 +360,8 @@ DeviceStatus restartSelectedDevice(
         const HidDevices hidDevices(profile->vendorId);
         auto match = hidDevices.findBootloader(before);
         if (!match) {
-          throw DeviceError("The bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
+          throw DeviceError(
+              "The bootloader HID interface is unavailable to {}. Check USB passthrough in UTM.{}", kOperatingSystem, kHidAccessHint);
         }
         const HidDevice device(std::move(match->connection), 0);
         device.verifyBootloader(*profile->bootloader);
@@ -502,7 +441,8 @@ void recoverSelectedDevice(
       const HidDevices hidDevices(profile.vendorId);
       auto target = hidDevices.findBootloader(current);
       if (!target) {
-        throw DeviceError("The bootloader HID interface is unavailable to macOS. Check USB passthrough in UTM.");
+        throw DeviceError(
+              "The bootloader HID interface is unavailable to {}. Check USB passthrough in UTM.{}", kOperatingSystem, kHidAccessHint);
       }
       try {
         const HidDevice bootloader(std::move(target->connection), 0);
@@ -545,7 +485,7 @@ void recoverSelectedDevice(
 
 DeviceStatus restartDevice(const RestartAction action, const std::function<bool()>& cancelled) {
   const DeviceLock lock;
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   if (statuses.size() != 1) {
     throw DeviceError("Restart requires exactly one supported mouse. Found {}.", statuses.size());
   }
@@ -571,7 +511,7 @@ void recoverFirmware(const RecoveryImage& image, const std::function<bool()>& ca
     throw DeviceError("The catalog cannot uniquely identify the recovery bootloader for {}.", profile.modelName);
   }
   const DeviceLock lock;
-  auto statuses = enumerateUsbDevices();
+  auto statuses = catalogUsbDevices();
   std::erase_if(statuses, [&](const DeviceStatus& status) {
     return status.state != ConnectionState::bootloader || !profile.matchesBootloaderUsb(status.vendorId, status.productId);
   });

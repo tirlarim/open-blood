@@ -21,10 +21,16 @@ export import :core.device.SensorCalibration;
 export import :core.device.Sn8RecoveryConfig;
 export import :error.BackupError;
 export import :error.DeviceError;
+export import :platform.DeviceCatalogResources;
+export import :platform.FileRename;
 export import :platform.LogLocation;
+export import :platform.UsbDevices;
 export import :platform.hidapi.HidConnection;
+#if defined(__APPLE__)
 export import :platform.macos.CFPtr;
-export import :platform.macos.DeviceCatalogResources;
-export import :platform.macos.DeviceLock;
 export import :platform.macos.RegistryObject;
+#elif defined(__linux__)
+export import :platform.linux.UsbSysfs;
+#endif
+export import :platform.posix.DeviceLock;
 export import :platform.posix.FileDescriptor;

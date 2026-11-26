@@ -1,0 +1,6 @@
+# Lets the user of the active local session open the hidraw nodes of the
+# mice in resources/devices.json, in normal mode and in the bootloader.
+# Install to /etc/udev/rules.d/ and replug the mouse. Keep the IDs in sync
+# with the catalog.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="5575", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="d022", TAG+="uaccess"

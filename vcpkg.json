@@ -19,10 +19,14 @@
       "name": "hidapi",
       "version>=": "0.15.0"
     },
+    {
+      "name": "mbedtls",
+      "version>=": "3.6.5"
+    },
     "nlohmann-json",
     {
       "name": "tlr",
-      "version>=": "2.1.2"
+      "version>=": "2.1.3"
     }
   ]
 }

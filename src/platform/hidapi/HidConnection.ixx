@@ -26,6 +26,7 @@ private:
   };
 
   std::unique_ptr<hid_device_, Close> device_;
+  std::string path_;
 };
 
 }  // namespace ob

@@ -50,7 +50,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   bool saveSensorCalibration{};
   bool applyRecovery{};
   bool applySwitchMode{};
-  CLI::App cli{"Inspect supported Bloody mice on macOS", "bloody"};
+  CLI::App cli{"Inspect and configure supported Bloody mice", "bloody"};
   cli.require_subcommand(0, 1);
   cli.add_subcommand("status", "Show USB presence and read the device identity");
   const auto* buttonSlots = cli.add_subcommand("button-slots", "Read raw button slot data");

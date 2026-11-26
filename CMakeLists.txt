@@ -54,7 +54,7 @@ else()
 endif()
 # The Homebrew libc++ archives are built for the exact macOS of the build host,
 # so every C++ link warns that they target a newer version.
-if(NOT VERBOSE_LINKAGE_WARNINGS)
+if(APPLE AND NOT VERBOSE_LINKAGE_WARNINGS)
   add_link_options("$<$<LINK_LANGUAGE:CXX,OBJCXX>:LINKER:-w>")
 endif()
 
@@ -67,8 +67,21 @@ find_package(absl CONFIG REQUIRED)
 find_package(hidapi 0.15 CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
-find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
-find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+find_package(MbedTLS CONFIG REQUIRED)
+if(APPLE)
+  find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
+  find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
+  set(platform_libraries "${IOKIT_FRAMEWORK}" "${COREFOUNDATION_FRAMEWORK}")
+  set(other_platform_sources platform/linux platform/windows)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(platform_libraries "")
+  set(other_platform_sources platform/macos platform/windows)
+  # GNU mode predefines `linux` as 1, which breaks partition names such as
+  # ob:platform.linux.UsbSysfs. Code tests the standard __linux__ instead.
+  add_compile_options(-Ulinux)
+else()
+  message(FATAL_ERROR "OpenBlood supports macOS and Linux builds; ${CMAKE_SYSTEM_NAME} is not implemented yet.")
+endif()
 
 # Compile the catalogs and the firmware images they reference into the engine,
 # so the CLI and the XPC service do not depend on files beside them.
@@ -83,7 +96,8 @@ get_filename_component(embedded_resource_include "${embedded_resource_header}" D
 include(ModuleSources)
 
 # The `ob` module: device protocol, platform access, and the operations on the connected mouse.
-collect_module_sources("${SRC_DIR}" core_interfaces core_sources EXCLUDE interface platform/macos/xpc)
+collect_module_sources("${SRC_DIR}" core_interfaces core_sources
+    EXCLUDE interface platform/macos/xpc ${other_platform_sources})
 add_library(open_blood_core STATIC)
 configure_clang_target(open_blood_core)
 target_sources(open_blood_core
@@ -100,9 +114,9 @@ target_link_libraries(open_blood_core
     absl::strings
     fmt::fmt
     hidapi::hidapi
-    "${IOKIT_FRAMEWORK}"
-    "${COREFOUNDATION_FRAMEWORK}"
+    ${platform_libraries}
     PRIVATE
+    MbedTLS::mbedcrypto
     nlohmann_json::nlohmann_json
 )
 apply_target_flags_for_stacktrace(open_blood_core)
@@ -126,16 +140,18 @@ target_link_libraries(bloody PRIVATE open_blood_cli)
 apply_target_flags_for_stacktrace(bloody)
 generate_dSYM(bloody)
 
-enable_language(OBJCXX)
-open_blood_drop_llvm_runtime_implicit_libraries(OBJCXX)
-add_subdirectory(src/platform/macos/xpc)
-# The LLVM toolchain links its libc++ through global linker flags that swiftc
-# rejects. The Swift app links no C++ code, so its directory drops them.
-set(cxx_exe_linker_flags "${CMAKE_EXE_LINKER_FLAGS}")
-set(CMAKE_EXE_LINKER_FLAGS "")
-enable_language(Swift)
-add_subdirectory(src/interface/gui/macos)
-set(CMAKE_EXE_LINKER_FLAGS "${cxx_exe_linker_flags}")
+if(APPLE)
+  enable_language(OBJCXX)
+  open_blood_drop_llvm_runtime_implicit_libraries(OBJCXX)
+  add_subdirectory(src/platform/macos/xpc)
+  # The LLVM toolchain links its libc++ through global linker flags that swiftc
+  # rejects. The Swift app links no C++ code, so its directory drops them.
+  set(cxx_exe_linker_flags "${CMAKE_EXE_LINKER_FLAGS}")
+  set(CMAKE_EXE_LINKER_FLAGS "")
+  enable_language(Swift)
+  add_subdirectory(src/interface/gui/macos)
+  set(CMAKE_EXE_LINKER_FLAGS "${cxx_exe_linker_flags}")
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

@@ -1,4 +1,4 @@
-export module ob:platform.macos.DeviceCatalogResources;
+export module ob:platform.DeviceCatalogResources;
 
 import std;
 import foundation;

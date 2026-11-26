@@ -304,6 +304,13 @@ toward unchecked items.
   log to `~/Library/Logs/OpenBlood` instead of the working directory and
   keep the newest 20 files of each program. Linux and Windows use the XDG
   state folder and `%LOCALAPPDATA%`.
+- [x] **Build and run the CLI on Linux.** Verified on Ubuntu 26.04 ARM64
+  with the A70: status and settings reads, a brightness write, and a flash
+  backup identical to the macOS one. The
+  [udev rule](resources/packaging/linux/70-open-blood.rules) grants the
+  session user access to the hidraw device. Recovery and mode switching
+  are not yet verified on Linux.
+- [ ] **Build and run the CLI on Windows.**
 - [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
   drag-to-install image with a branded background and an Applications
   link. The app is signed ad hoc by default.

@@ -57,7 +57,7 @@ void HidConnection::Close::operator()(hid_device_* device) const noexcept {
   hid_close(device);
 }
 
-HidConnection::HidConnection(const std::string_view path) : device_(openHidPath(path)) {}
+HidConnection::HidConnection(const std::string_view path) : device_(openHidPath(path)), path_(path) {}
 
 void HidConnection::sendFeature(const std::span<const std::byte> report) const {
   const auto size = hid_send_feature_report(device_.get(), reinterpret_cast<const unsigned char*>(report.data()), report.size());
@@ -92,8 +92,12 @@ std::optional<u32> HidConnection::locationId() const {
   if (hid_darwin_get_location_id(device_.get(), &location) == 0) {
     return location;
   }
-#endif
   return std::nullopt;
+#elif defined(__linux__)
+  return hidrawLocationId(path_);
+#else
+  return std::nullopt;
+#endif
 }
 
 }  // namespace ob

@@ -1,6 +1,7 @@
 # Open Blood
 
-A native macOS engine and command-line client for A4Tech Bloody mice. The
+A native engine and command-line client for A4Tech Bloody mice on macOS
+and Linux, with a macOS app. The
 A70 is the currently supported model.
 See [FEATURES.md](FEATURES.md) for completed and planned work.
 The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
@@ -66,11 +67,28 @@ This builds `OpenBlood-VERSION-BUILD-macos-arm64.dmg` in the build
 directory. See [Disk image](src/interface/gui/macos/README.md#disk-image)
 for signing and notarization.
 
-### Windows and Linux
+### Linux
 
-The module build currently requires macOS: the `tlr` module supports only
-macOS with LLVM Clang. The earlier header build of the core with MSVC on
-Windows no longer applies. See
+The Linux presets use LLVM from apt.llvm.org, libc++, and mold. On
+Ubuntu 26.04, add the `llvm-toolchain-resolute-23` repository, install
+CMake 4.4 or later from Kitware, and run:
+
+```sh
+sudo apt install clang-23 clang-tools-23 lld-23 llvm-23 libc++-23-dev libc++abi-23-dev \
+  mold ninja-build git curl zip unzip tar pkg-config libudev-dev
+export VCPKG_FORCE_SYSTEM_BINARIES=1   # required by vcpkg on ARM64
+cmake --preset debug-native-linux-llvm
+./scripts/build.sh cmake-build-debug-native-linux-llvm
+sudo install -m 0644 resources/packaging/linux/70-open-blood.rules /etc/udev/rules.d/
+sudo udevadm control --reload
+```
+
+Replug the mouse after installing the rule.
+
+### Windows
+
+The earlier header build of the core with MSVC on Windows no longer
+applies to the module build. See
 [C++ modules and public builds](ARCHITECTURE.md#c-modules-and-public-builds).
 
 ## Check device status
