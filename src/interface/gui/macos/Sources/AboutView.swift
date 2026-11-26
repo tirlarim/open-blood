@@ -4,8 +4,12 @@ import SwiftUI
 struct AboutView: View {
     static let size = CGSize(width: 416, height: 206)
 
-    private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
     private let email = "stasromanov800@gmail.com"
+
+    private var build: String {
+        let number = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        return number == "0" ? "—" : number
+    }
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
