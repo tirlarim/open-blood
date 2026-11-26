@@ -31,8 +31,9 @@ to read the CMake 4.5 project model with `CMake File API: Index: 0`; see
 The `ob` module holds the engine and the `ob.cli` module holds the
 command-line interface. Each `.ixx` partition sits next to its `.cpp`
 implementation under `src/`, and CMake picks up new files there without
-listing them. The XPC service's Objective-C++ code calls the
-engine through the plain C++ header
+listing them. The engine handles the JSON
+[service protocol](docs/service-protocol.md) for GUI clients, and the XPC
+service's Objective-C++ code reaches it through the plain C++ header
 [`Requests.hpp`](src/platform/macos/xpc/Requests.hpp).
 The executables link the libc++ of the selected Homebrew LLVM keg
 statically and export no symbols, so Apple's libc++ in the same process
@@ -451,4 +452,5 @@ Build the `open_blood_xpc` target and embed `OpenBloodCore.xpc` in the
 app's `Contents/XPCServices/` directory. Open an `NSXPCConnection` to
 `com.tirlarim.openblood.core` and use the `OpenBloodXPC` protocol to
 send versioned JSON requests. The service uses the same device operations
-as the CLI. See the [client example and method reference](src/platform/macos/xpc/README.md).
+as the CLI. See the [client example](src/platform/macos/xpc/README.md) and the
+[method reference](docs/service-protocol.md).

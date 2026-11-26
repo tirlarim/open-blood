@@ -325,8 +325,13 @@ toward unchecked items.
 
 - [x] **Build the SwiftUI app with an embedded XPC service.** The app
   opens the mouse through the same engine as the CLI. The versioned
-  [XPC contract](src/platform/macos/xpc/README.md) documents how another
-  macOS client can connect.
+  [XPC service](src/platform/macos/xpc/README.md) documents how another
+  macOS client can connect, and the shared
+  [service protocol](docs/service-protocol.md) lists the methods.
+- [x] **Handle the service protocol in the engine.** The JSON requests
+  are validated and dispatched in the shared engine, so the XPC service
+  and future Linux and Windows services only carry them. Protocol tests
+  run without a mouse.
 - [x] **Read and display settings through XPC.** Verified on the A70 in
   Full Key Programming mode. The app prompts for Input Monitoring and
   provides a manual refresh command.

@@ -1,6 +1,7 @@
 #pragma once
 
 // The plain C++ boundary between the Objective-C++ service and the engine modules.
+// The engine handles the JSON protocol in ob:core.application.ServiceRequests.
 
 #include <functional>
 #include <string>

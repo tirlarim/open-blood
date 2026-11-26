@@ -30,7 +30,8 @@ struct DeviceStatus {
   u16 vendorId;
   u16 productId;
   std::optional<u32> locationId;
-  std::optional<u64> registryEntryId;
+  // Changes when the device re-enumerates; see UsbDevice::connectionId.
+  std::optional<u64> connectionId;
   std::string usbProduct;
   ConnectionState state;
   std::optional<DeviceIdentity> identity;

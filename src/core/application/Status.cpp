@@ -24,7 +24,7 @@ std::vector<DeviceStatus> catalogUsbDevices() {
             .vendorId = usb.vendorId,
             .productId = usb.productId,
             .locationId = usb.locationId,
-            .registryEntryId = usb.connectionId,
+            .connectionId = usb.connectionId,
             .usbProduct = std::move(usb.product),
             .state = inBootloader ? ConnectionState::bootloader : ConnectionState::detected,
             .identity = std::nullopt,
@@ -177,7 +177,7 @@ DeviceStatus singleNormalDevice(const std::string_view description) {
 std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, const DeviceStatus& previous) {
   auto statuses = catalogUsbDevices();
   const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
-  if (fresh == statuses.end() || !fresh->registryEntryId || fresh->registryEntryId == previous.registryEntryId) {
+  if (fresh == statuses.end() || !fresh->connectionId || fresh->connectionId == previous.connectionId) {
     return std::nullopt;
   }
   if (fresh->state == ConnectionState::bootloader) {
@@ -196,8 +196,8 @@ std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, cons
     auto statuses = catalogUsbDevices();
     const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
     if (fresh != statuses.end() && fresh->state == ConnectionState::bootloader &&
-        profile.matchesBootloaderUsb(fresh->vendorId, fresh->productId) && fresh->registryEntryId &&
-        (!requireNewEntry || fresh->registryEntryId != previous.registryEntryId)) {
+        profile.matchesBootloaderUsb(fresh->vendorId, fresh->productId) && fresh->connectionId &&
+        (!requireNewEntry || fresh->connectionId != previous.connectionId)) {
       const HidDevices hidDevices(profile.vendorId);
       if (hidDevices.findBootloader(*fresh)) {
         return std::move(*fresh);
@@ -309,7 +309,7 @@ std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {
 void resetSettings(const std::function<bool()>& cancelled) {
   const DeviceLock lock;
   const auto before = singleNormalDevice("Resetting settings");
-  if (!before.locationId || !before.registryEntryId) {
+  if (!before.locationId || !before.connectionId) {
     throw DeviceError("Could not identify the mouse's USB connection before reset.");
   }
   const auto& profile = [&]() -> const DeviceProfile& {
@@ -343,7 +343,7 @@ DeviceStatus restartSelectedDevice(
     const std::function<bool()>& cancelled,
     const DeviceProfile* profile = nullptr) {
   const bool enterBootloader = action == RestartAction::enterBootloader;
-  if (!before.locationId || !before.registryEntryId) {
+  if (!before.locationId || !before.connectionId) {
     throw DeviceError("Could not identify the mouse's USB connection before restart.");
   }
   if (cancelled && cancelled()) {
@@ -433,7 +433,7 @@ void recoverSelectedDevice(
     DeviceStatus current,
     const RecoveryImage& image,
     const std::function<bool()>& cancelled) {
-  if (!current.locationId || !current.registryEntryId) {
+  if (!current.locationId || !current.connectionId) {
     throw DeviceError("Could not identify the bootloader USB connection.");
   }
 

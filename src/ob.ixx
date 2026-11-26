@@ -2,6 +2,7 @@
 export module ob;
 
 export import :core.application.FlashBackup;
+export import :core.application.ServiceRequests;
 export import :core.application.Status;
 export import :core.commons.LittleEndian;
 export import :core.device.ButtonAssignments;
@@ -21,6 +22,7 @@ export import :core.device.SensorCalibration;
 export import :core.device.Sn8RecoveryConfig;
 export import :error.BackupError;
 export import :error.DeviceError;
+export import :error.RequestError;
 export import :platform.DeviceCatalogResources;
 export import :platform.FileRename;
 export import :platform.LogLocation;

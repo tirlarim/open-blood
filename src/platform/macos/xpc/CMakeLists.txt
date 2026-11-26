@@ -13,7 +13,7 @@ set_target_properties(open_blood_xpc PROPERTIES
 target_compile_options(open_blood_xpc PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
 configure_clang_target(open_blood_xpc)
 target_link_libraries(open_blood_xpc PRIVATE
-    open_blood_core nlohmann_json::nlohmann_json "${OPEN_BLOOD_FOUNDATION}" "${OPEN_BLOOD_COREGRAPHICS}")
+    open_blood_core "${OPEN_BLOOD_FOUNDATION}" "${OPEN_BLOOD_COREGRAPHICS}")
 apply_target_flags_for_stacktrace(open_blood_xpc)
 
 if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithDebInfo)$")
