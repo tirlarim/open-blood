@@ -1,0 +1,116 @@
+import QtQuick
+import QtQuick.Layouts
+import OpenBlood
+
+// The connected mouse: header, settings panels, and the apply bar. Two columns from 1000
+// points, one below. Left Click Programming shows only its buttons.
+Item {
+    id: page
+
+    required property DeviceController controller
+    readonly property DeviceSettings settings: controller.settings
+    readonly property bool wide: width >= 1000
+    readonly property bool fullKey: controller.mode === "key"
+    signal editRequested(string input)
+    signal firmwareRequested(int index)
+    signal menuRequested(Item anchor)
+
+    Flickable {
+        anchors { left: parent.left; right: parent.right; top: parent.top; bottom: applyBar.top }
+        contentHeight: column.implicitHeight + 20
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        enabled: !page.controller.blocksWindow
+
+        ColumnLayout {
+            id: column
+            x: 24
+            width: page.width - 48
+            spacing: 12
+
+            DeviceHeader {
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                Layout.bottomMargin: 2
+                controller: page.controller
+                onFirmwareRequested: index => page.firmwareRequested(index)
+                onMenuRequested: anchor => page.menuRequested(anchor)
+            }
+
+            // The panels exist only while there are settings to show.
+            Loader {
+                Layout.fillWidth: true
+                active: page.settings !== null
+                sourceComponent: panels
+            }
+        }
+    }
+
+    ApplyBar {
+        id: applyBar
+        anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+        controller: page.controller
+    }
+
+    Component {
+        id: panels
+
+        GridLayout {
+            columns: 2
+            columnSpacing: 14
+            rowSpacing: 12
+
+            ResolutionPanel {
+                visible: page.fullKey
+                settings: page.settings
+                Layout.row: page.wide ? 0 : 1
+                Layout.column: 0
+                Layout.columnSpan: page.wide ? 1 : 2
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+            }
+            ButtonsPanel {
+                visible: page.fullKey
+                controller: page.controller
+                settings: page.settings
+                Layout.row: 0
+                Layout.column: page.wide ? 1 : 0
+                Layout.columnSpan: page.wide ? 1 : 2
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.fillHeight: page.wide
+                onEditRequested: input => page.editRequested(input)
+            }
+            ClickButtonsPanel {
+                visible: !page.fullKey
+                settings: page.settings
+                Layout.row: 3
+                Layout.column: 0
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+            }
+            PerformancePanel {
+                visible: page.fullKey
+                settings: page.settings
+                labelWidth: page.wide ? 100 : 76
+                Layout.row: page.wide ? 1 : 2
+                Layout.column: 0
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+            }
+            LightingPanel {
+                visible: page.fullKey
+                settings: page.settings
+                labelWidth: page.wide ? 100 : 76
+                valueWidth: page.wide ? 70 : 24
+                Layout.row: page.wide ? 1 : 2
+                Layout.column: 1
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.alignment: Qt.AlignTop
+            }
+        }
+    }
+}

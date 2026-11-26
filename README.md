@@ -430,8 +430,8 @@ HID protocol constants live in [`Config.hpp`](src/core/device/Config.hpp).
 Core Foundation and IOKit ownership utilities live in
 [`src/platform/macos/`](src/platform/macos/).
 
-The CLI links the engine in-process. Native GUIs will call the same
-device operations through platform adapters. See the
+The CLI links the engine in-process. The macOS and Linux apps call the same
+device operations through their XPC and D-Bus services. See the
 [repository layout](ARCHITECTURE.md#repository-layout) for their locations.
 
 ### Build the macOS app
@@ -454,6 +454,18 @@ app's `Contents/XPCServices/` directory. Open an `NSXPCConnection` to
 send versioned JSON requests. The service uses the same device operations
 as the CLI. See the [client example](src/platform/macos/xpc/README.md) and the
 [method reference](docs/service-protocol.md).
+
+### Build the Linux app
+
+The Qt Quick app in [`src/interface/gui/linux`](src/interface/gui/linux/README.md)
+is a separate CMake project that uses the system Qt. Register
+`open-blood-service` first, then:
+
+```sh
+cmake -S src/interface/gui/linux -B cmake-build-gui-linux -G Ninja
+cmake --build cmake-build-gui-linux
+./cmake-build-gui-linux/open-blood
+```
 
 ### Connect a Linux UI
 

@@ -1,0 +1,132 @@
+#pragma once
+
+// Drives the window: reads the mouse through the service, keeps one operation running at
+// a time, and applies the settings draft.
+
+#include "DeviceSettings.h"
+#include "ServiceClient.h"
+#include <QObject>
+#include <QPointer>
+#include <QTimer>
+#include <QVariant>
+#include <QtQml/qqmlregistration.h>
+#include <expected>
+#include <optional>
+
+namespace ob::gui {
+
+struct FirmwareImage {
+  QString modelId;
+  QString modelName;
+  QString mode;
+  QString filename;
+  int version = 0;
+
+  [[nodiscard]] QString displayVersion() const;
+  [[nodiscard]] QString title() const;
+  bool operator==(const FirmwareImage&) const = default;
+};
+
+// What the window shows, as read on a worker thread.
+struct Screen {
+  enum class Kind {
+    loading,
+    disconnected,
+    multipleDevices,
+    detected,
+    connected,
+    recovery,
+    unknownBootloader,
+    serviceUnavailable,
+    error
+  };
+
+  Kind kind = Kind::loading;
+  QJsonObject device;  // The `devices.scan` entry.
+  QString detail;
+  std::optional<DeviceReadback> readback;
+  QList<FirmwareImage> images;
+};
+
+class DeviceController : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+
+  Q_PROPERTY(QString screen READ screen NOTIFY changed)
+  Q_PROPERTY(QString detail READ detail NOTIFY changed)
+  Q_PROPERTY(bool busy READ busy NOTIFY changed)
+  Q_PROPERTY(bool writing READ writing NOTIFY changed)
+  Q_PROPERTY(bool blocksWindow READ blocksWindow NOTIFY changed)
+  Q_PROPERTY(bool canApply READ canApply NOTIFY changed)
+  Q_PROPERTY(bool canRefresh READ canRefresh NOTIFY changed)
+  Q_PROPERTY(ob::gui::DeviceSettings* settings READ settings NOTIFY changed)
+  Q_PROPERTY(QString modelName READ modelName NOTIFY changed)
+  Q_PROPERTY(QString mode READ mode NOTIFY changed)
+  Q_PROPERTY(QString modeTitle READ modeTitle NOTIFY changed)
+  Q_PROPERTY(QString firmwareVersion READ firmwareVersion NOTIFY changed)
+  Q_PROPERTY(QVariantList firmwareImages READ firmwareImages NOTIFY changed)
+  Q_PROPERTY(bool canSwitchFirmware READ canSwitchFirmware NOTIFY changed)
+
+public:
+  explicit DeviceController(QObject* parent = nullptr);
+
+  [[nodiscard]] QString screen() const;
+  [[nodiscard]] QString detail() const { return screen_.detail; }
+  [[nodiscard]] bool busy() const { return operation_ != Operation::none; }
+  [[nodiscard]] bool writing() const { return operation_ == Operation::apply || operation_ == Operation::install; }
+  [[nodiscard]] bool blocksWindow() const { return busy() && operation_ != Operation::apply; }
+  [[nodiscard]] bool canApply() const { return !busy() && settings_ && settings_->hasChanges(); }
+  [[nodiscard]] bool canRefresh() const { return !busy() && !(settings_ && settings_->hasChanges()); }
+  [[nodiscard]] DeviceSettings* settings() const { return settings_; }
+  [[nodiscard]] QString modelName() const;
+  [[nodiscard]] QString mode() const;
+  [[nodiscard]] QString modeTitle() const;
+  [[nodiscard]] QString firmwareVersion() const;
+  // Connected: the images for this model. Recovery: the images to restore.
+  [[nodiscard]] QVariantList firmwareImages() const;
+  [[nodiscard]] bool canSwitchFirmware() const;
+
+  Q_INVOKABLE void refresh();
+  Q_INVOKABLE void apply();
+  Q_INVOKABLE void revert();
+  Q_INVOKABLE void inspectPreset(int preset);
+  // Index into firmwareImages.
+  Q_INVOKABLE void installFirmware(int index);
+  // Returns true when the app can quit now. Otherwise it quits after the current write.
+  Q_INVOKABLE bool requestQuit();
+
+  static QString modeTitle(const QString& mode);
+
+signals:
+  void changed();
+  void errorOccurred(const QString& message);
+
+private:
+  enum class Operation { none, refresh, inspectPreset, apply, install };
+
+  template <typename T>
+  using Outcome = std::expected<T, ServiceError>;
+
+  void setOperation(Operation operation);
+  void show(Screen screen);
+  void showError(const ServiceError& error);
+  void finishWrite();
+  [[nodiscard]] QString connectionId() const;
+
+  static Screen readScreen();
+  static QList<FirmwareImage> firmwareImages(const QString& modelId);
+  static DeviceReadback readSettings(const QString& mode);
+  static void verifyConnection(const QJsonObject& device);
+
+  void updatePolling();
+
+  Screen screen_;
+  QPointer<DeviceSettings> settings_;
+  // Rescans while no usable mouse is connected, so plugging one in shows it.
+  QTimer poll_;
+  Operation operation_ = Operation::none;
+  std::optional<int> presetAfterApply_;
+  bool quitAfterWrite_ = false;
+};
+
+}  // namespace ob::gui

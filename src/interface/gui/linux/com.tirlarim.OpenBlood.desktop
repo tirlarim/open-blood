@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenBlood
+GenericName=Mouse Settings
+Comment=Configure Bloody gaming mice
+Exec=open-blood
+Icon=com.tirlarim.OpenBlood
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=mouse;bloody;a4tech;cpi;dpi;
+StartupWMClass=open-blood

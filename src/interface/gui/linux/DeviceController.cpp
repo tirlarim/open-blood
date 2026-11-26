@@ -1,0 +1,423 @@
+#include "DeviceController.h"
+#include <QCoreApplication>
+#include <QFuture>
+#include <QJsonArray>
+#include <QtConcurrent/QtConcurrentRun>
+#include <algorithm>
+
+namespace ob::gui {
+
+using namespace Qt::StringLiterals;
+
+namespace {
+
+ServiceFailure disconnected() {
+  return ServiceFailure({u"disconnected"_s, u"The mouse connection changed. Refresh its settings and try again."_s});
+}
+
+QString hex(const int value, const int width) { return QString::number(value, 16).toUpper().rightJustified(width, u'0'); }
+
+// Runs blocking service calls on the thread pool. Service failures become the error.
+template <typename Work>
+auto inBackground(Work work) {
+  using Result = std::invoke_result_t<Work>;
+  return QtConcurrent::run([work = std::move(work)]() -> std::expected<Result, ServiceError> {
+    try {
+      return work();
+    } catch (const ServiceFailure& failure) {
+      return std::unexpected(failure.error());
+    }
+  });
+}
+
+QString identityMode(const QJsonObject& device) { return device[u"identity"][u"mode"].toString(); }
+
+}  // namespace
+
+QString FirmwareImage::displayVersion() const { return u"V"_s + hex(version, 3); }
+
+QString FirmwareImage::title() const { return u"%1 · %2"_s.arg(displayVersion(), DeviceController::modeTitle(mode)); }
+
+DeviceController::DeviceController(QObject* parent) : QObject(parent) {
+  poll_.setInterval(2000);
+  connect(&poll_, &QTimer::timeout, this, &DeviceController::refresh);
+}
+
+void DeviceController::updatePolling() {
+  const bool waiting = screen_.kind == Screen::Kind::disconnected || screen_.kind == Screen::Kind::multipleDevices ||
+                       screen_.kind == Screen::Kind::detected;
+  waiting ? poll_.start() : poll_.stop();
+}
+
+QString DeviceController::screen() const {
+  switch (screen_.kind) {
+    case Screen::Kind::loading:
+      return u"loading"_s;
+    case Screen::Kind::disconnected:
+      return u"disconnected"_s;
+    case Screen::Kind::multipleDevices:
+      return u"multipleDevices"_s;
+    case Screen::Kind::detected:
+      return u"detected"_s;
+    case Screen::Kind::connected:
+      return u"connected"_s;
+    case Screen::Kind::recovery:
+      return u"recovery"_s;
+    case Screen::Kind::unknownBootloader:
+      return u"unknownBootloader"_s;
+    case Screen::Kind::serviceUnavailable:
+      return u"serviceUnavailable"_s;
+    case Screen::Kind::error:
+      return u"error"_s;
+  }
+  return {};
+}
+
+QString DeviceController::modelName() const {
+  if (screen_.kind == Screen::Kind::recovery && !screen_.images.isEmpty()) {
+    return screen_.images.front().modelName;
+  }
+  return screen_.device[u"identity"][u"modelName"].toString();
+}
+
+QString DeviceController::mode() const { return identityMode(screen_.device); }
+
+QString DeviceController::modeTitle() const { return modeTitle(mode()); }
+
+QString DeviceController::modeTitle(const QString& mode) {
+  if (mode == u"key") {
+    return u"Full Key Programming"_s;
+  }
+  if (mode == u"click") {
+    return u"Left Click Programming"_s;
+  }
+  return mode;
+}
+
+QString DeviceController::firmwareVersion() const {
+  const auto version = screen_.device[u"identity"][u"firmwareVersion"];
+  return version.isDouble() ? u"V"_s + hex(version.toInt(), 3) : QString();
+}
+
+QVariantList DeviceController::firmwareImages() const {
+  QVariantList images;
+  const auto version = screen_.device[u"identity"][u"firmwareVersion"].toInt(-1);
+  for (qsizetype index = 0; index < screen_.images.size(); ++index) {
+    const auto& image = screen_.images[index];
+    images.append(QVariantMap{
+        {u"index"_s, index},
+        {u"title"_s, image.title()},
+        {u"modeTitle"_s, modeTitle(image.mode)},
+        {u"filename"_s, image.filename},
+        {u"current"_s, image.mode == mode() && image.version == version},
+    });
+  }
+  return images;
+}
+
+bool DeviceController::canSwitchFirmware() const {
+  const auto version = screen_.device[u"identity"][u"firmwareVersion"].toInt(-1);
+  return screen_.kind == Screen::Kind::connected && std::ranges::any_of(screen_.images, [&](const FirmwareImage& image) {
+           return image.mode != mode() || image.version != version;
+         });
+}
+
+QString DeviceController::connectionId() const { return screen_.device[u"connectionId"].toString(); }
+
+void DeviceController::setOperation(const Operation operation) {
+  operation_ = operation;
+  emit changed();
+}
+
+void DeviceController::show(Screen screen) {
+  if (settings_) {
+    settings_->deleteLater();
+  }
+  settings_ = nullptr;
+  if (screen.kind == Screen::Kind::connected && screen.readback) {
+    settings_ = new DeviceSettings(*screen.readback, this);
+    connect(settings_, &DeviceSettings::changed, this, &DeviceController::changed);
+  }
+  screen_ = std::move(screen);
+  updatePolling();
+  emit changed();
+}
+
+void DeviceController::showError(const ServiceError& error) {
+  const auto kind = error.code == u"service-unavailable" ? Screen::Kind::serviceUnavailable : Screen::Kind::error;
+  show(Screen{.kind = kind, .detail = error.message});
+}
+
+void DeviceController::refresh() {
+  if (!canRefresh()) {
+    return;
+  }
+  setOperation(Operation::refresh);
+  inBackground(&DeviceController::readScreen).then(this, [this](const Outcome<Screen>& screen) {
+    operation_ = Operation::none;
+    screen ? show(*screen) : showError(screen.error());
+  });
+}
+
+void DeviceController::inspectPreset(const int preset) {
+  if (blocksWindow() || !settings_) {
+    return;
+  }
+  if (operation_ == Operation::apply) {
+    presetAfterApply_ = settings_->hasButtonTable(preset) ? std::nullopt : std::optional(preset);
+  }
+  if (preset == settings_->buttonPreset()) {
+    return;
+  }
+  if (settings_->hasButtonTable(preset)) {
+    settings_->setButtonPreset(preset);
+    return;
+  }
+  if (busy()) {
+    return;
+  }
+  setOperation(Operation::inspectPreset);
+  inBackground([device = screen_.device, preset] {
+    verifyConnection(device);
+    return ServiceClient::request(u"buttons.get"_s, {{u"preset"_s, preset}});
+  }).then(this, [this, settings = settings_, preset](const Outcome<QJsonObject>& table) {
+    setOperation(Operation::none);
+    if (!table) {
+      emit errorOccurred(table.error().message);
+    } else if (settings) {
+      settings->addButtonTable(*table);
+      settings->setButtonPreset(preset);
+    }
+  });
+}
+
+void DeviceController::apply() {
+  if (busy() || screen_.kind != Screen::Kind::connected || !settings_) {
+    return;
+  }
+  const auto commands = settings_->edits();
+  if (commands.isEmpty()) {
+    return;
+  }
+  setOperation(Operation::apply);
+  settings_->beginApply();
+  QJsonArray writes;
+  for (const auto& command : commands) {
+    writes.append(command.toJson());
+  }
+
+  struct Result {
+    std::optional<ServiceError> writeError;
+    bool deviceBusy = false;
+    Outcome<Screen> readback;
+  };
+  const auto id = connectionId();
+  inBackground([id, writes] {
+    Result result;
+    try {
+      if (id.isEmpty()) {
+        throw disconnected();
+      }
+      ServiceClient::request(u"device.apply"_s, {{u"connectionId"_s, id}, {u"commands"_s, writes}});
+    } catch (const ServiceFailure& failure) {
+      if (failure.error().code == u"device-busy") {
+        result.deviceBusy = true;
+        result.writeError = failure.error();
+        return result;
+      }
+      result.writeError = failure.error();
+    }
+    try {
+      result.readback = readScreen();
+    } catch (const ServiceFailure& failure) {
+      result.readback = std::unexpected(failure.error());
+    }
+    return result;
+  }).then(this, [this, settings = settings_, id, mode = mode()](const Outcome<Result>& outcome) {
+    const auto& result = *outcome;
+    if (result.writeError) {
+      emit errorOccurred(result.writeError->message);
+    }
+    if (result.deviceBusy) {
+      // Nothing was written, so the edits stay available for another try.
+      if (settings) {
+        settings->finishApply(nullptr);
+      }
+      presetAfterApply_.reset();
+      finishWrite();
+      return;
+    }
+
+    std::optional<int> presetToInspect;
+    if (!result.readback) {
+      if (settings) {
+        settings->finishApply(nullptr);
+      }
+      emit errorOccurred(result.readback.error().message);
+    } else if (const auto& readback = *result.readback;
+               settings && settings == settings_ && readback.kind == Screen::Kind::connected && !id.isEmpty() &&
+               readback.device[u"connectionId"].toString() == id && identityMode(readback.device) == mode) {
+      presetToInspect = presetAfterApply_ ? presetAfterApply_ : settings->presetSelectedDuringApply();
+      const DeviceSettings confirmed(*readback.readback);
+      settings->finishApply(&confirmed);
+      screen_ = readback;
+    } else {
+      if (settings) {
+        settings->finishApply(nullptr);
+      }
+      show(readback);
+    }
+    presetAfterApply_.reset();
+    finishWrite();
+
+    if (presetToInspect && screen_.kind == Screen::Kind::connected && settings_ && *presetToInspect >= 1 &&
+        *presetToInspect <= std::max(1, settings_->enabledButtonPresets())) {
+      inspectPreset(*presetToInspect);
+    }
+  });
+}
+
+void DeviceController::revert() {
+  if (settings_) {
+    presetAfterApply_.reset();
+    settings_->revert();
+  }
+}
+
+void DeviceController::installFirmware(const int index) {
+  if (busy() || index < 0 || index >= screen_.images.size()) {
+    return;
+  }
+  const auto image = screen_.images[index];
+  const bool recover = screen_.kind == Screen::Kind::recovery;
+  setOperation(Operation::install);
+  inBackground([image, recover, id = connectionId()] {
+    std::optional<ServiceError> installError;
+    try {
+      if (id.isEmpty()) {
+        throw disconnected();
+      }
+      ServiceClient::request(recover ? u"firmware.recover"_s : u"firmware.switch"_s,
+                             {{u"modelId"_s, image.modelId},
+                              {u"mode"_s, image.mode},
+                              {u"version"_s, image.version},
+                              {u"connectionId"_s, id}});
+    } catch (const ServiceFailure& failure) {
+      installError = failure.error();
+    }
+    Outcome<Screen> screen;
+    try {
+      screen = readScreen();
+    } catch (const ServiceFailure& failure) {
+      screen = std::unexpected(failure.error());
+    }
+    return std::pair{installError, screen};
+  }).then(this, [this](const Outcome<std::pair<std::optional<ServiceError>, Outcome<Screen>>>& outcome) {
+    const auto& [installError, screen] = *outcome;
+    if (installError) {
+      emit errorOccurred(installError->message);
+    }
+    screen ? show(*screen) : showError(screen.error());
+    finishWrite();
+  });
+}
+
+bool DeviceController::requestQuit() {
+  if (!writing()) {
+    return true;
+  }
+  quitAfterWrite_ = true;
+  return false;
+}
+
+void DeviceController::finishWrite() {
+  setOperation(Operation::none);
+  if (quitAfterWrite_) {
+    QCoreApplication::quit();
+  }
+}
+
+Screen DeviceController::readScreen() {
+  const auto devices = ServiceClient::request(u"devices.scan"_s)[u"devices"].toArray();
+  if (devices.isEmpty()) {
+    return {.kind = Screen::Kind::disconnected};
+  }
+  if (devices.size() != 1) {
+    return {.kind = Screen::Kind::multipleDevices};
+  }
+  Screen screen{.device = devices.first().toObject()};
+  const auto state = screen.device[u"state"].toString();
+  if (state == u"detected") {
+    screen.kind = Screen::Kind::detected;
+    screen.detail = screen.device[u"detail"].toString();
+    return screen;
+  }
+  if (state == u"bootloader") {
+    const auto modelId = ServiceClient::request(u"bootloader.identify"_s)[u"modelId"];
+    if (modelId.isString()) {
+      screen.images = firmwareImages(modelId.toString());
+    }
+    if (screen.images.isEmpty()) {
+      screen.kind = Screen::Kind::unknownBootloader;
+      screen.detail = u"Bootloader USB ID %1:%2 · No verified firmware match"_s.arg(
+          hex(screen.device[u"vendorId"].toInt(), 4), hex(screen.device[u"productId"].toInt(), 4));
+    } else {
+      screen.kind = Screen::Kind::recovery;
+    }
+    return screen;
+  }
+  const auto identity = screen.device[u"identity"];
+  if (!identity.isObject() || !identity[u"mode"].isString()) {
+    throw ServiceFailure({u"unsupported-firmware"_s, u"This firmware does not have a verified settings layout."_s});
+  }
+  screen.kind = Screen::Kind::connected;
+  screen.readback = readSettings(identity[u"mode"].toString());
+  screen.images = firmwareImages(identity[u"modelId"].toString());
+  return screen;
+}
+
+QList<FirmwareImage> DeviceController::firmwareImages(const QString& modelId) {
+  QList<FirmwareImage> images;
+  for (const auto value : ServiceClient::request(u"firmware.catalog"_s)[u"images"].toArray()) {
+    const auto image = value.toObject();
+    if (image[u"modelId"].toString() == modelId) {
+      images.append({modelId, image[u"modelName"].toString(), image[u"mode"].toString(), image[u"filename"].toString(),
+                     image[u"version"].toInt()});
+    }
+  }
+  std::ranges::sort(images, [](const FirmwareImage& left, const FirmwareImage& right) {
+    if (left.mode != right.mode) {
+      return left.mode == u"key";
+    }
+    return left.version > right.version;
+  });
+  return images;
+}
+
+DeviceReadback DeviceController::readSettings(const QString& mode) {
+  DeviceReadback readback{.info = ServiceClient::request(u"service.info"_s)};
+  if (mode == u"click") {
+    readback.clicks = ServiceClient::request(u"click.get"_s);
+    return readback;
+  }
+  readback.cpi = ServiceClient::request(u"cpi.get"_s);
+  readback.rate = ServiceClient::request(u"reportingRate.get"_s);
+  readback.delay = ServiceClient::request(u"buttonDelay.get"_s);
+  readback.calibration = ServiceClient::request(u"calibration.get"_s);
+  readback.lighting = ServiceClient::request(u"lighting.get"_s);
+  readback.buttons = ServiceClient::request(u"buttons.get"_s);
+  readback.presets = ServiceClient::request(u"buttons.presets"_s);
+  readback.trigger = ServiceClient::request(u"buttons.trigger"_s);
+  return readback;
+}
+
+void DeviceController::verifyConnection(const QJsonObject& device) {
+  const auto devices = ServiceClient::request(u"devices.scan"_s)[u"devices"].toArray();
+  const auto id = device[u"connectionId"].toString();
+  if (id.isEmpty() || devices.size() != 1 || devices.first()[u"connectionId"].toString() != id ||
+      devices.first()[u"state"] != device[u"state"]) {
+    throw disconnected();
+  }
+}
+
+}  // namespace ob::gui

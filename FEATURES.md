@@ -352,8 +352,16 @@ toward unchecked items.
   on the session bus as `com.tirlarim.OpenBlood`, starts on demand, and
   exits when idle. Verified on Ubuntu 26.04 with the A70: scan and settings
   reads, and a brightness write through `device.apply`.
-- [ ] **Build the Qt Quick app.** Design concepts come first; the app then
-  talks to the D-Bus service.
+- [x] **Build the Qt Quick app.** The
+  [Linux app](src/interface/gui/linux/README.md) follows the macOS design
+  and talks to the D-Bus service. Verified on Ubuntu 26.04 with the A70:
+  settings read, button preset switch, and a brightness change applied and
+  restored through the app's controller with readback.
+- [x] **Install the udev rule from the app.** The access screen installs the
+  rule through `pkexec` and replays the device events.
+- [ ] **Verify every setting and firmware flow from the Linux app.** Key
+  recording, other settings writes, mode switching, and recovery still
+  need checking by hand.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

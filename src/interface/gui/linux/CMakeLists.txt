@@ -1,0 +1,70 @@
+# The Linux Qt Quick app. It builds against the system Qt and C++ library and talks to
+# open-blood-service over D-Bus, so it is a project of its own rather than part of the
+# engine's libc++ module build.
+cmake_minimum_required(VERSION 3.28)
+project(open_blood_gui VERSION 1.0.0 LANGUAGES CXX)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent DBus Gui Qml Quick QuickControls2 Svg Test)
+qt_standard_project_setup(REQUIRES 6.8)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+include(GNUInstallDirs)
+
+set(repository_dir "${CMAKE_CURRENT_SOURCE_DIR}/../../../..")
+set(app_id com.tirlarim.OpenBlood)
+
+set(warnings -Wall -Wextra -Wpedantic
+    # Designated initializers leave the other fields at their defaults on purpose.
+    -Wno-missing-field-initializers)
+set(app_icon "${repository_dir}/src/interface/gui/macos/Design/AppIcon.svg")
+set(udev_rule "${repository_dir}/resources/packaging/linux/70-open-blood.rules")
+set_source_files_properties("${app_icon}" PROPERTIES QT_RESOURCE_ALIAS AppIcon.svg)
+set_source_files_properties("${udev_rule}" PROPERTIES QT_RESOURCE_ALIAS 70-open-blood.rules)
+set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+file(GLOB qml_files RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}" CONFIGURE_DEPENDS qml/*.qml)
+
+qt_add_executable(open_blood_gui main.cpp)
+set_target_properties(open_blood_gui PROPERTIES OUTPUT_NAME open-blood)
+# The system Qt is shared, so the import scan that links static QML plugins is not needed.
+qt_add_qml_module(open_blood_gui
+    URI OpenBlood
+    NO_IMPORT_SCAN
+    SOURCES
+      AccessRule.cpp AccessRule.h
+      ButtonCatalog.cpp ButtonCatalog.h
+      Catalog.cpp Catalog.h
+      DeviceController.cpp DeviceController.h
+      DeviceSettings.cpp DeviceSettings.h
+      ServiceClient.cpp ServiceClient.h
+    QML_FILES ${qml_files}
+    RESOURCES "${app_icon}" "${udev_rule}"
+)
+target_compile_options(open_blood_gui PRIVATE ${warnings})
+target_compile_definitions(open_blood_gui PRIVATE OPEN_BLOOD_VERSION="${PROJECT_VERSION}" OPEN_BLOOD_APP_ID="${app_id}")
+target_link_libraries(open_blood_gui PRIVATE Qt6::Concurrent Qt6::DBus Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Svg)
+
+# Build number and date for About, refreshed on every build.
+set(build_info "${CMAKE_CURRENT_BINARY_DIR}/generated/BuildInfo.h")
+add_custom_target(open_blood_gui_build_info
+    COMMAND "${CMAKE_COMMAND}" "-DSOURCE_DIR=${repository_dir}" "-DOUTPUT=${build_info}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/BuildInfo.cmake"
+    BYPRODUCTS "${build_info}"
+    VERBATIM
+)
+add_dependencies(open_blood_gui open_blood_gui_build_info)
+target_include_directories(open_blood_gui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+
+include(CTest)
+if(BUILD_TESTING)
+  qt_add_executable(open_blood_gui_tests tests/DeviceSettingsTest.cpp ButtonCatalog.cpp DeviceSettings.cpp)
+  target_include_directories(open_blood_gui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_compile_options(open_blood_gui_tests PRIVATE ${warnings})
+  target_link_libraries(open_blood_gui_tests PRIVATE Qt6::Qml Qt6::Test)
+  set_target_properties(open_blood_gui_tests PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
+  add_test(NAME open_blood_gui_tests COMMAND open_blood_gui_tests)
+endif()
+
+install(TARGETS open_blood_gui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
+install(FILES "${app_id}.desktop" DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+install(FILES "${app_icon}" DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps" RENAME "${app_id}.svg")

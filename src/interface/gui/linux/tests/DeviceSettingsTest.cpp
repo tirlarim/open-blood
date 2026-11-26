@@ -1,0 +1,157 @@
+// The settings draft builds the same `device.apply` batch as the macOS app.
+
+#include "ButtonCatalog.h"
+#include "DeviceSettings.h"
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+using namespace ob::gui;
+
+namespace {
+
+QJsonObject json(const char* text) { return QJsonDocument::fromJson(text).object(); }
+
+DeviceReadback fullKeyReadback() {
+  DeviceReadback readback;
+  readback.info = json(R"({"limits":{"cpi":{"min":100,"max":12000,"step":50},"reportingRates":[125,250,500,1000,2000],
+      "buttonDelayMs":{"min":0,"max":16},"calibrationLevel":{"min":1,"max":16},"brightness":{"min":0,"max":3},
+      "lightingEffects":[{"id":"neon-glare","label":"Neon Glare System"},{"id":"breathing","label":"Breathing"}]}})");
+  readback.cpi = json(R"({"source":"custom","activePreset":1,"override":false,"factory":{"startupPreset":1,"presets":[]},
+      "custom":{"startupPreset":1,"enabledCount":2,"presets":[
+        {"number":1,"enabled":true,"axes":{"x":1000,"y":1000}},{"number":2,"enabled":true,"axes":{"x":1200,"y":1200}}]}})");
+  readback.rate = json(R"({"activeHz":2000,"savedHz":2000})");
+  readback.delay = json(R"({"milliseconds":0,"custom":true})");
+  readback.calibration = json(R"({"active":{"level":3,"manual":true},"saved":{"level":3,"manual":true}})");
+  readback.lighting = json(R"({"activeBrightness":3,"savedBrightness":3,"savedEffect":"neon-glare"})");
+  readback.buttons = json(R"({"preset":1,"custom":true,"inputs":{
+      "back":{"label":"Tab","keyboardUsage":43,"cpiAction":null},"1":{"label":"CPI Up","keyboardUsage":null,"cpiAction":"up"},
+      "forward":{"label":"Mouse forward","keyboardUsage":null,"cpiAction":null}}})");
+  readback.presets = json(R"({"active":1,"enabledCount":3,"storedCount":7})");
+  readback.trigger = json(R"({"input":"3"})");
+  return readback;
+}
+
+QStringList methods(const QList<Command>& commands) {
+  QStringList result;
+  for (const auto& command : commands) {
+    result.append(command.method);
+  }
+  return result;
+}
+
+}  // namespace
+
+class DeviceSettingsTest : public QObject {
+  Q_OBJECT
+
+private slots:
+  void readsTheDraftWithoutEdits() {
+    const DeviceSettings settings(fullKeyReadback());
+    QVERIFY(!settings.hasChanges());
+    QCOMPARE(settings.reportingRate().toInt(), 2000);
+    QCOMPARE(settings.activeCpiDisplay(), QLocale().toString(1000));
+    QCOMPARE(settings.assignmentLabel(u"back"_s), u"Tab"_s);
+    QCOMPARE(settings.assignmentLabel(u"1"_s), u"CPI Up"_s);
+    QCOMPARE(settings.assignmentLabel(u"3"_s), u"Preset cycle"_s);
+    QVERIFY(!settings.canEdit(u"left"_s));
+    QVERIFY(!settings.canEdit(u"3"_s));
+    QVERIFY(settings.canEdit(u"back"_s));
+  }
+
+  void ordersEditsLikeTheMacApp() {
+    DeviceSettings settings(fullKeyReadback());
+    settings.setBrightness(1);
+    settings.setReportingRate(1000);
+    settings.setSelectedCpiPreset(2);
+    settings.setSelectedAxes(1600, 1600);
+    settings.makeActive();
+    settings.assign(ButtonAssignment::keyboard(0x2C), u"forward"_s, 2);
+    settings.assign(ButtonAssignment::unassigned(), u"back"_s, 1);
+
+    const auto commands = settings.edits();
+    QCOMPARE(methods(commands), (QStringList{u"cpi.set"_s, u"cpi.setStartup"_s, u"cpi.select"_s, u"reportingRate.set"_s,
+                                             u"lighting.setBrightness"_s, u"buttons.selectPreset"_s, u"buttons.assign"_s,
+                                             u"buttons.selectPreset"_s, u"buttons.assign"_s, u"buttons.selectPreset"_s}));
+    QCOMPARE(commands[0].params, json(R"({"preset":2,"x":1600,"y":1600})"));
+    QCOMPARE(commands[6].params, json(R"({"input":"back","action":{"kind":"none"}})"));
+    QCOMPARE(commands[8].params, json(R"({"input":"forward","action":{"kind":"keyboard","usage":44}})"));
+    // The selected preset was M1, so the batch returns to it.
+    QCOMPARE(commands[9].params, json(R"({"preset":1})"));
+  }
+
+  void movesThePresetCycleToAnotherInput() {
+    DeviceSettings settings(fullKeyReadback());
+    settings.assign(ButtonAssignment::keyboard(0x04), u"n"_s, 1);
+    settings.assign(ButtonAssignment::presetCycle(), u"n"_s, 1);
+    QCOMPARE(methods(settings.edits()), QStringList{u"buttons.setTrigger"_s});
+    QCOMPARE(settings.assignmentLabel(u"n"_s), u"Preset cycle"_s);
+    QCOMPARE(settings.assignmentLabel(u"3"_s), u"No action"_s);
+  }
+
+  void keepsEditsMadeDuringApply() {
+    DeviceSettings settings(fullKeyReadback());
+    settings.setBrightness(1);
+    settings.beginApply();
+    settings.setCalibrationLevel(5);
+    QVERIFY(settings.hasChanges());
+
+    auto confirmed = fullKeyReadback();
+    confirmed.lighting = json(R"({"activeBrightness":1,"savedBrightness":1,"savedEffect":"neon-glare"})");
+    const DeviceSettings readback(confirmed);
+    settings.finishApply(&readback);
+
+    QCOMPARE(settings.brightness().toInt(), 1);
+    QCOMPARE(methods(settings.edits()), QStringList{u"calibration.set"_s});
+  }
+
+  void revertsToTheSubmittedDraftDuringApply() {
+    DeviceSettings settings(fullKeyReadback());
+    settings.setBrightness(1);
+    settings.beginApply();
+    settings.setBrightness(2);
+    settings.revert();
+    QCOMPARE(settings.brightness().toInt(), 1);
+    QVERIFY(!settings.hasChanges());
+  }
+
+  void writesClickProgramming() {
+    DeviceReadback readback;
+    readback.info = fullKeyReadback().info;
+    readback.clicks = json(R"({"factory":{"N":"double-hit","3":"triple-hit"},
+        "custom":{"assignments":{"N":"double-hit","3":"triple-hit"},"enabled":true,"swapped":false}})");
+    DeviceSettings settings(readback);
+    settings.setClickAction(u"3"_s, u"four-combos"_s);
+    settings.setClickAction(u"3"_s, u"laser"_s);
+    settings.setSwapsButtons(true);
+    const auto commands = settings.edits();
+    QCOMPARE(methods(commands), (QStringList{u"click.assign"_s, u"click.swap"_s}));
+    QCOMPARE(commands[0].params, json(R"({"input":"3","action":"four-combos"})"));
+  }
+
+  void mapsLinuxKeyCodesToUsages() {
+    QCOMPARE(usageForEvdevKey(30), 0x04);   // A
+    QCOMPARE(usageForEvdevKey(15), 0x2B);   // Tab
+    QCOMPARE(usageForEvdevKey(125), 0xE3);  // Left Super
+    QCOMPARE(usageForEvdevKey(240), 0);
+    QCOMPARE(keyLabel(0x2B), u"Tab"_s);
+    QCOMPARE(keyLabel(0xA5), u"Key 0xA5"_s);
+  }
+
+  void encodesActionsForTheProtocol() {
+    const auto scroll = ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"mouse"_s}, {u"id"_s, u"scroll-up"_s}});
+    QVERIFY(scroll);
+    QCOMPARE(*scroll->wireAction(), json(R"({"kind":"scroll","name":"up"})"));
+    const auto sniper = ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"sniper"_s}, {u"id"_s, u"4"_s}});
+    QCOMPARE(*sniper->wireAction(), json(R"({"kind":"sniper","preset":4})"));
+    const auto doubleClick =
+        ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"mouse"_s}, {u"id"_s, u"double-click"_s}});
+    QCOMPARE(*doubleClick->wireAction(), json(R"({"kind":"office","name":"double-click"})"));
+    QVERIFY(!ButtonAssignment::presetCycle().wireAction());
+    QVERIFY(!ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"media"_s}, {u"id"_s, u"laser"_s}}));
+  }
+};
+
+QTEST_GUILESS_MAIN(DeviceSettingsTest)
+#include "DeviceSettingsTest.moc"

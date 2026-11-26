@@ -1,6 +1,68 @@
 # Linux GUI
 
-This directory is reserved for the native Linux frontend and its build
-configuration. It will call the shared operations in
-[`src/core/application`](../../../core/application/) through a Linux
-adapter.
+OpenBlood for Linux is a Qt Quick app. It talks to the engine through the
+[D-Bus service](../../../platform/linux/dbus/README.md) with the
+[service protocol](../../../../docs/service-protocol.md), the same JSON
+requests that the macOS app sends over XPC. The look follows the macOS app:
+a black window, dark panels, and the Bloody red.
+
+The app is a CMake project of its own. It builds against the system Qt and
+C++ library, while the engine uses libc++ and C++ modules, so the two
+cannot share a process anyway.
+
+## Build and run
+
+Ubuntu 26.04 provides Qt 6.10. Build the service with the main project
+first and register it with the session bus as described in its
+[README](../../../platform/linux/dbus/README.md).
+
+```sh
+sudo apt install qt6-base-dev qt6-declarative-dev qt6-svg-dev libgl-dev \
+  qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
+  qml6-module-qtquick-shapes qml6-module-qtquick-templates qml6-module-qtquick-window
+cmake -S src/interface/gui/linux -B cmake-build-gui-linux -G Ninja
+cmake --build cmake-build-gui-linux
+ctest --test-dir cmake-build-gui-linux
+./cmake-build-gui-linux/open-blood
+```
+
+`cmake --install` adds `open-blood`, its desktop entry, and the app icon.
+
+`--screenshot FILE` saves the window after a few seconds and quits. With
+`-platform offscreen` it works without a display, for example over SSH.
+
+## Using the app
+
+The app reads the mouse when it starts and rescans every two seconds while
+no usable mouse is connected. If the mouse needs the udev rule, **Install
+Access Rule…** adds it through `pkexec`, which asks for an administrator
+password, and replays the device events so that no replug is needed.
+
+Edits stay in a draft until **Apply changes** (Ctrl+S) sends them in one
+`device.apply` batch, in the same order as the macOS app. You can keep
+editing during the write. Refresh (Ctrl+R) and the other commands are in
+the menu at the top right. Closing the window during a write waits for it
+to finish.
+
+To assign a key, open a button, choose **Keyboard**, click the field, and
+press the key. The firmware sends one key without modifiers; press a
+modifier alone to assign it. Keys that the desktop intercepts, such as
+Print Screen or Super, are in **Special keys**. Key names follow the US
+layout.
+
+In Left Click Programming the service reads only the click settings, so
+the window shows buttons 1, N, and 3 and the left/right swap.
+
+## Code
+
+| File | Role |
+| --- | --- |
+| `ServiceClient` | Blocking D-Bus call of `Request`, run on the thread pool |
+| `DeviceController` | Screens, one operation at a time, apply and firmware flows |
+| `DeviceSettings` | Read settings, the draft, and the `device.apply` commands |
+| `ButtonCatalog`, `Catalog` | Button actions, inputs, and keys, also for QML |
+| `AccessRule` | Installs the udev rule with `pkexec` |
+| `qml/` | The window, panels, and dialogs |
+
+The tests in `tests/` check the draft and the command batches without a
+mouse or a bus.
