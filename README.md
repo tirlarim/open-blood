@@ -363,3 +363,23 @@ Core Foundation and IOKit ownership utilities live in
 The CLI links the engine in-process. Native GUIs will call the same
 device operations through platform adapters. See the
 [repository layout](ARCHITECTURE.md#repository-layout) for their locations.
+
+### Build the macOS app
+
+```sh
+./scripts/build.sh cmake-build-debug-native-apple open_blood_app
+open cmake-build-debug-native-apple/OpenBlood.app
+```
+
+The target builds and signs the SwiftUI app and embeds
+`OpenBloodCore.xpc`. Grant OpenBlood Input Monitoring on first launch
+to allow access to the mouse. See the
+[macOS app notes](src/interface/gui/macos/README.md).
+
+### Connect another macOS UI
+
+Build the `open_blood_xpc` target and embed `OpenBloodCore.xpc` in the
+app's `Contents/XPCServices/` directory. Open an `NSXPCConnection` to
+`com.tirlarim.openblood.core` and use the `OpenBloodXPC` protocol to
+send versioned JSON requests. The service uses the same device operations
+as the CLI. See the [client example and method reference](src/platform/macos/xpc/README.md).

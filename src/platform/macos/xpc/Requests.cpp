@@ -1,0 +1,466 @@
+#include "Requests.hpp"
+#include "core/application/Status.hpp"
+#include "core/device/ButtonAssignments.hpp"
+#include "core/device/ClickProgramming.hpp"
+#include "core/device/CpiProfile.hpp"
+#include "core/device/DeviceCatalog.hpp"
+#include "core/device/FirmwareRecovery.hpp"
+#include "core/device/KeyResponse.hpp"
+#include "core/device/Lighting.hpp"
+#include "core/device/ReportingRate.hpp"
+#include "core/device/SensorCalibration.hpp"
+#include "error/DeviceError.hpp"
+#include "platform/macos/DeviceCatalogResources.hpp"
+#include <CoreGraphics/CoreGraphics.h>
+#include <algorithm>
+#include <exception>
+#include <nlohmann/json.hpp>
+#include <stdexcept>
+#include <utility>
+
+namespace ob::xpc {
+namespace {
+
+using Json = nlohmann::json;
+constexpr u8 kProtocolVersion = 1;
+constexpr usize kMaxRequestBytes = 64 * 1024;
+
+template <typename T>
+Json nullable(const std::optional<T>& value) {
+  return value ? Json(*value) : Json(nullptr);
+}
+
+Json failure(const std::string_view code, const std::string_view message) {
+  return {{"version", kProtocolVersion}, {"error", {{"code", code}, {"message", message}}}};
+}
+
+u64 integer(const Json& object, const std::string_view key, const u64 minimum, const u64 maximum) {
+  const auto& value = object.at(key);
+  if (!value.is_number_integer() || (!value.is_number_unsigned() && value.get<i64>() < 0)) {
+    throw std::invalid_argument(fmt::format("{} must be a nonnegative integer.", key));
+  }
+  const auto number = value.get<u64>();
+  if (number < minimum || number > maximum) {
+    throw std::invalid_argument(fmt::format("{} must be between {} and {}.", key, minimum, maximum));
+  }
+  return number;
+}
+
+std::string_view string(const Json& object, const std::string_view key) {
+  return object.at(key).get_ref<const std::string&>();
+}
+
+template <std::ranges::input_range Options, typename Projection = std::identity>
+u8 option(const std::string_view name, const Options& options, const Projection projection = {}) {
+  const auto match = std::ranges::find(options, name, projection);
+  if (match == std::ranges::end(options)) {
+    throw std::invalid_argument(fmt::format("Unknown option: {}.", name));
+  }
+  return static_cast<u8>(std::distance(std::ranges::begin(options), match));
+}
+
+template <typename T>
+Json ordinal(const std::optional<T>& index) {
+  return index ? Json(*index + 1) : Json(nullptr);
+}
+
+std::string_view modeName(const FlashFormat mode) {
+  return mode == FlashFormat::keyProgramming ? kProgrammingModes[0] : kProgrammingModes[1];
+}
+
+std::string_view stateName(const ConnectionState state) {
+  switch (state) {
+    case ConnectionState::ready:
+      return "ready";
+    case ConnectionState::detected:
+      return "detected";
+    case ConnectionState::bootloader:
+      return "bootloader";
+  }
+  std::unreachable();
+}
+
+Json deviceJson(const DeviceStatus& device) {
+  Json identity;
+  if (device.identity) {
+    const auto& data = *device.identity;
+    const auto& catalog = bundledDeviceCatalog();
+    const auto* profile = catalog.resolve(
+        device.vendorId, device.productId, data.configurationPage, {data.configurationUsage, data.firmwareFamily, data.firmwareVersion});
+    Json mode;
+    if (profile) {
+      const auto layout = std::ranges::find_if(profile->flashLayouts, [&](const FlashLayout& item) {
+        return item.configurationUsage == data.configurationUsage && item.firmwareVersion == data.firmwareVersion;
+      });
+      if (layout != profile->flashLayouts.end()) {
+        mode = modeName(layout->format);
+      }
+    }
+    identity = {
+        {"modelId", data.modelId},
+        {"modelName", data.modelName},
+        {"mode", std::move(mode)},
+        {"firmwareVersion", data.firmwareVersion},
+        {"firmwareFamily", data.firmwareFamily},
+        {"configurationPage", data.configurationPage},
+        {"configurationUsage", data.configurationUsage},
+    };
+  }
+  return {
+      {"vendorId", device.vendorId},
+      {"productId", device.productId},
+      {"usbProduct", device.usbProduct},
+      {"locationId", nullable(device.locationId)},
+      {"connectionId", device.registryEntryId ? Json(std::to_string(*device.registryEntryId)) : Json(nullptr)},
+      {"state", stateName(device.state)},
+      {"detail", device.detail},
+      {"identity", std::move(identity)},
+  };
+}
+
+Json cpiTableJson(const CpiTable& table) {
+  auto presets = Json::array();
+  for (usize index = 0; index < table.presets.size(); ++index) {
+    const auto& preset = table.presets[index];
+    presets.push_back({
+        {"number", index + 1},
+        {"enabled", table.enabledPresetCount ? Json(index < *table.enabledPresetCount) : Json(nullptr)},
+        {"axes", preset.cpi ? Json{{"x", preset.cpi->x}, {"y", preset.cpi->y}} : Json(nullptr)},
+    });
+  }
+  return {
+      {"startupPreset", table.initialPresetIndex + 1},
+      {"enabledCount", nullable(table.enabledPresetCount)},
+      {"presets", std::move(presets)},
+  };
+}
+
+std::string_view clickPresetId(const ClickPreset preset) {
+  const auto match = std::ranges::find(kWritableClickPresets, preset);
+  if (match != kWritableClickPresets.end()) {
+    return kClickPresetArguments[static_cast<usize>(match - kWritableClickPresets.begin())];
+  }
+  return preset == ClickPreset::noSequence ? "none" : "unknown";
+}
+
+Json clickAssignmentsJson(const ClickAssignments& assignments) {
+  auto result = Json::object();
+  for (usize index = 0; index < assignments.size(); ++index) {
+    result[kProgrammableClickModes[index]] = clickPresetId(assignments[index]);
+  }
+  return result;
+}
+
+ButtonAction buttonAction(const Json& action) {
+  const auto kind = string(action, "kind");
+  if (kind == "none") {
+    return {ButtonActionKind::unassigned};
+  }
+  if (kind == "keyboard") {
+    if (action.contains("modifiers")) {
+      throw std::invalid_argument("Combined keyboard modifiers are unavailable.");
+    }
+    return {ButtonActionKind::keyboard, static_cast<u8>(integer(action, "usage", 0, 255))};
+  }
+  if (kind == "sniper") {
+    return {ButtonActionKind::sniper, static_cast<u8>(integer(action, "preset", 1, kSniperPresetCount))};
+  }
+  const auto name = string(action, "name");
+  if (kind == "mouse") {
+    return {ButtonActionKind::mouse, option(name, kMouseActionNames)};
+  }
+  if (kind == "cpi") {
+    return {ButtonActionKind::cpi, option(name, kButtonCpiActionNames)};
+  }
+  if (kind == "scroll") {
+    return {ButtonActionKind::scroll, option(name, kButtonDirectionNames)};
+  }
+  if (kind == "office") {
+    return {ButtonActionKind::office, option(name, kOfficeActionNames)};
+  }
+  if (kind == "media") {
+    return {ButtonActionKind::media, option(name, kMediaActions, &MediaAction::argument)};
+  }
+  throw std::invalid_argument("Unknown button action kind.");
+}
+
+Json lightingJson(const LightingStatus& status) {
+  Json effect;
+  if (status.savedEffect) {
+    const auto match = std::ranges::find(kLightingEffects, *status.savedEffect, &LightingEffectOption::effect);
+    if (match != kLightingEffects.end()) {
+      effect = match->argument;
+    }
+  }
+  return {
+      {"activeBrightness", status.activeBrightness},
+      {"savedBrightness", nullable(status.savedBrightness)},
+      {"savedEffect", std::move(effect)},
+  };
+}
+
+Json sensorCalibrationJson(const SensorCalibration& calibration) {
+  return {{"level", calibration.level}, {"manual", calibration.manual}};
+}
+
+Json firmwareCatalog() {
+  auto images = Json::array();
+  for (const auto& profile : bundledDeviceCatalog().profiles()) {
+    for (const auto& layout : profile.flashLayouts) {
+      if (layout.recoveryImage) {
+        images.push_back({
+            {"modelId", profile.id},
+            {"modelName", profile.modelName},
+            {"mode", modeName(layout.format)},
+            {"version", layout.firmwareVersion},
+            {"filename", std::filesystem::path(layout.recoveryImage->file).filename().string()},
+        });
+      }
+    }
+  }
+  return images;
+}
+
+RecoveryImage catalogFirmware(const Json& params) {
+  const auto& catalog = bundledDeviceCatalog();
+  const auto model = string(params, "modelId");
+  const auto mode = string(params, "mode");
+  const auto version = integer(params, "version", 0, 255);
+  const auto profiles = catalog.profiles();
+  const auto profile = std::ranges::find(profiles, model, &DeviceProfile::id);
+  if (profile != profiles.end()) {
+    for (const auto& layout : profile->flashLayouts) {
+      if (modeName(layout.format) == mode && layout.firmwareVersion == version && layout.recoveryImage) {
+        auto image = RecoveryImage::load(catalog, bundledDeviceResourcesDirectory() / layout.recoveryImage->file, layout.format);
+        if (image.device().id != model || image.layout().firmwareVersion != version) {
+          throw DeviceError("The bundled firmware does not match the requested model and version.");
+        }
+        return image;
+      }
+    }
+  }
+  throw std::invalid_argument("No bundled image matches the requested model, mode, and version.");
+}
+
+Json limits() {
+  auto rates = Json::array();
+  for (const auto& rate : kReportingRates) {
+    rates.push_back(rate.first);
+  }
+  auto effects = Json::array();
+  for (const auto& effect : kLightingEffects) {
+    effects.push_back({{"id", effect.argument}, {"label", effect.label}});
+  }
+  return {
+      {"cpi", {{"min", kCpiStep}, {"max", kMaxCpi}, {"step", kCpiStep}}},
+      {"reportingRates", std::move(rates)},
+      {"buttonDelayMs", {{"min", 0}, {"max", kMaxKeyResponseMilliseconds}}},
+      {"calibrationLevel", {{"min", kMinSensorCalibrationLevel}, {"max", kMaxSensorCalibrationLevel}}},
+      {"brightness", {{"min", 0}, {"max", kMaxBrightness}}},
+      {"lightingEffects", std::move(effects)},
+  };
+}
+
+std::optional<Json> read(const std::string_view method, const Json& params, const std::function<bool()>& cancelled) {
+  if (method == "service.info") {
+    return Json{{"protocolVersion", kProtocolVersion}, {"limits", limits()}};
+  }
+  if (method == "devices.scan") {
+    auto devices = Json::array();
+    for (const auto& device : scanDevices()) {
+      devices.push_back(deviceJson(device));
+    }
+    return Json{{"devices", std::move(devices)}, {"inputMonitoringGranted", CGPreflightListenEventAccess()}};
+  }
+  if (method == "firmware.catalog") {
+    return Json{{"images", firmwareCatalog()}};
+  }
+  if (method == "bootloader.identify") {
+    return Json{{"modelId", nullable(identifyRecoveryModel())}};
+  }
+  if (method == "cpi.get") {
+    const auto status = readCpiProfileStatus(cancelled);
+    const auto source = status.saved.source;
+    return Json{
+        {"source",
+         source == CpiProfileSource::custom    ? "custom"
+         : source == CpiProfileSource::factory ? "factory"
+                                               : "unknown"},
+        {"activePreset", ordinal(status.activePresetIndex)},
+        {"override", status.cpiOverride},
+        {"factory", cpiTableJson(status.saved.factory)},
+        {"custom", status.saved.custom ? cpiTableJson(*status.saved.custom) : Json(nullptr)},
+    };
+  }
+  if (method == "reportingRate.get") {
+    const auto status = readReportingRateStatus(cancelled);
+    return Json{
+        {"savedHz", status.savedCode ? nullable(decodeReportingRate(*status.savedCode)) : Json(nullptr)},
+        {"activeHz", status.liveCode ? nullable(decodeReportingRate(*status.liveCode)) : Json(nullptr)},
+    };
+  }
+  if (method == "buttonDelay.get") {
+    const auto status = readSavedKeyResponse(cancelled);
+    return Json{{"milliseconds", status.milliseconds}, {"custom", status.customProfile}};
+  }
+  if (method == "calibration.get") {
+    const auto status = readSensorCalibrationStatus(cancelled);
+    return Json{
+        {"active", sensorCalibrationJson(status.active)},
+        {"saved", status.saved ? sensorCalibrationJson(*status.saved) : Json(nullptr)},
+    };
+  }
+  if (method == "lighting.get") {
+    return lightingJson(readLighting(cancelled));
+  }
+  if (method == "buttons.presets") {
+    const auto status = readButtonProfileStatus(cancelled);
+    return Json{{"active", status.activeIndex + 1}, {"enabledCount", status.enabledCount}, {"storedCount", status.storedCount}};
+  }
+  if (method == "buttons.trigger") {
+    const auto input = readButtonProfileTrigger(cancelled);
+    return Json{{"input", input ? Json(kButtonInputNames[std::to_underlying(*input)]) : Json(nullptr)}};
+  }
+  if (method == "buttons.get") {
+    std::optional<u8> preset;
+    if (params.contains("preset")) {
+      preset = static_cast<u8>(integer(params, "preset", 1, 7) - 1);
+    }
+    const auto assignments = readButtonAssignments(preset, cancelled);
+    auto inputs = Json::object();
+    for (usize index = 0; index < assignments.inputs.size(); ++index) {
+      const auto& input = assignments.inputs[index];
+      inputs[kButtonInputNames[index]] = {
+          {"label", input.action}, {"pressWord", input.words.press}, {"releaseWord", nullable(input.words.release)}};
+    }
+    return Json{{"preset", assignments.tableIndex + 1}, {"custom", assignments.customProfile}, {"inputs", std::move(inputs)}};
+  }
+  if (method == "click.get") {
+    const auto status = readClickProgramming(cancelled);
+    Json custom;
+    if (status.custom) {
+      custom = {
+          {"assignments", clickAssignmentsJson(status.custom->assignments)},
+          {"enabled", status.custom->enabled},
+          {"swapped", status.custom->swappedButtons},
+      };
+    }
+    return Json{{"factory", clickAssignmentsJson(status.factory)}, {"custom", std::move(custom)}};
+  }
+  return std::nullopt;
+}
+
+std::optional<Json> write(const std::string_view method, const Json& params, const std::function<bool()>& cancelled) {
+  if (method == "cpi.select") {
+    selectCpiPreset(integer(params, "preset", 1, kMaxCpiPresets) - 1, cancelled);
+  } else if (method == "cpi.setStartup") {
+    saveStartupCpiPreset(integer(params, "preset", 1, kMaxCpiPresets) - 1, cancelled);
+  } else if (method == "cpi.set") {
+    const auto preset = integer(params, "preset", 1, kMaxCpiPresets) - 1;
+    const auto x = static_cast<u16>(integer(params, "x", kCpiStep, kMaxCpi));
+    const auto y = static_cast<u16>(integer(params, "y", kCpiStep, kMaxCpi));
+    if (x % kCpiStep || y % kCpiStep) {
+      throw std::invalid_argument("CPI values must be multiples of the CPI step.");
+    }
+    saveCpiPreset(preset, {x, y}, cancelled);
+  } else if (method == "cpi.setPresetEnabled") {
+    setCpiPresetEnabled(integer(params, "preset", 1, kMaxCpiPresets) - 1, params.at("enabled").get<bool>(), cancelled);
+  } else if (method == "cpi.setCustomEnabled") {
+    setCustomCpiEnabled(params.at("enabled").get<bool>(), cancelled);
+  } else if (method == "reportingRate.set") {
+    const auto hertz = static_cast<u16>(integer(params, "hertz", 0, 65535));
+    if (std::ranges::none_of(kReportingRates, [&](const auto& rate) { return rate.first == hertz; })) {
+      throw std::invalid_argument("Unsupported reporting rate.");
+    }
+    saveReportingRate(hertz, cancelled);
+  } else if (method == "buttonDelay.set") {
+    saveKeyResponse(static_cast<u8>(integer(params, "milliseconds", 0, kMaxKeyResponseMilliseconds)), cancelled);
+  } else if (method == "calibration.set") {
+    saveSensorCalibration(static_cast<u8>(integer(params, "level", kMinSensorCalibrationLevel, kMaxSensorCalibrationLevel)), cancelled);
+  } else if (method == "lighting.setBrightness") {
+    saveBrightness(static_cast<u8>(integer(params, "level", 0, kMaxBrightness)), cancelled);
+  } else if (method == "lighting.setEffect") {
+    const auto index = option(string(params, "effect"), kLightingEffects, &LightingEffectOption::argument);
+    saveLightingEffect(kLightingEffects[index].effect, cancelled);
+  } else if (method == "buttons.selectPreset") {
+    selectButtonProfile(static_cast<u8>(integer(params, "preset", 1, 7) - 1), cancelled);
+  } else if (method == "buttons.setEnabledCount") {
+    const auto count = saveButtonProfileCount(static_cast<u8>(integer(params, "count", 1, 7)), cancelled);
+    return Json{{"enabledCount", count}};
+  } else if (method == "buttons.setTrigger") {
+    const auto input = static_cast<ButtonInput>(option(string(params, "input"), kButtonInputNames));
+    if (std::ranges::find(kButtonProfileTriggerInputs, input) == kButtonProfileTriggerInputs.end()) {
+      throw std::invalid_argument("This input cannot cycle button presets.");
+    }
+    saveButtonProfileTrigger(input, cancelled);
+  } else if (method == "buttons.assign") {
+    const auto input = static_cast<ButtonInput>(option(string(params, "input"), kButtonInputNames));
+    saveButtonAssignment(input, buttonAction(params.at("action")), cancelled);
+  } else if (method == "click.assign") {
+    const auto input = option(string(params, "input"), kProgrammableClickModes);
+    const auto action = option(string(params, "action"), kClickPresetArguments);
+    saveClickProgramming(ClickPresetChange{.modeIndex = input, .preset = kWritableClickPresets[action]}, cancelled);
+  } else if (method == "click.swap") {
+    saveClickProgramming(ClickSwapChange{.enabled = params.at("enabled").get<bool>()}, cancelled);
+  } else if (method == "device.restart") {
+    return deviceJson(restartDevice(RestartAction::restart, cancelled));
+  } else if (method == "device.reset") {
+    resetSettings(cancelled);
+  } else if (method == "firmware.switch") {
+    return Json{{"changed", switchProgrammingMode(catalogFirmware(params), cancelled)}};
+  } else if (method == "firmware.recover") {
+    recoverFirmware(catalogFirmware(params), cancelled);
+  } else {
+    return std::nullopt;
+  }
+  return Json::object();
+}
+
+}  // namespace
+
+std::string handleRequest(const std::string_view bytes, const std::function<bool()>& cancelled) {
+  Json response;
+  try {
+    if (bytes.size() > kMaxRequestBytes) {
+      throw std::invalid_argument(fmt::format("Request exceeds {} bytes.", kMaxRequestBytes));
+    }
+    const auto request = Json::parse(bytes, nullptr, false);
+    if (!request.is_object()) {
+      throw std::invalid_argument("Request must be a JSON object.");
+    }
+    const auto version = integer(request, "version", 0, 65535);
+    if (version != kProtocolVersion) {
+      return failure("unsupported-version", "This service supports protocol version 1.").dump();
+    }
+    const auto method = string(request, "method");
+    const auto params = request.value("params", Json::object());
+    if (!params.is_object()) {
+      throw std::invalid_argument("params must be a JSON object.");
+    }
+    if (cancelled && cancelled()) {
+      return failure("cancelled", "The client disconnected.").dump();
+    }
+    auto result = read(method, params, cancelled);
+    if (!result) {
+      result = write(method, params, cancelled);
+    }
+    response = result ? Json{{"version", kProtocolVersion}, {"result", std::move(*result)}}
+                      : failure("unknown-method", "The requested method is unavailable.");
+  } catch (const Json::exception& error) {
+    response = failure("invalid-request", error.what());
+  } catch (const std::invalid_argument& error) {
+    response = failure("invalid-request", error.what());
+  } catch (const DeviceError& error) {
+    Logger::debug("{}", getExceptionChain(error));
+    response = failure("device-error", error.message());
+  } catch (const std::exception& error) {
+    Logger::error("XPC request failed: {}", error.what());
+    response = failure("internal-error", "An internal service error occurred.");
+  } catch (...) {
+    Logger::error("XPC request failed with an unknown exception.");
+    response = failure("internal-error", "An internal service error occurred.");
+  }
+  return response.dump(-1, ' ', false, Json::error_handler_t::replace);
+}
+
+}  // namespace ob::xpc

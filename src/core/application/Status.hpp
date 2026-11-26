@@ -23,6 +23,7 @@ enum class RestartAction {
 
 struct DeviceIdentity {
   std::string modelName;
+  std::string modelId;
   u16 configurationPage;
   u16 configurationUsage;
   u16 firmwareFamily;
@@ -43,6 +44,7 @@ struct DeviceStatus {
 };
 
 std::vector<DeviceStatus> scanDevices();
+[[nodiscard]] std::optional<std::string> identifyRecoveryModel();
 void resetSettings(const std::function<bool()>& cancelled = {});
 [[nodiscard]] DeviceStatus restartDevice(RestartAction action, const std::function<bool()>& cancelled = {});
 void recoverFirmware(const RecoveryImage& image, const std::function<bool()>& cancelled = {});

@@ -1,8 +1,8 @@
 # Features
 
-This is the primary feature tracker for Open Blood. Checked items are complete
-in the C++ project. Keep completed items in the tracker. Notes on the C
-prototype and WorkShop captures record progress toward unchecked items.
+This is the primary feature tracker for Open Blood. Keep completed items in
+the tracker. Notes on the C prototype and WorkShop captures record progress
+toward unchecked items.
 
 ## Device access
 
@@ -291,6 +291,19 @@ prototype and WorkShop captures record progress toward unchecked items.
   - [x] Verify native Click Programming recovery from `09da:d022`, including
     resuming after a USB reset and returning as `ff32:04ef`.
   - See the [recovery procedure](docs/a70-recovery.md) for the factory images and Windows fallback.
+
+## macOS app
+
+- [x] **Build the SwiftUI app with an embedded XPC service.** The app
+  opens the mouse through the same engine as the CLI. The versioned
+  [XPC contract](src/platform/macos/xpc/README.md) documents how another
+  macOS client can connect.
+- [x] **Read and display settings through XPC.** Verified on the A70 in
+  Full Key Programming mode. The app prompts for Input Monitoring and
+  provides a manual refresh command.
+- [ ] **Verify writes from the macOS app on the A70.** Test applying
+  settings, switching programming modes, and catalog firmware recovery
+  through the GUI.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

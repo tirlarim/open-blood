@@ -1,0 +1,212 @@
+import Foundation
+import OpenBloodXPCProtocol
+
+struct CoreCommand {
+    let method: String
+    let params: [String: Any]
+
+    init(_ method: String, _ params: [String: Any] = [:]) {
+        self.method = method
+        self.params = params
+    }
+}
+
+@MainActor
+final class CoreClient {
+    private var connection: NSXPCConnection?
+
+    func reconnect() {
+        connection?.invalidate()
+        connection = nil
+    }
+
+    func request<Result: Decodable>(_ command: CoreCommand) async throws -> Result {
+        let payload = try JSONSerialization.data(withJSONObject: [
+            "version": 1, "method": command.method, "params": command.params
+        ])
+        let connection = activeConnection()
+        let response: Data = try await withCheckedThrowingContinuation { continuation in
+            let remote = connection.remoteObjectProxyWithErrorHandler { error in
+                continuation.resume(throwing: error)
+            }
+            guard let proxy = remote as? OpenBloodXPC else {
+                continuation.resume(throwing: CoreClientError.invalidReply)
+                return
+            }
+            proxy.sendRequest(payload) { data in continuation.resume(returning: data) }
+        }
+
+        let reply = try JSONDecoder().decode(CoreResponse<Result>.self, from: response)
+        guard reply.version == 1 else { throw CoreClientError.invalidReply }
+        if let failure = reply.error { throw failure }
+        guard let result = reply.result else { throw CoreClientError.invalidReply }
+        return result
+    }
+
+    func execute(_ command: CoreCommand) async throws {
+        let _: Acknowledgement = try await request(command)
+    }
+
+    private func activeConnection() -> NSXPCConnection {
+        if let connection { return connection }
+        let connection = NSXPCConnection(serviceName: "com.tirlarim.openblood.core")
+        connection.remoteObjectInterface = NSXPCInterface(with: OpenBloodXPC.self)
+        connection.resume()
+        self.connection = connection
+        return connection
+    }
+
+    private struct Acknowledgement: Decodable {}
+
+    private struct CoreResponse<Result: Decodable>: Decodable {
+        let version: Int
+        let result: Result?
+        let error: ServiceError?
+    }
+
+    private struct ServiceError: Decodable, LocalizedError {
+        let code: String
+        let message: String
+        var errorDescription: String? { message }
+    }
+}
+
+enum CoreClientError: LocalizedError {
+    case invalidReply
+    case disconnected
+    case unsupportedFirmware
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidReply: "OpenBlood Core returned an invalid reply."
+        case .disconnected: "The mouse connection changed. Refresh its settings and try again."
+        case .unsupportedFirmware: "This firmware does not have a verified settings layout."
+        }
+    }
+}
+
+struct CoreScan: Decodable {
+    let devices: [CoreDevice]
+    let inputMonitoringGranted: Bool
+}
+
+struct CoreDevice: Decodable {
+    enum State: String, Decodable { case ready, detected, bootloader }
+
+    let vendorId: Int
+    let productId: Int
+    let connectionId: String?
+    let state: State
+    let identity: Identity?
+    let detail: String
+
+    var usbID: String { String(format: "%04X:%04X", vendorId, productId) }
+
+    struct Identity: Decodable {
+        let modelId: String
+        let modelName: String
+        let mode: ProgrammingMode?
+        let firmwareVersion: Int
+
+        var displayVersion: String { String(format: "V%03X", firmwareVersion) }
+    }
+}
+
+struct CoreLimits: Decodable {
+    struct Range: Decodable {
+        let min: Int
+        let max: Int
+        let step: Int?
+
+        var values: [Int] { Array(min...max) }
+    }
+
+    struct Effect: Decodable, Identifiable, Hashable {
+        let id: String
+        let label: String
+    }
+
+    let cpi: Range
+    let buttonDelayMs: Range
+    let calibrationLevel: Range
+    let brightness: Range
+    let reportingRates: [Int]
+    let lightingEffects: [Effect]
+}
+
+struct CoreInfo: Decodable { let limits: CoreLimits }
+
+struct CoreFirmwareCatalog: Decodable { let images: [RecoveryFirmware] }
+
+struct CoreBootloader: Decodable { let modelId: String? }
+
+struct CoreCpi: Decodable {
+    enum Source: String, Decodable { case custom, factory, unknown }
+
+    struct Table: Decodable {
+        let startupPreset: Int
+        let presets: [CpiPreset]
+    }
+
+    let source: Source
+    let activePreset: Int?
+    let factory: Table
+    let custom: Table?
+
+    var selectedTable: Table? {
+        switch source {
+        case .custom: custom
+        case .factory: factory
+        case .unknown: nil
+        }
+    }
+}
+
+struct CoreReportingRate: Decodable {
+    let activeHz: Int?
+    let savedHz: Int?
+}
+
+struct CoreButtonDelay: Decodable {
+    let milliseconds: Int
+    let custom: Bool
+}
+
+struct CoreCalibration: Decodable {
+    struct Level: Decodable {
+        let level: Int
+        let manual: Bool
+    }
+    let active: Level
+    let saved: Level?
+}
+
+struct CoreLighting: Decodable {
+    let activeBrightness: Int
+    let savedBrightness: Int?
+    let savedEffect: String?
+}
+
+struct CoreButtons: Decodable {
+    struct Input: Decodable { let label: String }
+
+    let preset: Int
+    let custom: Bool
+    let inputs: [String: Input]
+}
+
+struct CoreButtonPresets: Decodable {
+    let enabledCount: Int
+}
+
+struct CoreButtonTrigger: Decodable { let input: String? }
+
+struct CoreClickSettings: Decodable {
+    struct Custom: Decodable {
+        let assignments: [String: ClickAction]
+        let enabled: Bool
+        let swapped: Bool
+    }
+    let factory: [String: ClickAction]
+    let custom: Custom?
+}

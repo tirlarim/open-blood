@@ -1,6 +1,22 @@
 # macOS GUI
 
-This directory is reserved for the SwiftUI app and its Xcode build
-configuration. The app will call the shared operations in
-[`src/core/application`](../../../core/application/) through a macOS
-adapter.
+The SwiftUI app uses the [OpenBlood XPC service](../../../platform/macos/xpc/README.md).
+Build it from the repository root with the macOS CMake profile.
+
+```sh
+./scripts/build.sh cmake-build-debug-native-apple open_blood_app
+open cmake-build-debug-native-apple/OpenBlood.app
+```
+
+On first launch, choose **Allow Access…** to request Input Monitoring for
+OpenBlood. The app supports one connected mouse at a time.
+
+Use **File → Refresh** (⌘R) to reload settings. **File → Apply Changes**
+(⌘S) or the **Apply changes** button sends staged edits to the service
+and reloads the device settings. Programming mode changes and catalog
+firmware recovery have their own confirmation. Editing is available for
+operations supported by the active firmware and saved profiles.
+
+Interactive automatic calibration, custom keyboard chords, ordinary
+button editing in Left Click Programming, and local firmware files
+await core support.

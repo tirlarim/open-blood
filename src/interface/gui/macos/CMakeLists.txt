@@ -1,0 +1,62 @@
+set(xpc_source_dir "${PROJECT_SOURCE_DIR}/src/platform/macos/xpc")
+set(catalog "${CMAKE_CURRENT_SOURCE_DIR}/Assets.xcassets")
+set(asset_output "${CMAKE_CURRENT_BINARY_DIR}/app-assets")
+set(asset_files "${asset_output}/Assets.car" "${asset_output}/AppIcon.icns")
+file(GLOB_RECURSE icon_inputs CONFIGURE_DEPENDS "${catalog}/*.json" "${catalog}/*.png")
+add_custom_command(OUTPUT ${asset_files}
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${asset_output}"
+    COMMAND xcrun actool "${catalog}" --compile "${asset_output}" --platform macosx
+            --minimum-deployment-target "${CMAKE_OSX_DEPLOYMENT_TARGET}" --app-icon AppIcon
+            --output-partial-info-plist "${asset_output}/Info.plist"
+    DEPENDS ${icon_inputs}
+    VERBATIM
+)
+set_source_files_properties(${asset_files} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+
+add_executable(open_blood_gui MACOSX_BUNDLE
+    Sources/AboutView.swift
+    Sources/App.swift
+    Sources/ButtonActions.swift
+    Sources/ButtonAssignmentSheet.swift
+    Sources/CoreClient.swift
+    Sources/DeviceSettings.swift
+    Sources/KeyboardAssignmentPane.swift
+    Sources/KeyboardInput.swift
+    Sources/OnePageLayout.swift
+    Sources/RecoveryPreview.swift
+    Sources/ResolutionControls.swift
+    ${asset_files}
+)
+set_target_properties(open_blood_gui PROPERTIES
+    OUTPUT_NAME OpenBlood
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist"
+    Swift_LANGUAGE_VERSION 6
+    RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
+)
+target_include_directories(open_blood_gui PRIVATE "${xpc_source_dir}")
+set(swift_arch "${CMAKE_SYSTEM_PROCESSOR}")
+if(CMAKE_OSX_ARCHITECTURES)
+  list(GET CMAKE_OSX_ARCHITECTURES 0 swift_arch)
+endif()
+set(swift_target "${swift_arch}-apple-macosx${CMAKE_OSX_DEPLOYMENT_TARGET}")
+target_compile_options(open_blood_gui PRIVATE -target "${swift_target}")
+target_link_options(open_blood_gui PRIVATE -target "${swift_target}")
+
+set(app_bundle "$<TARGET_BUNDLE_DIR:open_blood_gui>")
+set(embedded_xpc "${app_bundle}/Contents/XPCServices/OpenBloodCore.xpc")
+set(package_stamp "${CMAKE_CURRENT_BINARY_DIR}/app-package.stamp")
+get_target_property(xpc_resources open_blood_xpc SOURCES)
+list(FILTER xpc_resources INCLUDE REGEX "^/")
+add_custom_command(OUTPUT "${package_stamp}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/XPCServices"
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "$<TARGET_BUNDLE_DIR:open_blood_xpc>" "${embedded_xpc}"
+    COMMAND "${CMAKE_COMMAND}" "-DBUILD_DATE_FILE=${app_bundle}/Contents/Resources/BuildDate.txt"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/WriteBuildDate.cmake"
+    COMMAND codesign --force --sign - "${embedded_xpc}"
+    COMMAND codesign --force --sign - "${app_bundle}"
+    COMMAND "${CMAKE_COMMAND}" -E touch "${package_stamp}"
+    DEPENDS open_blood_gui open_blood_xpc ${asset_files} ${xpc_resources}
+            Info.plist WriteBuildDate.cmake "${xpc_source_dir}/Info.plist"
+    VERBATIM
+)
+add_custom_target(open_blood_app ALL DEPENDS "${package_stamp}")

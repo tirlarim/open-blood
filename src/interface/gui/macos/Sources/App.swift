@@ -1,0 +1,325 @@
+import AppKit
+import CoreGraphics
+import SwiftUI
+
+extension Color {
+    init(rgb: UInt32) {
+        self.init(
+            red: Double((rgb >> 16) & 255) / 255,
+            green: Double((rgb >> 8) & 255) / 255,
+            blue: Double(rgb & 255) / 255
+        )
+    }
+}
+
+@main
+struct OpenBloodApp: App {
+    var body: some Scene {
+        Window("OpenBlood", id: "device") {
+            DeviceWindow()
+        }
+        .defaultSize(width: OnePageLayout.wideLayoutMinimumWidth, height: 600)
+        .windowResizability(.contentMinSize)
+        .commands { DeviceCommands() }
+
+        Window("About OpenBlood", id: "about") {
+            AboutView()
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .commandsRemoved()
+    }
+}
+
+private struct DeviceCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    @FocusedValue(DeviceController.self) private var controller
+
+    var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About OpenBlood") { openWindow(id: "about") }
+        }
+
+        CommandGroup(after: .saveItem) {
+            Button("Apply Changes") {
+                Task { await controller?.apply() }
+            }
+            .keyboardShortcut("s", modifiers: .command)
+            .disabled(controller?.canApply != true)
+
+            Button("Refresh") {
+                Task { await controller?.refresh() }
+            }
+            .keyboardShortcut("r", modifiers: .command)
+            .disabled(controller?.canRefresh != true)
+        }
+    }
+}
+
+@MainActor
+@Observable
+private final class DeviceController {
+    enum Screen {
+        case loading
+        case permission
+        case disconnected
+        case multipleDevices
+        case detected(CoreDevice)
+        case connected(CoreDevice, CoreDevice.Identity, ProgrammingMode, DeviceSettings, [RecoveryFirmware])
+        case recovery(CoreDevice, RecoveryTarget)
+        case unknownBootloader(CoreDevice)
+        case error(String)
+    }
+
+    private let client = CoreClient()
+    var screen = Screen.loading
+    var isBusy = false
+    var errorMessage: String?
+
+    private var hasEdits: Bool {
+        if case let .connected(_, _, _, settings, _) = screen { return !settings.edits.isEmpty }
+        return false
+    }
+
+    var canApply: Bool { !isBusy && hasEdits }
+    var canRefresh: Bool { !isBusy && !hasEdits }
+
+    func refresh() async {
+        guard canRefresh else { return }
+        isBusy = true
+        defer { isBusy = false }
+        guard CGPreflightListenEventAccess() else {
+            screen = .permission
+            return
+        }
+        client.reconnect()
+        await refreshScreen()
+    }
+
+    func inspectPreset(_ preset: Int, device: CoreDevice, settings: DeviceSettings) async {
+        guard !isBusy, preset != settings.draft.buttonPreset else { return }
+        if settings.buttonTables[preset] != nil {
+            settings.draft.buttonPreset = preset
+            return
+        }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await verifyConnection(device)
+            let table: CoreButtons = try await client.request(.init("buttons.get", ["preset": preset]))
+            settings.buttonTables[preset] = table
+            settings.draft.buttonPreset = preset
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func apply() async {
+        guard case let .connected(device, _, _, settings, _) = screen else { return }
+        await perform(settings.edits, on: device)
+    }
+
+    func install(_ image: RecoveryFirmware, on device: CoreDevice, recover: Bool) async {
+        await perform([
+            .init(recover ? "firmware.recover" : "firmware.switch",
+                  ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version])
+        ], on: device)
+    }
+
+    private func perform(_ commands: [CoreCommand], on device: CoreDevice) async {
+        guard !isBusy, !commands.isEmpty else { return }
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await verifyConnection(device)
+            for command in commands {
+                try await client.execute(command)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        await refreshScreen()
+    }
+
+    private func verifyConnection(_ device: CoreDevice) async throws {
+        let scan: CoreScan = try await client.request(.init("devices.scan"))
+        guard let connectionId = device.connectionId, scan.devices.count == 1,
+              scan.devices.first?.connectionId == connectionId, scan.devices.first?.state == device.state else {
+            throw CoreClientError.disconnected
+        }
+    }
+
+    private func refreshScreen() async {
+        do {
+            screen = try await readScreen()
+        } catch {
+            screen = .error(error.localizedDescription)
+        }
+    }
+
+    private func readScreen() async throws -> Screen {
+        let scan: CoreScan = try await client.request(.init("devices.scan"))
+        guard let device = scan.devices.first else { return .disconnected }
+        guard scan.devices.count == 1 else { return .multipleDevices }
+        switch device.state {
+        case .detected:
+            return scan.inputMonitoringGranted ? .detected(device) : .permission
+        case .bootloader:
+            let bootloader: CoreBootloader = try await client.request(.init("bootloader.identify"))
+            guard let modelId = bootloader.modelId else { return .unknownBootloader(device) }
+            let images = try await firmwareImages(for: modelId)
+            guard let first = images.first else { return .unknownBootloader(device) }
+            return .recovery(device, .init(model: first.modelName, defaultImage: first, additionalImages: Array(images.dropFirst())))
+        case .ready:
+            guard let identity = device.identity, let mode = identity.mode else {
+                throw CoreClientError.unsupportedFirmware
+            }
+            let settings = try await readSettings(for: mode)
+            return .connected(device, identity, mode, settings, try await firmwareImages(for: identity.modelId))
+        }
+    }
+
+    private func firmwareImages(for modelId: String) async throws -> [RecoveryFirmware] {
+        let catalog: CoreFirmwareCatalog = try await client.request(.init("firmware.catalog"))
+        return catalog.images.filter { $0.modelId == modelId }.sorted {
+            if $0.mode != $1.mode { return $0.mode == .fullKey }
+            return $0.version > $1.version
+        }
+    }
+
+    private func readSettings(for mode: ProgrammingMode) async throws -> DeviceSettings {
+        let info: CoreInfo = try await client.request(.init("service.info"))
+        if mode == .leftClick {
+            let clicks: CoreClickSettings = try await client.request(.init("click.get"))
+            return DeviceSettings(limits: info.limits, clicks: clicks)
+        }
+        let cpi: CoreCpi = try await client.request(.init("cpi.get"))
+        let rate: CoreReportingRate = try await client.request(.init("reportingRate.get"))
+        let delay: CoreButtonDelay = try await client.request(.init("buttonDelay.get"))
+        let calibration: CoreCalibration = try await client.request(.init("calibration.get"))
+        let lighting: CoreLighting = try await client.request(.init("lighting.get"))
+        let buttons: CoreButtons = try await client.request(.init("buttons.get"))
+        let presets: CoreButtonPresets = try await client.request(.init("buttons.presets"))
+        let trigger: CoreButtonTrigger = try await client.request(.init("buttons.trigger"))
+        return DeviceSettings(
+            limits: info.limits, resolution: ResolutionSettings(cpi, limits: info.limits.cpi),
+            buttons: buttons, buttonPresets: presets, trigger: trigger,
+            rate: rate, delay: delay, calibration: calibration, lighting: lighting
+        )
+    }
+}
+
+private struct DeviceWindow: View {
+    @State private var controller = DeviceController()
+
+    var body: some View {
+        content
+            .disabled(controller.isBusy)
+            .frame(minWidth: 620, minHeight: 420)
+            .background(OnePagePalette.canvas)
+            .foregroundStyle(OnePagePalette.text)
+            .tint(OnePagePalette.accent)
+            .preferredColorScheme(.dark)
+            .focusedSceneValue(controller)
+            .task { await controller.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                if case .permission = controller.screen, CGPreflightListenEventAccess() {
+                    Task { await controller.refresh() }
+                }
+            }
+            .alert("OpenBlood", isPresented: Binding {
+                controller.errorMessage != nil
+            } set: { presented in
+                if !presented { controller.errorMessage = nil }
+            }) {
+                Button("OK") { controller.errorMessage = nil }
+            } message: {
+                Text(controller.errorMessage ?? "")
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch controller.screen {
+        case .loading:
+            ProgressView("Reading mouse settings…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .permission:
+            StatusPanel(title: "Input Monitoring", icon: "lock.shield", isBusy: controller.isBusy) {
+                Text("Allow OpenBlood to open the mouse’s HID interface in System Settings → Privacy & Security → Input Monitoring.")
+                    .foregroundStyle(OnePagePalette.secondaryText)
+                Button("Allow Access…") {
+                    if CGRequestListenEventAccess() {
+                        Task { await controller.refresh() }
+                    } else {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        case .disconnected:
+            status("No mouse connected", "computermouse", "Connect a supported Bloody mouse, then press ⌘R.")
+        case .multipleDevices:
+            status("Multiple mice detected", "computermouse", "Connect one supported mouse at a time.")
+        case let .detected(device):
+            status("Mouse detected", "computermouse", device.detail)
+        case let .connected(device, identity, mode, settings, images):
+            OnePageLayout(
+                settings: settings, identity: identity, mode: mode, availableFirmware: images,
+                isBusy: controller.isBusy,
+                onSwitchFirmware: { image in Task { await controller.install(image, on: device, recover: false) } },
+                onInspectPreset: { preset in Task { await controller.inspectPreset(preset, device: device, settings: settings) } },
+                onApply: { Task { await controller.apply() } }
+            )
+            .id(device.connectionId)
+        case let .recovery(device, target):
+            StatusPanel(title: "Mouse in bootloader mode", icon: "cpu", isBusy: controller.isBusy) {
+                CatalogFirmwareRecovery(target: target) { image in
+                    Task { await controller.install(image, on: device, recover: true) }
+                }
+            }
+        case let .unknownBootloader(device):
+            status("Mouse model not identified", "cpu", "Bootloader USB ID \(device.usbID) · No verified firmware match")
+        case let .error(message):
+            status("Unable to read mouse settings", "exclamationmark.triangle", message)
+        }
+    }
+
+    private func status(_ title: String, _ icon: String, _ message: String) -> some View {
+        StatusPanel(title: title, icon: icon, isBusy: controller.isBusy) {
+            Text(message).foregroundStyle(OnePagePalette.secondaryText)
+        }
+    }
+}
+
+private struct StatusPanel<Content: View>: View {
+    let title: String
+    let icon: String
+    let isBusy: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.system(size: 25, weight: .medium))
+                .foregroundStyle(OnePagePalette.accent)
+                .frame(width: 56, height: 56)
+                .background(OnePagePalette.chromeColor, in: .rect(cornerRadius: 14))
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: 22, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
+            content()
+            if isBusy {
+                ProgressView().controlSize(.small)
+                    .accessibilityLabel("Working with the mouse")
+            }
+        }
+        .font(.system(size: 13))
+        .multilineTextAlignment(.center)
+        .padding(28)
+        .frame(maxWidth: 460)
+        .modifier(PanelBackground(fill: OnePagePalette.panel, stroke: OnePagePalette.border))
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}

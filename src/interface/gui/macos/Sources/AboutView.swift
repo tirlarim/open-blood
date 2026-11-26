@@ -1,0 +1,102 @@
+import AppKit
+import SwiftUI
+
+struct AboutView: View {
+    static let size = CGSize(width: 416, height: 206)
+
+    private let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+    private let email = "stasromanov800@gmail.com"
+
+    private var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? build
+    }
+
+    private var buildDate: Date? {
+        guard let url = Bundle.main.url(forResource: "BuildDate", withExtension: "txt"),
+              let timestamp = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        return try? Date.ISO8601FormatStyle().parse(timestamp)
+    }
+
+    var body: some View {
+        HStack(spacing: 23) {
+            application
+
+            Rectangle()
+                .fill(OnePagePalette.border)
+                .frame(width: 1, height: 112)
+                .accessibilityHidden(true)
+
+            project
+        }
+        .foregroundStyle(OnePagePalette.text)
+        .frame(width: Self.size.width, height: Self.size.height)
+        .background {
+            LinearGradient(
+                colors: [OnePagePalette.panel, OnePagePalette.chromeColor],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var application: some View {
+        VStack(spacing: 8) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 64, height: 64)
+                .accessibilityHidden(true)
+
+            VStack(spacing: 4) {
+                Text("OpenBlood")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(OnePagePalette.text)
+                    .accessibilityAddTraits(.isHeader)
+
+                Text("Version \(version) · Build \(build)")
+                    .monospacedDigit()
+                if let buildDate {
+                    let date = buildDate.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "en_GB")))
+                    Text("Built \(date)")
+                }
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(OnePagePalette.secondaryText)
+        }
+        .multilineTextAlignment(.center)
+        .frame(width: 139)
+    }
+
+    private var project: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("tirlarim")
+                    .font(.system(size: 15, weight: .semibold))
+                externalLink("GitHub", destination: URL(string: "https://github.com/tirlarim/open-blood")!)
+                externalLink(email, destination: URL(string: "mailto:\(email)")!)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("License pending")
+                Text("© 2026 tirlarim")
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(OnePagePalette.secondaryText)
+        }
+    }
+
+    private func externalLink(_ title: String, destination: URL) -> some View {
+        Link(destination: destination) {
+            HStack(spacing: 4) {
+                Text(title)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 8, weight: .semibold))
+                    .foregroundStyle(OnePagePalette.accent)
+                    .accessibilityHidden(true)
+            }
+            .font(.system(size: 12))
+        }
+        .foregroundStyle(OnePagePalette.text)
+    }
+}

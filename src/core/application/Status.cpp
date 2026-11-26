@@ -5,7 +5,7 @@
 #include "core/device/Config.hpp"
 #include "core/device/CpiProfile.hpp"
 #include "core/device/DeviceCatalog.hpp"
-#include "Error/DeviceError.hpp"
+#include "error/DeviceError.hpp"
 #include "core/device/FirmwareRecovery.hpp"
 #include "FlashBackup.hpp"
 #include "core/device/HidDevice.hpp"
@@ -245,6 +245,7 @@ std::optional<ConnectedDevice> connectDevice(const DeviceStatus& status) {
         profile,
         DeviceIdentity{
             .modelName = profile->modelName,
+            .modelId = profile->id,
             .configurationPage = configuration.page,
             .configurationUsage = identity.configurationUsage,
             .firmwareFamily = identity.firmwareFamily,
@@ -384,6 +385,38 @@ std::vector<DeviceStatus> scanDevices() {
     }
   }
   return statuses;
+}
+
+std::optional<std::string> identifyRecoveryModel() {
+  const DeviceLock lock;
+  auto statuses = enumerateUsbDevices();
+  std::erase_if(statuses, [](const DeviceStatus& status) { return status.state != ConnectionState::bootloader; });
+  if (statuses.size() != 1) {
+    return std::nullopt;
+  }
+  const auto& status = statuses.front();
+  const auto& catalog = bundledDeviceCatalog();
+  const auto profiles = catalog.profiles();
+  const auto profile = std::ranges::find_if(profiles, [&](const DeviceProfile& candidate) {
+    return candidate.matchesBootloaderUsb(status.vendorId, status.productId);
+  });
+  if (profile == profiles.end() || !catalog.hasUniqueBootloader(*profile)) {
+    return std::nullopt;
+  }
+
+  const HidDevices devices(status.vendorId);
+  auto match = devices.findBootloader(status);
+  if (!match) {
+    return std::nullopt;
+  }
+  try {
+    const HidDevice bootloader(std::move(match->connection), 0);
+    bootloader.verifyBootloader(*profile->bootloader);
+    return profile->id;
+  } catch (const DeviceError& error) {
+    Logger::debug("{}", getExceptionChain(error));
+    return std::nullopt;
+  }
 }
 
 std::vector<std::byte> readFlashBackup(const std::function<bool()>& cancelled) {

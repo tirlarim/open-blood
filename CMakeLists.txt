@@ -7,6 +7,10 @@ list(APPEND CMAKE_MODULE_PATH
     "${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake"
 )
 
+if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
+endif()
+
 project(open_blood LANGUAGES CXX)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND NOT "cxx_std_26" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
@@ -131,6 +135,11 @@ generate_dSYM(bloody)
 foreach(catalog IN ITEMS devices.json firmware.json)
   configure_file("resources/${catalog}" "resources/${catalog}" COPYONLY)
 endforeach()
+
+enable_language(OBJCXX)
+add_subdirectory(src/platform/macos/xpc)
+enable_language(Swift)
+add_subdirectory(src/interface/gui/macos)
 
 include(CTest)
 if(BUILD_TESTING)
