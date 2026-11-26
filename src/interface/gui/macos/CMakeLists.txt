@@ -53,9 +53,8 @@ add_custom_target(open_blood_build_number
     BYPRODUCTS "${build_number_file}"
     VERBATIM
 )
-get_target_property(xpc_resources open_blood_xpc SOURCES)
-list(FILTER xpc_resources INCLUDE REGEX "^/")
 add_custom_command(OUTPUT "${package_stamp}"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${embedded_xpc}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/XPCServices"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "$<TARGET_BUNDLE_DIR:open_blood_xpc>" "${embedded_xpc}"
     COMMAND "${CMAKE_COMMAND}" "-DAPP_BUNDLE=${app_bundle}" "-DBUILD_NUMBER_FILE=${build_number_file}"
@@ -63,7 +62,7 @@ add_custom_command(OUTPUT "${package_stamp}"
     COMMAND codesign --force --sign - "${embedded_xpc}"
     COMMAND codesign --force --sign - "${app_bundle}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${package_stamp}"
-    DEPENDS open_blood_gui open_blood_xpc "${build_number_file}" ${asset_files} ${xpc_resources}
+    DEPENDS open_blood_gui open_blood_xpc "${build_number_file}" ${asset_files}
             "${app_bundle}/Contents/Info.plist" WriteBuildMetadata.cmake "${xpc_source_dir}/Info.plist"
     VERBATIM
 )

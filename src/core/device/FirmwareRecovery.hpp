@@ -4,6 +4,7 @@
 #include "DeviceProfile.hpp"
 #include <filesystem>
 #include <span>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -14,6 +15,9 @@ class DeviceCatalog;
 class RecoveryImage {
 public:
   [[nodiscard]] static RecoveryImage load(const DeviceCatalog& catalog, const std::filesystem::path& path, FlashFormat mode);
+  // Decodes a WorkShop .sn8encode5 container. The name identifies the image in error messages.
+  [[nodiscard]] static RecoveryImage
+  decode(const DeviceCatalog& catalog, std::span<const std::byte> contents, FlashFormat mode, std::string_view name);
 
   [[nodiscard]] std::span<const HidReport> reports() const { return reports_; }
 

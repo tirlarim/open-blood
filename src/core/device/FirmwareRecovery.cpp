@@ -35,11 +35,22 @@ RecoveryImage RecoveryImage::load(const DeviceCatalog& catalog, const fs::path& 
   if (!file) {
     throw DeviceError("Could not open recovery firmware {}.", path.string());
   }
+  std::vector<std::byte> contents(kSn8RecoveryEncodedBodySize + kWorkShopFirmwareSeedSize + 1);
+  file.read(reinterpret_cast<char*>(contents.data()), static_cast<std::streamsize>(contents.size()));
+  contents.resize(static_cast<usize>(file.gcount()));
+  return decode(catalog, contents, mode, path.string());
+}
 
+RecoveryImage RecoveryImage::decode(
+    const DeviceCatalog& catalog,
+    const std::span<const std::byte> contents,
+    const FlashFormat mode,
+    const std::string_view name) {
   std::array<std::byte, kSn8RecoveryEncodedBodySize + kWorkShopFirmwareSeedSize> encoded{};
-  if (!file.read(reinterpret_cast<char*>(encoded.data()), encoded.size()) || file.peek() != std::char_traits<char>::eof()) {
-    throw DeviceError("Unexpected recovery image size for {}.", path.string());
+  if (contents.size() != encoded.size()) {
+    throw DeviceError("Unexpected recovery image size for {}.", name);
   }
+  std::ranges::copy(contents, encoded.begin());
   const auto digest = sha256(encoded);
   const DeviceProfile* target = nullptr;
   const FlashLayout* layout = nullptr;
@@ -56,7 +67,7 @@ RecoveryImage RecoveryImage::load(const DeviceCatalog& catalog, const fs::path& 
     }
   }
   if (!target || layout->wordCount < kSn8RecoveryEndWord) {
-    throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", path.string());
+    throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", name);
   }
 
   // The WorkShop container is AES-128-ECB with an appended four-byte XOR seed.

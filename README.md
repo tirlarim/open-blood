@@ -23,11 +23,13 @@ The build script keeps Ninja output in a log. On failure it shows the
 last 30 lines and the path to the full log. Pass a CMake target as the
 second argument to build only that target.
 
-The macOS CLI loads `resources/devices.json` and
-`resources/firmware.json` beside the executable. CMake copies them
-into the build directory. Keep that directory layout when copying the
-CLI. See [Adding a model](ARCHITECTURE.md#adding-a-model) for the
-catalog format.
+`bloody` is a single self-contained executable. CMake compiles
+`resources/devices.json`, `resources/firmware.json`, and the recovery
+images that the firmware catalog references into the engine, so the CLI
+can be copied anywhere without other files. The XPC service in the app
+uses the same embedded resources. Rebuild after editing the catalogs.
+See [Adding a model](ARCHITECTURE.md#adding-a-model) for the catalog
+format.
 
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 `BUILD_TESTING` is enabled. The status smoke test also works with no mouse attached.
@@ -328,8 +330,10 @@ They save the requested change to flash and apply it in the same USB session.
 firmware `0x13`, `enter-bootloader` reboots into `09da:d022` from either
 programming mode. Use `bloody recover` to return to normal operation.
 
-From normal mode, `bloody switch-mode MODE FIRMWARE --apply` switches
-between `key` and `click` and loads the target mode's factory settings.
+From normal mode, `bloody switch-mode MODE --apply` switches between
+`key` and `click` and loads the target mode's factory settings. It uses
+the verified firmware built into the CLI. Pass a `.sn8encode5` file after
+`MODE` to use a local image instead.
 See [Switch programming modes](docs/a70-recovery.md#switch-programming-modes-from-normal-mode).
 
 On an A70 in normal mode with firmware `0x13`, `reset` disables the custom

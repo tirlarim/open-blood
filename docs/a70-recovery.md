@@ -35,28 +35,32 @@ the desired firmware and return to normal mode.
 
 ## Switch programming modes from normal mode
 
-From the repository root, pass the image from `resources/bin/` for the target
-mode.
+The CLI contains the verified WorkShop image for each mode.
 
 ```sh
-bloody switch-mode click resources/bin/A60cir_P3332A_4EC_3_13.sn8encode5 --apply
-bloody switch-mode key resources/bin/A60cir_P3332A_4EC_0_13.sn8encode5 --apply
+bloody switch-mode click --apply
+bloody switch-mode key --apply
 ```
 
-Use the WorkShop image for the target mode. With `--apply`, the
+To use a local copy instead, pass the WorkShop image for the target mode
+after `MODE`, for example
+`bloody switch-mode click resources/bin/A60cir_P3332A_4EC_3_13.sn8encode5 --apply`.
+The file must match a checksum in the firmware catalog. With `--apply`, the
 command enters the bootloader, installs the target firmware with its
 factory settings, and verifies the mode after restart. It skips the
 restart and flash upload if the A70 already runs that firmware.
 Without `--apply`, it validates the image offline.
 
 If the A70 is already in the loader, use `bloody recover` with the
-same firmware image and the corresponding `--mode`.
+corresponding `--mode`.
 
 ## Recover on macOS
 
 The [firmware catalog](../resources/firmware.json) lists the two
 verified A70 recovery images from the WorkShop 8 `FW\USB` folder.
 Paths are relative to the catalog. Both images report firmware `0x13`.
+CMake compiles them into the CLI and the XPC service. `bloody recover`
+uses the built-in image for `--mode` unless you pass a file.
 
 | Option | Programming mode | Firmware file | Configuration usage |
 | --- | --- | --- | --- |
@@ -67,11 +71,11 @@ The macOS CLI restored both modes on an A70. In each test, macOS reset
 the USB connection during upload. The CLI reopened the loader on the same
 port and restarted the interrupted flash sector before completing recovery.
 
-1. Validate the file and build the report sequence offline.
+1. Validate the image and build the report sequence offline.
 
    ```sh
-   bloody recover resources/bin/A60cir_P3332A_4EC_0_13.sn8encode5 --mode key
-   bloody recover resources/bin/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click
+   bloody recover --mode key
+   bloody recover --mode click
    ```
 
 2. Release the loader from UTM if necessary. Run `bloody status` to
@@ -81,7 +85,7 @@ port and restarted the interrupted flash sector before completing recovery.
    range. Custom settings in that range will be lost.
 
    ```sh
-   bloody recover resources/bin/A60cir_P3332A_4EC_3_13.sn8encode5 --mode click --apply
+   bloody recover --mode click --apply
    ```
 
 4. Check movement, left click, right click, and lighting. The CLI

@@ -1,36 +1,71 @@
 #include "DeviceCatalogResources.hpp"
+#include "EmbeddedAssets.generated.hpp"
 #include "core/device/DeviceCatalog.hpp"
+#include "core/device/FirmwareRecovery.hpp"
 #include "error/DeviceError.hpp"
-#include <mach-o/dyld.h>
 
 namespace ob {
+namespace {
 
-fs::path bundledDeviceResourcesDirectory() {
-  std::vector<char> path(1024);
-  auto size = static_cast<u32>(path.size());
-  if (_NSGetExecutablePath(path.data(), &size) != 0) {
-    path.resize(size);
-    if (_NSGetExecutablePath(path.data(), &size) != 0) {
-      throw DeviceError("Could not locate the executable and its device catalog.");
-    }
+[[nodiscard]] std::string_view bundledText(const std::string_view path) {
+  const auto bytes = bundledResource(path);
+  if (bytes.empty()) {
+    throw DeviceError("The executable does not contain the bundled resource {}.", path);
   }
-  const auto executableDirectory = fs::canonical(path.data()).parent_path();
-  const auto contents = executableDirectory.parent_path();
-  if (executableDirectory.filename() == "MacOS" && contents.filename() == "Contents") {
-    const auto bundleResources = contents / "Resources" / "open-blood";
-    if (fs::is_regular_file(bundleResources / "devices.json")) {
-      return bundleResources;
-    }
-  }
-  return executableDirectory / "resources";
+  return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
+}
+
+[[nodiscard]] std::string_view modeArgument(const FlashFormat mode) {
+  return kProgrammingModes[static_cast<usize>(mode)];
+}
+
+}  // namespace
+
+std::span<const std::byte> bundledResource(const std::string_view path) {
+  return embedded::tryGetAsset(path);
 }
 
 const DeviceCatalog& bundledDeviceCatalog() {
-  static const auto catalog = [] {
-    const auto resources = bundledDeviceResourcesDirectory();
-    return DeviceCatalog::load(resources / "devices.json", resources / "firmware.json");
-  }();
+  static const auto catalog = DeviceCatalog::parse(bundledText("devices.json"), bundledText("firmware.json"));
   return catalog;
+}
+
+RecoveryImage bundledRecoveryImage(const DeviceProfile& profile, const FlashLayout& layout) {
+  if (!layout.recoveryImage) {
+    throw DeviceError(
+        "The catalog has no bundled firmware for {} {} 0x{:02x}.", profile.modelName, modeArgument(layout.format), layout.firmwareVersion);
+  }
+  const auto& file = layout.recoveryImage->file;
+  const auto contents = bundledResource(file);
+  if (contents.empty()) {
+    throw DeviceError("The executable does not contain the bundled firmware {}.", file);
+  }
+  auto image = RecoveryImage::decode(bundledDeviceCatalog(), contents, layout.format, file);
+  if (image.device().id != profile.id || image.layout().firmwareVersion != layout.firmwareVersion) {
+    throw DeviceError("The bundled firmware {} does not match {} 0x{:02x}.", file, profile.modelName, layout.firmwareVersion);
+  }
+  return image;
+}
+
+RecoveryImage bundledRecoveryImage(const std::string_view modelId, const FlashFormat mode, const std::optional<u8> firmwareVersion) {
+  const auto profiles = bundledDeviceCatalog().profiles();
+  const auto profile = std::ranges::find(profiles, modelId, &DeviceProfile::id);
+  if (profile == profiles.end()) {
+    throw DeviceError("The bundled catalog has no model {}.", modelId);
+  }
+  const FlashLayout* selected = nullptr;
+  for (const auto& layout : profile->flashLayouts) {
+    if (layout.format != mode || !layout.recoveryImage || (firmwareVersion && layout.firmwareVersion != *firmwareVersion)) {
+      continue;
+    }
+    if (!selected || layout.firmwareVersion > selected->firmwareVersion) {
+      selected = &layout;
+    }
+  }
+  if (!selected) {
+    throw DeviceError("No bundled {} firmware for the {}.", modeArgument(mode), profile->modelName);
+  }
+  return bundledRecoveryImage(*profile, *selected);
 }
 
 }  // namespace ob

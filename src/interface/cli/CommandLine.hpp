@@ -108,12 +108,14 @@ struct RestartCommand {};
 struct EnterBootloaderCommand {};
 
 struct RecoverCommand {
+  // Empty selects the firmware bundled in the executable.
   std::string path;
   FlashFormat mode;
   bool apply;
 };
 
 struct SwitchModeCommand {
+  // Empty selects the firmware bundled in the executable.
   std::string path;
   FlashFormat mode;
   bool apply;

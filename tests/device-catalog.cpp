@@ -1,5 +1,7 @@
 #include "core/device/DeviceCatalog.hpp"
+#include "core/device/FirmwareRecovery.hpp"
 #include "error/DeviceError.hpp"
+#include "platform/macos/DeviceCatalogResources.hpp"
 #include <gtest/gtest.h>
 
 namespace ob {
@@ -78,6 +80,19 @@ TEST(DeviceCatalog, LoadsOnlyVerifiedA70ModesInTheProductionCatalog) {
   EXPECT_EQ(key->recoveryImage->file, "bin/A60cir_P3332A_4EC_0_13.sn8encode5");
   EXPECT_EQ(click->recoveryImage->file, "bin/A60cir_P3332A_4EC_3_13.sn8encode5");
   EXPECT_EQ(profile->findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ed, 0x13), nullptr);
+}
+
+TEST(DeviceCatalog, DecodesTheFirmwareBundledInTheExecutable) {
+  for (const auto mode : {FlashFormat::keyProgramming, FlashFormat::clickProgramming}) {
+    const auto image = bundledRecoveryImage("a70", mode);
+    EXPECT_EQ(image.device().id, "a70");
+    EXPECT_EQ(image.layout().format, mode);
+    EXPECT_EQ(image.layout().firmwareVersion, 0x13);
+  }
+  EXPECT_FALSE(bundledResource("devices.json").empty());
+  EXPECT_TRUE(bundledResource("bin/missing.sn8encode5").empty());
+  EXPECT_THROW(static_cast<void>(bundledRecoveryImage("a70", FlashFormat::keyProgramming, 0x14)), DeviceError);
+  EXPECT_THROW(static_cast<void>(bundledRecoveryImage("unknown", FlashFormat::keyProgramming)), DeviceError);
 }
 
 }  // namespace

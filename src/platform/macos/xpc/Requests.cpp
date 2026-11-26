@@ -232,11 +232,7 @@ RecoveryImage catalogFirmware(const Json& params) {
   if (profile != profiles.end()) {
     for (const auto& layout : profile->flashLayouts) {
       if (modeName(layout.format) == mode && layout.firmwareVersion == version && layout.recoveryImage) {
-        auto image = RecoveryImage::load(catalog, bundledDeviceResourcesDirectory() / layout.recoveryImage->file, layout.format);
-        if (image.device().id != model || image.layout().firmwareVersion != version) {
-          throw DeviceError("The bundled firmware does not match the requested model and version.");
-        }
-        return image;
+        return bundledRecoveryImage(*profile, layout);
       }
     }
   }

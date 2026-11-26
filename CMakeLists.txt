@@ -5,6 +5,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 list(APPEND CMAKE_MODULE_PATH
     "${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
 )
 
 if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
@@ -103,12 +104,25 @@ find_package(CLI11 CONFIG REQUIRED)
 find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
 
+# Compile the catalogs and the firmware images they reference into the engine,
+# so the CLI and the XPC service do not depend on files beside them.
+include(EmbedAssets)
+include(BundledResources)
+set(RESOURCES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/resources")
+open_blood_bundled_resources(bundled_resources "${RESOURCES_DIR}")
+embed_binary_assets(embedded_resource_sources "${RESOURCES_DIR}" ${bundled_resources})
+generate_embedded_asset_index(embedded_resource_header embedded_resource_index "${RESOURCES_DIR}")
+get_filename_component(embedded_resource_include "${embedded_resource_header}" DIRECTORY)
+
 add_library(open_blood_engine STATIC
     src/core/application/Status.cpp
     src/core/device/FirmwareRecovery.cpp
     src/platform/macos/DeviceCatalogResources.cpp
     src/platform/macos/DeviceLock.cpp
+    ${embedded_resource_sources}
+    "${embedded_resource_index}"
 )
+target_include_directories(open_blood_engine PRIVATE "${embedded_resource_include}")
 target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
 target_link_libraries(open_blood_engine
     PUBLIC
@@ -133,9 +147,6 @@ target_link_libraries(bloody PRIVATE open_blood_engine CLI11::CLI11 absl::cleanu
 apply_target_flags_for_stacktrace(bloody)
 generate_dSYM(bloody)
 
-foreach(catalog IN ITEMS devices.json firmware.json)
-  configure_file("resources/${catalog}" "resources/${catalog}" COPYONLY)
-endforeach()
 
 enable_language(OBJCXX)
 add_subdirectory(src/platform/macos/xpc)

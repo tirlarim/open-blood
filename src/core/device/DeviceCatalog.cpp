@@ -2,6 +2,7 @@
 #include "Error/DeviceError.hpp"
 #include <charconv>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <system_error>
@@ -11,19 +12,23 @@ namespace {
 
 using Json = nlohmann::json;
 
-Json readCatalogFile(const fs::path& path) {
-  std::ifstream file(path);
+std::string readCatalogFile(const fs::path& path) {
+  std::ifstream file(path, std::ios::binary);
   if (!file) {
     throw DeviceError("Could not open catalog {}.", path.string());
   }
+  return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
+
+Json parseCatalog(const std::string_view text, const std::string_view name) {
   try {
-    auto document = Json::parse(file);
+    auto document = Json::parse(text);
     if (document.at("schemaVersion") != 1 || !document.at("schemaVersion").is_number_integer()) {
-      throw DeviceError("Unsupported catalog schema version in {}.", path.string());
+      throw DeviceError("Unsupported catalog schema version in {}.", name);
     }
     return document;
   } catch (const Json::exception& error) {
-    throw DeviceError("Could not read catalog {}: {}", path.string(), error.what());
+    throw DeviceError("Could not read catalog {}: {}", name, error.what());
   }
 }
 
@@ -169,7 +174,15 @@ void loadFirmware(const Json& manifest, std::span<DeviceProfile> profiles) {
 }  // namespace
 
 DeviceCatalog DeviceCatalog::load(const fs::path& devices, const fs::path& firmware) {
-  const auto deviceFile = readCatalogFile(devices);
+  return parse(readCatalogFile(devices), firmware.empty() ? std::string{} : readCatalogFile(firmware), devices.string(), firmware.string());
+}
+
+DeviceCatalog DeviceCatalog::parse(
+    const std::string_view devices,
+    const std::string_view firmware,
+    const std::string_view devicesName,
+    const std::string_view firmwareName) {
+  const auto deviceFile = parseCatalog(devices, devicesName);
   try {
     std::vector<DeviceProfile> profiles;
     for (const auto& entry : arrayField(deviceFile, "models")) {
@@ -180,7 +193,7 @@ DeviceCatalog DeviceCatalog::load(const fs::path& devices, const fs::path& firmw
       profiles.push_back(std::move(profile));
     }
     if (!firmware.empty()) {
-      loadFirmware(readCatalogFile(firmware), profiles);
+      loadFirmware(parseCatalog(firmware, firmwareName), profiles);
     }
     DeviceCatalog catalog(std::move(profiles));
     for (const auto& profile : catalog.profiles()) {

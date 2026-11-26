@@ -1,21 +1,22 @@
 #include "App.hpp"
-#include "Error/BackupError.hpp"
-#include "Error/DeviceError.hpp"
 #include "CommandLine.hpp"
 #include "CpiProfileOutput.hpp"
-#include "platform/posix/FileDescriptor.hpp"
+#include "Error/BackupError.hpp"
+#include "Error/DeviceError.hpp"
+#include "core/application/FlashBackup.hpp"
+#include "core/application/Status.hpp"
 #include "core/device/ButtonAssignments.hpp"
 #include "core/device/ButtonSlots.hpp"
 #include "core/device/ClickProgramming.hpp"
 #include "core/device/CpiProfile.hpp"
 #include "core/device/DeviceCatalog.hpp"
 #include "core/device/FirmwareRecovery.hpp"
-#include "core/application/FlashBackup.hpp"
 #include "core/device/KeyResponse.hpp"
 #include "core/device/Lighting.hpp"
 #include "core/device/ReportingRate.hpp"
 #include "core/device/SensorCalibration.hpp"
-#include "core/application/Status.hpp"
+#include "platform/macos/DeviceCatalogResources.hpp"
+#include "platform/posix/FileDescriptor.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
 #include <concepts>
@@ -23,6 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
+#include <optional>
 #include <poll.h>
 #include <sys/stat.h>
 #include <system_error>
@@ -152,8 +154,50 @@ i32 runCommand(const EnterBootloaderCommand& /*unused*/) {
   return 0;
 }
 
+// Uses the only model with bundled firmware for the mode, so previews work without a mouse.
+// With several candidates, the connected mouse selects the model.
+template <typename Identify>
+  requires std::invocable<const Identify&>
+std::string bundledFirmwareModel(const FlashFormat mode, const Identify& identify) {
+  std::vector<std::string_view> models;
+  for (const auto& profile : bundledDeviceCatalog().profiles()) {
+    if (std::ranges::any_of(
+            profile.flashLayouts, [&](const FlashLayout& layout) { return layout.format == mode && layout.recoveryImage; })) {
+      models.push_back(profile.id);
+    }
+  }
+  if (models.size() == 1) {
+    return std::string{models.front()};
+  }
+  if (auto model = identify()) {
+    return std::move(*model);
+  }
+  throw DeviceError("Could not select the bundled firmware. Connect one supported mouse or pass a verified FIRMWARE image.");
+}
+
+RecoveryImage recoveryImage(const RecoverCommand& command) {
+  if (!command.path.empty()) {
+    return RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  }
+  return bundledRecoveryImage(bundledFirmwareModel(command.mode, identifyRecoveryModel), command.mode);
+}
+
+RecoveryImage recoveryImage(const SwitchModeCommand& command) {
+  if (!command.path.empty()) {
+    return RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  }
+  const auto connectedModel = []() -> std::optional<std::string> {
+    const auto statuses = scanDevices();
+    if (statuses.size() != 1 || !statuses.front().identity) {
+      return std::nullopt;
+    }
+    return statuses.front().identity->modelId;
+  };
+  return bundledRecoveryImage(bundledFirmwareModel(command.mode, connectedModel), command.mode);
+}
+
 i32 runCommand(const RecoverCommand& command) {
-  const auto image = RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  const auto image = recoveryImage(command);
   const auto& model = image.device().modelName;
   if (!command.apply) {
     fmt::println(
@@ -171,7 +215,7 @@ i32 runCommand(const RecoverCommand& command) {
 }
 
 i32 runCommand(const SwitchModeCommand& command) {
-  const auto image = RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+  const auto image = recoveryImage(command);
   const auto& model = image.device().modelName;
   if (!command.apply) {
     fmt::println("Verified {} {} firmware. Use --apply to switch modes and load factory settings.", model, image.modeName());

@@ -16,9 +16,6 @@ add_executable(open_blood_tests
 target_link_libraries(open_blood_tests PRIVATE open_blood_engine CLI11::CLI11 GTest::gtest_main absl::cleanup)
 target_precompile_headers(open_blood_tests PRIVATE "${PCH_HEADER}")
 apply_target_flags_for_stacktrace(open_blood_tests)
-foreach(catalog IN ITEMS devices.json firmware.json)
-  configure_file("${PROJECT_SOURCE_DIR}/resources/${catalog}" "resources/${catalog}" COPYONLY)
-endforeach()
 configure_file(fixtures/devices.json fixtures/devices.json COPYONLY)
 target_compile_definitions(open_blood_tests PRIVATE OPEN_BLOOD_DEVICE_FIXTURE="${CMAKE_CURRENT_BINARY_DIR}/fixtures/devices.json")
 

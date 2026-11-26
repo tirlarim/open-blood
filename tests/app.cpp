@@ -36,6 +36,19 @@ TEST(CommandLine, RecoveryOnlyWritesWhenExplicitlyRequested) {
   EXPECT_TRUE(std::get<RecoverCommand>(apply).apply);
 }
 
+TEST(CommandLine, FirmwareFilesAreOptional) {
+  const std::array recoverArgs{"bloody", "recover", "--mode", "click"};
+  const auto recover = parseCommandLine(static_cast<i32>(recoverArgs.size()), recoverArgs.data());
+  ASSERT_TRUE(std::holds_alternative<RecoverCommand>(recover));
+  EXPECT_TRUE(std::get<RecoverCommand>(recover).path.empty());
+  EXPECT_EQ(std::get<RecoverCommand>(recover).mode, FlashFormat::clickProgramming);
+
+  const std::array switchArgs{"bloody", "switch-mode", "key"};
+  const auto switchMode = parseCommandLine(static_cast<i32>(switchArgs.size()), switchArgs.data());
+  ASSERT_TRUE(std::holds_alternative<SwitchModeCommand>(switchMode));
+  EXPECT_TRUE(std::get<SwitchModeCommand>(switchMode).path.empty());
+}
+
 TEST(CommandLine, ParsesRecoveryMode) {
   const std::array clickArgs{"bloody", "recover", __FILE__, "--mode", "click"};
   const auto parsed = parseCommandLine(static_cast<i32>(clickArgs.size()), clickArgs.data());
@@ -72,6 +85,12 @@ namespace {
 
 TEST(App, ShowsHelp) {
   const std::array argv{"bloody", "--help"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
+}
+
+TEST(App, PreviewsBundledRecoveryFirmwareWithoutADevice) {
+  // The catalog bundles one model, so the preview selects it without opening a device.
+  const std::array argv{"bloody", "recover", "--mode", "click"};
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
 }
 

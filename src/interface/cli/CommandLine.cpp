@@ -167,15 +167,16 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto* restart = cli.add_subcommand("restart", "Restart the mouse and report its USB state");
   const auto* enterBootloader = cli.add_subcommand("enter-bootloader", "Restart a supported mouse in its firmware loader");
   auto* recover = cli.add_subcommand("recover", "Validate or restore verified factory firmware");
-  recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image")->required()->check(CLI::ExistingFile);
+  recover->add_option("FIRMWARE", firmwarePath, "Verified WorkShop .sn8encode5 factory image (default: the bundled image)")
+      ->check(CLI::ExistingFile);
   recover->add_option("--mode", recoveryMode, "Programming mode to restore")
       ->check(CLI::IsMember(kProgrammingModes))
       ->capture_default_str();
   recover->add_flag("--apply", applyRecovery, "Restore the verified image (overwrites saved settings)");
   auto* switchProgrammingMode = cli.add_subcommand("switch-mode", "Switch the mouse between Key and Click Programming");
   switchProgrammingMode->add_option("MODE", switchMode, "Programming mode to install")->required()->check(CLI::IsMember(kProgrammingModes));
-  switchProgrammingMode->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image")
-      ->required()
+  switchProgrammingMode
+      ->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image (default: the bundled image)")
       ->check(CLI::ExistingFile);
   switchProgrammingMode->add_flag("--apply", applySwitchMode, "Switch modes and overwrite saved settings with factory defaults");
   backup->add_option("PATH", backupPath, "New file in an existing directory")

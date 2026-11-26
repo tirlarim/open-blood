@@ -233,7 +233,7 @@ toward unchecked items.
   - [x] Verify the transition from both programming modes on macOS.
     `bloody enter-bootloader` followed by `bloody recover --mode key|click`
     switches the A70 to the selected firmware.
-  - [x] Expose the complete transition as `bloody switch-mode MODE FIRMWARE --apply`.
+  - [x] Expose the complete transition as `bloody switch-mode MODE --apply`.
     The command validates the image first and uses the same USB port through
     bootloader entry, flash upload, and normal-mode verification.
 - [x] **Switch on-board button profiles in Full Key Programming.**
@@ -290,7 +290,16 @@ toward unchecked items.
     resuming after a USB reset.
   - [x] Verify native Click Programming recovery from `09da:d022`, including
     resuming after a USB reset and returning as `ff32:04ef`.
+  - [x] Build the verified factory images into the CLI. `recover` and
+    `switch-mode` use them unless a local image is passed.
   - See the [recovery procedure](docs/a70-recovery.md) for the factory images and Windows fallback.
+
+## Distribution
+
+- [x] **Ship the CLI as one executable.** `bloody` contains the device and
+  firmware catalogs and the verified recovery images, links only system
+  libraries, and needs no XPC service or resource files. Verified that a
+  copy in an empty directory previews both recovery images.
 
 ## macOS app
 
