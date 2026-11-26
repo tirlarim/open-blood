@@ -18,3 +18,4 @@ has been fixed and the matrix has been rerun.
 - [Apple Clang](apple-clang.md)
 - [LLVM stable](llvm-stable.md)
 - [LLVM trunk](llvm-trunk.md)
+- [CLion and CMake 4.5](clion.md)

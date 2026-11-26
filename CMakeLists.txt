@@ -1,5 +1,13 @@
 cmake_minimum_required(VERSION 4.4 FATAL_ERROR)
 
+# CLion 2026.3 cannot read the File API model of CMake 4.5 import std and
+# fails with "CMake File API: Index: 0". Load the project with CMake 4.4.
+if(DEFINED ENV{CLION_IDE} AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
+  message(WARNING
+      "CLion 2026.3 cannot load CMake ${CMAKE_VERSION} projects that import std. "
+      "Select the bundled CMake 4.4 in the CLion toolchain; see docs/compiler-notes/clion.md.")
+endif()
+
 if(PROJECT_CXX_TOOLCHAIN MATCHES "^llvm-")
   include("${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake/ConfigureImportStd.cmake")
   clang_prepare_import_std()

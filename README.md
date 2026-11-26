@@ -23,6 +23,10 @@ cmake --preset debug-native-llvm
 ctest --test-dir cmake-build-debug-native-llvm --output-on-failure
 ```
 
+In CLion, load the project with the bundled CMake 4.4. CLion 2026.3 fails
+to read the CMake 4.5 project model with `CMake File API: Index: 0`; see
+[CLion and CMake 4.5](docs/compiler-notes/clion.md).
+
 The `ob` module holds the engine and the `ob.cli` module holds the
 command-line interface. Each `.ixx` partition sits next to its `.cpp`
 implementation under `src/`. The XPC service's Objective-C++ code calls the
