@@ -346,6 +346,15 @@ toward unchecked items.
   Other settings, programming mode changes, and catalog firmware recovery
   through the GUI still need verification.
 
+## Linux app
+
+- [x] **Carry the service protocol on D-Bus.** `open-blood-service` runs
+  on the session bus as `com.tirlarim.OpenBlood`, starts on demand, and
+  exits when idle. Verified on Ubuntu 26.04 with the A70: scan and settings
+  reads, and a brightness write through `device.apply`.
+- [ ] **Build the Qt Quick app.** Design concepts come first; the app then
+  talks to the D-Bus service.
+
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in
 [PROTOCOL.md](PROTOCOL.md). See [WORKSHOP_UI.md](WORKSHOP_UI.md) for the original

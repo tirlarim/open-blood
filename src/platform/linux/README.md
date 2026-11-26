@@ -8,3 +8,6 @@ lock in [`platform/posix`](../posix/).
 
 Install [`70-open-blood.rules`](../../../resources/packaging/linux/70-open-blood.rules)
 in `/etc/udev/rules.d/` and replug the mouse to open it without root.
+
+The [D-Bus service](dbus/README.md) carries the service protocol for GUI
+clients on the session bus.

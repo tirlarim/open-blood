@@ -5,8 +5,9 @@ protocol. The engine implements it in
 [`ServiceRequests`](../src/core/application/ServiceRequests.ixx): a service
 passes each request to `handleServiceRequest` together with a
 `ServiceHost`, which reports client cancellation and, on macOS, Input
-Monitoring access. Each platform adds only the transport. The
-[macOS XPC service](../src/platform/macos/xpc/README.md) is the first.
+Monitoring access. Each platform adds only the transport: the
+[macOS XPC service](../src/platform/macos/xpc/README.md) and the
+[Linux D-Bus service](../src/platform/linux/dbus/README.md).
 
 ## Request and response
 

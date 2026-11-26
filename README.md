@@ -454,3 +454,11 @@ app's `Contents/XPCServices/` directory. Open an `NSXPCConnection` to
 send versioned JSON requests. The service uses the same device operations
 as the CLI. See the [client example](src/platform/macos/xpc/README.md) and the
 [method reference](docs/service-protocol.md).
+
+### Connect a Linux UI
+
+The Linux build also produces `open-blood-service`, which carries the
+same JSON protocol on the session bus as `com.tirlarim.OpenBlood`. The
+bus starts it on demand. See the
+[D-Bus service notes](src/platform/linux/dbus/README.md) for registering
+a development build and calling it.

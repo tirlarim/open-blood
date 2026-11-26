@@ -23,6 +23,7 @@ export import :core.device.Sn8RecoveryConfig;
 export import :error.BackupError;
 export import :error.DeviceError;
 export import :error.RequestError;
+export import :error.ServiceError;
 export import :platform.DeviceCatalogResources;
 export import :platform.FileRename;
 export import :platform.LogLocation;
