@@ -345,7 +345,8 @@ private struct DeviceWindow: View {
                     if CGRequestListenEventAccess() {
                         Task { await controller.refresh() }
                     } else {
-                        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app"))
+                        // Opens Privacy & Security → Input Monitoring rather than the Settings home page.
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")!)
                     }
                 }
                 .buttonStyle(.borderedProminent)
