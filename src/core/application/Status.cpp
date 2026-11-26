@@ -2,6 +2,9 @@ module;
 
 #include <fmt/format.h>
 #include <hidapi/hidapi.h>
+// MSVC does not let importers of tlr reach the ExceptionChain formatter from its
+// global module fragment, so units that log exception chains include it.
+#include <backtrace/errors/formatter.hpp>
 
 module ob;
 

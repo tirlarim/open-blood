@@ -2,6 +2,7 @@
   "version": 10,
   "include": [
     "external/cmake-helpers/presets/macos-modules.json",
-    "external/cmake-helpers/presets/linux-modules.json"
+    "external/cmake-helpers/presets/linux-modules.json",
+    "external/cmake-helpers/presets/windows-modules.json"
   ]
 }

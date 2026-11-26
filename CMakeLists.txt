@@ -8,14 +8,21 @@ if(DEFINED ENV{CLION_IDE} AND CMAKE_VERSION VERSION_GREATER_EQUAL 4.5)
       "Select the bundled CMake 4.4 in the CLion toolchain; see docs/compiler-notes/clion.md.")
 endif()
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake/ConfigureImportStd.cmake")
 if(PROJECT_CXX_TOOLCHAIN MATCHES "^llvm-")
-  include("${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake/ConfigureImportStd.cmake")
   clang_prepare_import_std()
+elseif(PROJECT_CXX_TOOLCHAIN STREQUAL "msvc")
+  msvc_prepare_import_std()
 endif()
 
 set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
-set(CMAKE_CXX_STANDARD 26 CACHE STRING "" FORCE)
+# CMake knows no C++26 mode for MSVC; C++23 selects /std:c++latest.
+if(PROJECT_CXX_TOOLCHAIN STREQUAL "msvc")
+  set(CMAKE_CXX_STANDARD 23 CACHE STRING "" FORCE)
+else()
+  set(CMAKE_CXX_STANDARD 26 CACHE STRING "" FORCE)
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 list(APPEND CMAKE_MODULE_PATH
@@ -47,10 +54,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
   clang_configure_linker()
   include(StaticLlvmRuntime)
   open_blood_link_llvm_runtime_statically()
+elseif(MSVC)
+  # The windows-msvc toolchain links the static CRT, so bloody.exe needs no
+  # Visual C++ redistributable.
 else()
   message(FATAL_ERROR
       "Apple Clang does not provide the matching dependency scanner required "
-      "by this CMake/Ninja module graph. Select an LLVM preset.")
+      "by this CMake/Ninja module graph. Select an LLVM or MSVC preset.")
 endif()
 # The Homebrew libc++ archives are built for the exact macOS of the build host,
 # so every C++ link warns that they target a newer version.
@@ -73,6 +83,9 @@ if(APPLE)
   find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
   set(platform_libraries "${IOKIT_FRAMEWORK}" "${COREFOUNDATION_FRAMEWORK}")
   set(other_platform_sources platform/linux platform/windows)
+elseif(WIN32)
+  set(platform_libraries cfgmgr32)
+  set(other_platform_sources platform/linux platform/macos platform/posix)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(platform_libraries "")
   set(other_platform_sources platform/macos platform/windows)
@@ -80,7 +93,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # ob:platform.linux.UsbSysfs. Code tests the standard __linux__ instead.
   add_compile_options(-Ulinux)
 else()
-  message(FATAL_ERROR "OpenBlood supports macOS and Linux builds; ${CMAKE_SYSTEM_NAME} is not implemented yet.")
+  message(FATAL_ERROR "OpenBlood supports macOS, Linux, and Windows builds; ${CMAKE_SYSTEM_NAME} is not implemented yet.")
 endif()
 
 # Compile the catalogs and the firmware images they reference into the engine,

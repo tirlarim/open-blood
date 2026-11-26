@@ -1,7 +1,7 @@
 # Open Blood
 
-A native engine and command-line client for A4Tech Bloody mice on macOS
-and Linux, with a macOS app. The
+A native engine and command-line client for A4Tech Bloody mice on macOS,
+Linux, and Windows, with a macOS app. The
 A70 is the currently supported model.
 See [FEATURES.md](FEATURES.md) for completed and planned work.
 The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
@@ -87,9 +87,22 @@ Replug the mouse after installing the rule.
 
 ### Windows
 
-The earlier header build of the core with MSVC on Windows no longer
-applies to the module build. See
-[C++ modules and public builds](ARCHITECTURE.md#c-modules-and-public-builds).
+The Windows presets use MSVC from Visual Studio 2022 17.6 or later with
+Ninja, CMake 4.4 or later, and vcpkg. Run CMake from a Developer
+PowerShell, which provides `cl.exe` and the Windows SDK. CLion and Visual
+Studio set up that environment when they open the CMake project.
+
+```powershell
+winget install Kitware.CMake Ninja-build.Ninja Git.Git
+cmake --preset debug-native-msvc
+cmake --build cmake-build-debug-native-msvc
+ctest --test-dir cmake-build-debug-native-msvc --output-on-failure
+```
+
+Native presets build for the developer environment's target architecture,
+ARM64 or x64. `bloody.exe` links the static CRT and needs no Visual C++
+redistributable. Windows lets HID clients open the mouse's vendor
+collection without extra permissions.
 
 ## Check device status
 

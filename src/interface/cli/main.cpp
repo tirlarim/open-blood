@@ -1,3 +1,7 @@
+// MSVC does not let importers of tlr reach the ExceptionChain formatter from its
+// global module fragment, so this unit includes it.
+#include <backtrace/errors/formatter.hpp>
+
 import std;
 import foundation;
 import ob;

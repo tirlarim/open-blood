@@ -310,7 +310,10 @@ toward unchecked items.
   [udev rule](resources/packaging/linux/70-open-blood.rules) grants the
   session user access to the hidraw device. Recovery and mode switching
   are not yet verified on Linux.
-- [ ] **Build and run the CLI on Windows.**
+- [x] **Build and run the CLI on Windows.** Verified on Windows 11 ARM64
+  with MSVC and the A70: status and settings reads, a brightness write, and
+  a flash backup identical to the macOS one. `bloody.exe` links the static
+  CRT. Recovery and mode switching are not yet verified on Windows.
 - [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
   drag-to-install image with a branded background and an Applications
   link. The app is signed ad hoc by default.

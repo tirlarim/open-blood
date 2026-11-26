@@ -95,6 +95,8 @@ std::optional<u32> HidConnection::locationId() const {
   return std::nullopt;
 #elif defined(__linux__)
   return hidrawLocationId(path_);
+#elif defined(_WIN32)
+  return hidLocationId(path_);
 #else
   return std::nullopt;
 #endif

@@ -1,7 +1,6 @@
 #include <cstdlib>
 #include <fmt/format.h>
 #include <gtest/gtest.h>
-#include <unistd.h>
 
 import std;
 import foundation;
@@ -14,7 +13,8 @@ class TemporaryDirectory {
 public:
   TemporaryDirectory()
       // CTest runs each test in its own process, possibly in parallel.
-      : path_(fs::temp_directory_path() / fmt::format("open-blood-logs-{}", getpid())) {
+      : path_(fs::temp_directory_path() /
+              fmt::format("open-blood-logs-{}", ::testing::UnitTest::GetInstance()->current_test_info()->name())) {
     fs::remove_all(path_);
     fs::create_directories(path_);
   }

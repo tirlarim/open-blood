@@ -202,11 +202,11 @@ inline constexpr usize kCpiPresetWords = 3;
 inline constexpr usize kCpiReportRateWord = 30;
 inline constexpr usize kCpiSensorCalibrationWord = 31;
 inline constexpr std::array<std::pair<u16, u8>, 5> kReportingRates{{
-    {125, 0x08},
-    {250, 0x04},
-    {500, 0x02},
-    {1000, 0x01},
-    {2000, 0x11},
+    {u16{125}, u8{0x08}},
+    {u16{250}, u8{0x04}},
+    {u16{500}, u8{0x02}},
+    {u16{1000}, u8{0x01}},
+    {u16{2000}, u8{0x11}},
 }};
 inline constexpr usize kWorkShopCpiPresetCount = 5;
 inline constexpr usize kMaxCpiPresets = 8;

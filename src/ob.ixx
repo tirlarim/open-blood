@@ -31,6 +31,12 @@ export import :platform.macos.CFPtr;
 export import :platform.macos.RegistryObject;
 #elif defined(__linux__)
 export import :platform.linux.UsbSysfs;
+#elif defined(_WIN32)
+export import :platform.windows.UsbLocation;
 #endif
+#if defined(_WIN32)
+export import :platform.windows.DeviceLock;
+#else
 export import :platform.posix.DeviceLock;
 export import :platform.posix.FileDescriptor;
+#endif

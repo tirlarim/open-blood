@@ -14,6 +14,9 @@ inline constexpr std::string_view kHidAccessHint = "";
 inline constexpr std::string_view kOperatingSystem = "Linux";
 inline constexpr std::string_view kHidAccessHint =
     " Install resources/packaging/linux/70-open-blood.rules so that the session user can open the hidraw device.";
+#elif defined(_WIN32)
+inline constexpr std::string_view kOperatingSystem = "Windows";
+inline constexpr std::string_view kHidAccessHint = "";
 #endif
 
 struct UsbDevice {

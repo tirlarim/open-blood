@@ -1,13 +1,7 @@
 module;
 
-#include <absl/cleanup/cleanup.h>
-#include <cerrno>
-#include <csignal>
 #include <cstdio>
 #include <fmt/format.h>
-#include <poll.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
 module ob.cli;
 
@@ -16,35 +10,14 @@ import ob;
 namespace ob {
 namespace {
 
-volatile std::sig_atomic_t flashInterrupted = 0;
-
-void interruptFlashOperation(i32) {
-  flashInterrupted = 1;
-}
-
 bool isFlashInterrupted() {
-  return flashInterrupted != 0;
-}
-
-struct sigaction installFlashInterruptHandler(i32 signal) {
-  struct sigaction action{};
-  action.sa_handler = interruptFlashOperation;
-  sigemptyset(&action.sa_mask);
-  struct sigaction previous{};
-  if (sigaction(signal, &action, &previous) != 0) {
-    throw DeviceError("Could not install a flash interrupt handler: {}.", std::error_code(errno, std::generic_category()).message());
-  }
-  return previous;
+  return isConsoleInterrupted();
 }
 
 template <typename Action>
   requires std::invocable<const Action&>
 auto withFlashInterrupts(const Action& action) {
-  flashInterrupted = 0;
-  const auto previousInterrupt = installFlashInterruptHandler(SIGINT);
-  const auto restoreInterrupt = absl::Cleanup([&] { sigaction(SIGINT, &previousInterrupt, nullptr); });
-  const auto previousTermination = installFlashInterruptHandler(SIGTERM);
-  const auto restoreTermination = absl::Cleanup([&] { sigaction(SIGTERM, &previousTermination, nullptr); });
+  const InterruptHandlers handlers;
   return std::invoke(action);
 }
 
@@ -54,56 +27,21 @@ void checkBackupInterruption() {
   }
 }
 
-void writeBackup(const std::string& path, const std::span<const std::byte> image) {
-  std::string temporary = path + ".partial.XXXXXX";
-  FileDescriptor file(mkstemp(temporary.data()));
-  if (file.get() < 0) {
-    throw BackupError(
-        "Could not create a temporary backup next to {}: {}.", path, std::error_code(errno, std::generic_category()).message());
-  }
-  auto removePartial = absl::Cleanup([&] { unlink(temporary.c_str()); });
-
-  usize written = 0;
-  while (written < image.size()) {
-    checkBackupInterruption();
-    const auto size = write(file.get(), image.data() + written, image.size() - written);
-    if (size < 0 && errno == EINTR) {
-      continue;
-    }
-    if (size <= 0) {
-      const auto error = size == 0 ? EIO : errno;
-      throw BackupError("Could not write backup {}: {}.", path, std::error_code(error, std::generic_category()).message());
-    }
-    written += static_cast<usize>(size);
-  }
-  if (fsync(file.get()) != 0) {
-    throw BackupError("Could not sync backup {}: {}.", path, std::error_code(errno, std::generic_category()).message());
-  }
-  if (file.close() != 0) {
-    throw BackupError("Could not close backup {}: {}.", path, std::error_code(errno, std::generic_category()).message());
-  }
-
-  checkBackupInterruption();
-  if (const auto error = renameNoReplace(temporary, path)) {
-    throw BackupError("Could not publish backup {}: {}.", path, error.message());
-  }
-  std::move(removePartial).Cancel();
-}
-
 i32 runCommand(const BackupCommand& command) {
   const auto& path = command.path;
-  struct stat existing{};
-  if (lstat(path.c_str(), &existing) == 0) {
+  std::error_code error;
+  // symlink_status also reports a dangling link at the destination.
+  if (const auto existing = fs::symlink_status(path, error); fs::exists(existing)) {
     throw BackupError("Backup destination already exists: {}.", path);
   }
-  if (errno != ENOENT) {
-    throw BackupError("Could not check backup destination {}: {}.", path, std::error_code(errno, std::generic_category()).message());
+  if (error && error != std::errc::no_such_file_or_directory) {
+    throw BackupError("Could not check backup destination {}: {}.", path, error.message());
   }
 
   withFlashInterrupts([&] {
     const auto image = readFlashBackup(isFlashInterrupted);
     checkBackupInterruption();
-    writeBackup(path, image);
+    writeBackupFile(path, image, checkBackupInterruption);
     fmt::println("Saved {} bytes after two matching reads to {}", image.size(), path);
   });
   return 0;
@@ -382,36 +320,6 @@ i32 runCommand(const SensorCalibrationSetCommand& command) {
   withFlashInterrupts([&] { saveSensorCalibration(command.level, isFlashInterrupted); });
   fmt::println("Saved and applied sensor calibration level {}", command.level);
   return 0;
-}
-
-void waitForCalibrationEnter() {
-  pollfd input{.fd = STDIN_FILENO, .events = POLLIN, .revents = 0};
-  while (!isFlashInterrupted()) {
-    // Use a bounded wait so a signal between checking the flag and polling still cancels.
-    const auto ready = poll(&input, 1, 100);
-    if (ready == 0 || (ready < 0 && errno == EINTR)) {
-      continue;
-    }
-    if (ready < 0) {
-      throw DeviceError("Could not wait for calibration input: {}.", std::error_code(errno, std::generic_category()).message());
-    }
-    if (isFlashInterrupted()) {
-      break;
-    }
-
-    char character{};
-    const auto count = read(STDIN_FILENO, &character, sizeof(character));
-    if (count == 0) {
-      throw DeviceError("Sensor calibration cancelled because input closed.");
-    }
-    if (count < 0 && errno != EINTR) {
-      throw DeviceError("Could not read calibration input: {}.", std::error_code(errno, std::generic_category()).message());
-    }
-    if (count == 1 && character == '\n') {
-      return;
-    }
-  }
-  throw DeviceError("Sensor calibration interrupted.");
 }
 
 i32 runCommand(const SensorCalibrationAutoCommand& command) {

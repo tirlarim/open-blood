@@ -369,7 +369,7 @@ ButtonActionWords encodeOfficeAction(std::vector<std::byte>& record, const Offic
     return {storeButtonProfileSequence(record, sequence->words), kButtonNoAction};
   }
   if (action == OfficeAction::deleteKey) {
-    return {kKeyboardPress | kDeleteKeyUsage, kKeyboardRelease | kDeleteKeyUsage};
+    return {static_cast<u16>(kKeyboardPress | kDeleteKeyUsage), static_cast<u16>(kKeyboardRelease | kDeleteKeyUsage)};
   }
   throw DeviceError("Unrecognized Office Hot Keys action.");
 }
