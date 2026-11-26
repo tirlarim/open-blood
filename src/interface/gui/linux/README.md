@@ -53,6 +53,10 @@ layout.
 In Left Click Programming the service reads only the click settings, so
 the window shows buttons 1, N, and 3 and the left/right swap.
 
+In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
+make the mouse ignore slow movement. See
+[Known issues](../../../../README.md#known-issues).
+
 ## Code
 
 | File | Role |

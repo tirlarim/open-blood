@@ -253,7 +253,8 @@ On the A70 with firmware `0x13`, `report-rate` shows the active device
 setting and the saved startup rate. `report-rate-set` accepts 125, 250,
 500, 1000, or 2000 Hz and requires a valid, enabled custom CPI profile.
 It verifies the saved profile and confirms the active rate without
-changing the selected CPI preset.
+changing the selected CPI preset. In a virtual machine, use a low rate;
+see [Known issues](#known-issues).
 
 ## Read and set manual sensor calibration
 
@@ -410,6 +411,23 @@ the flash before resetting.
 
 For an A70 that appears as `09da:d022`, follow the
 [bootloader recovery procedure](docs/a70-recovery.md).
+
+## Known issues
+
+### Slow movement is lost at 2000 Hz in a virtual machine
+
+When the mouse is passed through to a virtual machine with a 2000 Hz
+reporting rate, slow and steady movement does not move the pointer at
+all. Fast movement moves it, but it stops again as soon as the movement
+slows down. This happens whether or not OpenBlood is running.
+
+Seen on 2026-11-26 with the A70 passed through by UTM (QEMU, Apple
+silicon) to Ubuntu 26.04: 2000 Hz was nearly unusable and 125 Hz worked
+normally. The emulated USB controller probably cannot keep up with the
+interrupt rate, so the guest drops small motion reports. Set a low
+reporting rate, such as 125 or 250 Hz, before passing the mouse to a
+virtual machine, and restore it afterwards. Older or slower hosts may
+need the same. Native installs have not shown the problem.
 
 ## Architecture
 
