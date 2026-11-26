@@ -1,7 +1,7 @@
 #include "ClickProgramming.hpp"
-#include "Error/DeviceError.hpp"
 #include "ProfileRecord.hpp"
 #include "core/commons/LittleEndian.hpp"
+#include "error/DeviceError.hpp"
 
 namespace ob {
 namespace {

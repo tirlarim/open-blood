@@ -1,5 +1,5 @@
 #include "SensorCalibration.hpp"
-#include "Error/DeviceError.hpp"
+#include "error/DeviceError.hpp"
 
 namespace ob {
 

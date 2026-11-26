@@ -1,9 +1,9 @@
 #include "CpiProfile.hpp"
-#include "Error/DeviceError.hpp"
 #include "ProfileRecord.hpp"
 #include "ReportingRate.hpp"
 #include "SensorCalibration.hpp"
 #include "core/commons/LittleEndian.hpp"
+#include "error/DeviceError.hpp"
 #include <limits>
 #include <utility>
 

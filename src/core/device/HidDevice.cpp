@@ -3,7 +3,6 @@
 #include "ButtonSlots.hpp"
 #include "ClickProgramming.hpp"
 #include "CpiProfile.hpp"
-#include "Error/DeviceError.hpp"
 #include "FirmwareRecovery.hpp"
 #include "KeyResponse.hpp"
 #include "Lighting.hpp"
@@ -12,6 +11,7 @@
 #include "Sn8RecoveryConfig.hpp"
 #include "core/application/Status.hpp"
 #include "core/commons/LittleEndian.hpp"
+#include "error/DeviceError.hpp"
 #include <absl/cleanup/cleanup.h>
 #include <thread>
 #include <utility>

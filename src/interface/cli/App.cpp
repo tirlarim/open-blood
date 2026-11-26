@@ -1,8 +1,6 @@
 #include "App.hpp"
 #include "CommandLine.hpp"
 #include "CpiProfileOutput.hpp"
-#include "Error/BackupError.hpp"
-#include "Error/DeviceError.hpp"
 #include "core/application/FlashBackup.hpp"
 #include "core/application/Status.hpp"
 #include "core/device/ButtonAssignments.hpp"
@@ -15,6 +13,8 @@
 #include "core/device/Lighting.hpp"
 #include "core/device/ReportingRate.hpp"
 #include "core/device/SensorCalibration.hpp"
+#include "error/BackupError.hpp"
+#include "error/DeviceError.hpp"
 #include "platform/macos/DeviceCatalogResources.hpp"
 #include "platform/posix/FileDescriptor.hpp"
 #include <absl/cleanup/cleanup.h>

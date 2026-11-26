@@ -1,5 +1,5 @@
 #include "HidConnection.hpp"
-#include "Error/DeviceError.hpp"
+#include "error/DeviceError.hpp"
 #include <algorithm>
 #include <hidapi/hidapi.h>
 #include <iterator>

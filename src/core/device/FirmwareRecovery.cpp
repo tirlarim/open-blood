@@ -1,8 +1,8 @@
 #include "FirmwareRecovery.hpp"
 #include "DeviceCatalog.hpp"
-#include "Error/DeviceError.hpp"
 #include "Sn8RecoveryConfig.hpp"
 #include "core/commons/LittleEndian.hpp"
+#include "error/DeviceError.hpp"
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
 #include <algorithm>

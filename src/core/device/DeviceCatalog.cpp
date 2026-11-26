@@ -1,5 +1,5 @@
 #include "DeviceCatalog.hpp"
-#include "Error/DeviceError.hpp"
+#include "error/DeviceError.hpp"
 #include <charconv>
 #include <fstream>
 #include <iterator>
