@@ -1065,7 +1065,11 @@ on `ff32:04ef` firmware `0x13` with an enabled custom profile.
 On the A70, the CLI assigned M-Right key to `N` and four combos to
 `3`. With the swap off, the physical left button sent one right-click
 pair in `N` and four left-click pairs in `3` immediately after applying
-the assignments. After enabling the swap and restarting, mode `1`
+the assignments. The right-button press and release reports were 66 ms
+apart in the CLI test and 138 ms apart in the earlier WorkShop-programmed
+test. The capture recorded HID report times only.
+
+After enabling the swap and restarting, mode `1`
 sent Button 2 from the physical left button and Button 1 from the
 physical right button. Mode `3` then ran the four-click sequence
 from the physical right button.

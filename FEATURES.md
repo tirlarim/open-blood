@@ -194,6 +194,14 @@ prototype and WorkShop captures record progress toward unchecked items.
       click sequence for preset 5, and the click and key sequence for
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
+- [ ] **Custom keyboard shortcuts in Full Key Programming.** WorkShop
+  **Keyboard…** can assign one key with any combination of Windows, Ctrl,
+  Alt, and Shift. See the [Keyboard dialog](WORKSHOP_UI.md#built-in-action-choices).
+  - [ ] **Read.** Capture a multi-modifier assignment during WorkShop Apply
+    and decode it from the saved button table.
+  - [ ] **Write.** Encode a selected key and modifiers, then verify the
+    emitted key and modifier press and release reports after reconnecting
+    with WorkShop closed.
 - [x] **Basic Click Programming.** Support the bundled WorkShop presets
   for `N` and `3`: **A-Left key double hit**, **A-Left key triple hit**,
   **A-Left key four combos**, and **M-Right key**. The physical `1`
