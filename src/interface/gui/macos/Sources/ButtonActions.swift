@@ -36,11 +36,11 @@ enum AssignmentCategory: String, CaseIterable, Identifiable {
                 ("scroll-down", "Scroll down", "arrow.down")
             ])
         case .sensitivity:
-            options([
-                ("up", "CPI up", "plus.circle"),
-                ("down", "CPI down", "minus.circle"),
-                ("cycle", "Cycle CPI presets", "arrow.clockwise")
-            ])
+            [
+                ButtonCommand(id: "up", label: "CPI Up", category: self, icon: "plus.circle", editorLabel: "Next CPI preset"),
+                ButtonCommand(id: "down", label: "CPI Down", category: self, icon: "minus.circle", editorLabel: "Previous CPI preset"),
+                ButtonCommand(id: "cycle", label: "Cycle CPI presets", category: self, icon: "arrow.clockwise")
+            ]
         case .windowsShortcuts:
             options([
                 ("cut", "Cut (Ctrl+X)", "scissors"),
@@ -103,6 +103,15 @@ struct ButtonCommand: Equatable, Identifiable {
     let label: String
     let category: AssignmentCategory
     let icon: String
+    let editorLabel: String
+
+    init(id: String, label: String, category: AssignmentCategory, icon: String, editorLabel: String? = nil) {
+        self.id = id
+        self.label = label
+        self.category = category
+        self.icon = icon
+        self.editorLabel = editorLabel ?? label
+    }
 
     static let cycleButtonPresets = Self(
         id: "cycle-button-presets", label: "Cycle button presets", category: .mouse, icon: "arrow.clockwise"

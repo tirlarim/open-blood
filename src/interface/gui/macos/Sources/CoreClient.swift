@@ -197,6 +197,7 @@ struct CoreButtons: Decodable {
     struct Input: Decodable {
         let label: String
         let keyboardUsage: UInt8?
+        let cpiAction: String?
     }
 
     let preset: Int

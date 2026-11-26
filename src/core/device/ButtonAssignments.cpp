@@ -152,6 +152,28 @@ std::optional<u8> decodeKeyboardUsage(const std::span<const std::byte> record, c
   return std::nullopt;
 }
 
+struct CpiPresetAction {
+  u16 word;
+  std::string_view label;
+};
+
+constexpr std::array kCpiPresetActions{
+    CpiPresetAction{kButtonCpiUp, "CPI+"},
+    CpiPresetAction{kButtonCpiDown, "CPI-"},
+    CpiPresetAction{kButtonCpiCycle, "CPI Cycling"},
+};
+
+std::optional<ButtonCpiAction> decodeCpiPresetAction(const ButtonActionWords& words) {
+  if (words.release && words.release != kButtonNoAction) {
+    return std::nullopt;
+  }
+  const auto action = std::ranges::find(kCpiPresetActions, words.press, &CpiPresetAction::word);
+  if (action == kCpiPresetActions.end()) {
+    return std::nullopt;
+  }
+  return static_cast<ButtonCpiAction>(action - kCpiPresetActions.begin());
+}
+
 std::optional<usize> mouseButtonIndex(const u16 press, const u16 release) {
   for (usize index = 0; index < kMouseActionNames.size(); ++index) {
     const auto mask = 1u << index;
@@ -318,12 +340,6 @@ std::string describeNonKeyboardAction(const std::span<const std::byte> record, c
         return "No Setting";
       case kButtonProfileSwitch:
         return "Profile switch";
-      case kButtonCpiUp:
-        return "CPI+";
-      case kButtonCpiDown:
-        return "CPI-";
-      case kButtonCpiCycle:
-        return "CPI Cycling";
       case kButtonReverseY:
         return "Reverse Y-axis";
       case kButtonScrollUp:
@@ -391,12 +407,11 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       }
       break;
     case ButtonActionKind::cpi: {
-      constexpr std::array words{kButtonCpiUp, kButtonCpiDown, kButtonCpiCycle};
       if (action.value == std::to_underlying(ButtonCpiAction::hold) && supportsSniper(input)) {
         return {kButtonSniperPress, kButtonSniperRelease};
       }
-      if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < words.size()) {
-        return {words[action.value], kButtonNoAction};
+      if (input != ButtonInput::right && input != ButtonInput::middle && !wheel && action.value < kCpiPresetActions.size()) {
+        return {kCpiPresetActions[action.value].word, kButtonNoAction};
       }
       break;
     }
@@ -478,10 +493,20 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
     const auto input = static_cast<ButtonInput>(index);
     const auto words = readAction(record, isWheel(input) ? wheel : buttons, input);
     const auto usage = decodeKeyboardUsage(record, words);
+    const auto cpiAction = decodeCpiPresetAction(words);
+    std::string label;
+    if (usage) {
+      label = keyboardName(*usage);
+    } else if (cpiAction) {
+      label = kCpiPresetActions[std::to_underlying(*cpiAction)].label;
+    } else {
+      label = describeNonKeyboardAction(record, words);
+    }
     result.inputs[index] = {
         .words = words,
-        .action = usage ? keyboardName(*usage) : describeNonKeyboardAction(record, words),
+        .action = std::move(label),
         .keyboardUsage = usage,
+        .cpiAction = cpiAction,
     };
   }
   return result;

@@ -304,17 +304,32 @@ TEST(ButtonAssignments, ReadsTheActiveTableWithButtonStatusFlags) {
   EXPECT_EQ(status->buttonTableIndex, 2);
 }
 
-TEST(ButtonAssignments, ReadsReverseYAxisAndEncodesCpiCycle) {
+TEST(ButtonAssignments, ReadsReverseYAxisAndEncodesCpiPresetActions) {
   auto record = makeButtonProfile();
   storeLittleEndianWord(record, (40 + 8) * kFlashWordSize, 0x260b);
   updateProfileChecksums(record);
-  const auto cpi = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::cpi, 2});
-  const auto cycleBinding = decodeButtonAssignments(cpi, true, 0).inputs[std::to_underlying(ButtonInput::topN)];
-  const auto reverseBinding = decodeButtonAssignments(cpi, true, 0).inputs[std::to_underlying(ButtonInput::forward)];
-  EXPECT_EQ(cycleBinding.words, (ButtonActionWords{0x2626, 0x262e}));
-  EXPECT_EQ(cycleBinding.action, "CPI Cycling");
+  const auto reverseBinding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(ButtonInput::forward)];
   EXPECT_EQ(reverseBinding.words, (ButtonActionWords{0x260b, 0x262e}));
   EXPECT_EQ(reverseBinding.action, "Reverse Y-axis");
+  EXPECT_FALSE(reverseBinding.cpiAction);
+
+  struct Sample {
+    ButtonCpiAction action;
+    u16 press;
+    std::string_view label;
+  };
+  constexpr std::array actions{
+      Sample{ButtonCpiAction::up, 0x2627, "CPI+"},
+      Sample{ButtonCpiAction::down, 0x2625, "CPI-"},
+      Sample{ButtonCpiAction::cycle, 0x2626, "CPI Cycling"},
+  };
+  for (const auto& [action, press, label] : actions) {
+    const auto cpi = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::cpi, std::to_underlying(action)});
+    const auto binding = decodeButtonAssignments(cpi, true, 0).inputs[std::to_underlying(ButtonInput::topN)];
+    EXPECT_EQ(binding.words, (ButtonActionWords{press, 0x262e}));
+    EXPECT_EQ(binding.cpiAction, action);
+    EXPECT_EQ(binding.action, label);
+  }
 }
 
 TEST(ButtonAssignments, EncodesTheHeldCpiOverrideForRightAndSideButtons) {

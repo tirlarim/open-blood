@@ -120,6 +120,7 @@ struct ButtonAssignment {
   ButtonActionWords words;
   std::string action;
   std::optional<u8> keyboardUsage;
+  std::optional<ButtonCpiAction> cpiAction;
 };
 
 struct ButtonAssignments {

@@ -334,6 +334,7 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
       inputs[kButtonInputNames[index]] = {
           {"label", input.action},
           {"keyboardUsage", nullable(input.keyboardUsage)},
+          {"cpiAction", input.cpiAction ? Json(kButtonCpiActionNames[std::to_underlying(*input.cpiAction)]) : Json(nullptr)},
           {"pressWord", input.words.press},
           {"releaseWord", nullable(input.words.release)},
       };

@@ -154,7 +154,7 @@ struct ButtonAssignmentSheet: View {
                                     .frame(width: 17)
                                     .foregroundStyle(isSelected ? OnePagePalette.accent : OnePagePalette.secondaryText)
                                     .accessibilityHidden(true)
-                                Text(command.label)
+                                Text(command.editorLabel)
                                 Spacer()
                                 if isSelected {
                                     Image(systemName: "checkmark")
