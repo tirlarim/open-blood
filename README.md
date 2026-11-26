@@ -28,7 +28,11 @@ command-line interface. Each `.ixx` partition sits next to its `.cpp`
 implementation under `src/`. The XPC service's Objective-C++ code calls the
 engine through the plain C++ header
 [`Requests.hpp`](src/platform/macos/xpc/Requests.hpp).
-The binaries link the libc++ of the selected Homebrew LLVM keg.
+The executables link the libc++ of the selected Homebrew LLVM keg
+statically and export no symbols, so Apple's libc++ in the same process
+stays separate. Homebrew builds that libc++ for the current macOS, so the
+app requires macOS 27. Linker warnings are hidden; configure with
+`-DVERBOSE_LINKAGE_WARNINGS=ON` to show them.
 
 The build script keeps Ninja output in a log. On failure it shows the
 last 30 lines and the path to the full log. Pass a CMake target as the

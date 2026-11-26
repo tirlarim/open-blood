@@ -15,8 +15,10 @@ list(APPEND CMAKE_MODULE_PATH
     "${CMAKE_CURRENT_SOURCE_DIR}/cmake"
 )
 
+# Homebrew builds the statically linked libc++ for the current macOS, and its
+# code may call any system API of that release.
 if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
-  set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0")
+  set(CMAKE_OSX_DEPLOYMENT_TARGET "27.0")
 endif()
 
 project(open_blood LANGUAGES CXX)
@@ -35,15 +37,17 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
   clang_enforce_homebrew_llvm()
   clang_assert_import_std_available()
   clang_configure_linker()
+  include(StaticLlvmRuntime)
+  open_blood_link_llvm_runtime_statically()
 else()
   message(FATAL_ERROR
       "Apple Clang does not provide the matching dependency scanner required "
       "by this CMake/Ninja module graph. Select an LLVM preset.")
 endif()
-if(VERBOSE_LINKAGE_WARNINGS)
-  foreach(_rpath IN LISTS CMAKE_BUILD_RPATH)
-    add_link_options("-Wl,-rpath,${_rpath}")
-  endforeach()
+# The Homebrew libc++ archives are built for the exact macOS of the build host,
+# so every C++ link warns that they target a newer version.
+if(NOT VERBOSE_LINKAGE_WARNINGS)
+  add_link_options("$<$<LINK_LANGUAGE:CXX,OBJCXX>:LINKER:-w>")
 endif()
 
 apply_global_cxx_cpu_tuning_flags()
@@ -171,6 +175,7 @@ apply_target_flags_for_stacktrace(bloody)
 generate_dSYM(bloody)
 
 enable_language(OBJCXX)
+open_blood_drop_llvm_runtime_implicit_libraries(OBJCXX)
 add_subdirectory(src/platform/macos/xpc)
 # The LLVM toolchain links its libc++ through global linker flags that swiftc
 # rejects. The Swift app links no C++ code, so its directory drops them.
