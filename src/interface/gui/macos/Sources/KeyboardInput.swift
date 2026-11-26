@@ -55,7 +55,7 @@ struct KeyboardKey: Equatable {
 
     func label(in layout: KeyboardLayout) -> String {
         guard let key = Self.keys.first(where: { $0.usage == usage }) else {
-            return Self.specialKeys.first(where: { $0.key == self })?.title ?? "Unknown key"
+            return Self.specialKeys.first(where: { $0.key == self })?.title ?? String(format: "Key 0x%02X", usage)
         }
         guard key.usesLayout, let label = layout.label(for: key.code(using: layout.keyboardType)) else {
             return key.title

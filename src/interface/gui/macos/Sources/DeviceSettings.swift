@@ -217,8 +217,11 @@ final class DeviceSettings {
         if input == draft.cycleButton { return .presetCycle }
         if let pending = draft.assignments[preset]?[input] { return pending }
         if input == saved.cycleButton { return .unassigned }
-        guard let label = buttonTables[preset]?.inputs[input.wireID]?.label else { return .stored("—") }
-        return .stored(label)
+        guard let binding = buttonTables[preset]?.inputs[input.wireID] else { return .stored("—") }
+        if let usage = binding.keyboardUsage {
+            return .keyboard(KeyboardBinding(key: KeyboardKey(usage: usage)))
+        }
+        return .stored(binding.label)
     }
 
     func assign(_ action: ButtonAssignment, to input: PreviewInput, in preset: Int) {

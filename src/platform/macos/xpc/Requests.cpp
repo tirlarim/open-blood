@@ -332,7 +332,11 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
     for (usize index = 0; index < assignments.inputs.size(); ++index) {
       const auto& input = assignments.inputs[index];
       inputs[kButtonInputNames[index]] = {
-          {"label", input.action}, {"pressWord", input.words.press}, {"releaseWord", nullable(input.words.release)}};
+          {"label", input.action},
+          {"keyboardUsage", nullable(input.keyboardUsage)},
+          {"pressWord", input.words.press},
+          {"releaseWord", nullable(input.words.release)},
+      };
     }
     return Json{{"preset", assignments.tableIndex + 1}, {"custom", assignments.customProfile}, {"inputs", std::move(inputs)}};
   }

@@ -94,7 +94,7 @@ return `{}` on success unless specified.
 | `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect` |
 | `lighting.setBrightness` | `level` | |
 | `lighting.setEffect` | `effect` ID from `service.info` | |
-| `buttons.get` | Optional `preset`, defaults to active | `preset`, `custom`, `inputs` keyed by button name with `label`, `pressWord`, `releaseWord` |
+| `buttons.get` | Optional `preset`, defaults to active | `preset`, `custom`, `inputs` keyed by button name with `label`, `keyboardUsage`, `pressWord`, `releaseWord` |
 | `buttons.presets` | | `active`, `enabledCount`, `storedCount` |
 | `buttons.selectPreset` | `preset` | |
 | `buttons.setEnabledCount` | `count` | `enabledCount` |
@@ -129,6 +129,9 @@ writes can already be saved, so re-read settings after applying a batch.
 
 In Full Key Programming, pass an input from `left`, `right`, `middle`,
 `forward`, `back`, `scroll-up`, `scroll-down`, `1`, `n`, or `3`.
+For a saved single-key assignment, `buttons.get` includes its numeric
+HID `keyboardUsage`. Other actions return `null` in that field. Use the
+usage to display the key in the current keyboard layout.
 Example for Back → Tab.
 
 ```json

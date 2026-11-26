@@ -119,6 +119,7 @@ struct ButtonActionWords {
 struct ButtonAssignment {
   ButtonActionWords words;
   std::string action;
+  std::optional<u8> keyboardUsage;
 };
 
 struct ButtonAssignments {

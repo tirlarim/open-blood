@@ -208,8 +208,11 @@ TEST(ButtonAssignments, EncodesACompleteKeyboardTapForTheWheel) {
   const auto changed = makeButtonAssignmentRecord(record, 0, ButtonInput::scrollUp, {ButtonActionKind::keyboard, 0x42});
   const auto scrollUp = std::to_underlying(ButtonInput::scrollUp);
   const auto scrollDown = std::to_underlying(ButtonInput::scrollDown);
-  EXPECT_EQ(decodeButtonAssignments(changed, true, 0).inputs[scrollUp].action, "Keyboard f9");
-  EXPECT_EQ(decodeButtonAssignments(changed, true, 0).inputs[scrollDown].action, "Scroll Down");
+  const auto assignments = decodeButtonAssignments(changed, true, 0);
+  EXPECT_EQ(assignments.inputs[scrollUp].action, "Keyboard f9");
+  EXPECT_EQ(assignments.inputs[scrollUp].keyboardUsage, u8{0x42});
+  EXPECT_EQ(assignments.inputs[scrollDown].action, "Scroll Down");
+  EXPECT_FALSE(assignments.inputs[scrollDown].keyboardUsage);
   EXPECT_EQ(decodeButtonAssignments(changed, true, 1).inputs[scrollUp].action, "Scroll Up");
 }
 
@@ -219,6 +222,7 @@ TEST(ButtonAssignments, EncodesTheCapturedStandardAndModifierKeyPairs) {
     ButtonActionWords words;
   };
   constexpr std::array samples{
+      Sample{"tab", {0x212b, 0x202b}},
       Sample{"print-screen", {0x2146, 0x2046}},
       Sample{"keypad-enter", {0x2158, 0x2058}},
       Sample{"left-shift", {0x2302, 0x2202}},
@@ -232,6 +236,7 @@ TEST(ButtonAssignments, EncodesTheCapturedStandardAndModifierKeyPairs) {
     const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
     EXPECT_EQ(binding.words, sample.words);
     EXPECT_EQ(binding.action, fmt::format("Keyboard {}", sample.key));
+    EXPECT_EQ(binding.keyboardUsage, command.action.value);
   }
 }
 
@@ -239,6 +244,7 @@ TEST(ButtonAssignments, EncodesTheCapturedModifierTapForTheWheel) {
   const auto record = makeButtonAssignmentRecord(makeButtonProfile(), 0, ButtonInput::scrollUp, {ButtonActionKind::keyboard, 0xe1});
   const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(ButtonInput::scrollUp)];
   EXPECT_EQ(binding.action, "Keyboard left-shift");
+  EXPECT_EQ(binding.keyboardUsage, u8{0xe1});
   EXPECT_FALSE(binding.words.release);
   ASSERT_EQ(binding.words.press & 0xc000, 0xc000);
   const usize offset = binding.words.press & 0x3fff;

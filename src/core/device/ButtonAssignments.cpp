@@ -120,19 +120,34 @@ void verifyButtonProfile(const std::span<const std::byte> record, const bool cus
   }
 }
 
-std::string keyboardName(const u16 usage) {
+std::string keyboardName(const u8 usage) {
   const auto key = std::ranges::find(kKeyboardKeys, usage, &KeyboardKey::usage);
   return key == kKeyboardKeys.end() ? fmt::format("Keyboard usage 0x{:02x}", usage) : fmt::format("Keyboard {}", key->name);
 }
 
-std::optional<u16> keyboardUsage(const u16 press, const u16 release) {
-  const auto value = static_cast<u16>(press & 0xffu);
+std::optional<u8> keyboardUsage(const u16 press, const u16 release) {
+  const auto value = static_cast<u8>(press & 0xffu);
   if ((press & 0xff00u) == kKeyboardPress && release == (kKeyboardRelease | value)) {
     return value;
   }
   if ((press & 0xff00u) == kKeyboardModifierPress && release == (kKeyboardModifierRelease | value) &&
       std::has_single_bit(value)) {
-    return static_cast<u16>(kFirstKeyboardModifier + std::countr_zero(value));
+    return static_cast<u8>(kFirstKeyboardModifier + std::countr_zero(value));
+  }
+  return std::nullopt;
+}
+
+std::optional<u8> decodeKeyboardUsage(const std::span<const std::byte> record, const ButtonActionWords& words) {
+  const auto [press, release] = words;
+  if (release) {
+    return keyboardUsage(press, *release);
+  }
+  if ((press & kButtonSequenceFlag) == kButtonSequenceFlag) {
+    const usize start = press & kButtonPointerMask;
+    if (start + 4 <= record.size() / kFlashWordSize && word(record, start + 1) == kWheelKeyDelay &&
+        word(record, start + 3) == kButtonSequenceEnd) {
+      return keyboardUsage(word(record, start), word(record, start + 2));
+    }
   }
   return std::nullopt;
 }
@@ -263,7 +278,7 @@ ButtonActionWords mediaWords(const MediaAction& media) {
   return {static_cast<u16>(press | media.usage), static_cast<u16>(release | media.usage)};
 }
 
-std::string describeAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
+std::string describeNonKeyboardAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
   const auto [press, release] = words;
   for (const auto& media : kMediaActions) {
     if (words == mediaWords(media)) {
@@ -274,9 +289,6 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     return "Hold CPI (Sniper Rifle 1)";
   }
   if (release) {
-    if (const auto usage = keyboardUsage(press, *release)) {
-      return keyboardName(*usage);
-    }
     if (const auto button = mouseButtonIndex(press, *release)) {
       return fmt::format("Mouse {}", kMouseActionNames[*button]);
     }
@@ -328,11 +340,6 @@ std::string describeAction(const std::span<const std::byte> record, const Button
     if (start + 3 <= total && word(record, start + 2) == kButtonSequenceEnd) {
       if (const auto button = mouseButtonIndex(word(record, start), word(record, start + 1))) {
         return fmt::format("Mouse {}", kMouseActionNames[*button]);
-      }
-    }
-    if (start + 4 <= total && word(record, start + 1) == kWheelKeyDelay && word(record, start + 3) == kButtonSequenceEnd) {
-      if (const auto usage = keyboardUsage(word(record, start), word(record, start + 2))) {
-        return keyboardName(*usage);
       }
     }
   }
@@ -470,7 +477,12 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
   for (usize index = 0; index < result.inputs.size(); ++index) {
     const auto input = static_cast<ButtonInput>(index);
     const auto words = readAction(record, isWheel(input) ? wheel : buttons, input);
-    result.inputs[index] = {words, describeAction(record, words)};
+    const auto usage = decodeKeyboardUsage(record, words);
+    result.inputs[index] = {
+        .words = words,
+        .action = usage ? keyboardName(*usage) : describeNonKeyboardAction(record, words),
+        .keyboardUsage = usage,
+    };
   }
   return result;
 }
