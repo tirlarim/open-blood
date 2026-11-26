@@ -16,6 +16,15 @@ target_link_libraries(open_blood_xpc PRIVATE
     open_blood_engine nlohmann_json::nlohmann_json "${OPEN_BLOOD_FOUNDATION}" "${OPEN_BLOOD_COREGRAPHICS}")
 apply_target_flags_for_stacktrace(open_blood_xpc)
 
+if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithDebInfo)$")
+  set(xpc_dsym "${PROJECT_BINARY_DIR}/OpenBloodCore.xpc.dSYM")
+  add_custom_command(TARGET open_blood_xpc POST_BUILD
+      COMMAND xcrun dsymutil "$<TARGET_FILE:open_blood_xpc>" -o "${xpc_dsym}"
+      BYPRODUCTS "${xpc_dsym}/Contents/Resources/DWARF/OpenBloodCore"
+      VERBATIM
+  )
+endif()
+
 set(resources "${PROJECT_SOURCE_DIR}/resources")
 set(manifest "${resources}/firmware.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")

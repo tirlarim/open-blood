@@ -1,14 +1,54 @@
 #import "OpenBloodXPC.h"
 #include "Requests.hpp"
 #include <atomic>
+#include <condition_variable>
 #include <memory>
+#include <mutex>
+#include <pthread.h>
+#include <queue>
+#include <thread>
+#include <utility>
 
 namespace {
 
-dispatch_queue_t deviceQueue() {
-  static dispatch_queue_t queue = dispatch_queue_create("com.tirlarim.openblood.core.device", DISPATCH_QUEUE_SERIAL);
-  return queue;
-}
+// HIDAPI attaches its shared IOHIDManager to the initializing thread's run loop.
+// A serial dispatch queue can move later requests to a different thread.
+class DeviceWorker {
+public:
+  DeviceWorker() : thread_([this](const std::stop_token stop) { run(stop); }) {}
+
+  void submit(dispatch_block_t request) {
+    {
+      const std::lock_guard lock(mutex_);
+      requests_.push(request);
+    }
+    ready_.notify_one();
+  }
+
+private:
+  void run(const std::stop_token stop) {
+    pthread_setname_np("OpenBlood HID");
+    for (;;) {
+      @autoreleasepool {
+        dispatch_block_t request;
+        {
+          std::unique_lock lock(mutex_);
+          if (!ready_.wait(lock, stop, [this] { return !requests_.empty(); })) {
+            return;
+          }
+          request = std::move(requests_.front());
+          requests_.pop();
+        }
+        request();
+      }
+    }
+  }
+
+  std::mutex mutex_;
+  std::condition_variable_any ready_;
+  std::queue<dispatch_block_t> requests_;
+  std::jthread thread_;
+};
 
 }  // namespace
 
@@ -29,8 +69,9 @@ dispatch_queue_t deviceQueue() {
 }
 
 - (void)sendRequest:(NSData *)request reply:(void (^)(NSData *))reply {
+  static DeviceWorker worker;
   const auto cancelled = _cancelled;
-  dispatch_async(deviceQueue(), ^{
+  worker.submit(^{
     const auto *bytes = request.length == 0 ? "" : static_cast<const char *>(request.bytes);
     const auto response = ob::xpc::handleRequest({bytes, request.length}, [&] { return cancelled->load(); });
     reply([NSData dataWithBytes:response.data() length:response.size()]);

@@ -25,15 +25,21 @@ final class CoreClient {
             "version": 1, "method": command.method, "params": command.params
         ])
         let connection = activeConnection()
-        let response: Data = try await withCheckedThrowingContinuation { continuation in
-            let remote = connection.remoteObjectProxyWithErrorHandler { error in
-                continuation.resume(throwing: error)
+        let response: Data
+        do {
+            response = try await withCheckedThrowingContinuation { continuation in
+                let remote = connection.remoteObjectProxyWithErrorHandler { @Sendable error in
+                    continuation.resume(throwing: error)
+                }
+                guard let proxy = remote as? OpenBloodXPC else {
+                    continuation.resume(throwing: CoreClientError.invalidReply)
+                    return
+                }
+                proxy.sendRequest(payload) { @Sendable data in continuation.resume(returning: data) }
             }
-            guard let proxy = remote as? OpenBloodXPC else {
-                continuation.resume(throwing: CoreClientError.invalidReply)
-                return
-            }
-            proxy.sendRequest(payload) { data in continuation.resume(returning: data) }
+        } catch {
+            if self.connection === connection { reconnect() }
+            throw error
         }
 
         let reply = try JSONDecoder().decode(CoreResponse<Result>.self, from: response)

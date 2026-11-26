@@ -9,6 +9,10 @@ The service runs on demand in the host app's session.
 ./scripts/build.sh cmake-build-debug-native-apple open_blood_xpc
 ```
 
+Debug and RelWithDebInfo builds produce `OpenBloodCore.xpc.dSYM` in the
+build directory. Keep it with the matching build to resolve crash addresses
+to source lines.
+
 Import [`OpenBloodXPC.h`](OpenBloodXPC.h) in your app's bridging header.
 Create a Foundation connection using the service bundle identifier.
 
@@ -17,13 +21,13 @@ let connection = NSXPCConnection(serviceName: "com.tirlarim.openblood.core")
 connection.remoteObjectInterface = NSXPCInterface(with: OpenBloodXPC.self)
 connection.resume()
 
-let proxy = connection.remoteObjectProxyWithErrorHandler { error in
+let proxy = connection.remoteObjectProxyWithErrorHandler { @Sendable error in
     // Handle a lost or unavailable XPC connection.
     print(error)
 } as! OpenBloodXPC
 
 let request = Data(#"{"version":1,"method":"devices.scan"}"#.utf8)
-proxy.sendRequest(request) { response in
+proxy.sendRequest(request) { @Sendable response in
     // Decode the response and update UI state on the main actor.
     print(String(decoding: response, as: UTF8.self))
 }
@@ -49,12 +53,12 @@ display text. A connection error is reported through NSXPCConnection's
 proxy error handler. Refresh the affected settings after an error or
 interruption before deciding whether to retry a write.
 
-The service runs requests serially and shares the engine's device lock
-with the standalone CLI. Setting operations use the engine's single
-supported mouse in normal mode. `devices.scan` can report multiple
-devices, so check the count before offering edits. Rescan on connection
-changes. Preset numbers are one-based. Unknown readings are returned as
-`null`.
+The service runs requests on one dedicated HID thread and shares the
+engine's device lock with the standalone CLI. Setting operations use the
+engine's single supported mouse in normal mode. `devices.scan` can report
+multiple devices, so check the count before offering edits. Rescan on
+connection changes. Preset numbers are one-based. Unknown readings are
+returned as `null`.
 
 On macOS, HID access can require Input Monitoring for the host app.
 Use `inputMonitoringGranted` with the device state to guide the user to

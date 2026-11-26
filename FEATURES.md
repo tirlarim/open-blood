@@ -304,9 +304,10 @@ toward unchecked items.
 - [x] **Keep the settings window interactive while applying changes.**
   The app keeps new edits in the draft and prevents a second Apply
   during the current write.
-- [ ] **Verify writes from the macOS app on the A70.** Test applying
-  settings, switching programming modes, and catalog firmware recovery
-  through the GUI.
+- [ ] **Verify writes from the macOS app on the A70.** Verified changing and
+  restoring brightness with Apply, including active and saved readback.
+  Other settings, programming mode changes, and catalog firmware recovery
+  through the GUI still need verification.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in
