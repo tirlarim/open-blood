@@ -21,11 +21,19 @@ struct CpiPreset: Decodable, Identifiable, Equatable {
 @MainActor
 @Observable
 final class ResolutionSettings {
+    private struct Draft {
+        let presets: [CpiPreset]
+        let active: Int?
+        let startup: Int
+        let unlinkedPresets: Set<Int>
+    }
+
     let limits: CoreLimits.Range
     let writable: Bool
-    let savedActive: Int?
-    let savedStartup: Int
-    let savedPresets: [CpiPreset]
+    private(set) var savedActive: Int?
+    private var savedStartup: Int
+    private var savedPresets: [CpiPreset]
+    private var submitted: Draft?
     var presets: [CpiPreset]
     var active: Int?
     var startup: Int
@@ -61,10 +69,49 @@ final class ResolutionSettings {
     }
 
     func revert() {
-        presets = savedPresets
-        active = savedActive
-        startup = savedStartup
-        unlinkedPresets.removeAll()
+        if let submitted {
+            presets = submitted.presets
+            active = submitted.active
+            startup = submitted.startup
+            unlinkedPresets = submitted.unlinkedPresets
+        } else {
+            presets = savedPresets
+            active = savedActive
+            startup = savedStartup
+            unlinkedPresets.removeAll()
+        }
+    }
+
+    private var draft: Draft {
+        Draft(presets: presets, active: active, startup: startup, unlinkedPresets: unlinkedPresets)
+    }
+
+    var hasNewEdits: Bool {
+        guard let submitted else { return false }
+        return presets != submitted.presets || active != submitted.active || startup != submitted.startup
+    }
+
+    func beginApply() { submitted = draft }
+
+    func finishApply(readback: ResolutionSettings?) {
+        defer { submitted = nil }
+        guard let submitted, let readback else { return }
+
+        let submittedAxes = Dictionary(uniqueKeysWithValues: submitted.presets.map { ($0.number, $0.axes) })
+        let edited = Dictionary(uniqueKeysWithValues: presets.compactMap { preset in
+            preset.axes != submittedAxes[preset.number, default: nil] ? (preset.number, preset) : nil
+        })
+        savedPresets = readback.savedPresets
+        presets = savedPresets.map { saved in
+            var preset = saved
+            if let edited = edited[saved.number] { preset.axes = edited.axes }
+            return preset
+        }
+        savedActive = readback.savedActive
+        savedStartup = readback.savedStartup
+        if active == submitted.active { active = savedActive }
+        if startup == submitted.startup { startup = savedStartup }
+        if selectedPreset == nil { selected = readback.selected }
     }
 
     var edits: [CoreCommand] {
@@ -123,11 +170,12 @@ struct SettingsDraft: Equatable {
 @Observable
 final class DeviceSettings {
     let limits: CoreLimits
-    let resolution: ResolutionSettings?
-    let enabledButtonPresets: Int
-    let customButtons: Bool
-    let customClicks: Bool
-    let saved: SettingsDraft
+    private(set) var resolution: ResolutionSettings?
+    private(set) var enabledButtonPresets: Int
+    private(set) var customButtons: Bool
+    private(set) var customClicks: Bool
+    private var saved: SettingsDraft
+    private var submitted: SettingsDraft?
     var draft: SettingsDraft
     var buttonTables: [Int: CoreButtons]
 
@@ -147,7 +195,8 @@ final class DeviceSettings {
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0
         customButtons = buttons?.custom == true
-        customClicks = clicks?.custom?.enabled == true
+        let customClicks = clicks?.custom?.enabled == true
+        self.customClicks = customClicks
         buttonTables = buttons.map { [$0.preset: $0] } ?? [:]
         let draft = SettingsDraft(
             buttonPreset: buttons?.preset ?? 1,
@@ -184,8 +233,60 @@ final class DeviceSettings {
     }
 
     func revert() {
-        draft = saved
+        draft = submitted ?? saved
         resolution?.revert()
+    }
+
+    var hasChanges: Bool {
+        guard let submitted else { return !edits.isEmpty }
+        return draft != submitted || resolution?.hasNewEdits == true
+    }
+
+    var presetSelectedDuringApply: Int? {
+        guard let submitted, submitted.buttonPreset != draft.buttonPreset else { return nil }
+        return draft.buttonPreset
+    }
+
+    func beginApply() {
+        submitted = draft
+        resolution?.beginApply()
+    }
+
+    func finishApply(readback: DeviceSettings?) {
+        resolution?.finishApply(readback: readback?.resolution)
+        defer { submitted = nil }
+        guard let submitted, let readback else { return }
+
+        // Keep edits made after submission and use the device readback for everything else.
+        var updated = readback.draft
+        func keepNewValue<Value: Equatable>(_ key: WritableKeyPath<SettingsDraft, Value>) {
+            if draft[keyPath: key] != submitted[keyPath: key] {
+                updated[keyPath: key] = draft[keyPath: key]
+            }
+        }
+        keepNewValue(\.cycleButton)
+        keepNewValue(\.reportingRate)
+        keepNewValue(\.keyResponse)
+        keepNewValue(\.calibrationLevel)
+        keepNewValue(\.brightness)
+        keepNewValue(\.lightingEffect)
+        keepNewValue(\.swapsButtons)
+        for (input, action) in draft.clickActions where action != submitted.clickActions[input] {
+            updated.clickActions[input] = action
+        }
+        for (preset, bindings) in draft.assignments {
+            for (input, action) in bindings where action != submitted.assignments[preset]?[input] {
+                updated.assignments[preset, default: [:]][input] = action
+            }
+        }
+
+        if resolution?.writable != readback.resolution?.writable { resolution = readback.resolution }
+        enabledButtonPresets = readback.enabledButtonPresets
+        customButtons = readback.customButtons
+        customClicks = readback.customClicks
+        buttonTables = readback.buttonTables
+        saved = readback.saved
+        draft = updated
     }
 
     var edits: [CoreCommand] {

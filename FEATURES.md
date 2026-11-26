@@ -301,6 +301,9 @@ toward unchecked items.
 - [x] **Read and display settings through XPC.** Verified on the A70 in
   Full Key Programming mode. The app prompts for Input Monitoring and
   provides a manual refresh command.
+- [x] **Keep the settings window interactive while applying changes.**
+  The app keeps new edits in the draft and prevents a second Apply
+  during the current write.
 - [ ] **Verify writes from the macOS app on the A70.** Test applying
   settings, switching programming modes, and catalog firmware recovery
   through the GUI.

@@ -25,10 +25,17 @@ struct OnePageLayout: View {
     let isBusy: Bool
     let onSwitchFirmware: (RecoveryFirmware) -> Void
     let onInspectPreset: (Int) -> Void
+    let onRevert: () -> Void
     let onApply: () -> Void
 
+    private struct AssignmentEditor: Identifiable {
+        let input: PreviewInput
+        let preset: Int?
+        var id: PreviewInput { input }
+    }
+
     @State private var pendingFirmware: RecoveryFirmware?
-    @State private var editingInput: PreviewInput?
+    @State private var editingInput: AssignmentEditor?
     @State private var keyboardLayout = KeyboardLayout.current
     private let accent = OnePagePalette.accent
     private let horizontalPadding: CGFloat = 24
@@ -62,15 +69,14 @@ struct OnePageLayout: View {
         )) { _ in
             keyboardLayout = .current
         }
-        .sheet(item: $editingInput) { input in
-            let preset = buttonAssignmentPreset
+        .sheet(item: $editingInput) { editor in
             ButtonAssignmentSheet(
-                input: input,
-                preset: preset,
-                original: settings.action(for: input, preset: preset ?? 1),
+                input: editor.input,
+                preset: editor.preset,
+                original: settings.action(for: editor.input, preset: editor.preset ?? 1),
                 layout: keyboardLayout
             ) { assignment in
-                settings.assign(assignment, to: input, in: preset ?? 1)
+                settings.assign(assignment, to: editor.input, in: editor.preset ?? 1)
             }
         }
         .sheet(item: $pendingFirmware) { image in
@@ -157,6 +163,7 @@ struct OnePageLayout: View {
                                 Label(image.mode.title, systemImage: "checkmark")
                             } else {
                                 Button(image.mode.title) { pendingFirmware = image }
+                                    .disabled(isBusy)
                             }
                         }
                     } label: {
@@ -338,7 +345,7 @@ struct OnePageLayout: View {
         let label = settings.action(for: input, preset: preset).label(in: keyboardLayout)
         if mode == .fullKey && settings.customButtons && input.canEdit(in: preset) && input != settings.draft.cycleButton {
             Button {
-                editingInput = input
+                editingInput = AssignmentEditor(input: input, preset: buttonAssignmentPreset)
             } label: {
                 HStack(spacing: 6) {
                     Text(label).font(.system(size: 12)).lineLimit(1)
@@ -442,12 +449,12 @@ struct OnePageLayout: View {
 
     private var applyBar: some View {
         ApplyBar(
-            hasChanges: !settings.edits.isEmpty,
+            hasChanges: settings.hasChanges,
             isBusy: isBusy,
             accent: accent,
             foreground: .black,
             inactiveAppearance: (background: OnePagePalette.panel, foreground: OnePagePalette.secondaryText),
-            onRevert: settings.revert,
+            onRevert: onRevert,
             onApply: onApply
         )
     }

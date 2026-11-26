@@ -13,9 +13,11 @@ OpenBlood. The app supports one connected mouse at a time.
 
 Use **File → Refresh** (⌘R) to reload settings. **File → Apply Changes**
 (⌘S) or the **Apply changes** button sends staged edits to the service
-and reloads the device settings. Programming mode changes and catalog
-firmware recovery have their own confirmation. Editing is available for
-operations supported by the active firmware and saved profiles.
+and reloads the device settings. You can keep browsing and editing during
+the write. New edits stay unsaved until the next Apply. Refresh and firmware
+changes wait for the current write to finish. Programming mode changes and
+catalog firmware recovery have their own confirmation. Editing is available
+for operations supported by the active firmware and saved profiles.
 
 Interactive automatic calibration, custom keyboard chords, ordinary
 button editing in Left Click Programming, and local firmware files

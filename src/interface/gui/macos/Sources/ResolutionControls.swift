@@ -95,11 +95,13 @@ struct ApplyBar: View {
     }
 
     var body: some View {
+        let canApply = hasChanges && !isBusy
         HStack(spacing: 10) {
             if isBusy {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel("Working with the mouse")
-            } else if hasChanges {
+            }
+            if hasChanges {
                 Label {
                     Text("Unsaved changes")
                         .foregroundStyle(.secondary)
@@ -115,18 +117,18 @@ struct ApplyBar: View {
             Button(action: onApply) {
                 Text("Apply changes")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(hasChanges ? foreground : inactiveAppearance?.foreground ?? foreground)
+                    .foregroundStyle(canApply ? foreground : inactiveAppearance?.foreground ?? foreground)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 7)
                     .background(
-                        hasChanges ? accent : inactiveAppearance?.background ?? accent,
+                        canApply ? accent : inactiveAppearance?.background ?? accent,
                         in: .rect(cornerRadius: 6)
                     )
             }
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
-            .disabled(!hasChanges)
-            .opacity(hasChanges || inactiveAppearance != nil ? 1 : 0.56)
+            .disabled(!canApply)
+            .opacity(canApply || inactiveAppearance != nil ? 1 : 0.56)
         }
         .controlSize(.regular)
     }

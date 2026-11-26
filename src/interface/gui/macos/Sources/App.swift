@@ -71,23 +71,28 @@ private final class DeviceController {
         case error(String)
     }
 
+    private enum Operation { case refresh, inspectPreset, apply, install }
+
     private let client = CoreClient()
+    private var operation: Operation?
+    private var presetAfterApply: Int?
     var screen = Screen.loading
-    var isBusy = false
     var errorMessage: String?
 
     private var hasEdits: Bool {
-        if case let .connected(_, _, _, settings, _) = screen { return !settings.edits.isEmpty }
+        if case let .connected(_, _, _, settings, _) = screen { return settings.hasChanges }
         return false
     }
 
+    var isBusy: Bool { operation != nil }
+    var blocksWindow: Bool { isBusy && operation != .apply }
     var canApply: Bool { !isBusy && hasEdits }
     var canRefresh: Bool { !isBusy && !hasEdits }
 
     func refresh() async {
         guard canRefresh else { return }
-        isBusy = true
-        defer { isBusy = false }
+        operation = .refresh
+        defer { operation = nil }
         guard CGPreflightListenEventAccess() else {
             screen = .permission
             return
@@ -97,13 +102,18 @@ private final class DeviceController {
     }
 
     func inspectPreset(_ preset: Int, device: CoreDevice, settings: DeviceSettings) async {
-        guard !isBusy, preset != settings.draft.buttonPreset else { return }
+        guard !blocksWindow else { return }
+        if operation == .apply {
+            presetAfterApply = settings.buttonTables[preset] == nil ? preset : nil
+        }
+        guard preset != settings.draft.buttonPreset else { return }
         if settings.buttonTables[preset] != nil {
             settings.draft.buttonPreset = preset
             return
         }
-        isBusy = true
-        defer { isBusy = false }
+        guard !isBusy else { return }
+        operation = .inspectPreset
+        defer { operation = nil }
         do {
             try await verifyConnection(device)
             let table: CoreButtons = try await client.request(.init("buttons.get", ["preset": preset]))
@@ -115,21 +125,57 @@ private final class DeviceController {
     }
 
     func apply() async {
-        guard case let .connected(device, _, _, settings, _) = screen else { return }
-        await perform(settings.edits, on: device)
+        guard !isBusy, case let .connected(device, _, mode, settings, _) = screen else { return }
+        let commands = settings.edits
+        guard !commands.isEmpty else { return }
+        operation = .apply
+        settings.beginApply()
+        await send(commands, to: device)
+
+        var presetToInspect: Int?
+        do {
+            let readback = try await readScreen()
+            if case let .connected(current, identity, currentMode, confirmedSettings, images) = readback,
+               let connectionId = device.connectionId, current.connectionId == connectionId, currentMode == mode {
+                presetToInspect = presetAfterApply ?? settings.presetSelectedDuringApply
+                settings.finishApply(readback: confirmedSettings)
+                screen = .connected(current, identity, currentMode, settings, images)
+            } else {
+                settings.finishApply(readback: nil)
+                screen = readback
+            }
+        } catch {
+            settings.finishApply(readback: nil)
+            errorMessage = error.localizedDescription
+        }
+        presetAfterApply = nil
+        operation = nil
+
+        if let presetToInspect,
+           case let .connected(current, _, _, settings, _) = screen,
+           (1...max(1, settings.enabledButtonPresets)).contains(presetToInspect) {
+            await inspectPreset(presetToInspect, device: current, settings: settings)
+        }
+    }
+
+    func revert() {
+        guard case let .connected(_, _, _, settings, _) = screen else { return }
+        presetAfterApply = nil
+        settings.revert()
     }
 
     func install(_ image: RecoveryFirmware, on device: CoreDevice, recover: Bool) async {
-        await perform([
+        guard !isBusy else { return }
+        operation = .install
+        defer { operation = nil }
+        await send([
             .init(recover ? "firmware.recover" : "firmware.switch",
                   ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version])
-        ], on: device)
+        ], to: device)
+        await refreshScreen()
     }
 
-    private func perform(_ commands: [CoreCommand], on device: CoreDevice) async {
-        guard !isBusy, !commands.isEmpty else { return }
-        isBusy = true
-        defer { isBusy = false }
+    private func send(_ commands: [CoreCommand], to device: CoreDevice) async {
         do {
             try await verifyConnection(device)
             for command in commands {
@@ -138,7 +184,6 @@ private final class DeviceController {
         } catch {
             errorMessage = error.localizedDescription
         }
-        await refreshScreen()
     }
 
     private func verifyConnection(_ device: CoreDevice) async throws {
@@ -214,7 +259,7 @@ private struct DeviceWindow: View {
 
     var body: some View {
         content
-            .disabled(controller.isBusy)
+            .disabled(controller.blocksWindow)
             .frame(minWidth: 620, minHeight: 420)
             .background(OnePagePalette.canvas)
             .foregroundStyle(OnePagePalette.text)
@@ -268,6 +313,7 @@ private struct DeviceWindow: View {
                 isBusy: controller.isBusy,
                 onSwitchFirmware: { image in Task { await controller.install(image, on: device, recover: false) } },
                 onInspectPreset: { preset in Task { await controller.inspectPreset(preset, device: device, settings: settings) } },
+                onRevert: controller.revert,
                 onApply: { Task { await controller.apply() } }
             )
             .id(device.connectionId)
