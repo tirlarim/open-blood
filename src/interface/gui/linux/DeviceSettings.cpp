@@ -252,10 +252,10 @@ DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
     draft.keyResponse = optionalInt((*readback.delay)[u"milliseconds"]);
   }
   if (readback.calibration) {
-    draft.calibrationLevel = optionalInt((*readback.calibration)[u"saved"][u"level"]);
-    if (!draft.calibrationLevel) {
-      draft.calibrationLevel = optionalInt((*readback.calibration)[u"active"][u"level"]);
-    }
+    const auto& calibration = *readback.calibration;
+    const auto reading = calibration[u"saved"].isObject() ? calibration[u"saved"] : calibration[u"active"];
+    draft.calibrationLevel = optionalInt(reading[u"level"]);
+    draft.calibrationManual = reading[u"manual"].toBool(true);
   }
   if (readback.lighting) {
     const auto& lighting = *readback.lighting;
@@ -305,7 +305,14 @@ void DeviceSettings::setKeyResponse(const QVariant& value) {
   update([&] { draft_.keyResponse = fromVariant(value); });
 }
 void DeviceSettings::setCalibrationLevel(const QVariant& value) {
-  update([&] { draft_.calibrationLevel = fromVariant(value); });
+  update([&] {
+    draft_.calibrationLevel = fromVariant(value);
+    draft_.calibrationManual = true;
+  });
+}
+
+void DeviceSettings::setCalibrationDefault(const bool enabled) {
+  update([&] { draft_.calibrationManual = !enabled; });
 }
 void DeviceSettings::setBrightness(const QVariant& value) {
   update([&] { draft_.brightness = fromVariant(value); });
@@ -458,17 +465,24 @@ void DeviceSettings::setButtonPreset(const int preset) {
 
 QList<Command> DeviceSettings::edits() const {
   auto commands = resolution_ ? resolution_->edits() : QList<Command>{};
-  const std::tuple<const char16_t*, const char16_t*, std::optional<int>, std::optional<int>> numbers[]{
-      {u"reportingRate.set", u"hertz", draft_.reportingRate, saved_.reportingRate},
-      {u"buttonDelay.set", u"milliseconds", draft_.keyResponse, saved_.keyResponse},
-      {u"calibration.set", u"level", draft_.calibrationLevel, saved_.calibrationLevel},
-      {u"lighting.setBrightness", u"level", draft_.brightness, saved_.brightness},
-  };
-  for (const auto& [method, key, current, previous] : numbers) {
+  const auto number = [&](const char16_t* method, const char16_t* key, const std::optional<int>& current,
+                           const std::optional<int>& previous) {
     if (current != previous && current) {
       commands.append({QString::fromUtf16(method), {{QString::fromUtf16(key), *current}}});
     }
+  };
+  number(u"reportingRate.set", u"hertz", draft_.reportingRate, saved_.reportingRate);
+  number(u"buttonDelay.set", u"milliseconds", draft_.keyResponse, saved_.keyResponse);
+  if (!draft_.calibrationManual) {
+    if (saved_.calibrationManual) {
+      commands.append({u"calibration.setDefault"_s, {}});
+    }
+  } else if (!saved_.calibrationManual) {
+    number(u"calibration.set", u"level", draft_.calibrationLevel, std::nullopt);
+  } else {
+    number(u"calibration.set", u"level", draft_.calibrationLevel, saved_.calibrationLevel);
   }
+  number(u"lighting.setBrightness", u"level", draft_.brightness, saved_.brightness);
   if (draft_.lightingEffect != saved_.lightingEffect && draft_.lightingEffect) {
     commands.append({u"lighting.setEffect"_s, {{u"effect"_s, *draft_.lightingEffect}}});
   }
@@ -546,6 +560,7 @@ void DeviceSettings::finishApply(const DeviceSettings* readback) {
     keepNewValue(&SettingsDraft::reportingRate);
     keepNewValue(&SettingsDraft::keyResponse);
     keepNewValue(&SettingsDraft::calibrationLevel);
+    keepNewValue(&SettingsDraft::calibrationManual);
     keepNewValue(&SettingsDraft::brightness);
     keepNewValue(&SettingsDraft::lightingEffect);
     keepNewValue(&SettingsDraft::swapsButtons);

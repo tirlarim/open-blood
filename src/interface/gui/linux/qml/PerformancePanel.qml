@@ -7,6 +7,9 @@ Panel {
 
     required property DeviceSettings settings
     property int labelWidth: 100
+    // Wide enough for the mode and Auto Calibrate on one row.
+    readonly property bool roomy: width >= 470
+    signal autoCalibrationRequested()
 
     title: "Performance"
     icon: "gauge"
@@ -31,12 +34,51 @@ Panel {
         onMoved: value => panel.settings.keyResponse = value
     }
     Divider {}
+    // The sensor's default calibration has no level, so the mode comes first and the
+    // level appears only in manual mode.
+    RowLayout {
+        spacing: 12
+        Text { Layout.preferredWidth: panel.labelWidth; text: "Calibration"; color: Theme.secondaryText; font.pixelSize: 13 }
+        SegmentedControl {
+            enabled: panel.settings.resolutionWritable
+            options: ["Sensor default", "Manual"]
+            current: panel.settings.calibrationDefault ? 0 : 1
+            Accessible.name: "Calibration mode"
+            onSelected: index => panel.settings.calibrationDefault = index === 0
+        }
+        Item { Layout.fillWidth: true }
+        TintButton {
+            visible: panel.roomy
+            text: "Auto Calibrate"
+            leadingIcon: "crosshair"
+            enabled: panel.settings.resolutionWritable
+            onClicked: panel.autoCalibrationRequested()
+        }
+    }
     SettingSlider {
-        title: "Calibration"
+        visible: !panel.settings.calibrationDefault
+        title: "Level"
         steps: panel.settings.calibrationLevels
         value: panel.settings.calibrationLevel
         labelWidth: panel.labelWidth
         enabled: panel.settings.resolutionWritable
         onMoved: value => panel.settings.calibrationLevel = value
+    }
+    Text {
+        visible: panel.settings.calibrationDefault
+        Layout.fillWidth: true
+        Layout.leftMargin: panel.labelWidth + 12
+        wrapMode: Text.Wrap
+        color: Theme.secondaryText
+        font.pixelSize: 12
+        text: "The sensor uses its built-in calibration. Choose Manual or Auto Calibrate to tune it for this surface."
+    }
+    TintButton {
+        visible: !panel.roomy
+        Layout.alignment: Qt.AlignRight
+        text: "Auto Calibrate"
+        leadingIcon: "crosshair"
+        enabled: panel.settings.resolutionWritable
+        onClicked: panel.autoCalibrationRequested()
     }
 }

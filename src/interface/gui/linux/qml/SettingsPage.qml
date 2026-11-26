@@ -14,6 +14,7 @@ Item {
     signal editRequested(string input)
     signal firmwareRequested(int index)
     signal menuRequested(Item anchor)
+    signal autoCalibrationRequested()
 
     Flickable {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: applyBar.top }
@@ -94,6 +95,7 @@ Item {
                 visible: page.fullKey
                 settings: page.settings
                 labelWidth: page.wide ? 100 : 76
+                onAutoCalibrationRequested: page.autoCalibrationRequested()
                 Layout.row: page.wide ? 1 : 2
                 Layout.column: 0
                 Layout.fillWidth: true

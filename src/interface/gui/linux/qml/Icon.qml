@@ -41,6 +41,11 @@ Item {
         arrowDown: "M12 5 L12 19 M6 13 L12 19 L18 13",
         lock: "M6 11 L18 11 L18 20 L6 20 Z M8.5 11 L8.5 8 A3.5 3.5 0 0 1 15.5 8 L15.5 11",
         plug: "M9 3 L9 8 M15 3 L15 8 M6 8 L18 8 L18 11 A6 6 0 0 1 6 11 Z M12 17 L12 21",
+        sliders: "M4 7 L20 7 M4 17 L20 17 M15 7 A2 2 0 1 1 15 7.01 M9 17 A2 2 0 1 1 9 17.01",
+        undo: "M9 14 L4 9 L9 4 M4 9 L14 9 A6 6 0 0 1 14 21 L11 21",
+        windowMinimize: "M7 12 L17 12",
+        windowMaximize: "M7 7 L17 7 L17 17 L7 17 Z",
+        windowRestore: "M9 9 L17 9 L17 17 L9 17 Z M7 15 L7 7 L15 7",
         external: "M14 5 L19 5 L19 10 M19 5 L11 13 M17 14 L17 19 L5 19 L5 7 L10 7"
     })
 

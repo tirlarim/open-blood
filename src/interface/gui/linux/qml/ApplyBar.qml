@@ -20,7 +20,8 @@ Rectangle {
         Spinner { visible: bar.controller.busy }
         Text {
             visible: bar.controller.busy && !bar.hasChanges
-            text: bar.controller.writing ? "Writing to the mouse…" : "Reading the mouse…"
+            text: bar.controller.calibrating ? "Calibrating…"
+                : bar.controller.writing ? "Writing to the mouse…" : "Reading the mouse…"
             color: Theme.secondaryText
             font { pixelSize: 12; weight: Font.Medium }
         }

@@ -66,5 +66,6 @@ if(BUILD_TESTING)
 endif()
 
 install(TARGETS open_blood_gui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(FILES "${app_id}.desktop" DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
+configure_file("${app_id}.desktop.in" "${app_id}.desktop" @ONLY)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/${app_id}.desktop" DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 install(FILES "${app_icon}" DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps" RENAME "${app_id}.svg")

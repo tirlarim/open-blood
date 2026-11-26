@@ -10,6 +10,8 @@ Rectangle {
     property string message
     property bool busy: false
     default property alias content: extra.data
+    // Buttons, centered in a row below the content.
+    property alias actions: actionRow.data
 
     anchors.centerIn: parent
     width: Math.min(parent.width - 48, 470)
@@ -52,6 +54,12 @@ Rectangle {
             id: extra
             Layout.fillWidth: true
             spacing: 12
+        }
+        RowLayout {
+            id: actionRow
+            visible: children.length > 0
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 8
         }
         Spinner {
             visible: panel.busy

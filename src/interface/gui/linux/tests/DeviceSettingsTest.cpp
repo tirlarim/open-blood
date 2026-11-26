@@ -116,6 +116,28 @@ private slots:
     QVERIFY(!settings.hasChanges());
   }
 
+  void switchesBetweenDefaultAndManualCalibration() {
+    DeviceSettings settings(fullKeyReadback());
+    QVERIFY(!settings.calibrationDefault());
+    settings.setCalibrationDefault(true);
+    QCOMPARE(methods(settings.edits()), QStringList{u"calibration.setDefault"_s});
+    settings.setCalibrationDefault(false);
+    QVERIFY(!settings.hasChanges());
+
+    auto readback = fullKeyReadback();
+    // Default mode reports the manual level that the firmware keeps.
+    readback.calibration = json(R"({"active":{"level":3,"manual":false},"saved":{"level":3,"manual":false}})");
+    DeviceSettings defaultMode(readback);
+    QVERIFY(defaultMode.calibrationDefault());
+    QCOMPARE(defaultMode.calibrationLevel().toInt(), 3);
+    defaultMode.setCalibrationDefault(false);
+    // Returning to manual mode writes the kept level.
+    QCOMPARE(defaultMode.edits().size(), 1);
+    QCOMPARE(defaultMode.edits()[0].params, json(R"({"level":3})"));
+    defaultMode.setCalibrationLevel(5);
+    QCOMPARE(defaultMode.edits()[0].params, json(R"({"level":5})"));
+  }
+
   void writesClickProgramming() {
     DeviceReadback readback;
     readback.info = fullKeyReadback().info;

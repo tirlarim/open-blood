@@ -122,6 +122,8 @@ struct SettingsDraft {
   std::optional<int> reportingRate;
   std::optional<int> keyResponse;
   std::optional<int> calibrationLevel;
+  // False selects the sensor's default calibration; the level is then unused.
+  bool calibrationManual = true;
   std::optional<int> brightness;
   std::optional<QString> lightingEffect;
   std::map<QString, QString> clickActions;
@@ -146,6 +148,7 @@ class DeviceSettings : public QObject {
   Q_PROPERTY(QVariant reportingRate READ reportingRate WRITE setReportingRate NOTIFY changed)
   Q_PROPERTY(QVariant keyResponse READ keyResponse WRITE setKeyResponse NOTIFY changed)
   Q_PROPERTY(QVariant calibrationLevel READ calibrationLevel WRITE setCalibrationLevel NOTIFY changed)
+  Q_PROPERTY(bool calibrationDefault READ calibrationDefault WRITE setCalibrationDefault NOTIFY changed)
   Q_PROPERTY(QVariant brightness READ brightness WRITE setBrightness NOTIFY changed)
   Q_PROPERTY(QVariant lightingEffect READ lightingEffect WRITE setLightingEffect NOTIFY changed)
   Q_PROPERTY(bool swapsButtons READ swapsButtons WRITE setSwapsButtons NOTIFY changed)
@@ -184,12 +187,15 @@ public:
   [[nodiscard]] QVariant reportingRate() const;
   [[nodiscard]] QVariant keyResponse() const;
   [[nodiscard]] QVariant calibrationLevel() const;
+  [[nodiscard]] bool calibrationDefault() const { return !draft_.calibrationManual; }
   [[nodiscard]] QVariant brightness() const;
   [[nodiscard]] QVariant lightingEffect() const;
   [[nodiscard]] bool swapsButtons() const { return draft_.swapsButtons; }
   void setReportingRate(const QVariant& value);
   void setKeyResponse(const QVariant& value);
+  // Selecting a level also selects manual calibration.
   void setCalibrationLevel(const QVariant& value);
+  void setCalibrationDefault(bool enabled);
   void setBrightness(const QVariant& value);
   void setLightingEffect(const QVariant& value);
   void setSwapsButtons(bool enabled);

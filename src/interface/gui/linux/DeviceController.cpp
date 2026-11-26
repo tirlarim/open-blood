@@ -2,6 +2,7 @@
 #include <QCoreApplication>
 #include <QFuture>
 #include <QJsonArray>
+#include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 
@@ -17,11 +18,24 @@ ServiceFailure disconnected() {
 
 QString hex(const int value, const int width) { return QString::number(value, 16).toUpper().rightJustified(width, u'0'); }
 
-// Runs blocking service calls on the thread pool. Service failures become the error.
+// The service runs requests one at a time, and calibration steps must arrive in order, so
+// the calls share one worker thread.
+QThreadPool& serviceThread() {
+  static QThreadPool* pool = [] {
+    auto* threads = new QThreadPool;
+    threads->setMaxThreadCount(1);
+    threads->setExpiryTimeout(-1);
+    return threads;
+  }();
+  return *pool;
+}
+
+// Runs blocking service calls in order on the service thread. Service failures become the
+// error.
 template <typename Work>
 auto inBackground(Work work) {
   using Result = std::invoke_result_t<Work>;
-  return QtConcurrent::run([work = std::move(work)]() -> std::expected<Result, ServiceError> {
+  return QtConcurrent::run(&serviceThread(), [work = std::move(work)]() -> std::expected<Result, ServiceError> {
     try {
       return work();
     } catch (const ServiceFailure& failure) {
@@ -155,6 +169,12 @@ void DeviceController::refresh() {
   setOperation(Operation::refresh);
   inBackground(&DeviceController::readScreen).then(this, [this](const Outcome<Screen>& screen) {
     operation_ = Operation::none;
+    if (!screen && screen.error().code == u"device-busy") {
+      // Another OpenBlood program holds the mouse; read again once it is done.
+      emit changed();
+      QTimer::singleShot(1000, this, &DeviceController::refresh);
+      return;
+    }
     screen ? show(*screen) : showError(screen.error());
   });
 }
@@ -320,6 +340,43 @@ void DeviceController::installFirmware(const int index) {
     screen ? show(*screen) : showError(screen.error());
     finishWrite();
   });
+}
+
+void DeviceController::startCalibration() {
+  if (busy() || screen_.kind != Screen::Kind::connected) {
+    emit calibrationFailed(u"Wait for the current mouse operation to finish, then try again."_s);
+    return;
+  }
+  setOperation(Operation::calibrate);
+  inBackground([] { return ServiceClient::request(u"calibration.measureStart"_s); })
+      .then(this, [this](const Outcome<QJsonObject>& started) {
+        if (!started && operation_ == Operation::calibrate) {
+          setOperation(Operation::none);
+          emit calibrationFailed(started.error().message);
+        }
+      });
+}
+
+void DeviceController::finishCalibration() {
+  if (operation_ != Operation::calibrate) {
+    return;
+  }
+  inBackground([] { return ServiceClient::request(u"calibration.measureFinish"_s); })
+      .then(this, [this](const Outcome<QJsonObject>& result) {
+        if (operation_ != Operation::calibrate) {
+          return;
+        }
+        setOperation(Operation::none);
+        result ? emit calibrationMeasured((*result)[u"level"].toInt()) : emit calibrationFailed(result.error().message);
+      });
+}
+
+void DeviceController::cancelCalibration() {
+  if (operation_ != Operation::calibrate) {
+    return;
+  }
+  setOperation(Operation::none);
+  inBackground([] { return ServiceClient::request(u"calibration.measureCancel"_s); });
 }
 
 bool DeviceController::requestQuit() {

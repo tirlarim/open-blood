@@ -6,19 +6,32 @@ import QtQuick.Layouts
 Button {
     id: control
 
+    property string leadingIcon
     property string trailingIcon
 
     implicitHeight: 26
     leftPadding: 10
     rightPadding: 8
+    // The Basic style's vertical padding leaves less height than one line of text in
+    // compact buttons, which pushed the text down.
+    topPadding: 0
+    bottomPadding: 0
     font.pixelSize: 13
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
 
     contentItem: RowLayout {
         spacing: 6
+        Icon {
+            visible: control.leadingIcon !== ""
+            name: control.leadingIcon
+            color: Theme.accent
+            implicitWidth: 14; implicitHeight: 14
+        }
         Text {
             Layout.fillWidth: true
+            Layout.fillHeight: true
+            verticalAlignment: Text.AlignVCenter
             text: control.text
             color: Theme.accent
             font: control.font

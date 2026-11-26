@@ -56,6 +56,7 @@ class DeviceController : public QObject {
   Q_PROPERTY(QString detail READ detail NOTIFY changed)
   Q_PROPERTY(bool busy READ busy NOTIFY changed)
   Q_PROPERTY(bool writing READ writing NOTIFY changed)
+  Q_PROPERTY(bool calibrating READ calibrating NOTIFY changed)
   Q_PROPERTY(bool blocksWindow READ blocksWindow NOTIFY changed)
   Q_PROPERTY(bool canApply READ canApply NOTIFY changed)
   Q_PROPERTY(bool canRefresh READ canRefresh NOTIFY changed)
@@ -74,6 +75,7 @@ public:
   [[nodiscard]] QString detail() const { return screen_.detail; }
   [[nodiscard]] bool busy() const { return operation_ != Operation::none; }
   [[nodiscard]] bool writing() const { return operation_ == Operation::apply || operation_ == Operation::install; }
+  [[nodiscard]] bool calibrating() const { return operation_ == Operation::calibrate; }
   [[nodiscard]] bool blocksWindow() const { return busy() && operation_ != Operation::apply; }
   [[nodiscard]] bool canApply() const { return !busy() && settings_ && settings_->hasChanges(); }
   [[nodiscard]] bool canRefresh() const { return !busy() && !(settings_ && settings_->hasChanges()); }
@@ -95,14 +97,22 @@ public:
   // Returns true when the app can quit now. Otherwise it quits after the current write.
   Q_INVOKABLE bool requestQuit();
 
+  // Automatic sensor calibration: start when the user begins the movement and finish when
+  // it ends. The result arrives through calibrationMeasured and is not saved.
+  Q_INVOKABLE void startCalibration();
+  Q_INVOKABLE void finishCalibration();
+  Q_INVOKABLE void cancelCalibration();
+
   static QString modeTitle(const QString& mode);
 
 signals:
   void changed();
   void errorOccurred(const QString& message);
+  void calibrationMeasured(int level);
+  void calibrationFailed(const QString& message);
 
 private:
-  enum class Operation { none, refresh, inspectPreset, apply, install };
+  enum class Operation { none, refresh, inspectPreset, apply, install, calibrate };
 
   template <typename T>
   using Outcome = std::expected<T, ServiceError>;

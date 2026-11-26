@@ -14,6 +14,12 @@
 using namespace Qt::StringLiterals;
 
 int main(int argc, char* argv[]) {
+  // On GNOME, Qt picks the desktop portal theme, which ignores a dark color scheme request,
+  // so the Wayland window decorations stayed light. The GNOME theme honors it.
+  if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORMTHEME") &&
+      qEnvironmentVariable("XDG_CURRENT_DESKTOP").contains(u"GNOME"_s, Qt::CaseInsensitive)) {
+    qputenv("QT_QPA_PLATFORMTHEME", "gnome");
+  }
   QGuiApplication app(argc, argv);
   QGuiApplication::setApplicationName(u"OpenBlood"_s);
   QGuiApplication::setApplicationVersion(QString::fromLatin1(OPEN_BLOOD_VERSION));
@@ -29,7 +35,8 @@ int main(int argc, char* argv[]) {
   parser.addVersionOption();
   const QCommandLineOption screenshot(u"screenshot"_s, u"Save the window to <file> after <seconds>, then quit."_s, u"file"_s);
   const QCommandLineOption delay(u"screenshot-delay"_s, u"Seconds before --screenshot (default 5)."_s, u"seconds"_s, u"5"_s);
-  parser.addOptions({screenshot, delay});
+  const QCommandLineOption size(u"window-size"_s, u"Open the window at <width>x<height> points."_s, u"size"_s);
+  parser.addOptions({screenshot, delay, size});
   parser.process(app);
 
   QQmlApplicationEngine engine;
@@ -41,9 +48,12 @@ int main(int argc, char* argv[]) {
                    Qt::QueuedConnection);
   engine.loadFromModule(u"OpenBlood"_s, u"Main"_s);
 
+  auto* window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(engine.rootObjects().front());
+  if (const auto dimensions = parser.value(size).split(u'x'); window && dimensions.size() == 2) {
+    window->resize(dimensions[0].toInt(), dimensions[1].toInt());
+  }
   // Documentation screenshots, also usable on a headless machine with -platform offscreen.
-  if (parser.isSet(screenshot) && !engine.rootObjects().isEmpty()) {
-    auto* window = qobject_cast<QQuickWindow*>(engine.rootObjects().front());
+  if (parser.isSet(screenshot) && window) {
     QTimer::singleShot(parser.value(delay).toDouble() * 1000, &app, [window, path = parser.value(screenshot)] {
       const bool saved = window && window->grabWindow().save(path);
       QCoreApplication::exit(saved ? 0 : 1);

@@ -30,12 +30,14 @@ ctest --test-dir cmake-build-gui-linux
 
 `--screenshot FILE` saves the window after a few seconds and quits. With
 `-platform offscreen` it works without a display, for example over SSH.
+`--window-size 760x800` opens the window at another size, for example to
+check the one-column layout.
 
 ## Using the app
 
 The app reads the mouse when it starts and rescans every two seconds while
 no usable mouse is connected. If the mouse needs the udev rule, **Install
-Access Rule…** adds it through `pkexec`, which asks for an administrator
+Access Rule** adds it through `pkexec`, which asks for an administrator
 password, and replays the device events so that no replug is needed.
 
 Edits stay in a draft until **Apply changes** (Ctrl+S) sends them in one
@@ -49,6 +51,14 @@ press the key. The firmware sends one key without modifiers; press a
 modifier alone to assign it. Keys that the desktop intercepts, such as
 Print Screen or Super, are in **Special keys**. Key names follow the US
 layout.
+
+**Calibration** chooses between **Sensor default** and **Manual**. The
+sensor default (WorkShop's Preset mode) is the sensor's built-in
+calibration and has no level, so the level slider appears only for Manual.
+WorkShop shows 16 for the default instead, which is not a level the sensor
+uses. **Auto Calibrate** measures a manual level: hold the left button on
+the measurement area, move the mouse in a Z across the surface, and
+release. The measured level goes into the draft.
 
 In Left Click Programming the service reads only the click settings, so
 the window shows buttons 1, N, and 3 and the left/right swap.

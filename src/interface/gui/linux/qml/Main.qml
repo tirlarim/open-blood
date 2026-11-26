@@ -10,11 +10,13 @@ ApplicationWindow {
     property date buildDate
 
     width: 1100
-    height: 640
+    height: 700
     minimumWidth: 620
     minimumHeight: 420
     visible: true
     title: "OpenBlood"
+    // The window draws its own dark title bar; see TitleBar.
+    flags: Qt.Window | Qt.FramelessWindowHint
     color: Theme.canvas
     font.pixelSize: 13
 
@@ -36,110 +38,119 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+S"; enabled: controller.canApply; onActivated: controller.apply() }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
-    SettingsPage {
-        anchors.fill: parent
-        visible: controller.screen === "connected"
-        controller: controller
-        onEditRequested: input => {
-            const settings = controller.settings
-            assignmentDialog.edit(input, settings.buttonPreset, settings.assignment(input))
-        }
-        onFirmwareRequested: index => modeDialog.ask(index)
-        onMenuRequested: anchor => appMenu.toggle(anchor, anchor.width - appMenu.width, anchor.height + 6)
+    TitleBar {
+        id: titleBar
+        anchors { left: parent.left; right: parent.right; top: parent.top }
+        window: window
     }
 
-    StatusPanel {
-        visible: controller.screen === "loading"
-        icon: "mouse"
-        title: "Reading mouse settings…"
-        busy: true
-    }
-    StatusPanel {
-        visible: controller.screen === "disconnected"
-        icon: "plug"
-        title: "No mouse connected"
-        message: "Connect a supported Bloody mouse. OpenBlood finds it automatically."
-    }
-    StatusPanel {
-        visible: controller.screen === "multipleDevices"
-        icon: "mouse"
-        title: "Multiple mice detected"
-        message: "Connect one supported mouse at a time."
-    }
-    StatusPanel {
-        visible: controller.screen === "detected"
-        icon: "lock"
-        title: "Allow access to the mouse"
-        message: "Linux lets only root open the mouse until the OpenBlood udev rule is installed."
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            ActionButton {
-                text: AccessRule.installing ? "Installing…" : "Install Access Rule…"
-                iconName: "lock"
-                prominent: true
-                enabled: !AccessRule.installing
-                onClicked: AccessRule.install()
+    Item {
+        anchors { left: parent.left; right: parent.right; top: titleBar.bottom; bottom: parent.bottom }
+
+        SettingsPage {
+            anchors.fill: parent
+            visible: controller.screen === "connected"
+            controller: controller
+            onEditRequested: input => {
+                const settings = controller.settings
+                assignmentDialog.edit(input, settings.buttonPreset, settings.assignment(input))
             }
-            ActionButton { text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
+            onFirmwareRequested: index => modeDialog.ask(index)
+            onMenuRequested: anchor => appMenu.toggle(anchor, anchor.width - appMenu.width, anchor.height + 6)
+            onAutoCalibrationRequested: calibrationDialog.begin()
         }
-        Text {
-            Layout.fillWidth: true
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            text: "Asks for your password to add /etc/udev/rules.d/70-open-blood.rules, then reconnects the mouse."
-            color: Theme.tertiaryText
-            font.pixelSize: 12
+
+        StatusPanel {
+            visible: controller.screen === "loading"
+            icon: "mouse"
+            title: "Reading mouse settings…"
+            busy: true
         }
-    }
-    Connections {
-        target: AccessRule
-        function onFinished(message) {
-            if (message !== "")
-                messageDialog.show("Access rule not installed", message)
-            else
-                controller.refresh()
+        StatusPanel {
+            visible: controller.screen === "disconnected"
+            icon: "plug"
+            title: "No mouse connected"
+            message: "Connect a supported Bloody mouse. OpenBlood finds it automatically."
         }
-    }
-    StatusPanel {
-        visible: controller.screen === "serviceUnavailable"
-        icon: "warning"
-        title: "OpenBlood service unavailable"
-        message: controller.detail
-        ActionButton { Layout.alignment: Qt.AlignHCenter; text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
-    }
-    StatusPanel {
-        visible: controller.screen === "error"
-        icon: "warning"
-        title: "Unable to read mouse settings"
-        message: controller.detail
-        ActionButton { Layout.alignment: Qt.AlignHCenter; text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
-    }
-    StatusPanel {
-        visible: controller.screen === "recovery"
-        icon: "chip"
-        title: "Mouse in bootloader mode"
-        message: "The mouse is waiting for firmware. Restore a verified factory image to use it again."
-        busy: controller.busy
-        FirmwareDetails {
-            id: recoveryDetails
-            model: "Bloody " + controller.modelName
-            images: controller.firmwareImages
-            choosable: !controller.busy
+        StatusPanel {
+            visible: controller.screen === "multipleDevices"
+            icon: "mouse"
+            title: "Multiple mice detected"
+            message: "Connect one supported mouse at a time."
         }
-        ActionButton {
-            Layout.alignment: Qt.AlignHCenter
-            text: "Restore Firmware…"
-            iconName: "refresh"
-            prominent: true
-            enabled: !controller.busy
-            onClicked: recoveryDialog.ask(recoveryDetails.selected)
+        StatusPanel {
+            visible: controller.screen === "detected"
+            icon: "lock"
+            title: "Allow access to the mouse"
+            message: "Linux lets only root open the mouse until the OpenBlood udev rule is installed."
+            actions: [
+                ActionButton {
+                    text: AccessRule.installing ? "Installing…" : "Install Access Rule"
+                    iconName: "lock"
+                    prominent: true
+                    enabled: !AccessRule.installing
+                    onClicked: AccessRule.install()
+                },
+                ActionButton { text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
+            ]
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: "Asks for your password to add /etc/udev/rules.d/70-open-blood.rules, then reconnects the mouse."
+                color: Theme.tertiaryText
+                font.pixelSize: 12
+            }
         }
-    }
-    StatusPanel {
-        visible: controller.screen === "unknownBootloader"
-        icon: "chip"
-        title: "Mouse model not identified"
-        message: controller.detail
+        Connections {
+            target: AccessRule
+            function onFinished(message) {
+                if (message !== "")
+                    messageDialog.show("Access rule not installed", message)
+                else
+                    controller.refresh()
+            }
+        }
+        StatusPanel {
+            visible: controller.screen === "serviceUnavailable"
+            icon: "warning"
+            title: "OpenBlood service unavailable"
+            message: controller.detail
+            actions: ActionButton { text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
+        }
+        StatusPanel {
+            visible: controller.screen === "error"
+            icon: "warning"
+            title: "Unable to read mouse settings"
+            message: controller.detail
+            actions: ActionButton { text: "Try Again"; iconName: "refresh"; enabled: controller.canRefresh; onClicked: controller.refresh() }
+        }
+        StatusPanel {
+            visible: controller.screen === "recovery"
+            icon: "chip"
+            title: "Mouse in bootloader mode"
+            message: "The mouse is waiting for firmware. Restore a verified factory image to use it again."
+            busy: controller.busy
+            FirmwareDetails {
+                id: recoveryDetails
+                model: "Bloody " + controller.modelName
+                images: controller.firmwareImages
+                choosable: !controller.busy
+            }
+            actions: ActionButton {
+                text: "Restore Firmware"
+                iconName: "refresh"
+                prominent: true
+                enabled: !controller.busy
+                onClicked: recoveryDialog.ask(recoveryDetails.selected)
+            }
+        }
+        StatusPanel {
+            visible: controller.screen === "unknownBootloader"
+            icon: "chip"
+            title: "Mouse model not identified"
+            message: controller.detail
+        }
     }
 
     ChoiceMenu {
@@ -176,6 +187,13 @@ ApplicationWindow {
         images: controller.firmwareImages
         onConfirmed: index => controller.installFirmware(index)
     }
+    AutoCalibrationDialog {
+        id: calibrationDialog
+        controller: controller
+        onLevelChosen: level => controller.settings.calibrationLevel = level
+    }
     MessageDialog { id: messageDialog }
     AboutDialog { id: aboutDialog; buildNumber: window.buildNumber; buildDate: window.buildDate }
+
+    ResizeEdges { window: window; z: 10 }
 }
