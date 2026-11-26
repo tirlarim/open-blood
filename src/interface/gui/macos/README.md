@@ -17,6 +17,9 @@ keeps the same number. With a shallow clone or a source archive, About shows
 On first launch, choose **Allow Access…** to request Input Monitoring for
 OpenBlood. The app supports one connected mouse at a time.
 
+Closing the last window quits OpenBlood. If a device write is already in
+progress, OpenBlood waits for it to finish before quitting.
+
 Use **File → Refresh** (⌘R) to reload settings. **File → Apply Changes**
 (⌘S) or the **Apply changes** button sends staged edits to the service
 and reloads the device settings. You can keep browsing and editing during

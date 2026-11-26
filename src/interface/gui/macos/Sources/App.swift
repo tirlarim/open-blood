@@ -14,9 +14,11 @@ extension Color {
 
 @main
 struct OpenBloodApp: App {
+    @NSApplicationDelegateAdaptor private var delegate: OpenBloodAppDelegate
+
     var body: some Scene {
         Window("OpenBlood", id: "device") {
-            DeviceWindow()
+            DeviceWindow(controller: delegate.controller)
         }
         .defaultSize(width: OnePageLayout.wideLayoutMinimumWidth, height: 600)
         .windowResizability(.contentMinSize)
@@ -28,6 +30,26 @@ struct OpenBloodApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commandsRemoved()
+    }
+}
+
+@MainActor
+private final class OpenBloodAppDelegate: NSObject, NSApplicationDelegate {
+    let controller = DeviceController()
+    private var waitingToTerminate = false
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if waitingToTerminate { return .terminateLater }
+        guard controller.isWriting else { return .terminateNow }
+
+        waitingToTerminate = true
+        Task {
+            await controller.waitForWrite()
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 }
 
@@ -75,6 +97,7 @@ private final class DeviceController {
 
     private let client = CoreClient()
     private var operation: Operation?
+    private var writeCompletion: CheckedContinuation<Void, Never>?
     private var presetAfterApply: Int?
     var screen = Screen.loading
     var errorMessage: String?
@@ -85,9 +108,15 @@ private final class DeviceController {
     }
 
     var isBusy: Bool { operation != nil }
+    var isWriting: Bool { operation == .apply || operation == .install }
     var blocksWindow: Bool { isBusy && operation != .apply }
     var canApply: Bool { !isBusy && hasEdits }
     var canRefresh: Bool { !isBusy && !hasEdits }
+
+    func waitForWrite() async {
+        guard isWriting else { return }
+        await withCheckedContinuation { writeCompletion = $0 }
+    }
 
     func refresh() async {
         guard canRefresh else { return }
@@ -149,7 +178,7 @@ private final class DeviceController {
             errorMessage = error.localizedDescription
         }
         presetAfterApply = nil
-        operation = nil
+        finishWrite()
 
         if let presetToInspect,
            case let .connected(current, _, _, settings, _) = screen,
@@ -167,12 +196,19 @@ private final class DeviceController {
     func install(_ image: RecoveryFirmware, on device: CoreDevice, recover: Bool) async {
         guard !isBusy else { return }
         operation = .install
-        defer { operation = nil }
+        defer { finishWrite() }
         await send([
             .init(recover ? "firmware.recover" : "firmware.switch",
                   ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version])
         ], to: device)
         await refreshScreen()
+    }
+
+    private func finishWrite() {
+        operation = nil
+        let completion = writeCompletion
+        writeCompletion = nil
+        completion?.resume()
     }
 
     private func send(_ commands: [CoreCommand], to device: CoreDevice) async {
@@ -255,7 +291,7 @@ private final class DeviceController {
 }
 
 private struct DeviceWindow: View {
-    @State private var controller = DeviceController()
+    let controller: DeviceController
 
     var body: some View {
         content
