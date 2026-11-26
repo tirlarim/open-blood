@@ -38,6 +38,10 @@ private final class OpenBloodAppDelegate: NSObject, NSApplicationDelegate {
     let controller = DeviceController()
     private var waitingToTerminate = false
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.activate()
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
