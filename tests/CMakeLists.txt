@@ -9,6 +9,7 @@ add_executable(open_blood_tests
     device-catalog.cpp
     key-response.cpp
     lighting.cpp
+    log-location.cpp
     "${SRC_DIR}/interface/cli/App.cpp"
     "${SRC_DIR}/interface/cli/CommandLine.cpp"
     "${SRC_DIR}/interface/cli/CpiProfileOutput.cpp"

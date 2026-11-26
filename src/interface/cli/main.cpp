@@ -1,6 +1,8 @@
 #include "App.hpp"
+#include "platform/LogLocation.hpp"
 
 i32 main(const i32 argc, char** argv) try {
+  ob::initLogging("bloody");
 #ifdef DEBUG
   Logger::setLevel(Logger::Level::Trace);
 #endif

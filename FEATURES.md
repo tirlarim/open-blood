@@ -300,6 +300,10 @@ toward unchecked items.
   firmware catalogs and the verified recovery images, links only system
   libraries, and needs no XPC service or resource files. Verified that a
   copy in an empty directory previews both recovery images.
+- [x] **Write logs to the user's log folder.** The CLI and the XPC service
+  log to `~/Library/Logs/OpenBlood` instead of the working directory and
+  keep the newest 20 files of each program. Linux and Windows use the XDG
+  state folder and `%LOCALAPPDATA%`.
 - [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
   drag-to-install image with a branded background and an Applications
   link. The app is signed ad hoc by default.

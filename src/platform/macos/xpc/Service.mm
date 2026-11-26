@@ -1,5 +1,6 @@
 #import "OpenBloodXPC.h"
 #include "Requests.hpp"
+#include "platform/LogLocation.hpp"
 #include <atomic>
 #include <condition_variable>
 #include <memory>
@@ -98,6 +99,7 @@ private:
 @end
 
 int main() {
+  ob::initLogging("OpenBloodCore");
   @autoreleasepool {
     NSXPCListener *listener = [NSXPCListener serviceListener];
     __attribute__((objc_precise_lifetime)) OpenBloodListener *delegate = [OpenBloodListener new];

@@ -67,6 +67,7 @@ add_library(open_blood_core STATIC
     src/core/device/ReportingRate.cpp
     src/core/device/SensorCalibration.cpp
     src/platform/hidapi/HidConnection.cpp
+    src/platform/LogLocation.cpp
 )
 target_compile_features(open_blood_core PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
 target_include_directories(open_blood_core PUBLIC "${SRC_DIR}")

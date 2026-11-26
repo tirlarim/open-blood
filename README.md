@@ -85,6 +85,20 @@ requests to confirm a normal device. It sends no feature requests to the
 bootloader and changes no settings. Exit code 0 means the scan completed.
 Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 
+## Logs
+
+The CLI and the app's XPC service write one log file per run to the
+user's log folder and keep the newest 20 files of each program.
+
+| Platform | Folder |
+| --- | --- |
+| macOS | `~/Library/Logs/OpenBlood` (also shown in Console.app under Log Reports) |
+| Linux | `$XDG_STATE_HOME/open-blood/logs`, by default `~/.local/state/open-blood/logs` |
+| Windows | `%LOCALAPPDATA%\OpenBlood\Logs` |
+
+Files are named `bloody-DATE_TIME-PID.log` and
+`OpenBloodCore-DATE_TIME-PID.log`. Messages are also printed to the terminal.
+
 ## Back up device flash
 
 ```sh
