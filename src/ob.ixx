@@ -1,0 +1,30 @@
+// The device engine shared by the CLI, the XPC service, and the tests.
+export module ob;
+
+export import :core.application.FlashBackup;
+export import :core.application.Status;
+export import :core.commons.LittleEndian;
+export import :core.device.ButtonAssignments;
+export import :core.device.ButtonSlots;
+export import :core.device.ClickProgramming;
+export import :core.device.Config;
+export import :core.device.CpiProfile;
+export import :core.device.DeviceCatalog;
+export import :core.device.DeviceProfile;
+export import :core.device.FirmwareRecovery;
+export import :core.device.HidDevice;
+export import :core.device.KeyResponse;
+export import :core.device.Lighting;
+export import :core.device.ProfileRecord;
+export import :core.device.ReportingRate;
+export import :core.device.SensorCalibration;
+export import :core.device.Sn8RecoveryConfig;
+export import :error.BackupError;
+export import :error.DeviceError;
+export import :platform.LogLocation;
+export import :platform.hidapi.HidConnection;
+export import :platform.macos.CFPtr;
+export import :platform.macos.DeviceCatalogResources;
+export import :platform.macos.DeviceLock;
+export import :platform.macos.RegistryObject;
+export import :platform.posix.FileDescriptor;

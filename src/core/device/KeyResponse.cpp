@@ -1,7 +1,4 @@
-#include "KeyResponse.hpp"
-#include "ProfileRecord.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
+module ob;
 
 namespace ob {
 

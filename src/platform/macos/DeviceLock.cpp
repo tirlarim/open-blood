@@ -1,13 +1,13 @@
-#include "DeviceLock.hpp"
-#include "error/DeviceError.hpp"
-#include <array>
+module;
+
 #include <cerrno>
 #include <fcntl.h>
 #include <limits.h>
 #include <sys/file.h>
 #include <sys/stat.h>
-#include <system_error>
 #include <unistd.h>
+
+module ob;
 
 namespace ob {
 namespace {

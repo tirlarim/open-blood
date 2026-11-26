@@ -21,13 +21,19 @@ moving `main` branch archive rather than a Git clone.
 
 ## Resolved in the template
 
+- Release and RelWithDebInfo keep `-Werror` for project sources, while
+  `-Wreserved-module-identifier` remains a non-fatal warning when CMake builds
+  libc++'s own `export module std;` BMI. Clang 24 otherwise rejects its bundled
+  standard-library module under the consuming target's warning policy.
+
 - **Stable/trunk coexistence — template.** A separately named Homebrew formula
   avoids replacing `llvm`; presets resolve the exact `HEAD*` Cellar path.
 - **No compiler/library/scanner mixing — template.** Trunk Clang, scanner,
   libc++ module JSON/source, ABI libraries, and LLD come from that same keg.
-- **LLVM-22-only helper checks — template.** The project-local Clang setup
-  accepts the selected Homebrew stable or trunk Cellar compiler while retaining
-  the pinned CMake 4.4 BMI logic from `cmake-helpers`.
+- **LLVM-22-only helper checks — template.** The project-local Clang setup and
+  pre-project import-std selection accept the chosen Homebrew stable or trunk
+  Cellar compiler while retaining the pinned CMake 4.4 BMI logic from
+  `cmake-helpers`.
 - **Reasonable source build — template.** The branch archive avoids cloning the
   multi-gigabyte monorepo history.
 - **macOS SDK discovery — formula.** Clang is built with Homebrew-compatible
@@ -67,6 +73,11 @@ https://clang.llvm.org/docs/StandardCPlusPlusModules.html
   status pages rather than one aggregate bug:
   https://clang.llvm.org/cxx_status.html and
   https://libcxx.llvm.org/Status/Cxx26.html
+- **`std` reserved-module warning:** no exact LLVM/CMake ticket for the
+  reproduced Clang 24 plus CMake 4.4 `-Werror` interaction was located as of
+  2026-08-20. The workaround is deliberately one diagnostic wide. Retest after
+  the next HEAD update; if it remains necessary, file a reduced report against
+  LLVM with the generated BMI command line.
 - No upstream ticket is needed for the local source formula itself; this tap is
   owned by the template. If a fresh HEAD stops passing `brew test`, reduce the
   failure before deciding whether it belongs to LLVM or the formula.

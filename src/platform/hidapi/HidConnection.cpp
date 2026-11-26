@@ -1,13 +1,11 @@
-#include "HidConnection.hpp"
-#include "error/DeviceError.hpp"
-#include <algorithm>
+module;
+
 #include <hidapi/hidapi.h>
-#include <iterator>
-#include <string>
-#include <utility>
 #if defined(__APPLE__)
 #include <hidapi/hidapi_darwin.h>
 #endif
+
+module ob;
 
 namespace ob {
 namespace {

@@ -1,8 +1,8 @@
-#include "core/device/DeviceCatalog.hpp"
-#include "core/device/FirmwareRecovery.hpp"
-#include "error/DeviceError.hpp"
-#include "platform/macos/DeviceCatalogResources.hpp"
 #include <gtest/gtest.h>
+
+import std;
+import foundation;
+import ob;
 
 namespace ob {
 namespace {

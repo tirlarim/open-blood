@@ -1,8 +1,4 @@
-#include "ProfileRecord.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
-#include <algorithm>
-#include <limits>
+module ob;
 
 namespace ob {
 

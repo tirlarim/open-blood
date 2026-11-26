@@ -1,15 +1,14 @@
-#include "LogLocation.hpp"
-#include <algorithm>
-#include <cstdlib>
-#include <string>
-#include <system_error>
-#include <vector>
+module;
+
+#include <fmt/format.h>
 #if defined(_WIN32)
 #include <process.h>
 #else
 #include <pwd.h>
 #include <unistd.h>
 #endif
+
+module ob;
 
 namespace ob {
 namespace {

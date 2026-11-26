@@ -1,10 +1,15 @@
 #pragma once
 
+// The plain C++ boundary between the Objective-C++ service and the engine modules.
+
 #include <functional>
 #include <string>
 #include <string_view>
 
 namespace ob::xpc {
+
+// Starts the shared logger for the XPC service.
+void initServiceLogging();
 
 [[nodiscard]] std::string handleRequest(std::string_view bytes, const std::function<bool()>& cancelled);
 

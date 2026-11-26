@@ -1,5 +1,7 @@
-#include "App.hpp"
-#include "platform/LogLocation.hpp"
+import std;
+import foundation;
+import ob;
+import ob.cli;
 
 i32 main(const i32 argc, char** argv) try {
   ob::initLogging("bloody");

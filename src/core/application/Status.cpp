@@ -1,34 +1,12 @@
-#include "Status.hpp"
-#include "core/device/ButtonAssignments.hpp"
-#include "core/device/ButtonSlots.hpp"
-#include "core/device/ClickProgramming.hpp"
-#include "core/device/Config.hpp"
-#include "core/device/CpiProfile.hpp"
-#include "core/device/DeviceCatalog.hpp"
-#include "error/DeviceError.hpp"
-#include "core/device/FirmwareRecovery.hpp"
-#include "FlashBackup.hpp"
-#include "core/device/HidDevice.hpp"
-#include "core/device/KeyResponse.hpp"
-#include "core/device/Lighting.hpp"
-#include "core/device/ReportingRate.hpp"
-#include "core/device/SensorCalibration.hpp"
-#include "core/device/Sn8RecoveryConfig.hpp"
-#include "platform/macos/CFPtr.hpp"
-#include "platform/macos/DeviceLock.hpp"
-#include "platform/macos/RegistryObject.hpp"
+module;
+
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
-#include <algorithm>
-#include <array>
-#include <concepts>
-#include <functional>
+#include <fmt/format.h>
 #include <hidapi/hidapi.h>
-#include <limits>
 #include <mach/mach_error.h>
-#include <string>
-#include <thread>
-#include <utility>
+
+module ob;
 
 namespace ob {
 namespace {

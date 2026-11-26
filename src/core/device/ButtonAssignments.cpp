@@ -1,11 +1,8 @@
-#include "ButtonAssignments.hpp"
-#include "KeyResponse.hpp"
-#include "ProfileRecord.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
-#include <algorithm>
-#include <bit>
+module;
+
 #include <fmt/format.h>
+
+module ob;
 
 namespace ob {
 namespace {

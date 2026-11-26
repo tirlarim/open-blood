@@ -1,9 +1,8 @@
-#include "core/commons/LittleEndian.hpp"
-#include "core/device/KeyResponse.hpp"
-#include "core/device/ProfileRecord.hpp"
-#include "error/DeviceError.hpp"
 #include <gtest/gtest.h>
-#include <tuple>
+
+import std;
+import foundation;
+import ob;
 
 namespace ob {
 namespace {

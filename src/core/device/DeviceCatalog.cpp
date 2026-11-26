@@ -1,11 +1,8 @@
-#include "DeviceCatalog.hpp"
-#include "error/DeviceError.hpp"
-#include <charconv>
-#include <fstream>
-#include <iterator>
-#include <limits>
+module;
+
 #include <nlohmann/json.hpp>
-#include <system_error>
+
+module ob;
 
 namespace ob {
 namespace {

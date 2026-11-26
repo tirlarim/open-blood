@@ -1,4 +1,4 @@
 {
   "version": 10,
-  "include": ["external/cmake-helpers/presets/macos-headers.json"]
+  "include": ["external/cmake-helpers/presets/macos-modules.json"]
 }

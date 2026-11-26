@@ -1,11 +1,10 @@
-#include "CommandLine.hpp"
-#include "core/device/Config.hpp"
-#include "core/device/DeviceProfile.hpp"
-#include "core/device/Lighting.hpp"
+module;
+
 #include <CLI/CLI.hpp>
-#include <algorithm>
-#include <filesystem>
-#include <utility>
+
+module ob.cli;
+
+import ob;
 
 namespace ob {
 namespace {

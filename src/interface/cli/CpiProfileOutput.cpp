@@ -1,6 +1,10 @@
-#include "CpiProfileOutput.hpp"
-#include "core/device/CpiProfile.hpp"
+module;
+
 #include <fmt/ranges.h>
+
+module ob.cli;
+
+import ob;
 
 namespace ob {
 namespace {

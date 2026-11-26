@@ -1,35 +1,17 @@
-#include "App.hpp"
-#include "CommandLine.hpp"
-#include "CpiProfileOutput.hpp"
-#include "core/application/FlashBackup.hpp"
-#include "core/application/Status.hpp"
-#include "core/device/ButtonAssignments.hpp"
-#include "core/device/ButtonSlots.hpp"
-#include "core/device/ClickProgramming.hpp"
-#include "core/device/CpiProfile.hpp"
-#include "core/device/DeviceCatalog.hpp"
-#include "core/device/FirmwareRecovery.hpp"
-#include "core/device/KeyResponse.hpp"
-#include "core/device/Lighting.hpp"
-#include "core/device/ReportingRate.hpp"
-#include "core/device/SensorCalibration.hpp"
-#include "error/BackupError.hpp"
-#include "error/DeviceError.hpp"
-#include "platform/macos/DeviceCatalogResources.hpp"
-#include "platform/posix/FileDescriptor.hpp"
+module;
+
 #include <absl/cleanup/cleanup.h>
 #include <cerrno>
-#include <concepts>
 #include <csignal>
 #include <cstdio>
-#include <cstdlib>
-#include <functional>
-#include <optional>
+#include <fmt/format.h>
 #include <poll.h>
 #include <sys/stat.h>
-#include <system_error>
 #include <unistd.h>
-#include <utility>
+
+module ob.cli;
+
+import ob;
 
 namespace ob {
 namespace {

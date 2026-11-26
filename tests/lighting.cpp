@@ -1,9 +1,9 @@
-#include "core/device/Lighting.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "core/device/ProfileRecord.hpp"
-#include "error/DeviceError.hpp"
-#include "interface/cli/CommandLine.hpp"
 #include <gtest/gtest.h>
+
+import std;
+import foundation;
+import ob;
+import ob.cli;
 
 namespace ob {
 namespace {

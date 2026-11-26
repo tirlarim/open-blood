@@ -1,0 +1,77 @@
+export module ob:core.device.CpiProfile;
+
+import std;
+import foundation;
+import :core.device.Config;
+
+export namespace ob {
+
+struct CpiAxes {
+  u16 x;
+  u16 y;
+
+  bool operator==(const CpiAxes&) const = default;
+};
+
+struct CpiPreset {
+  u16 xWord;
+  u16 yWord;
+  u16 code;
+  std::optional<CpiAxes> cpi;
+};
+
+struct CpiTable {
+  usize initialPresetIndex;
+  std::optional<usize> enabledPresetCount;
+  u16 reportRateCode;
+  u8 sensorCalibrationCode;
+  std::vector<CpiPreset> presets;
+};
+
+enum class CpiProfileSource {
+  unknown,
+  factory,
+  custom,
+};
+
+struct SavedCpiProfile {
+  CpiTable factory;
+  std::optional<CpiTable> custom;
+  CpiProfileSource source;
+};
+
+struct CpiProfileStatus {
+  SavedCpiProfile saved;
+  std::optional<u8> activePresetIndex;
+  bool cpiOverride{};
+};
+
+struct LiveCpiStatus {
+  u8 presetIndex;
+  u8 reportRateCode;
+  bool cpiOverride;
+  u8 buttonTableIndex{};
+};
+
+[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(
+    std::span<const std::byte> report,
+    std::byte statusFlagsMask = std::byte{0xff});
+[[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
+[[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
+[[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);
+[[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
+[[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
+[[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
+[[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, u8 level);
+[[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
+    std::span<const std::byte, kCpiRecordSize> factory,
+    std::span<const std::byte, kCpiRecordSize> custom);
+[[nodiscard]] SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled = {});
+[[nodiscard]] CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled = {});
+void selectCpiPreset(usize presetIndex, const std::function<bool()>& cancelled = {});
+void saveStartupCpiPreset(usize presetIndex, const std::function<bool()>& cancelled = {});
+void saveCpiPreset(usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled = {});
+void setCpiPresetEnabled(usize presetIndex, bool enabled, const std::function<bool()>& cancelled = {});
+void setCustomCpiEnabled(bool enabled, const std::function<bool()>& cancelled = {});
+
+}  // namespace ob

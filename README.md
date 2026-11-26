@@ -8,16 +8,27 @@ The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
 
 ## Build
 
-The project uses the shared CLion CMake presets, Apple Clang, Ninja, and
-vcpkg. Set `VCPKG_ROOT` to your vcpkg installation and initialize the
-pinned helpers submodule after cloning.
+The project is written as C++26 named modules with `import std`. It uses
+the shared CLion CMake presets for modules, Homebrew LLVM, Ninja, CMake 4.4
+or later, and vcpkg. Apple Clang lacks the dependency scanner that CMake
+needs for modules, so its presets are hidden. Set `VCPKG_ROOT` to your
+vcpkg installation and initialize the pinned helpers submodule after
+cloning.
 
 ```sh
+brew install cmake ninja llvm
 git submodule update --init --recursive
-cmake --preset debug-native-apple
-./scripts/build.sh cmake-build-debug-native-apple
-ctest --test-dir cmake-build-debug-native-apple --output-on-failure
+cmake --preset debug-native-llvm
+./scripts/build.sh cmake-build-debug-native-llvm
+ctest --test-dir cmake-build-debug-native-llvm --output-on-failure
 ```
+
+The `ob` module holds the engine and the `ob.cli` module holds the
+command-line interface. Each `.ixx` partition sits next to its `.cpp`
+implementation under `src/`. The XPC service's Objective-C++ code calls the
+engine through the plain C++ header
+[`Requests.hpp`](src/platform/macos/xpc/Requests.hpp).
+The binaries link the libc++ of the selected Homebrew LLVM keg.
 
 The build script keeps Ninja output in a log. On failure it shows the
 last 30 lines and the path to the full log. Pass a CMake target as the
@@ -38,37 +49,25 @@ GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 
 ```sh
 brew install create-dmg librsvg
-cmake --preset release-arm64-apple
-./scripts/build.sh cmake-build-release-arm64-apple open_blood_dmg
+cmake --preset release-arm64-llvm
+./scripts/build.sh cmake-build-release-arm64-llvm open_blood_dmg
 ```
 
 This builds `OpenBlood-VERSION-BUILD-macos-arm64.dmg` in the build
 directory. See [Disk image](src/interface/gui/macos/README.md#disk-image)
 for signing and notarization.
 
-### Windows core
+### Windows and Linux
 
-Use an ARM64 Developer PowerShell for Visual Studio 2022 with CMake 4.4
-or later, Ninja, and `VCPKG_ROOT` set. Git needs access to the private
-helpers submodule and TLR vcpkg registry and source repositories.
-
-```powershell
-git submodule update --init --recursive
-cmake -S . -B cmake-build-debug-windows -G Ninja `
-  -DCMAKE_BUILD_TYPE=Debug `
-  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
-  -DVCPKG_TARGET_TRIPLET=arm64-windows -DVCPKG_HOST_TRIPLET=arm64-windows
-cmake --build cmake-build-debug-windows --target open_blood_core
-```
-
-Ninja builds the core with MSVC directly. CMake can also generate a
-solution with its Visual Studio generator. The CLI and USB discovery
-currently require macOS.
+The module build currently requires macOS: the `tlr` module supports only
+macOS with LLVM Clang. The earlier header build of the core with MSVC on
+Windows no longer applies. See
+[C++ modules and public builds](ARCHITECTURE.md#c-modules-and-public-builds).
 
 ## Check device status
 
 ```sh
-./cmake-build-debug-native-apple/bloody status
+./cmake-build-debug-native-llvm/bloody status
 ```
 
 Running the CLI without arguments also shows the status.
@@ -102,7 +101,7 @@ Files are named `bloody-DATE_TIME-PID.log` and
 ## Back up device flash
 
 ```sh
-./cmake-build-debug-native-apple/bloody backup ~/bloody-a70-flash.bin
+./cmake-build-debug-native-llvm/bloody backup ~/bloody-a70-flash.bin
 ```
 
 Flash backup supports one connected A70 in normal mode with firmware
@@ -114,7 +113,7 @@ Invalid destinations rejected during argument parsing return exit code 2.
 ## Read raw button slots
 
 ```sh
-./cmake-build-debug-native-apple/bloody button-slots
+./cmake-build-debug-native-llvm/bloody button-slots
 ```
 
 The command reads the configuration report from one supported mouse in
@@ -125,8 +124,8 @@ require further verification.
 ## Read the active and saved CPI presets
 
 ```sh
-./cmake-build-debug-native-apple/bloody cpi-profile
-./cmake-build-debug-native-apple/bloody raw cpi-profile
+./cmake-build-debug-native-llvm/bloody cpi-profile
+./cmake-build-debug-native-llvm/bloody raw cpi-profile
 ```
 
 On the A70 with firmware `0x13` and usage `ff32:04ec`, `cpi-profile` queries
@@ -144,7 +143,7 @@ See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
 ## Select a CPI preset for the current session
 
 ```sh
-./cmake-build-debug-native-apple/bloody cpi-select 4
+./cmake-build-debug-native-llvm/bloody cpi-select 4
 ```
 
 Pass an enabled preset number from `bloody cpi-profile`. The command
@@ -154,7 +153,7 @@ index. The saved startup selection still applies after a power cycle.
 ## Save a startup CPI preset
 
 ```sh
-./cmake-build-debug-native-apple/bloody cpi-startup 4
+./cmake-build-debug-native-llvm/bloody cpi-startup 4
 ```
 
 Pass an enabled preset number from an enabled custom profile.
@@ -165,8 +164,8 @@ to change the active preset in the current session.
 ## Save CPI values for a preset
 
 ```sh
-./cmake-build-debug-native-apple/bloody cpi-set 2 1300
-./cmake-build-debug-native-apple/bloody cpi-set 3 3200 4700
+./cmake-build-debug-native-llvm/bloody cpi-set 2 1300
+./cmake-build-debug-native-llvm/bloody cpi-set 3 3200 4700
 ```
 
 Use one value for both axes or pass X and Y separately. Values range from
@@ -182,8 +181,8 @@ startup preset first. Reconnect the mouse to load the saved range.
 ## Switch between custom and factory CPI profiles
 
 ```sh
-./cmake-build-debug-native-apple/bloody cpi-custom disable
-./cmake-build-debug-native-apple/bloody cpi-custom enable
+./cmake-build-debug-native-llvm/bloody cpi-custom disable
+./cmake-build-debug-native-llvm/bloody cpi-custom enable
 ```
 
 `disable` selects the factory profile for the next power cycle. `enable`
@@ -193,8 +192,8 @@ presets and startup number. Reconnect the mouse to load the selected profile.
 ## Read and set the Key Response delay
 
 ```sh
-./cmake-build-debug-native-apple/bloody key-response
-./cmake-build-debug-native-apple/bloody key-response-set 7
+./cmake-build-debug-native-llvm/bloody key-response
+./cmake-build-debug-native-llvm/bloody key-response-set 7
 ```
 
 On the A70 with firmware `0x13`, `key-response` shows the delay saved in
@@ -205,8 +204,8 @@ The command verifies the saved setting before applying the new delay.
 ## Read and set the reporting rate
 
 ```sh
-./cmake-build-debug-native-apple/bloody report-rate
-./cmake-build-debug-native-apple/bloody report-rate-set 500
+./cmake-build-debug-native-llvm/bloody report-rate
+./cmake-build-debug-native-llvm/bloody report-rate-set 500
 ```
 
 On the A70 with firmware `0x13`, `report-rate` shows the active device
@@ -218,8 +217,8 @@ changing the selected CPI preset.
 ## Read and set manual sensor calibration
 
 ```sh
-./cmake-build-debug-native-apple/bloody calibration
-./cmake-build-debug-native-apple/bloody calibration-set 8
+./cmake-build-debug-native-llvm/bloody calibration
+./cmake-build-debug-native-llvm/bloody calibration-set 8
 ```
 
 On the A70 with firmware `0x13`, `calibration` shows the active and saved
@@ -230,8 +229,8 @@ custom CPI profile. It verifies both the saved profile and the live level.
 ## Measure a sensor calibration level
 
 ```sh
-./cmake-build-debug-native-apple/bloody calibration-auto
-./cmake-build-debug-native-apple/bloody calibration-auto --save
+./cmake-build-debug-native-llvm/bloody calibration-auto
+./cmake-build-debug-native-llvm/bloody calibration-auto --save
 ```
 
 Put the A70 on the tracking surface and press Enter to start. Move the
@@ -244,9 +243,9 @@ measurement. The device can report level 16 when lifted.
 ## Set lighting
 
 ```sh
-./cmake-build-debug-native-apple/bloody lighting
-./cmake-build-debug-native-apple/bloody brightness-set 2
-./cmake-build-debug-native-apple/bloody lighting-effect-set neon-glare
+./cmake-build-debug-native-llvm/bloody lighting
+./cmake-build-debug-native-llvm/bloody brightness-set 2
+./cmake-build-debug-native-llvm/bloody lighting-effect-set neon-glare
 ```
 
 `brightness-set` applies and saves a level from 0 to 3. Level 0 turns off
@@ -258,23 +257,23 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 ## Read and change button assignments
 
 ```sh
-./cmake-build-debug-native-apple/bloody buttons
-./cmake-build-debug-native-apple/bloody buttons --profile 2
-./cmake-build-debug-native-apple/bloody button-profiles
-./cmake-build-debug-native-apple/bloody button-profile-count-set 2
-./cmake-build-debug-native-apple/bloody button-profile-select 2
-./cmake-build-debug-native-apple/bloody button-profile-trigger
-./cmake-build-debug-native-apple/bloody button-profile-trigger-set 3
-./cmake-build-debug-native-apple/bloody button-set middle --key a
-./cmake-build-debug-native-apple/bloody button-set forward --key keypad-enter
-./cmake-build-debug-native-apple/bloody button-set middle --mouse middle
-./cmake-build-debug-native-apple/bloody button-set scroll-up --mouse middle
-./cmake-build-debug-native-apple/bloody button-set scroll-up --scroll up
-./cmake-build-debug-native-apple/bloody button-set n --cpi cycle
-./cmake-build-debug-native-apple/bloody button-set forward --cpi hold
-./cmake-build-debug-native-apple/bloody button-set forward --sniper 2
-./cmake-build-debug-native-apple/bloody button-set back --office double-click
-./cmake-build-debug-native-apple/bloody button-set forward --media mute
+./cmake-build-debug-native-llvm/bloody buttons
+./cmake-build-debug-native-llvm/bloody buttons --profile 2
+./cmake-build-debug-native-llvm/bloody button-profiles
+./cmake-build-debug-native-llvm/bloody button-profile-count-set 2
+./cmake-build-debug-native-llvm/bloody button-profile-select 2
+./cmake-build-debug-native-llvm/bloody button-profile-trigger
+./cmake-build-debug-native-llvm/bloody button-profile-trigger-set 3
+./cmake-build-debug-native-llvm/bloody button-set middle --key a
+./cmake-build-debug-native-llvm/bloody button-set forward --key keypad-enter
+./cmake-build-debug-native-llvm/bloody button-set middle --mouse middle
+./cmake-build-debug-native-llvm/bloody button-set scroll-up --mouse middle
+./cmake-build-debug-native-llvm/bloody button-set scroll-up --scroll up
+./cmake-build-debug-native-llvm/bloody button-set n --cpi cycle
+./cmake-build-debug-native-llvm/bloody button-set forward --cpi hold
+./cmake-build-debug-native-llvm/bloody button-set forward --sniper 2
+./cmake-build-debug-native-llvm/bloody button-set back --office double-click
+./cmake-build-debug-native-llvm/bloody button-set forward --media mute
 ```
 
 `buttons` reads the active button profile by default and shows the raw
@@ -327,11 +326,11 @@ actions on mouse input are tracked separately in [FEATURES.md](FEATURES.md).
 ### Left Click Programming
 
 ```sh
-./cmake-build-debug-native-apple/bloody click-programming
-./cmake-build-debug-native-apple/bloody click-programming-set N double-hit
-./cmake-build-debug-native-apple/bloody click-programming-set 3 four-combos
-./cmake-build-debug-native-apple/bloody click-programming-swap on
-./cmake-build-debug-native-apple/bloody click-programming-swap off
+./cmake-build-debug-native-llvm/bloody click-programming
+./cmake-build-debug-native-llvm/bloody click-programming-set N double-hit
+./cmake-build-debug-native-llvm/bloody click-programming-set 3 four-combos
+./cmake-build-debug-native-llvm/bloody click-programming-swap on
+./cmake-build-debug-native-llvm/bloody click-programming-swap off
 ```
 
 On the A70 in Left Click Programming mode (`ff32:04ef`, firmware
@@ -347,9 +346,9 @@ They save the requested change to flash and apply it in the same USB session.
 ## Restart, bootloader, and settings reset
 
 ```sh
-./cmake-build-debug-native-apple/bloody restart
-./cmake-build-debug-native-apple/bloody enter-bootloader
-./cmake-build-debug-native-apple/bloody reset
+./cmake-build-debug-native-llvm/bloody restart
+./cmake-build-debug-native-llvm/bloody enter-bootloader
+./cmake-build-debug-native-llvm/bloody reset
 ```
 
 `restart` reboots the device and reports its USB state. On the A70 with
@@ -397,8 +396,8 @@ device operations through platform adapters. See the
 ### Build the macOS app
 
 ```sh
-./scripts/build.sh cmake-build-debug-native-apple open_blood_app
-open cmake-build-debug-native-apple/OpenBlood.app
+./scripts/build.sh cmake-build-debug-native-llvm open_blood_app
+open cmake-build-debug-native-llvm/OpenBlood.app
 ```
 
 The target builds and signs the SwiftUI app and embeds

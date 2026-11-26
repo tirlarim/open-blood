@@ -1,0 +1,134 @@
+export module ob:core.device.HidDevice;
+
+import std;
+import foundation;
+import :core.application.Status;
+import :core.device.ButtonAssignments;
+import :core.device.ButtonSlots;
+import :core.device.ClickProgramming;
+import :core.device.Config;
+import :core.device.CpiProfile;
+import :core.device.DeviceProfile;
+import :core.device.FirmwareRecovery;
+import :core.device.KeyResponse;
+import :core.device.Lighting;
+import :core.device.ProfileRecord;
+import :core.device.SensorCalibration;
+import :platform.hidapi.HidConnection;
+
+export namespace ob {
+
+struct RecoveryWriteInterruption {
+  usize reportIndex;
+  std::string detail;
+};
+
+class HidDevice : private NonCopyable {
+public:
+  HidDevice(HidConnection connection, u16 usage);
+
+  [[nodiscard]] HidIdentity readHidIdentity() const;
+  [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
+  [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
+  [[nodiscard]] ClickProgramming readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveClickProgramming(const DeviceProfile& profile, const ClickProgrammingChange& change, const std::function<bool()>& cancelled)
+      const;
+  [[nodiscard]] ButtonAssignments
+  readButtonAssignments(const DeviceProfile& profile, std::optional<u8> tableIndex, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] ButtonProfileStatus readButtonProfileStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] u8 saveButtonProfileCount(const DeviceProfile& profile, u8 enabledCount, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::optional<ButtonInput> readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled)
+      const;
+  void saveButtonProfileTrigger(const DeviceProfile& profile, ButtonInput input, const std::function<bool()>& cancelled) const;
+  void selectButtonProfile(const DeviceProfile& profile, u8 tableIndex, const std::function<bool()>& cancelled) const;
+  void saveButtonAssignment(const DeviceProfile& profile, ButtonInput input, ButtonAction action, const std::function<bool()>& cancelled)
+      const;
+  [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void restart() const;
+  void requestBootloader() const;
+  void verifyBootloader(const BootloaderProfile& profile) const;
+  [[nodiscard]] std::optional<RecoveryWriteInterruption>
+  writeRecoveryFirmware(const RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveKeyResponse(const DeviceProfile& profile, u8 milliseconds, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveBrightness(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
+  void saveLightingEffect(const DeviceProfile& profile, LightingEffect effect, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;
+  void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
+  void saveStartupCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
+  void saveCpiPreset(const DeviceProfile& profile, usize presetIndex, CpiAxes cpi, const std::function<bool()>& cancelled) const;
+  void setCpiPresetEnabled(const DeviceProfile& profile, usize presetIndex, bool enabled, const std::function<bool()>& cancelled) const;
+  void setCustomCpiEnabled(const DeviceProfile& profile, bool enabled, const std::function<bool()>& cancelled) const;
+  void saveReportingRate(const DeviceProfile& profile, u16 hertz, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] SensorCalibrationStatus readSensorCalibrationStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled)
+      const;
+  void saveSensorCalibration(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] u8 measureSensorCalibration(
+      const DeviceProfile& profile,
+      const std::function<void()>& waitForMovement,
+      const std::function<bool()>& cancelled) const;
+
+private:
+  struct FlashRange {
+    u16 address;
+    std::span<std::byte> bytes;
+  };
+
+  struct CpiRecords {
+    CpiRecord factory;
+    CpiRecord custom;
+  };
+
+  struct ButtonProfileRecord {
+    bool custom;
+    std::vector<std::byte> bytes;
+  };
+
+  void sendFeature(const HidReport& request) const;
+  [[nodiscard]] HidReport exchange(const HidReport& request) const;
+  [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
+  [[nodiscard]] u8 readActiveBrightness() const;
+  [[nodiscard]] u8 activeButtonTable() const;
+  void applyButtonTable(const HidReport& report, u8 tableIndex) const;
+  [[nodiscard]] std::optional<LiveCpiStatus> readLiveStatus(std::byte statusFlagsMask) const;
+  [[nodiscard]] HidReport readFlashWindow(u16 address) const;
+  void setFlashReadAccess(bool enabled) const;
+  void verifyFlashReadAccess(bool enabled) const;
+  void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] const FlashLayout& requireFlashLayout(const DeviceProfile& profile, FlashFormat format) const;
+  void readFlash(
+      const DeviceProfile& profile,
+      std::span<const FlashRange> ranges,
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
+  void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
+      const DeviceProfile& profile,
+      const ButtonProfileHeader& header,
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
+  void saveCustomButtonProfile(
+      const DeviceProfile& profile,
+      std::span<const std::byte> original,
+      std::span<const std::byte> updated,
+      const std::function<bool()>& cancelled,
+      FlashFormat format = FlashFormat::keyProgramming) const;
+  [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void setProfileWriteMode(bool enabled) const;
+  void verifyProfileHeader(u16 address, std::span<const std::byte> expected) const;
+  void writeProfile(std::span<const HidReport> reports) const;
+  void saveCustomCpiRecord(
+      const DeviceProfile& profile,
+      const CpiRecord& original,
+      const CpiRecord& updated,
+      const std::function<bool()>& cancelled) const;
+
+  HidConnection connection_;
+  u16 usage_;
+};
+
+}  // namespace ob

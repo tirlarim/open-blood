@@ -1,7 +1,4 @@
-#include "ReportingRate.hpp"
-#include "Config.hpp"
-#include "error/DeviceError.hpp"
-#include <algorithm>
+module ob;
 
 namespace ob {
 

@@ -6,7 +6,6 @@
       "name": "abseil",
       "version>=": "20250814.1"
     },
-    "backtrace",
     "cli11",
     {
       "name": "fmt",
@@ -20,10 +19,10 @@
       "name": "hidapi",
       "version>=": "0.15.0"
     },
-    "logger",
     "nlohmann-json",
-    "random",
-    "traitify",
-    "types"
+    {
+      "name": "tlr",
+      "version>=": "2.1.2"
+    }
   ]
 }

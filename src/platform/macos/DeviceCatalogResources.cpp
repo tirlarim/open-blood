@@ -1,8 +1,8 @@
-#include "DeviceCatalogResources.hpp"
+module;
+
 #include "EmbeddedAssets.generated.hpp"
-#include "core/device/DeviceCatalog.hpp"
-#include "core/device/FirmwareRecovery.hpp"
-#include "error/DeviceError.hpp"
+
+module ob;
 
 namespace ob {
 namespace {

@@ -11,9 +11,9 @@ set_target_properties(open_blood_xpc PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
 )
 target_compile_options(open_blood_xpc PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
-target_precompile_headers(open_blood_xpc PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${PCH_HEADER}>")
+configure_clang_target(open_blood_xpc)
 target_link_libraries(open_blood_xpc PRIVATE
-    open_blood_engine nlohmann_json::nlohmann_json "${OPEN_BLOOD_FOUNDATION}" "${OPEN_BLOOD_COREGRAPHICS}")
+    open_blood_core nlohmann_json::nlohmann_json "${OPEN_BLOOD_FOUNDATION}" "${OPEN_BLOOD_COREGRAPHICS}")
 apply_target_flags_for_stacktrace(open_blood_xpc)
 
 if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithDebInfo)$")

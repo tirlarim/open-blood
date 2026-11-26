@@ -1,8 +1,10 @@
-#include "platform/LogLocation.hpp"
 #include <cstdlib>
-#include <fstream>
+#include <fmt/format.h>
 #include <gtest/gtest.h>
-#include <string>
+
+import std;
+import foundation;
+import ob;
 
 namespace ob {
 namespace {

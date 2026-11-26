@@ -1,23 +1,11 @@
 #include "Requests.hpp"
-#include "core/application/Status.hpp"
-#include "core/device/ButtonAssignments.hpp"
-#include "core/device/ClickProgramming.hpp"
-#include "core/device/CpiProfile.hpp"
-#include "core/device/DeviceCatalog.hpp"
-#include "core/device/FirmwareRecovery.hpp"
-#include "core/device/KeyResponse.hpp"
-#include "core/device/Lighting.hpp"
-#include "core/device/ReportingRate.hpp"
-#include "core/device/SensorCalibration.hpp"
-#include "error/DeviceError.hpp"
-#include "platform/macos/DeviceCatalogResources.hpp"
-#include "platform/macos/DeviceLock.hpp"
 #include <CoreGraphics/CoreGraphics.h>
-#include <algorithm>
-#include <exception>
+#include <fmt/format.h>
 #include <nlohmann/json.hpp>
-#include <stdexcept>
-#include <utility>
+
+import std;
+import foundation;
+import ob;
 
 namespace ob::xpc {
 namespace {
@@ -487,6 +475,10 @@ std::optional<Json> write(const std::string_view method, const Json& params, con
 }
 
 }  // namespace
+
+void initServiceLogging() {
+  initLogging("OpenBloodCore");
+}
 
 std::string handleRequest(const std::string_view bytes, const std::function<bool()>& cancelled) {
   Json response;

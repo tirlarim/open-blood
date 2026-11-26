@@ -1,12 +1,9 @@
-#include "FirmwareRecovery.hpp"
-#include "DeviceCatalog.hpp"
-#include "Sn8RecoveryConfig.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
+module;
+
 #include <CommonCrypto/CommonCryptor.h>
 #include <CommonCrypto/CommonDigest.h>
-#include <algorithm>
-#include <fstream>
+
+module ob;
 
 namespace ob {
 namespace {

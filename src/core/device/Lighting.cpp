@@ -1,8 +1,4 @@
-#include "Lighting.hpp"
-#include "ProfileRecord.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
-#include <utility>
+module ob;
 
 namespace ob {
 namespace {

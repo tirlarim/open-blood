@@ -1,20 +1,8 @@
-#include "HidDevice.hpp"
-#include "ButtonAssignments.hpp"
-#include "ButtonSlots.hpp"
-#include "ClickProgramming.hpp"
-#include "CpiProfile.hpp"
-#include "FirmwareRecovery.hpp"
-#include "KeyResponse.hpp"
-#include "Lighting.hpp"
-#include "ProfileRecord.hpp"
-#include "SensorCalibration.hpp"
-#include "Sn8RecoveryConfig.hpp"
-#include "core/application/Status.hpp"
-#include "core/commons/LittleEndian.hpp"
-#include "error/DeviceError.hpp"
+module;
+
 #include <absl/cleanup/cleanup.h>
-#include <thread>
-#include <utility>
+
+module ob;
 
 namespace ob {
 namespace {

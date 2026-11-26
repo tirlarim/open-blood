@@ -19,7 +19,9 @@
         "types",
         "random",
         "traitify",
-        "backtrace"
+        "backtrace",
+        "hello",
+        "tlr"
       ]
     }
   ]

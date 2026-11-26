@@ -1,7 +1,14 @@
 cmake_minimum_required(VERSION 4.4 FATAL_ERROR)
 
+if(PROJECT_CXX_TOOLCHAIN MATCHES "^llvm-")
+  include("${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake/ConfigureImportStd.cmake")
+  clang_prepare_import_std()
+endif()
+
 set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+set(CMAKE_CXX_STANDARD 26 CACHE STRING "" FORCE)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 list(APPEND CMAKE_MODULE_PATH
     "${CMAKE_CURRENT_SOURCE_DIR}/external/cmake-helpers/cmake"
@@ -14,93 +21,39 @@ endif()
 
 project(open_blood LANGUAGES CXX)
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND NOT "cxx_std_26" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
-  set(CMAKE_CXX_STANDARD 23)
-else()
-  set(CMAKE_CXX_STANDARD 26)
-endif()
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
+option(TLR_ENABLE_UNQUALIFIED_API "Use the tlr module without namespace qualification." ON)
 
 include(TargetFlags)
 include(StacktraceHelpers)
 include(ClangTimeTrace)
 include(ClangProjectSetup)
 
-if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+  clang_finish_import_std_setup()
   clang_enforce_homebrew_llvm()
+  clang_assert_import_std_available()
   clang_configure_linker()
+else()
+  message(FATAL_ERROR
+      "Apple Clang does not provide the matching dependency scanner required "
+      "by this CMake/Ninja module graph. Select an LLVM preset.")
 endif()
-if(APPLE AND VERBOSE_LINKAGE_WARNINGS)
+if(VERBOSE_LINKAGE_WARNINGS)
   foreach(_rpath IN LISTS CMAKE_BUILD_RPATH)
     add_link_options("-Wl,-rpath,${_rpath}")
   endforeach()
 endif()
 
-if(APPLE)
-  apply_global_cxx_cpu_tuning_flags()
-endif()
+apply_global_cxx_cpu_tuning_flags()
 
 set(SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src")
-set(PCH_HEADER "${SRC_DIR}/pch.h")
-find_package(types CONFIG REQUIRED)
-find_package(logger CONFIG REQUIRED)
-find_package(random CONFIG REQUIRED)
-find_package(traitify CONFIG REQUIRED)
-find_package(backtrace CONFIG REQUIRED)
+find_package(tlr CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
 find_package(absl CONFIG REQUIRED)
 find_package(hidapi 0.15 CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
-
-add_library(open_blood_core STATIC
-    src/core/device/ButtonAssignments.cpp
-    src/core/device/ClickProgramming.cpp
-    src/core/device/CpiProfile.cpp
-    src/core/device/DeviceCatalog.cpp
-    src/core/device/HidDevice.cpp
-    src/core/device/KeyResponse.cpp
-    src/core/device/Lighting.cpp
-    src/core/device/ProfileRecord.cpp
-    src/core/device/ReportingRate.cpp
-    src/core/device/SensorCalibration.cpp
-    src/platform/hidapi/HidConnection.cpp
-    src/platform/LogLocation.cpp
-)
-target_compile_features(open_blood_core PUBLIC cxx_std_${CMAKE_CXX_STANDARD})
-target_include_directories(open_blood_core PUBLIC "${SRC_DIR}")
-target_precompile_headers(open_blood_core PRIVATE "${PCH_HEADER}")
-target_link_libraries(open_blood_core
-    PUBLIC
-    tlr::types
-    tlr::logger
-    tlr::random
-    tlr::traitify
-    tlr::backtrace
-    absl::flat_hash_map
-    absl::flat_hash_set
-    absl::strings
-    fmt::fmt
-    PRIVATE
-    absl::cleanup
-    nlohmann_json::nlohmann_json
-    "$<IF:$<PLATFORM_ID:Linux>,hidapi::hidraw,hidapi::hidapi>"
-)
-if(APPLE)
-  apply_target_flags_for_stacktrace(open_blood_core)
-endif()
-if(WIN32)
-  target_compile_definitions(open_blood_core PRIVATE NOMINMAX)
-endif()
-enable_clang_time_trace(open_blood_core)
-
-if(NOT APPLE)
-  message(STATUS "Building open_blood_core. Device discovery, recovery image loading, and the CLI currently require macOS.")
-  return()
-endif()
-
 find_package(CLI11 CONFIG REQUIRED)
 find_library(IOKIT_FRAMEWORK IOKit REQUIRED)
 find_library(COREFOUNDATION_FRAMEWORK CoreFoundation REQUIRED)
@@ -115,44 +68,117 @@ embed_binary_assets(embedded_resource_sources "${RESOURCES_DIR}" ${bundled_resou
 generate_embedded_asset_index(embedded_resource_header embedded_resource_index "${RESOURCES_DIR}")
 get_filename_component(embedded_resource_include "${embedded_resource_header}" DIRECTORY)
 
-add_library(open_blood_engine STATIC
+# The `ob` module: device protocol, platform access, and the operations on the connected mouse.
+add_library(open_blood_core STATIC)
+configure_clang_target(open_blood_core)
+target_sources(open_blood_core
+    PUBLIC
+    FILE_SET cxx_modules TYPE CXX_MODULES
+    BASE_DIRS "${SRC_DIR}"
+    FILES
+    src/foundation.ixx
+    src/ob.ixx
+    src/core/application/FlashBackup.ixx
+    src/core/application/Status.ixx
+    src/core/commons/LittleEndian.ixx
+    src/core/device/ButtonAssignments.ixx
+    src/core/device/ButtonSlots.ixx
+    src/core/device/ClickProgramming.ixx
+    src/core/device/Config.ixx
+    src/core/device/CpiProfile.ixx
+    src/core/device/DeviceCatalog.ixx
+    src/core/device/DeviceProfile.ixx
+    src/core/device/FirmwareRecovery.ixx
+    src/core/device/HidDevice.ixx
+    src/core/device/KeyResponse.ixx
+    src/core/device/Lighting.ixx
+    src/core/device/ProfileRecord.ixx
+    src/core/device/ReportingRate.ixx
+    src/core/device/SensorCalibration.ixx
+    src/core/device/Sn8RecoveryConfig.ixx
+    src/error/BackupError.ixx
+    src/error/DeviceError.ixx
+    src/platform/LogLocation.ixx
+    src/platform/hidapi/HidConnection.ixx
+    src/platform/macos/CFPtr.ixx
+    src/platform/macos/DeviceCatalogResources.ixx
+    src/platform/macos/DeviceLock.ixx
+    src/platform/macos/RegistryObject.ixx
+    src/platform/posix/FileDescriptor.ixx
+    PRIVATE
     src/core/application/Status.cpp
+    src/core/device/ButtonAssignments.cpp
+    src/core/device/ClickProgramming.cpp
+    src/core/device/CpiProfile.cpp
+    src/core/device/DeviceCatalog.cpp
     src/core/device/FirmwareRecovery.cpp
+    src/core/device/HidDevice.cpp
+    src/core/device/KeyResponse.cpp
+    src/core/device/Lighting.cpp
+    src/core/device/ProfileRecord.cpp
+    src/core/device/ReportingRate.cpp
+    src/core/device/SensorCalibration.cpp
+    src/platform/LogLocation.cpp
+    src/platform/hidapi/HidConnection.cpp
     src/platform/macos/DeviceCatalogResources.cpp
     src/platform/macos/DeviceLock.cpp
     ${embedded_resource_sources}
     "${embedded_resource_index}"
 )
-target_include_directories(open_blood_engine PRIVATE "${embedded_resource_include}")
-target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
-target_link_libraries(open_blood_engine
+target_include_directories(open_blood_core PRIVATE "${embedded_resource_include}")
+target_link_libraries(open_blood_core
     PUBLIC
-    open_blood_core
-    PRIVATE
+    tlr::tlr
+    absl::cleanup
+    absl::flat_hash_map
+    absl::flat_hash_set
+    absl::strings
+    fmt::fmt
     hidapi::hidapi
     "${IOKIT_FRAMEWORK}"
     "${COREFOUNDATION_FRAMEWORK}"
+    PRIVATE
+    nlohmann_json::nlohmann_json
 )
-apply_target_flags_for_stacktrace(open_blood_engine)
-enable_clang_time_trace(open_blood_engine)
+apply_target_flags_for_stacktrace(open_blood_core)
+enable_clang_time_trace(open_blood_core)
 
-add_executable(bloody
+# The `ob.cli` module, shared by the bloody executable and the tests.
+add_library(open_blood_cli STATIC)
+configure_clang_target(open_blood_cli)
+target_sources(open_blood_cli
+    PUBLIC
+    FILE_SET cxx_modules TYPE CXX_MODULES
+    BASE_DIRS "${SRC_DIR}"
+    FILES
+    src/interface/cli/Cli.ixx
+    src/interface/cli/App.ixx
+    src/interface/cli/CommandLine.ixx
+    src/interface/cli/CpiProfileOutput.ixx
+    PRIVATE
     src/interface/cli/App.cpp
     src/interface/cli/CommandLine.cpp
     src/interface/cli/CpiProfileOutput.cpp
-    src/interface/cli/main.cpp
 )
-target_compile_features(bloody PRIVATE cxx_std_26)
-target_precompile_headers(bloody PRIVATE "${PCH_HEADER}")
-target_link_libraries(bloody PRIVATE open_blood_engine CLI11::CLI11 absl::cleanup)
+target_link_libraries(open_blood_cli PUBLIC open_blood_core PRIVATE CLI11::CLI11)
+apply_target_flags_for_stacktrace(open_blood_cli)
+enable_clang_time_trace(open_blood_cli)
+
+add_executable(bloody src/interface/cli/main.cpp)
+configure_clang_target(bloody)
+target_link_libraries(bloody PRIVATE open_blood_cli)
 apply_target_flags_for_stacktrace(bloody)
 generate_dSYM(bloody)
 
-
 enable_language(OBJCXX)
 add_subdirectory(src/platform/macos/xpc)
+# The LLVM toolchain links its libc++ through global linker flags that swiftc
+# rejects. The Swift app links no C++ code, so its directory drops them.
+set(cxx_exe_linker_flags "${CMAKE_EXE_LINKER_FLAGS}")
+set(CMAKE_EXE_LINKER_FLAGS "")
 enable_language(Swift)
 add_subdirectory(src/interface/gui/macos)
+set(CMAKE_EXE_LINKER_FLAGS "${cxx_exe_linker_flags}")
 
 include(CTest)
 if(BUILD_TESTING)
