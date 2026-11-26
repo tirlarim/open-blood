@@ -18,7 +18,7 @@ fi
 app=${1%/}
 output_dir=${2:-$(dirname "$app")}
 repo=$(cd "$(dirname "$0")/.." && pwd)
-design="$repo/packaging/macos"
+design="$repo/resources/packaging/macos"
 identity=${OPEN_BLOOD_SIGN_IDENTITY:--}
 
 for tool in create-dmg rsvg-convert; do

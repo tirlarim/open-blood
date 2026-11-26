@@ -39,7 +39,7 @@ The image is written to the build directory as
 `OpenBlood-VERSION-BUILD-macos-ARCH.dmg`. Use an `arm64` or `x86_64`
 preset for distribution. The `native` presets tune the code for the
 build machine's CPU. The script copies the app without debug symbols and
-signs it again. The [background](../../../../packaging/macos/dmg-background.svg)
+signs it again. The [background](../../../../resources/packaging/macos/dmg-background.svg)
 is kept as SVG and rendered to a Retina TIFF at packaging time. Finder lays out the
 window through AppleScript, so the first run asks to allow the terminal
 to control Finder. Set `OPEN_BLOOD_DMG_NO_FINDER=1` on a machine without
