@@ -20,4 +20,9 @@ public:
   using DeviceError::DeviceError;
 };
 
+class DeviceBusyError final : public DeviceError {
+public:
+  using DeviceError::DeviceError;
+};
+
 }  // namespace ob

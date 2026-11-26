@@ -159,7 +159,18 @@ private final class DeviceController {
         guard !commands.isEmpty else { return }
         operation = .apply
         settings.beginApply()
-        await send(commands, to: device)
+        let writes = commands.map { ["method": $0.method, "params": $0.params] as [String: Any] }
+        do {
+            try await send(.init("device.apply", ["commands": writes]), to: device)
+        } catch let error as CoreClient.ServiceError where error.code == "device-busy" {
+            errorMessage = error.localizedDescription
+            settings.finishApply(readback: nil)
+            presetAfterApply = nil
+            finishWrite()
+            return
+        } catch {
+            errorMessage = error.localizedDescription
+        }
 
         var presetToInspect: Int?
         do {
@@ -197,10 +208,12 @@ private final class DeviceController {
         guard !isBusy else { return }
         operation = .install
         defer { finishWrite() }
-        await send([
-            .init(recover ? "firmware.recover" : "firmware.switch",
-                  ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version])
-        ], to: device)
+        do {
+            try await send(.init(recover ? "firmware.recover" : "firmware.switch",
+                                 ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version]), to: device)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
         await refreshScreen()
     }
 
@@ -211,15 +224,11 @@ private final class DeviceController {
         completion?.resume()
     }
 
-    private func send(_ commands: [CoreCommand], to device: CoreDevice) async {
-        do {
-            try await verifyConnection(device)
-            for command in commands {
-                try await client.execute(command)
-            }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+    private func send(_ command: CoreCommand, to device: CoreDevice) async throws {
+        guard let connectionId = device.connectionId else { throw CoreClientError.disconnected }
+        var params = command.params
+        params["connectionId"] = connectionId
+        try await client.execute(.init(command.method, params))
     }
 
     private func verifyConnection(_ device: CoreDevice) async throws {

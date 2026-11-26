@@ -15,25 +15,19 @@
 #include "core/device/SensorCalibration.hpp"
 #include "core/device/Sn8RecoveryConfig.hpp"
 #include "platform/macos/CFPtr.hpp"
-#include "platform/posix/FileDescriptor.hpp"
+#include "platform/macos/DeviceLock.hpp"
 #include "platform/macos/RegistryObject.hpp"
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
 #include <algorithm>
 #include <array>
-#include <cerrno>
 #include <concepts>
-#include <fcntl.h>
 #include <functional>
 #include <hidapi/hidapi.h>
-#include <limits.h>
 #include <limits>
 #include <mach/mach_error.h>
 #include <string>
-#include <sys/file.h>
-#include <system_error>
 #include <thread>
-#include <unistd.h>
 #include <utility>
 
 namespace ob {
@@ -120,37 +114,6 @@ std::vector<DeviceStatus> enumerateUsbDevices() {
   }
   return statuses;
 }
-
-class DeviceLock : private NonCopyable {
-public:
-  DeviceLock() : lock_(openLockFile()) {
-    if (flock(lock_.get(), LOCK_EX | LOCK_NB) != 0) {
-      const auto error = errno;
-      if (error == EWOULDBLOCK) {
-        throw DeviceError("Another Bloody device command is already running.");
-      }
-      throw DeviceError("Could not lock the HID exchange: {}.", std::error_code(error, std::generic_category()).message());
-    }
-  }
-
-private:
-  static i32 openLockFile() {
-    std::array<char, PATH_MAX> directory{};
-    const auto length = confstr(_CS_DARWIN_USER_TEMP_DIR, directory.data(), directory.size());
-    if (length == 0 || length > directory.size()) {
-      throw DeviceError("Could not find the user temporary directory for the device lock.");
-    }
-    // Use the legacy lock name so builds from master and the C prototype share this lock.
-    const auto path = fs::path{directory.data()} / "bloody-a70.lock";
-    const auto fd = open(path.c_str(), O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC, 0600);
-    if (fd < 0) {
-      throw DeviceError("Could not open the device lock: {}.", std::error_code(errno, std::generic_category()).message());
-    }
-    return fd;
-  }
-
-  FileDescriptor lock_;
-};
 
 struct ConfigurationInterface {
   HidConnection connection;
@@ -329,8 +292,8 @@ std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, cons
 template <typename Operation>
   requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
 auto withSingleDevice(const std::string_view description, const Operation& operation) {
-  const auto status = singleNormalDevice(description);
   const DeviceLock lock;
+  const auto status = singleNormalDevice(description);
   const auto match = requireConnectedDevice(status);
   return std::invoke(operation, *match.device, *match.profile);
 }

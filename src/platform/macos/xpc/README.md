@@ -48,14 +48,17 @@ to 64 KiB. Handle one of these response shapes.
 ```
 
 Codes are `invalid-request`, `unsupported-version`, `unknown-method`,
-`device-error`, `cancelled`, and `internal-error`. Treat the message as
-display text. A connection error is reported through NSXPCConnection's
-proxy error handler. Refresh the affected settings after an error or
-interruption before deciding whether to retry a write.
+`device-busy`, `device-error`, `cancelled`, and `internal-error`. A
+`device-busy` reply means another process owns the HID lock and the
+request made no changes. Treat the message as display text. A connection
+error is reported through NSXPCConnection's proxy error handler. Refresh
+the affected settings after an interruption before retrying a write.
 
-The service runs requests on one dedicated HID thread and shares the
-engine's device lock with the standalone CLI. Setting operations use the
-engine's single supported mouse in normal mode. `devices.scan` can report
+The service runs requests on one dedicated HID thread and shares a
+machine-wide HID lock with other service instances and the standalone CLI.
+`device.apply` holds the lock from connection verification through the
+last write in the batch. Setting operations use the engine's single
+supported mouse in normal mode. `devices.scan` can report
 multiple devices, so check the count before offering edits. Rescan on
 connection changes. Preset numbers are one-based. Unknown readings are
 returned as `null`.
@@ -101,9 +104,10 @@ return `{}` on success unless specified.
 | `click.get` | | `factory` mapping and optional `custom` object with `assignments`, `enabled`, `swapped` |
 | `click.assign` | `input` (`N` or `3`), `action` | |
 | `click.swap` | `enabled` | |
+| `device.apply` | `connectionId`, nonempty `commands` array of `{ "method": ..., "params": {...} }` settings writes | |
 | `device.restart`, `device.reset` | | Restart returns device status |
 | `firmware.catalog` | | `images` with `modelId`, `modelName`, `mode`, numeric `version`, and `filename` |
-| `firmware.switch`, `firmware.recover` | `modelId`, `mode`, numeric `version` from the catalog | Switch returns `changed` |
+| `firmware.switch`, `firmware.recover` | `modelId`, `mode`, numeric `version` from the catalog, optional `connectionId` | Switch returns `changed` |
 
 A ready device's `identity` contains `modelId`, `modelName`,
 `firmwareVersion`, `firmwareFamily`, `configurationPage`,
@@ -111,13 +115,17 @@ A ready device's `identity` contains `modelId`, `modelName`,
 An empty scan means no catalog USB device is visible. Use
 `bootloader.identify` before presenting recovery images for the
 detected model.
-Compare the `connectionId` string across scans to detect a reconnect
-at the same USB location before applying staged edits.
+Send the `connectionId` from `devices.scan` in `device.apply` and firmware
+requests. The service rechecks it while holding the device lock.
 
 A CPI table provides `startupPreset`, `enabledCount`, and `presets`.
 Each preset has `number`, `enabled`, and `axes` with `x` and `y` CPI.
 Setting the startup preset and selecting the active preset are separate
-operations. Re-read settings after applying a group of edits.
+operations. Send dependent writes in the same `device.apply` request. For
+example, send `buttons.selectPreset` together with its `buttons.assign`
+commands. The service validates all command arguments before writing and
+executes the commands in order. A device error stops the batch. Earlier
+writes can already be saved, so re-read settings after applying a batch.
 
 In Full Key Programming, pass an input from `left`, `right`, `middle`,
 `forward`, `back`, `scroll-up`, `scroll-down`, `1`, `n`, or `3`.

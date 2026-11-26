@@ -304,6 +304,9 @@ toward unchecked items.
 - [x] **Keep the settings window interactive while applying changes.**
   The app keeps new edits in the draft and prevents a second Apply
   during the current write.
+- [x] **Serialize device writes across the GUI and CLI.** The service
+  holds the shared macOS HID lock throughout Apply, including dependent
+  preset selection and button assignment requests.
 - [ ] **Verify writes from the macOS app on the A70.** Verified changing and
   restoring brightness with Apply, including active and saved readback.
   Other settings, programming mode changes, and catalog firmware recovery

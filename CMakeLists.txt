@@ -107,6 +107,7 @@ add_library(open_blood_engine STATIC
     src/core/application/Status.cpp
     src/core/device/FirmwareRecovery.cpp
     src/platform/macos/DeviceCatalogResources.cpp
+    src/platform/macos/DeviceLock.cpp
 )
 target_precompile_headers(open_blood_engine PRIVATE "${PCH_HEADER}")
 target_link_libraries(open_blood_engine

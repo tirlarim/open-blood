@@ -70,7 +70,7 @@ final class CoreClient {
         let error: ServiceError?
     }
 
-    private struct ServiceError: Decodable, LocalizedError {
+    struct ServiceError: Decodable, LocalizedError {
         let code: String
         let message: String
         var errorDescription: String? { message }

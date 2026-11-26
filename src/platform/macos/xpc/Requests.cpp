@@ -11,6 +11,7 @@
 #include "core/device/SensorCalibration.hpp"
 #include "error/DeviceError.hpp"
 #include "platform/macos/DeviceCatalogResources.hpp"
+#include "platform/macos/DeviceLock.hpp"
 #include <CoreGraphics/CoreGraphics.h>
 #include <algorithm>
 #include <exception>
@@ -350,11 +351,21 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
   return std::nullopt;
 }
 
-std::optional<Json> write(const std::string_view method, const Json& params, const std::function<bool()>& cancelled) {
+using SettingsWrite = std::function<Json(const std::function<bool()>&)>;
+
+template <typename Operation, typename... Arguments>
+SettingsWrite setting(Operation operation, Arguments... arguments) {
+  return [=](const auto& cancelled) {
+    std::invoke(operation, arguments..., cancelled);
+    return Json::object();
+  };
+}
+
+std::optional<SettingsWrite> prepareSettingsWrite(const std::string_view method, const Json& params) {
   if (method == "cpi.select") {
-    selectCpiPreset(integer(params, "preset", 1, kMaxCpiPresets) - 1, cancelled);
+    return setting(selectCpiPreset, integer(params, "preset", 1, kMaxCpiPresets) - 1);
   } else if (method == "cpi.setStartup") {
-    saveStartupCpiPreset(integer(params, "preset", 1, kMaxCpiPresets) - 1, cancelled);
+    return setting(saveStartupCpiPreset, integer(params, "preset", 1, kMaxCpiPresets) - 1);
   } else if (method == "cpi.set") {
     const auto preset = integer(params, "preset", 1, kMaxCpiPresets) - 1;
     const auto x = static_cast<u16>(integer(params, "x", kCpiStep, kMaxCpi));
@@ -362,54 +373,112 @@ std::optional<Json> write(const std::string_view method, const Json& params, con
     if (x % kCpiStep || y % kCpiStep) {
       throw std::invalid_argument("CPI values must be multiples of the CPI step.");
     }
-    saveCpiPreset(preset, {x, y}, cancelled);
+    return setting(saveCpiPreset, preset, CpiAxes{x, y});
   } else if (method == "cpi.setPresetEnabled") {
-    setCpiPresetEnabled(integer(params, "preset", 1, kMaxCpiPresets) - 1, params.at("enabled").get<bool>(), cancelled);
+    return setting(setCpiPresetEnabled, integer(params, "preset", 1, kMaxCpiPresets) - 1, params.at("enabled").get<bool>());
   } else if (method == "cpi.setCustomEnabled") {
-    setCustomCpiEnabled(params.at("enabled").get<bool>(), cancelled);
+    return setting(setCustomCpiEnabled, params.at("enabled").get<bool>());
   } else if (method == "reportingRate.set") {
     const auto hertz = static_cast<u16>(integer(params, "hertz", 0, 65535));
     if (std::ranges::none_of(kReportingRates, [&](const auto& rate) { return rate.first == hertz; })) {
       throw std::invalid_argument("Unsupported reporting rate.");
     }
-    saveReportingRate(hertz, cancelled);
+    return setting(saveReportingRate, hertz);
   } else if (method == "buttonDelay.set") {
-    saveKeyResponse(static_cast<u8>(integer(params, "milliseconds", 0, kMaxKeyResponseMilliseconds)), cancelled);
+    return setting(saveKeyResponse, static_cast<u8>(integer(params, "milliseconds", 0, kMaxKeyResponseMilliseconds)));
   } else if (method == "calibration.set") {
-    saveSensorCalibration(static_cast<u8>(integer(params, "level", kMinSensorCalibrationLevel, kMaxSensorCalibrationLevel)), cancelled);
+    const auto level = static_cast<u8>(integer(params, "level", kMinSensorCalibrationLevel, kMaxSensorCalibrationLevel));
+    return setting(saveSensorCalibration, level);
   } else if (method == "lighting.setBrightness") {
-    saveBrightness(static_cast<u8>(integer(params, "level", 0, kMaxBrightness)), cancelled);
+    return setting(saveBrightness, static_cast<u8>(integer(params, "level", 0, kMaxBrightness)));
   } else if (method == "lighting.setEffect") {
     const auto index = option(string(params, "effect"), kLightingEffects, &LightingEffectOption::argument);
-    saveLightingEffect(kLightingEffects[index].effect, cancelled);
+    return setting(saveLightingEffect, kLightingEffects[index].effect);
   } else if (method == "buttons.selectPreset") {
-    selectButtonProfile(static_cast<u8>(integer(params, "preset", 1, 7) - 1), cancelled);
+    return setting(selectButtonProfile, static_cast<u8>(integer(params, "preset", 1, 7) - 1));
   } else if (method == "buttons.setEnabledCount") {
-    const auto count = saveButtonProfileCount(static_cast<u8>(integer(params, "count", 1, 7)), cancelled);
-    return Json{{"enabledCount", count}};
+    const auto count = static_cast<u8>(integer(params, "count", 1, 7));
+    return [count](const auto& cancelled) { return Json{{"enabledCount", saveButtonProfileCount(count, cancelled)}}; };
   } else if (method == "buttons.setTrigger") {
     const auto input = static_cast<ButtonInput>(option(string(params, "input"), kButtonInputNames));
     if (std::ranges::find(kButtonProfileTriggerInputs, input) == kButtonProfileTriggerInputs.end()) {
       throw std::invalid_argument("This input cannot cycle button presets.");
     }
-    saveButtonProfileTrigger(input, cancelled);
+    return setting(saveButtonProfileTrigger, input);
   } else if (method == "buttons.assign") {
     const auto input = static_cast<ButtonInput>(option(string(params, "input"), kButtonInputNames));
-    saveButtonAssignment(input, buttonAction(params.at("action")), cancelled);
+    return setting(saveButtonAssignment, input, buttonAction(params.at("action")));
   } else if (method == "click.assign") {
     const auto input = option(string(params, "input"), kProgrammableClickModes);
     const auto action = option(string(params, "action"), kClickPresetArguments);
-    saveClickProgramming(ClickPresetChange{.modeIndex = input, .preset = kWritableClickPresets[action]}, cancelled);
+    const ClickProgrammingChange change = ClickPresetChange{.modeIndex = input, .preset = kWritableClickPresets[action]};
+    return setting(saveClickProgramming, change);
   } else if (method == "click.swap") {
-    saveClickProgramming(ClickSwapChange{.enabled = params.at("enabled").get<bool>()}, cancelled);
+    return setting(saveClickProgramming, ClickProgrammingChange{ClickSwapChange{.enabled = params.at("enabled").get<bool>()}});
+  }
+  return std::nullopt;
+}
+
+void verifyConnection(const std::string_view connectionId, const ConnectionState expectedState) {
+  const auto devices = scanDevices();
+  if (devices.size() != 1 || devices.front().state != expectedState || !devices.front().registryEntryId ||
+      std::to_string(*devices.front().registryEntryId) != connectionId) {
+    throw DeviceError("The mouse connection changed. Refresh its settings and try again.");
+  }
+}
+
+Json applySettings(const Json& params, const std::function<bool()>& cancelled) {
+  const auto connectionId = string(params, "connectionId");
+  const auto& commands = params.at("commands");
+  if (!commands.is_array() || commands.empty()) {
+    throw std::invalid_argument("commands must be a nonempty JSON array.");
+  }
+  std::vector<SettingsWrite> writes;
+  writes.reserve(commands.size());
+  for (const auto& command : commands) {
+    const auto method = string(command, "method");
+    const auto arguments = command.value("params", Json::object());
+    if (!arguments.is_object()) {
+      throw std::invalid_argument("params must be a JSON object.");
+    }
+    auto write = prepareSettingsWrite(method, arguments);
+    if (!write) {
+      throw std::invalid_argument(fmt::format("{} is not a settings write.", method));
+    }
+    writes.push_back(std::move(*write));
+  }
+
+  const DeviceLock lock;
+  verifyConnection(connectionId, ConnectionState::ready);
+  for (const auto& write : writes) {
+    if (cancelled && cancelled()) {
+      throw DeviceError("The client disconnected before the next setting could be written.");
+    }
+    write(cancelled);
+  }
+  return Json::object();
+}
+
+std::optional<Json> write(const std::string_view method, const Json& params, const std::function<bool()>& cancelled) {
+  if (auto setting = prepareSettingsWrite(method, params)) {
+    return (*setting)(cancelled);
+  } else if (method == "device.apply") {
+    return applySettings(params, cancelled);
   } else if (method == "device.restart") {
     return deviceJson(restartDevice(RestartAction::restart, cancelled));
   } else if (method == "device.reset") {
     resetSettings(cancelled);
-  } else if (method == "firmware.switch") {
-    return Json{{"changed", switchProgrammingMode(catalogFirmware(params), cancelled)}};
-  } else if (method == "firmware.recover") {
-    recoverFirmware(catalogFirmware(params), cancelled);
+  } else if (method == "firmware.switch" || method == "firmware.recover") {
+    const auto image = catalogFirmware(params);
+    const auto switching = method == "firmware.switch";
+    const DeviceLock lock;
+    if (params.contains("connectionId")) {
+      verifyConnection(string(params, "connectionId"), switching ? ConnectionState::ready : ConnectionState::bootloader);
+    }
+    if (switching) {
+      return Json{{"changed", switchProgrammingMode(image, cancelled)}};
+    }
+    recoverFirmware(image, cancelled);
   } else {
     return std::nullopt;
   }
@@ -450,6 +519,8 @@ std::string handleRequest(const std::string_view bytes, const std::function<bool
     response = failure("invalid-request", error.what());
   } catch (const std::invalid_argument& error) {
     response = failure("invalid-request", error.what());
+  } catch (const DeviceBusyError& error) {
+    response = failure("device-busy", error.message());
   } catch (const DeviceError& error) {
     Logger::debug("{}", getExceptionChain(error));
     response = failure("device-error", error.message());

@@ -28,6 +28,10 @@ changes wait for the current write to finish. Programming mode changes and
 catalog firmware recovery have their own confirmation. Editing is available
 for operations supported by the active firmware and saved profiles.
 
+Apply holds the shared device lock for the complete batch. If another
+OpenBlood process is using the mouse, Apply reports that the device is busy
+and keeps the edits available for retry.
+
 Interactive automatic calibration, custom keyboard chords, ordinary
 button editing in Left Click Programming, and local firmware files
 await core support.
