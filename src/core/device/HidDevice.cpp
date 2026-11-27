@@ -797,16 +797,23 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
 std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFlagsMask) const {
   using namespace std::chrono;
   HidReport input{};
+  // Counts the reports that were not usable, for the warning when no status arrives.
+  std::array<usize, std::to_underlying(LiveStatusRejection::cpiButtonHeld) + 1> rejected{};
+  usize emptyReads = 0;
   const auto waitForStatus = [&](const milliseconds timeout) -> std::optional<LiveCpiStatus> {
     const auto deadline = steady_clock::now() + timeout;
     for (auto now = steady_clock::now(); now < deadline; now = steady_clock::now()) {
       const auto size = connection_.readInput(input, ceil<milliseconds>(deadline - now));
       if (size == 0) {
+        ++emptyReads;
         break;
       }
-      if (const auto status = decodeLiveCpiStatus(std::span{input}.first(size), statusFlagsMask)) {
-        return status;
+      const auto report = std::span{input}.first(size);
+      if (const auto rejection = classifyLiveStatusReport(report, statusFlagsMask); rejection != LiveStatusRejection::none) {
+        ++rejected[std::to_underlying(rejection)];
+        continue;
       }
+      return decodeLiveCpiStatus(report, statusFlagsMask);
     }
     return std::nullopt;
   };
@@ -821,6 +828,7 @@ std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFla
     return status;
   }
 
+  HidTrace::global().note("No live status report; enabling status reporting and asking again");
   HidReport enableReporting{kReportId, kSetLiveStatusReporting};
   enableReporting[kLiveStatusEnableOffset] = std::byte{1};
   std::optional<LiveCpiStatus> status;
@@ -840,6 +848,24 @@ std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFla
   }
   if (failure) {
     std::rethrow_exception(failure);
+  }
+  if (!status) {
+    using enum LiveStatusRejection;
+    Logger::warning(
+        "No live status report from the mouse: {} other reports, {} with status flags, {} with a button down, "
+        "{} with the CPI button down, {} reads without a report.",
+        rejected[std::to_underlying(otherReport)],
+        rejected[std::to_underlying(statusFlags)],
+        rejected[std::to_underlying(buttonHeld)],
+        rejected[std::to_underlying(cpiButtonHeld)],
+        emptyReads);
+    try {
+      if (const auto path = HidTrace::global().saveAfterFault("no live status report")) {
+        Logger::warning("Saved the HID trace to {}.", path->string());
+      }
+    } catch (const HidTraceError& error) {
+      Logger::warning("{}", getExceptionChain(error));
+    }
   }
   return status;
 }

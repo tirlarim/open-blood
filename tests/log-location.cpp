@@ -59,6 +59,20 @@ TEST(LogLocation, KeepsTheNewestLogsOfTheProgram) {
   EXPECT_TRUE(fs::exists(directory.path() / "bloody-notes.txt"));
 }
 
+TEST(LogLocation, PrunesOnlyFilesWithTheGivenExtension) {
+  const TemporaryDirectory directory;
+  for (const auto* name :
+       {"bloody-2026-11-24_10-00-00Z-1-1.hidtrace", "bloody-2026-11-25_10-00-00Z-2-1.hidtrace", "bloody-2026-11-24_10-00-00-1.log"}) {
+    touch(directory.path() / name);
+  }
+
+  pruneLogFiles(directory.path(), "bloody", 1, ".hidtrace");
+
+  EXPECT_FALSE(fs::exists(directory.path() / "bloody-2026-11-24_10-00-00Z-1-1.hidtrace"));
+  EXPECT_TRUE(fs::exists(directory.path() / "bloody-2026-11-25_10-00-00Z-2-1.hidtrace"));
+  EXPECT_TRUE(fs::exists(directory.path() / "bloody-2026-11-24_10-00-00-1.log"));
+}
+
 TEST(LogLocation, IgnoresAMissingDirectory) {
   const TemporaryDirectory directory;
   pruneLogFiles(directory.path() / "missing", "bloody", 0);

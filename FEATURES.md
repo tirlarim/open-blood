@@ -315,6 +315,12 @@ toward unchecked items.
   log to `~/Library/Logs/OpenBlood` instead of the working directory and
   keep the newest 20 files of each program. Linux and Windows use the XDG
   state folder and `%LOCALAPPDATA%`.
+- [x] **Record HID traffic for diagnosis.** Each program keeps its latest
+  HID reports in memory and saves them to the log folder when no live
+  status report arrives or when `OPEN_BLOOD_HID_TRACE=1` asks for it.
+  `bloody trace-show` prints a saved trace. Verified on macOS with the A70.
+  The automatic save after a missing status report has not happened on the
+  device yet.
 - [x] **Build and run the CLI on Linux.** Verified on Ubuntu 26.04 ARM64
   with the A70: status and settings reads, a brightness write, and a flash
   backup identical to the macOS one. The

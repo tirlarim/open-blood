@@ -393,6 +393,11 @@ i32 runCommand(const CpiCustomCommand& command) {
   return 0;
 }
 
+i32 runCommand(const TraceShowCommand& command) {
+  fmt::print("{}", formatHidTrace(readHidTraceFile(command.path)));
+  return 0;
+}
+
 i32 runCommand(const CommandLineExit& exit) {
   return exit.code;
 }

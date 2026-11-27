@@ -22,6 +22,7 @@ std::string validateBackupParent(const std::string& value) {
 
 ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string backupPath;
+  std::string tracePath;
   std::string firmwarePath;
   std::string switchFirmwarePath;
   std::string switchMode;
@@ -180,6 +181,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image (default: the bundled image)")
       ->check(CLI::ExistingFile);
   switchProgrammingMode->add_flag("--apply", applySwitchMode, "Switch modes and overwrite saved settings with factory defaults");
+  auto* traceShow = cli.add_subcommand("trace-show", "Print a saved HID trace");
+  traceShow->add_option("FILE", tracePath, "A .hidtrace file from the log directory")->required()->check(CLI::ExistingFile);
   backup->add_option("PATH", backupPath, "New file in an existing directory")
       ->required()
       ->check(validateBackupParent)
@@ -195,6 +198,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
 
   if (backup->parsed()) {
     return BackupCommand{std::move(backupPath)};
+  }
+  if (traceShow->parsed()) {
+    return TraceShowCommand{std::move(tracePath)};
   }
   if (reset->parsed()) {
     return ResetCommand{};

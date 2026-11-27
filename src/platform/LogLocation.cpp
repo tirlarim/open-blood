@@ -87,13 +87,13 @@ fs::path userLogDirectory() {
   return fs::temp_directory_path(error) / "OpenBlood" / "Logs";
 }
 
-void pruneLogFiles(const fs::path& directory, const std::string_view program, const usize keep) {
+void pruneLogFiles(const fs::path& directory, const std::string_view program, const usize keep, const std::string_view extension) {
   const auto prefix = std::string(program) + '-';
   std::vector<fs::path> logs;
   std::error_code error;
   for (fs::directory_iterator entry(directory, error), end; !error && entry != end; entry.increment(error)) {
     const auto name = entry->path().filename().string();
-    if (name.starts_with(prefix) && name.ends_with(".log") && entry->is_regular_file(error)) {
+    if (name.starts_with(prefix) && name.ends_with(extension) && entry->is_regular_file(error)) {
       logs.push_back(entry->path());
     }
   }
@@ -112,6 +112,14 @@ void initLogging(const std::string_view program) {
   pruneLogFiles(directory, program, kKeptLogFiles - 1);
   const auto stem = strftimeLiteral((directory / program).string());
   Logger::init(fmt::format("{}-%Y-%m-%d_%H-%M-%S-{}.log", stem, processId()));
+  HidTrace::global().setOutput(directory, std::string(program), processId());
+}
+
+std::optional<fs::path> saveRequestedHidTrace() {
+  if (const auto value = environment("OPEN_BLOOD_HID_TRACE"); value.empty() || value == "0") {
+    return std::nullopt;
+  }
+  return HidTrace::global().save("requested with OPEN_BLOOD_HID_TRACE");
 }
 
 }  // namespace ob

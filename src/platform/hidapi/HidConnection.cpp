@@ -1,5 +1,6 @@
 module;
 
+#include <fmt/format.h>
 #include <hidapi/hidapi.h>
 #if defined(__APPLE__)
 #include <hidapi/hidapi_darwin.h>
@@ -57,12 +58,19 @@ void HidConnection::Close::operator()(hid_device_* device) const noexcept {
   hid_close(device);
 }
 
-HidConnection::HidConnection(const std::string_view path) : device_(openHidPath(path)), path_(path) {}
+HidConnection::HidConnection(const std::string_view path) : device_(openHidPath(path)), path_(path) {
+  HidTrace::global().note(fmt::format("Opened {}", path));
+}
 
+// Every report passes through here, so the HID trace records the traffic of all platforms.
 void HidConnection::sendFeature(const std::span<const std::byte> report) const {
+  auto& trace = HidTrace::global();
+  trace.record(HidTraceKind::featureSent, report, static_cast<u16>(report.size()));
   const auto size = hid_send_feature_report(device_.get(), reinterpret_cast<const unsigned char*>(report.data()), report.size());
   if (size < 0) {
-    throw hidError(device_.get(), "Sending a HID feature report", nullptr);
+    const auto error = hidError(device_.get(), "Sending a HID feature report", nullptr);
+    trace.record(HidTraceKind::failed, std::as_bytes(std::span{error.message()}));
+    throw error;
   }
   if (std::cmp_not_equal(size, report.size())) {
     throw HidError("Sent {} of {} HID feature report bytes.", size, report.size());
@@ -72,8 +80,11 @@ void HidConnection::sendFeature(const std::span<const std::byte> report) const {
 usize HidConnection::readFeature(const std::span<std::byte> report) const {
   const auto size = hid_get_feature_report(device_.get(), reinterpret_cast<unsigned char*>(report.data()), report.size());
   if (size < 0) {
-    throw hidError(device_.get(), "Reading a HID feature reply", nullptr);
+    const auto error = hidError(device_.get(), "Reading a HID feature reply", nullptr);
+    HidTrace::global().record(HidTraceKind::failed, std::as_bytes(std::span{error.message()}));
+    throw error;
   }
+  HidTrace::global().record(HidTraceKind::featureReceived, report.first(static_cast<usize>(size)), static_cast<u16>(size));
   return static_cast<usize>(size);
 }
 
@@ -81,7 +92,14 @@ usize HidConnection::readInput(const std::span<std::byte> report, const std::chr
   const auto size =
       hid_read_timeout(device_.get(), reinterpret_cast<unsigned char*>(report.data()), report.size(), static_cast<int>(timeout.count()));
   if (size < 0) {
-    throw hidError(device_.get(), "Reading a HID input report", hid_read_error(device_.get()));
+    const auto error = hidError(device_.get(), "Reading a HID input report", hid_read_error(device_.get()));
+    HidTrace::global().record(HidTraceKind::failed, std::as_bytes(std::span{error.message()}));
+    throw error;
+  }
+  if (size == 0) {
+    HidTrace::global().record(HidTraceKind::inputTimedOut, {}, static_cast<u16>(std::min<i64>(timeout.count(), 0xffff)));
+  } else {
+    HidTrace::global().record(HidTraceKind::inputReceived, report.first(static_cast<usize>(size)), static_cast<u16>(size));
   }
   return static_cast<usize>(size);
 }

@@ -126,6 +126,10 @@ struct CpiCustomCommand {
   bool enabled;
 };
 
+struct TraceShowCommand {
+  std::string path;
+};
+
 struct CommandLineExit {
   i32 code;
 };
@@ -165,6 +169,7 @@ using ParsedCommandLine = std::variant<
     EnterBootloaderCommand,
     RecoverCommand,
     SwitchModeCommand,
+    TraceShowCommand,
     CommandLineExit>;
 
 [[nodiscard]] ParsedCommandLine parseCommandLine(i32 argc, const char* const* argv);

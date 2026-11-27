@@ -211,6 +211,7 @@ std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, cons
 template <typename Operation>
   requires std::invocable<const Operation&, const HidDevice&, const DeviceProfile&>
 auto withSingleDevice(const std::string_view description, const Operation& operation) {
+  HidTrace::global().note(description);
   const DeviceLock lock;
   const auto status = singleNormalDevice(description);
   const auto match = requireConnectedDevice(status);

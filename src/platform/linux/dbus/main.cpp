@@ -257,7 +257,12 @@ i32 main() try {
   ob::initLogging("open-blood-service");
   ob::dbus::blockTerminationSignals();
   ob::dbus::Service service;
-  return service.run();
+  const auto code = service.run();
+  // OPEN_BLOOD_HID_TRACE=1 in the service environment saves the session's HID traffic.
+  if (const auto path = ob::saveRequestedHidTrace()) {
+    Logger::info("Saved the HID trace to {}.", path->string());
+  }
+  return code;
 } catch (const TracedBaseError& error) {
   Logger::critical("{}", getExceptionChain(error));
   return 1;

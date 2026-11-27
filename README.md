@@ -162,6 +162,30 @@ user's log folder and keep the newest 20 files of each program.
 Files are named `bloody-DATE_TIME-PID.log` and
 `OpenBloodCore-DATE_TIME-PID.log`. Messages are also printed to the terminal.
 
+### HID traces
+
+Each program keeps its latest 16384 HID reports in memory: the feature
+reports it sends and reads, the input reports from the mouse's vendor
+interface, input reads that time out, HID errors, and notes such as the
+operation that starts. Clicks and movement use another interface and are
+not recorded. When the mouse does not answer as expected, for example when
+no live status report arrives and the app cannot show the active CPI
+preset, the program saves the records to the log folder as
+`PROGRAM-DATE_TIMEZ-PID-N.hidtrace` and names the file in its log. A
+process saves at most five such traces, and the folder keeps the newest 20
+of each program.
+
+Set `OPEN_BLOOD_HID_TRACE=1` to save the trace of a CLI command, or of the
+Linux D-Bus service when it exits:
+
+```sh
+OPEN_BLOOD_HID_TRACE=1 ./cmake-build-debug-native-llvm/bloody cpi-profile
+./cmake-build-debug-native-llvm/bloody trace-show ~/Library/Logs/OpenBlood/bloody-*.hidtrace
+```
+
+`trace-show` prints one line per record with the time since the first
+record, the bytes without trailing zero padding, and the request name.
+
 ## Back up device flash
 
 ```sh
