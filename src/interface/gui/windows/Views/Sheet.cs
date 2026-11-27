@@ -141,9 +141,9 @@ public static class Sheets
                 Center(Sheet.Text("OpenBlood", "SubtitleTextBlockStyle")),
                 Center(Sheet.Text($"Version {version?.Major}.{version?.Minor}.{version?.Build}", secondary: true)),
                 new MenuFlyoutSeparator { Margin = new Thickness(0, 8, 0, 8) },
-                Center(Sheet.Text("tirlarim", "BodyStrongTextBlockStyle")),
+                Center(Sheet.Text("Tirlarim", "BodyStrongTextBlockStyle")),
                 links,
-                Center(Sheet.Text("License pending · © 2026 tirlarim", "CaptionTextBlockStyle", secondary: true)),
+                Center(Sheet.Text("PolyForm Noncommercial 1.0.0 · © 2026 Tirlarim", "CaptionTextBlockStyle", secondary: true)),
             },
         };
         var ok = Sheet.Accent("OK");

@@ -7,6 +7,12 @@ See [FEATURES.md](FEATURES.md) for completed and planned work.
 The [WorkShop 8 feature inventory](WORKSHOP_UI.md) and
 [HID protocol notes](PROTOCOL.md) record the research from the C prototype.
 
+## License
+
+The OpenBlood code is licensed under [PolyForm Noncommercial 1.0.0](LICENSE.md).
+See [NOTICE](NOTICE) for the required attribution. Manufacturer firmware images
+in `resources/bin/` and third-party dependencies are subject to their own terms.
+
 ## Build
 
 The project is written as C++26 named modules with `import std`. It uses

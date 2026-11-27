@@ -75,15 +75,15 @@ struct AboutView: View {
     private var project: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("tirlarim")
+                Text("Tirlarim")
                     .font(.system(size: 15, weight: .semibold))
                 externalLink("GitHub", destination: URL(string: "https://github.com/tirlarim/open-blood")!)
                 externalLink(email, destination: URL(string: "mailto:\(email)")!)
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("License pending")
-                Text("© 2026 tirlarim")
+                Text("PolyForm Noncommercial 1.0.0")
+                Text("© 2026 Tirlarim")
             }
             .font(.system(size: 11))
             .foregroundStyle(OnePagePalette.secondaryText)

@@ -43,7 +43,7 @@ Popup {
         Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: Theme.border }
         ColumnLayout {
             spacing: 7
-            Text { text: "tirlarim"; color: Theme.text; font { pixelSize: 16; weight: Font.DemiBold } }
+            Text { text: "Tirlarim"; color: Theme.text; font { pixelSize: 16; weight: Font.DemiBold } }
             Repeater {
                 model: [
                     { title: "GitHub", url: "https://github.com/tirlarim/open-blood" },
@@ -63,8 +63,8 @@ Popup {
                     TapHandler { onTapped: Qt.openUrlExternally(link.modelData.url) }
                 }
             }
-            Text { Layout.topMargin: 6; text: "License pending"; color: Theme.secondaryText; font.pixelSize: 12 }
-            Text { text: "© 2026 tirlarim"; color: Theme.secondaryText; font.pixelSize: 12 }
+            Text { Layout.topMargin: 6; text: "PolyForm Noncommercial 1.0.0"; color: Theme.secondaryText; font.pixelSize: 12 }
+            Text { text: "© 2026 Tirlarim"; color: Theme.secondaryText; font.pixelSize: 12 }
         }
     }
 }
