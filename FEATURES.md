@@ -424,10 +424,9 @@ toward unchecked items.
   installed its ARM64 package, the installed app started the service from
   the package and read the mouse, and removal unregistered the service.
   The x64 CLI read the mouse under emulation; the x64 package is not yet
-  tested on an x64 PC.
-- [ ] **Sign the Windows packages with a trusted certificate.** Test
-  releases use a self-signed certificate, which users trust once by hand.
-  The Microsoft Store is an optional channel.
+  tested on an x64 PC. GitHub releases stay signed with the self-signed
+  certificate, which users trust once by hand; a trusted certificate and
+  the Microsoft Store are not planned.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

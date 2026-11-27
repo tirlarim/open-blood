@@ -149,9 +149,13 @@ so installing it registers the service and removing it unregisters the
 service. VERSION is the app's version followed by the commit count, so
 each release installs over the previous one.
 
-The certificate's Publisher must match `CN=tirlarim` in the
-[manifest](src/interface/gui/windows/Package.appxmanifest). A self-signed
-certificate for test releases:
+GitHub releases are signed with a self-signed certificate; the project
+does not buy a trusted one or publish through the Microsoft Store. Sign
+every release with the same certificate, so users trust it only once, and
+keep the `.pfx` and its password out of the repository. The certificate's
+Publisher must match `CN=tirlarim` in the
+[manifest](src/interface/gui/windows/Package.appxmanifest). The release
+certificate was created with:
 
 ```powershell
 winapp cert generate --publisher "CN=tirlarim" --output OpenBlood.pfx --password <password> --valid-days 1825
