@@ -238,11 +238,11 @@ HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize pre
   return report;
 }
 
-LiveStatusRejection classifyLiveStatusReport(const std::span<const std::byte> report, const std::byte statusFlagsMask) {
+LiveStatusRejection classifyLiveStatusReport(const std::span<const std::byte> report) {
   if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport) {
     return LiveStatusRejection::otherReport;
   }
-  if ((report[2] & statusFlagsMask) != std::byte{}) {
+  if ((report[2] & kLiveStatusFlagsMask) != std::byte{}) {
     return LiveStatusRejection::statusFlags;
   }
   if (report[kLiveButtonOffset] != std::byte{}) {
@@ -254,8 +254,8 @@ LiveStatusRejection classifyLiveStatusReport(const std::span<const std::byte> re
   return LiveStatusRejection::none;
 }
 
-std::optional<LiveCpiStatus> decodeLiveCpiStatus(const std::span<const std::byte> report, const std::byte statusFlagsMask) {
-  if (classifyLiveStatusReport(report, statusFlagsMask) != LiveStatusRejection::none) {
+std::optional<LiveCpiStatus> decodeLiveCpiStatus(const std::span<const std::byte> report) {
+  if (classifyLiveStatusReport(report) != LiveStatusRejection::none) {
     return std::nullopt;
   }
   return LiveCpiStatus{

@@ -85,7 +85,7 @@ ButtonSlots HidDevice::readButtonSlots(const DeviceProfile& profile) const {
 }
 
 u8 HidDevice::activeButtonTable() const {
-  const auto live = readLiveStatus(kLiveButtonTableStatusFlagsMask);
+  const auto live = readLiveCpiStatus();
   if (!live || live->buttonTableIndex >= kButtonProfileLimit) {
     throw DeviceError("Could not read the active button profile. Release the mouse buttons and retry.");
   }
@@ -791,10 +791,6 @@ void HidDevice::saveCustomCpiRecord(
 }
 
 std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
-  return readLiveStatus(std::byte{0xff});
-}
-
-std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFlagsMask) const {
   using namespace std::chrono;
   HidReport input{};
   // Counts the reports that were not usable, for the warning when no status arrives.
@@ -809,11 +805,11 @@ std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFla
         break;
       }
       const auto report = std::span{input}.first(size);
-      if (const auto rejection = classifyLiveStatusReport(report, statusFlagsMask); rejection != LiveStatusRejection::none) {
+      if (const auto rejection = classifyLiveStatusReport(report); rejection != LiveStatusRejection::none) {
         ++rejected[std::to_underlying(rejection)];
         continue;
       }
-      return decodeLiveCpiStatus(report, statusFlagsMask);
+      return decodeLiveCpiStatus(report);
     }
     return std::nullopt;
   };

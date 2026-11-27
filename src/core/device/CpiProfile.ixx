@@ -59,7 +59,7 @@ enum class LiveStatusRejection {
   none,
   // Another report, or a report of the wrong size.
   otherReport,
-  // A status report with flags outside the mask, sent while the mouse changes state.
+  // A status report with flags in bits 0-3 of byte 2, which no usable report has shown.
   statusFlags,
   // A status report while a mouse button is down.
   buttonHeld,
@@ -67,10 +67,8 @@ enum class LiveStatusRejection {
   cpiButtonHeld,
 };
 
-[[nodiscard]] LiveStatusRejection classifyLiveStatusReport(std::span<const std::byte> report, std::byte statusFlagsMask = std::byte{0xff});
-[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(
-    std::span<const std::byte> report,
-    std::byte statusFlagsMask = std::byte{0xff});
+[[nodiscard]] LiveStatusRejection classifyLiveStatusReport(std::span<const std::byte> report);
+[[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(std::span<const std::byte> report);
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);

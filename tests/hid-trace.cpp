@@ -162,9 +162,10 @@ TEST(LiveStatus, NamesWhyAReportIsNotUsable) {
   auto status = report({7, 1});
   EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::none);
   EXPECT_EQ(classifyLiveStatusReport(std::span{status}.first<63>()), LiveStatusRejection::otherReport);
-  status[2] = std::byte{0x10};
+  status[2] = std::byte{0x01};
   EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::statusFlags);
-  EXPECT_EQ(classifyLiveStatusReport(status, kLiveButtonTableStatusFlagsMask), LiveStatusRejection::none);
+  status[2] = std::byte{0x10};
+  EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::none);
   status[2] = std::byte{};
   status[kLiveButtonOffset] = std::byte{2};
   EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::buttonHeld);

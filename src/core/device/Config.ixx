@@ -41,7 +41,8 @@ inline constexpr u8 kMinSensorCalibrationLevel = 1;
 inline constexpr u8 kMaxSensorCalibrationLevel = 16;
 inline constexpr usize kCpiSelectionOffset = 8;
 inline constexpr std::byte kLiveStatusReport{0x01};
-inline constexpr std::byte kLiveButtonTableStatusFlagsMask{0x0f};
+// Bits 4-7 of byte 2 in a status report are set in some valid reports for reasons unknown.
+inline constexpr std::byte kLiveStatusFlagsMask{0x0f};
 inline constexpr usize kLiveButtonOffset = 4;
 inline constexpr usize kLiveStatusEnableOffset = 8;
 inline constexpr usize kLiveCpiOverrideOffset = 6;

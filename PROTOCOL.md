@@ -372,6 +372,34 @@ again with zero-padded `07 09`. In the macOS traces of `cpi-profile`, the
 status report now arrives about 345 ms after the first record instead of
 about 855 ms.
 
+#### Flags in byte 2 of the status report
+
+Byte 2 of the `07 01` status report is usually `00`. The meaning of its
+bits is unknown. A Windows HID trace of the A70 with firmware `0x13`
+recorded this status report on the first launch of the Windows app:
+
+```text
+07 01 f0 00 00 00 07 00 00 03 e8 11 00 01 …
+```
+
+Its other fields matched the mouse: preset index 0, report-rate code
+`11`, and button profile 0. It was the only status report of that read.
+The CPI read then rejected any report with a nonzero byte 2, so the app
+showed no active preset. The active button profile read had already
+ignored bits 4–7 of byte 2 since it was added. Both reads now ignore bits
+4–7 and reject a report with any of bits 0–3 set, which no usable report
+has shown.
+
+Open questions:
+
+- What bits 4–7 mean, and whether they are set together or one at a time.
+- Whether the mouse sets them after its first status report, after a
+  reconnection, or after another host changed its state.
+- Whether bits 0–3 are ever set in a report whose fields are valid.
+
+A trace with `OPEN_BLOOD_HID_TRACE=1` and `bloody trace-show` shows byte
+2 of each status report.
+
 ### Selecting a preset for the current session
 
 `bloody cpi-select` reads the profile in use and sends one zero-padded

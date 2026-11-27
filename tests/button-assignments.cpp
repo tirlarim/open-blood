@@ -298,8 +298,7 @@ TEST(ButtonAssignments, RefusesReservedInputs) {
 TEST(ButtonAssignments, ReadsTheActiveTableWithButtonStatusFlags) {
   HidReport report{std::byte{7}, std::byte{1}, std::byte{0x10}};
   report[7] = std::byte{2};
-  EXPECT_FALSE(decodeLiveCpiStatus(report));
-  const auto status = decodeLiveCpiStatus(report, kLiveButtonTableStatusFlagsMask);
+  const auto status = decodeLiveCpiStatus(report);
   ASSERT_TRUE(status);
   EXPECT_EQ(status->buttonTableIndex, 2);
 }

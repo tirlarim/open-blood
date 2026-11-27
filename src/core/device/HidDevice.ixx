@@ -99,7 +99,6 @@ private:
   [[nodiscard]] u8 readActiveBrightness() const;
   [[nodiscard]] u8 activeButtonTable() const;
   void applyButtonTable(const HidReport& report, u8 tableIndex) const;
-  [[nodiscard]] std::optional<LiveCpiStatus> readLiveStatus(std::byte statusFlagsMask) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;

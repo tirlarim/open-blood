@@ -512,5 +512,18 @@ TEST(CpiProfile, RejectsOutOfRangeFactoryPresetIndex) {
   EXPECT_THROW(static_cast<void>(decodeSavedCpiProfile(invalid, customRecord)), DeviceError);
 }
 
+// A status report from a Windows HID trace of an A70 with firmware 0x13. Byte 2 was f0 and the
+// other fields matched the settings of the mouse.
+TEST(CpiProfile, ReadsALiveStatusWithHighFlagBits) {
+  constexpr std::array<u8, 14> captured{0x07, 0x01, 0xf0, 0x00, 0x00, 0x00, 0x07, 0x00, 0x00, 0x03, 0xe8, 0x11, 0x00, 0x01};
+  HidReport report{};
+  std::ranges::transform(captured, report.begin(), [](const u8 value) { return std::byte{value}; });
+  const auto status = decodeLiveCpiStatus(report);
+  ASSERT_TRUE(status);
+  EXPECT_EQ(status->presetIndex, 0);
+  EXPECT_EQ(status->reportRateCode, 0x11);
+  EXPECT_EQ(status->buttonTableIndex, 0);
+}
+
 }  // namespace
 }  // namespace ob

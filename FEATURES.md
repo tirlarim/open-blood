@@ -28,6 +28,11 @@ toward unchecked items.
     - [x] Read the active preset index directly from the device on macOS.
       `bloody cpi-profile` marks the matching row in the saved table.
       Verified on the A70 with `ff32:04ec` and firmware `0x13`.
+    - [x] Accept a live status report with bits 4–7 of byte 2 set, as the
+      active button profile read does. A Windows trace caught a valid report
+      with `f0` there.
+    - [ ] Find out what the flags in byte 2 of the live status report mean.
+      See the open questions in [PROTOCOL.md](PROTOCOL.md#flags-in-byte-2-of-the-status-report).
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
     - [x] Decode the factory CPI values and the linked custom codes used by
