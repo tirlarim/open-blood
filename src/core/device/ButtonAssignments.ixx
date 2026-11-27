@@ -3,6 +3,7 @@ export module ob:core.device.ButtonAssignments;
 import std;
 import foundation;
 import :core.device.Config;
+import :core.device.DeviceProfile;
 
 export namespace ob {
 
@@ -141,8 +142,14 @@ struct ButtonProfileStatus {
 [[nodiscard]] std::optional<ButtonInput> decodeButtonProfileTrigger(std::span<const std::byte> record, bool custom);
 [[nodiscard]] std::vector<std::byte> makeButtonProfileTriggerRecord(std::span<const std::byte> record, ButtonInput input);
 [[nodiscard]] HidReport makeButtonProfileSelectionReport(std::span<const std::byte> record, u8 tableIndex);
-[[nodiscard]] std::vector<std::byte>
-makeButtonAssignmentRecord(std::span<const std::byte> record, u8 tableIndex, ButtonInput input, ButtonAction action);
+// Checks that word 5 of a custom button record belongs to the programming mode.
+void requireButtonProfileMode(std::span<const std::byte> record, FlashFormat format);
+[[nodiscard]] std::vector<std::byte> makeButtonAssignmentRecord(
+    std::span<const std::byte> record,
+    u8 tableIndex,
+    ButtonInput input,
+    ButtonAction action,
+    FlashFormat format = FlashFormat::keyProgramming);
 [[nodiscard]] ButtonAssignments readButtonAssignments(std::optional<u8> tableIndex, const std::function<bool()>& cancelled = {});
 [[nodiscard]] std::optional<ButtonInput> readButtonProfileTrigger(const std::function<bool()>& cancelled = {});
 void saveButtonProfileTrigger(ButtonInput input, const std::function<bool()>& cancelled = {});

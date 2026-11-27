@@ -442,7 +442,7 @@ profiles and clears the previous trigger's assignments to No Setting.
 The active profile stays selected.
 
 `button-set` saves and applies one binding
-in the active custom Full Key Programming profile. It supports individual
+in the active custom profile. It supports individual
 keyboard keys (including keypad keys and modifiers), button and wheel
 click assignments, vertical scrolling, CPI up/down/cycling,
 No Setting, and built-in Office and Multi-Media bindings.
@@ -484,14 +484,18 @@ swap setting.
 
 `click-programming-set` accepts `double-hit`, `triple-hit`,
 `four-combos`, and `right-click` for either `N` or `3`.
-Both write commands require an enabled custom Click Programming profile.
-They save the requested change to flash and apply it in the same USB session.
+Both write commands save the requested change to flash and apply it in the
+same USB session.
 
-The CPI, report rate, calibration, brightness, and `backup` commands use
-the Left Click Programming record addresses in this mode. `key-response`
-and `lighting` read the click profile. Button assignments, Key Response
-and lighting effect changes, and `reset` are available only in Full Key
-Programming until their WorkShop sequences are captured in this mode.
+Other settings use the same commands as in Full Key Programming. In this
+mode they write the Left Click Programming records and follow the WorkShop
+sequences captured in this mode. `buttons` and `button-set` cover profile 1, which WorkShop uses in
+this mode. In this mode, `1`, `N`, and `3` select the click mode and
+`button-set` keeps them. The profile commands `button-profile*` are
+available only in Full Key Programming.
+
+With factory settings, the first write creates the custom click record
+from WorkShop's default, as in Full Key Programming.
 
 ## Restart, bootloader, and settings reset
 

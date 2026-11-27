@@ -150,6 +150,15 @@ std::vector<std::byte> makeClickProgrammingRecord(const std::span<const std::byt
   return updated;
 }
 
+HidReport makeClickTableApplyReport(const std::span<const std::byte> record) {
+  if (record.size() < kButtonProfileHeaderSize) {
+    throw DeviceError("The Click Programming profile is too short.");
+  }
+  auto report = makeKeyResponseApplyReport(record.first<kButtonProfileHeaderSize>());
+  report[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag);
+  return report;
+}
+
 std::string_view clickPresetName(const ClickPreset preset) {
   switch (preset) {
     case ClickPreset::noSequence:

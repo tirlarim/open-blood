@@ -48,6 +48,8 @@ using ClickProgrammingChange = std::variant<ClickPresetChange, ClickSwapChange>;
 
 [[nodiscard]] ClickProgramming decodeClickProgramming(std::span<const std::byte> factory, std::span<const std::byte> custom);
 [[nodiscard]] std::vector<std::byte> makeClickProgrammingRecord(std::span<const std::byte> record, const ClickProgrammingChange& change);
+// Reloads a saved Left Click Programming record. WorkShop selects table 1 with the saved Key Response.
+[[nodiscard]] HidReport makeClickTableApplyReport(std::span<const std::byte> record);
 [[nodiscard]] std::string_view clickPresetName(ClickPreset preset);
 [[nodiscard]] ClickProgramming readClickProgramming(const std::function<bool()>& cancelled);
 void saveClickProgramming(const ClickProgrammingChange& change, const std::function<bool()>& cancelled);

@@ -258,8 +258,13 @@ toward unchecked items.
     button assignment, Key Response, and a lighting effect in this mode.
     Every setting used the Full Key reports and record words. The default
     click record is in `resources/profiles/a70-click-buttons.bin`.
-  - [ ] Edit Right, Middle, Forward, Back, and scroll assignments, Key
-    Response, and the lighting effect in this mode.
+  - [x] Edit Right, Middle, Forward, Back, and scroll assignments, Key
+    Response, and the lighting effect in this mode, and reset it. Each edit
+    reproduces the captured WorkShop upload word for word, and the first edit
+    creates the click record from WorkShop's default.
+  - [x] Verify the assignment, Key Response, lighting, and reset writes on
+    the A70 in this mode. Reverting the edits and rebuilding the records
+    after `reset` restored the flash image byte for byte.
 - [x] **Switch between programming templates.**
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.

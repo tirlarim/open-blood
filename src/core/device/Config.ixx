@@ -170,6 +170,8 @@ inline constexpr u16 kButtonCpiUp = 0x2627;
 inline constexpr u16 kButtonCpiDown = 0x2625;
 inline constexpr u16 kButtonCpiCycle = 0x2626;
 inline constexpr u16 kButtonReverseY = 0x260b;
+// Left Click Programming binds 1, N, and 3 to these words, which select the click mode.
+inline constexpr std::array<u16, 3> kButtonClickModeSelectors{0x2610, 0x2611, 0x2612};
 inline constexpr u16 kButtonScrollUp = 0x262b;
 inline constexpr u16 kButtonScrollDown = 0x262c;
 inline constexpr usize kApplyButtonTableLimitOffset = 8;

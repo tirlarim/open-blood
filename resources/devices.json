@@ -19,7 +19,7 @@
         {
           "mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384,
           "cpi": {"factory": "1952", "custom": "2400"},
-          "buttons": {"factory": "1988", "custom": "2600"}
+          "buttons": {"factory": "1988", "custom": "2600", "defaults": "profiles/a70-click-buttons.bin"}
         }
       ],
       "bootloader": {

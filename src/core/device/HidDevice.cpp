@@ -121,23 +121,18 @@ void HidDevice::saveClickProgramming(
     const ClickProgrammingChange& change,
     const std::function<bool()>& cancelled) const {
   const auto& layout = requireMode(profile, FlashFormat::clickProgramming, "Click Programming");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
-  const auto updated = makeClickProgrammingRecord(original, change);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeClickProgrammingRecord(base, change);
   saveCustomButtonProfile(profile, original, updated, cancelled);
-
-  auto apply = makeKeyResponseApplyReport(header);
-  apply[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag);
   try {
-    sendFeature(apply);
+    sendFeature(makeClickTableApplyReport(updated));
   } catch (const DeviceError& error) {
     throw DeviceError("Click Programming was saved. Reconnect the mouse to apply it. {}", error.message());
   }
 }
 
 HidDevice::ButtonProfileRecord HidDevice::readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button assignment");
+  const auto& layout = flashLayout(profile);
   ButtonProfileHeader header{};
   readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
@@ -152,12 +147,17 @@ ButtonAssignments HidDevice::readButtonAssignments(
     const DeviceProfile& profile,
     const std::optional<u8> tableIndex,
     const std::function<bool()>& cancelled) const {
+  const bool click = flashLayout(profile).format == FlashFormat::clickProgramming;
+  if (click && tableIndex.value_or(0) != 0) {
+    throw DeviceError("Left Click Programming uses button profile 1 only.");
+  }
   const auto [custom, record] = readButtonProfile(profile, cancelled);
-  const auto index = tableIndex ? *tableIndex : custom ? activeButtonTable() : u8{0};
+  const auto index = tableIndex ? *tableIndex : custom && !click ? activeButtonTable() : u8{0};
   return decodeButtonAssignments(record, custom, index);
 }
 
 ButtonProfileStatus HidDevice::readButtonProfileStatus(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  requireMode(profile, FlashFormat::keyProgramming, "Button profile");
   const auto [custom, record] = readButtonProfile(profile, cancelled);
   return decodeButtonProfileStatus(record, custom, activeButtonTable());
 }
@@ -179,6 +179,7 @@ u8 HidDevice::saveButtonProfileCount(const DeviceProfile& profile, const u8 enab
 }
 
 std::optional<ButtonInput> HidDevice::readButtonProfileTrigger(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  requireMode(profile, FlashFormat::keyProgramming, "Button profile");
   const auto [custom, record] = readButtonProfile(profile, cancelled);
   return decodeButtonProfileTrigger(record, custom);
 }
@@ -219,10 +220,21 @@ void HidDevice::saveButtonAssignment(
     const ButtonInput input,
     const ButtonAction action,
     const std::function<bool()>& cancelled) const {
-  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button assignment");
+  const auto& layout = flashLayout(profile);
   const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  if (layout.format == FlashFormat::clickProgramming) {
+    // WorkShop edits the shared table and selects table 1, as for a Click Programming change.
+    const auto updated = makeButtonAssignmentRecord(base, 0, input, action, layout.format);
+    saveCustomButtonProfile(profile, original, updated, cancelled);
+    try {
+      sendFeature(makeClickTableApplyReport(updated));
+    } catch (const DeviceError& error) {
+      throw DeviceError("The binding is saved, but the live update could not be sent. Reconnect the mouse. {}", error.message());
+    }
+    return;
+  }
   const auto index = activeButtonTable();
-  const auto updated = makeButtonAssignmentRecord(base, index, input, action);
+  const auto updated = makeButtonAssignmentRecord(base, index, input, action, layout.format);
   const auto apply = makeButtonProfileSelectionReport(updated, index);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
@@ -361,8 +373,7 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
 }
 
 void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  // The WorkShop reset was captured in Full Key Programming only.
-  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Settings reset");
+  const auto& layout = flashLayout(profile);
   std::array<std::byte, kFlashWordSize> cpiMarker{};
   std::array<std::byte, kFlashWordSize> buttonMarker{};
   const std::array ranges{FlashRange{layout.cpi.custom, cpiMarker}, FlashRange{layout.buttons.custom, buttonMarker}};
@@ -448,6 +459,7 @@ HidDevice::EditableButtonProfile HidDevice::readEditableButtonProfile(
   readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   if (littleEndianWord(header, 0) == kFlashProfileMarker && littleEndianWord(header, kFlashWordSize) == kFlashProfileMarker) {
     auto record = readCustomButtonProfile(profile, header, cancelled);
+    requireButtonProfileMode(record, layout.format);
     return {.original = record, .record = std::move(record)};
   }
   // The mouse uses its factory record. WorkShop saves its default record at this point, and the
@@ -503,7 +515,7 @@ void HidDevice::saveCustomButtonProfile(
 }
 
 void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
-  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Key Response editing");
+  const auto& layout = flashLayout(profile);
   const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
   const auto updated = makeKeyResponseRecord(base, milliseconds);
   saveCustomButtonProfile(profile, original, updated, cancelled);
@@ -565,7 +577,7 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
 
 void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingEffect effect, const std::function<bool()>& cancelled)
     const {
-  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Lighting effect editing");
+  const auto& layout = flashLayout(profile);
   const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
   const auto updated = makeLightingEffectRecord(base, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);

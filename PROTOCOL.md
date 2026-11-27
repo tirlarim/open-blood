@@ -1097,7 +1097,8 @@ be selected from either `N` or `3`.
 and recomputes the checksums. Both commands preserve the other words
 in the affected erase blocks, verify the flash readback, then apply
 the profile with `07 0c`. The preset upload and the swap are supported
-on `ff32:04ef` firmware `0x13` with an enabled custom profile.
+on `ff32:04ef` firmware `0x13`. Without an enabled custom profile, the first
+change starts from WorkShop's default click record.
 
 On the A70, the CLI assigned M-Right key to `N` and four combos to
 `3`. With the swap off, the physical left button sent one right-click
@@ -1168,6 +1169,25 @@ both modes, bytes 9–24 hold eight little-endian words:
 | 23–24 | `199c` | `1988` | Factory button record |
 
 These match the catalog addresses of each image.
+
+OpenBlood uses the Full Key Programming commands for these settings in Left
+Click Programming. `button-set` edits the table that all seven profile
+entries share, in place, and applies it with `07 0c` and `80` in byte 9.
+It keeps `1`, `N`, and `3`, whose `2610`, `2611`, and `2612` words select
+the click mode. Starting from each captured upload, the CLI edits for Back,
+Middle, the swap, Key Response, and Breathing reproduce the next upload word
+for word. Without an enabled custom record, the first edit starts from
+WorkShop's default click record.
+
+On the A70 in Left Click Programming, Back on Tab, Middle on Forward,
+Key Response 3 ms, and Breathing changed 14 words: the checksums,
+word 6, the seven effect words, and the two assignment pairs. Restoring
+the four settings returned the flash image to its initial state byte for
+byte. `button-set n` was rejected without a write. After `bloody reset`, the
+mouse loaded its factory records. `click-programming-swap on`,
+`key-response-set 7`, and `cpi-custom enable` then rebuilt the flash image
+that WorkShop had left, byte for byte. The physical button events were not
+checked.
 
 ### COMBO and Oscar compatibility
 

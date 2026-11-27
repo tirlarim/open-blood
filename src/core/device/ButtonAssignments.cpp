@@ -344,6 +344,10 @@ std::string describeNonKeyboardAction(const std::span<const std::byte> record, c
       case kButtonScrollDown:
         return "Scroll Down";
       default:
+        if (const auto selector = std::ranges::find(kButtonClickModeSelectors, press); selector != kButtonClickModeSelectors.end()) {
+          constexpr std::array kClickModeNames{"1", "N", "3"};
+          return fmt::format("Click mode {}", kClickModeNames[static_cast<usize>(selector - kButtonClickModeSelectors.begin())]);
+        }
         break;
     }
   }
@@ -570,18 +574,33 @@ HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> reco
   return report;
 }
 
+void requireButtonProfileMode(const std::span<const std::byte> record, const FlashFormat format) {
+  const auto mode = word(record, kButtonProfileModeWord);
+  const auto matches = format == FlashFormat::keyProgramming ? mode == kFullKeyProfileMode
+                                                             : (mode & ~kClickSwapButtonsFlag) == kCustomClickProfileMode;
+  if (!matches) {
+    throw DeviceError("The custom button profile does not belong to {}.", programmingModeTitle(format));
+  }
+}
+
 std::vector<std::byte> makeButtonAssignmentRecord(
     const std::span<const std::byte> record,
     const u8 tableIndex,
     const ButtonInput input,
-    const ButtonAction action) {
+    const ButtonAction action,
+    const FlashFormat format) {
   verifyCustomButtonProfile(record);
-  if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
-    throw DeviceError("Writing an assignment requires a recognized Full Key Programming profile.");
+  requireButtonProfileMode(record, format);
+  const bool click = format == FlashFormat::clickProgramming;
+  if (click && tableIndex != 0) {
+    throw DeviceError("Left Click Programming uses button profile 1 only.");
   }
   const auto enabledCount = buttonProfileCount(record, true);
   const auto table = buttonTable(record, enabledCount, tableIndex, isWheel(input));
   const auto original = readAction(record, table, input);
+  if (std::ranges::contains(kButtonClickModeSelectors, original.press)) {
+    throw DeviceError("In Left Click Programming, 1, N, and 3 select the click mode. Use click-programming-set for N and 3.");
+  }
   if ((input == ButtonInput::left && tableIndex == 0) || original.press == kButtonProfileSwitch) {
     throw DeviceError("The selected input is reserved in this profile.");
   }
@@ -597,7 +616,8 @@ std::vector<std::byte> makeButtonAssignmentRecord(
     references += (word(pointers, index) & kButtonPointerMask) == table.start;
   }
   auto destination = table.start;
-  if (references > 1) {
+  // WorkShop edits the table that all profiles share in Left Click Programming.
+  if (references > 1 && !click) {
     destination = appendButtonProfileSection(updated, record.subspan(table.start * kFlashWordSize, table.words * kFlashWordSize));
     storeLittleEndianWord(updated, (table.directory + tableIndex) * kFlashWordSize, static_cast<u16>(destination));
   }

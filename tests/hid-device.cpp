@@ -102,8 +102,13 @@ public:
       reply_[kBrightnessLevelOffset] = brightness_;
     } else if (opcode == kSaveSettings) {
       flash_[kSavedBrightnessWord * kFlashWordSize] = brightness_;
-    } else if (opcode == kApplyButtonSettings || opcode == kReloadLightingEffect) {
+    } else if (opcode == kApplyButtonSettings) {
       // The firmware reloads the saved button record. The active table stays 0.
+      applies.emplace_back();
+      std::ranges::copy(report, applies.back().begin());
+    } else if (opcode == kReloadLightingEffect) {
+    } else if (opcode == kRestartDevice) {
+      restarted = true;
     } else {
       ADD_FAILURE() << "Unexpected feature report opcode " << std::to_integer<unsigned>(opcode);
     }
@@ -131,6 +136,8 @@ public:
   mutable std::vector<u8> opcodes;
   mutable std::vector<u16> flashReads;
   mutable std::vector<u16> profileWrites;
+  mutable std::vector<HidReport> applies;
+  mutable bool restarted = false;
 
 private:
   void storeWord(const u16 address, const u16 value) { storeLittleEndianWord(flash_, address * kFlashWordSize, value); }
@@ -141,7 +148,8 @@ private:
           flash_.begin() + address * kFlashWordSize, kProfileDataWord * kFlashWordSize, reply_.begin() + kFlashHeaderSize);
       return;
     }
-    ASSERT_TRUE(profileWritable_);
+    // Chunks need write mode. The WorkShop RESET writes the two markers without it.
+    ASSERT_TRUE(profileWritable_ || report[2] == kProfileWriteFinish);
     const auto size = report[2] == kProfileWriteChunk ? kProfileWriteChunkSize : kFlashWordSize;
     ASSERT_LE((address * kFlashWordSize) + size, flash_.size());
     profileWrites.push_back(address);
@@ -235,10 +243,12 @@ TEST(HidDevice, ReadsSharedButtonRecordSettingsInLeftClickProgramming) {
 
 TEST(HidDevice, RejectsModeSpecificFeaturesBeforeFlashAccess) {
   Session click(FlashFormat::clickProgramming);
-  EXPECT_THROW(static_cast<void>(click.device->readButtonAssignments(*click.profile, std::nullopt, {})), DeviceError);
-  EXPECT_THROW(click.device->saveKeyResponse(*click.profile, 4, {}), DeviceError);
-  EXPECT_THROW(click.device->saveLightingEffect(*click.profile, LightingEffect::breathing, {}), DeviceError);
-  EXPECT_THROW(click.device->resetSettings(*click.profile, {}), DeviceError);
+  EXPECT_THROW(static_cast<void>(click.device->readButtonProfileStatus(*click.profile, {})), DeviceError);
+  EXPECT_THROW(static_cast<void>(click.device->readButtonProfileTrigger(*click.profile, {})), DeviceError);
+  EXPECT_THROW(static_cast<void>(click.device->saveButtonProfileCount(*click.profile, 2, {})), DeviceError);
+  EXPECT_THROW(click.device->saveButtonProfileTrigger(*click.profile, ButtonInput::middle, {}), DeviceError);
+  EXPECT_THROW(click.device->selectButtonProfile(*click.profile, 1, {}), DeviceError);
+  EXPECT_THROW(static_cast<void>(click.device->readButtonAssignments(*click.profile, 1, {})), DeviceError);
   EXPECT_TRUE(click.mouse->flashReads.empty());
 
   Session key(FlashFormat::keyProgramming);
@@ -297,6 +307,61 @@ TEST(HidDevice, CreatesTheDefaultButtonRecordForALightingEffect) {
   EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::neonGlare);
   key.device->saveLightingEffect(*key.profile, LightingEffect::breathing, {});
   EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::breathing);
+}
+
+TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {
+  Session click(FlashFormat::clickProgramming);
+  const auto factory = click.device->readButtonAssignments(*click.profile, std::nullopt, {});
+  ASSERT_FALSE(factory.customProfile);
+  EXPECT_EQ(factory.inputs[std::to_underlying(ButtonInput::topN)].action, "Click mode N");
+
+  click.device->saveButtonAssignment(*click.profile, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, {});
+  EXPECT_EQ(click.mouse->word(kA70CustomButtonWord), kFlashProfileMarker);
+  EXPECT_EQ(click.mouse->word(kA70CustomButtonWord + kButtonProfileModeWord), kCustomClickProfileMode);
+  ASSERT_FALSE(click.mouse->applies.empty());
+  // WorkShop's 07 0c 00 00 00 00 00 00 06 80 01 after each Left Click Programming upload.
+  const auto& apply = click.mouse->applies.back();
+  EXPECT_EQ(apply[kApplyButtonTableLimitOffset], std::byte{0x06});
+  EXPECT_EQ(apply[kApplyButtonTableSelectOffset], std::byte{kApplyButtonTableSelectFlag});
+  EXPECT_EQ(apply[kApplyKeyResponseOffset], std::byte{0x01});
+
+  const auto saved = click.device->readButtonAssignments(*click.profile, std::nullopt, {});
+  EXPECT_TRUE(saved.customProfile);
+  EXPECT_EQ(saved.inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+  for (const auto input : {ButtonInput::left, ButtonInput::right, ButtonInput::middle, ButtonInput::forward, ButtonInput::top3}) {
+    EXPECT_EQ(saved.inputs[std::to_underlying(input)].action, factory.inputs[std::to_underlying(input)].action)
+        << kButtonInputNames[std::to_underlying(input)];
+  }
+  const auto clicks = click.device->readClickProgramming(*click.profile, {});
+  ASSERT_TRUE(clicks.custom);
+  EXPECT_EQ(clicks.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
+  EXPECT_THROW(click.device->saveButtonAssignment(*click.profile, ButtonInput::topN, {ButtonActionKind::keyboard, 0x2b}, {}), DeviceError);
+}
+
+TEST(HidDevice, SavesKeyResponseLightingAndClicksFromFactorySettings) {
+  Session keyResponse(FlashFormat::clickProgramming);
+  keyResponse.device->saveKeyResponse(*keyResponse.profile, 7, {});
+  EXPECT_EQ(keyResponse.device->readSavedKeyResponse(*keyResponse.profile, {}).milliseconds, 7u);
+
+  Session lighting(FlashFormat::clickProgramming);
+  lighting.device->saveLightingEffect(*lighting.profile, LightingEffect::breathing, {});
+  EXPECT_EQ(lighting.device->readLighting(*lighting.profile, {}).savedEffect, LightingEffect::breathing);
+
+  Session swap(FlashFormat::clickProgramming);
+  swap.device->saveClickProgramming(*swap.profile, ClickSwapChange{true}, {});
+  const auto clicks = swap.device->readClickProgramming(*swap.profile, {});
+  ASSERT_TRUE(clicks.custom);
+  EXPECT_TRUE(clicks.custom->swappedButtons);
+}
+
+TEST(HidDevice, ResetsLeftClickProgramming) {
+  Session click(FlashFormat::clickProgramming);
+  click.device->saveKeyResponse(*click.profile, 7, {});
+  click.device->saveCpiPreset(*click.profile, 1, CpiAxes{.x = 1600, .y = 1600}, {});
+  click.device->resetSettings(*click.profile, {});
+  EXPECT_EQ(click.mouse->word(kA70CustomCpiWord), 0u);
+  EXPECT_EQ(click.mouse->word(kA70CustomButtonWord), 0u);
+  EXPECT_TRUE(click.mouse->restarted);
 }
 
 TEST(HidDevice, IdentifiesTheFirmwareOncePerConnection) {
