@@ -15,13 +15,13 @@ Panel {
 
     RowLayout {
         spacing: 10
-        Text { text: "Preset"; color: Theme.text; font { pixelSize: 13; weight: Font.Medium } }
+        Text { text: "Profile"; color: Theme.text; font { pixelSize: 13; weight: Font.Medium } }
         DropDown {
-            implicitWidth: 64
-            text: "M" + panel.settings.buttonPreset
-            Accessible.name: "Button preset"
+            implicitWidth: 96
+            text: "Profile " + panel.settings.buttonPreset
+            Accessible.name: "Button profile"
             choices: Array.from({ length: Math.max(1, panel.settings.enabledButtonPresets) }, (_, i) => ({
-                title: "M" + (i + 1), value: i + 1, current: i + 1 === panel.settings.buttonPreset
+                title: "Profile " + (i + 1), value: i + 1, current: i + 1 === panel.settings.buttonPreset
             }))
             onChosen: value => panel.controller.inspectPreset(value)
         }

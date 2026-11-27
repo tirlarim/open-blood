@@ -34,7 +34,7 @@ struct ButtonAssignmentSheet: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if let preset {
-                    Text("Preset M\(preset)")
+                    Text("Profile \(preset)")
                         .font(.caption)
                         .foregroundStyle(OnePagePalette.secondaryText)
                 }

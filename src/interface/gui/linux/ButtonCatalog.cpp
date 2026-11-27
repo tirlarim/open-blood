@@ -89,8 +89,8 @@ const QList<ButtonCommand>& mouseClickPresets() {
 }
 
 const ButtonCommand& cycleButtonPresets() {
-  static const ButtonCommand command{u"cycle-button-presets"_s, u"Cycle button presets"_s, u"mouse"_s,
-                                     u"Cycle button presets"_s};
+  static const ButtonCommand command{u"cycle-button-presets"_s, u"Next button profile"_s, u"mouse"_s,
+                                     u"Next button profile"_s};
   return command;
 }
 
@@ -234,7 +234,7 @@ QString ButtonAssignment::label() const {
     case Kind::command:
       return command_.label;
     case Kind::presetCycle:
-      return u"Preset cycle"_s;
+      return u"Next profile"_s;
     case Kind::unassigned:
       return u"No action"_s;
     case Kind::stored:

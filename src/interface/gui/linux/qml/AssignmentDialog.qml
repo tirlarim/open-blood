@@ -60,7 +60,7 @@ SheetDialog {
     readonly property var defaultAssignment: Catalog.defaultAssignment(input)
 
     title: "Assign " + Catalog.inputTitle(input)
-    trailing: "Preset M" + preset
+    trailing: "Profile " + preset
     width: 580
     closePolicy: recording ? Popup.NoAutoClose : Popup.CloseOnEscape
     onClosed: stopRecording()

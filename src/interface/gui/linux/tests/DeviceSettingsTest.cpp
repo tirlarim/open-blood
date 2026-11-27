@@ -54,7 +54,7 @@ private slots:
     QCOMPARE(settings.activeCpiDisplay(), QLocale().toString(1000));
     QCOMPARE(settings.assignmentLabel(u"back"_s), u"Tab"_s);
     QCOMPARE(settings.assignmentLabel(u"1"_s), u"CPI Up"_s);
-    QCOMPARE(settings.assignmentLabel(u"3"_s), u"Preset cycle"_s);
+    QCOMPARE(settings.assignmentLabel(u"3"_s), u"Next profile"_s);
     QVERIFY(!settings.canEdit(u"left"_s));
     QVERIFY(!settings.canEdit(u"3"_s));
     QVERIFY(settings.canEdit(u"back"_s));
@@ -86,7 +86,7 @@ private slots:
     settings.assign(ButtonAssignment::keyboard(0x04), u"n"_s, 1);
     settings.assign(ButtonAssignment::presetCycle(), u"n"_s, 1);
     QCOMPARE(methods(settings.edits()), QStringList{u"buttons.setTrigger"_s});
-    QCOMPARE(settings.assignmentLabel(u"n"_s), u"Preset cycle"_s);
+    QCOMPARE(settings.assignmentLabel(u"n"_s), u"Next profile"_s);
     QCOMPARE(settings.assignmentLabel(u"3"_s), u"No action"_s);
   }
 

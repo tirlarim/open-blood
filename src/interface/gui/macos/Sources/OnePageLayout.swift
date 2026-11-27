@@ -251,12 +251,12 @@ struct OnePageLayout: View {
     private var fullKeyButtons: some View {
         DevicePanel("Buttons", icon: "gamecontroller") {
             HStack(spacing: 9) {
-                Text("Preset").font(.system(size: 12, weight: .medium))
-                Picker("Button preset", selection: Binding(
+                Text("Profile").font(.system(size: 12, weight: .medium))
+                Picker("Button profile", selection: Binding(
                     get: { settings.draft.buttonPreset }, set: { onInspectPreset($0) }
                 )) {
                     ForEach(1...max(1, settings.enabledButtonPresets), id: \.self) { id in
-                        Text("M\(id)").tag(id)
+                        Text("Profile \(id)").tag(id)
                     }
                 }
                 .labelsHidden()

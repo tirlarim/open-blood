@@ -114,7 +114,7 @@ struct ButtonCommand: Equatable, Identifiable {
     }
 
     static let cycleButtonPresets = Self(
-        id: "cycle-button-presets", label: "Cycle button presets", category: .mouse, icon: "arrow.clockwise"
+        id: "cycle-button-presets", label: "Next button profile", category: .mouse, icon: "arrow.clockwise"
     )
 
     var assignment: ButtonAssignment {
@@ -142,7 +142,7 @@ enum ButtonAssignment: Equatable {
         switch self {
         case let .keyboard(binding): binding.label(in: layout)
         case let .command(command): command.label
-        case .presetCycle: "Preset cycle"
+        case .presetCycle: "Next profile"
         case .unassigned: "No action"
         case let .stored(label): label
         }
