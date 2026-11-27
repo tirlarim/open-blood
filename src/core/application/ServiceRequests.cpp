@@ -482,6 +482,15 @@ void verifyConnection(const std::string_view connectionId, const ConnectionState
   }
 }
 
+// The loader enumerates again when macOS resets its USB connection or when UTM attaches and
+// releases it, so its connection ID is not stable. Recovery accepts the single loader present.
+void verifyLoader() {
+  const auto devices = scanDevices();
+  if (devices.size() != 1 || devices.front().state != ConnectionState::bootloader) {
+    throw DeviceError("The mouse connection changed. Refresh its settings and try again.");
+  }
+}
+
 Json applySettings(const Json& params, const Cancelled& cancelled) {
   const auto connectionId = text(params, "connectionId");
   const auto& commands = member(params, "commands");
@@ -543,7 +552,12 @@ std::optional<Json> write(const std::string_view method, const Json& params, con
     const auto switching = method == "firmware.switch";
     const DeviceLock lock;
     if (params.contains("connectionId")) {
-      verifyConnection(text(params, "connectionId"), switching ? ConnectionState::ready : ConnectionState::bootloader);
+      const auto connectionId = text(params, "connectionId");
+      if (switching) {
+        verifyConnection(connectionId, ConnectionState::ready);
+      } else {
+        verifyLoader();
+      }
     }
     if (switching) {
       return Json{{"changed", switchProgrammingMode(image, cancelled)}};

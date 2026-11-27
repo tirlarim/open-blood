@@ -90,6 +90,9 @@ An empty scan means no catalog USB device is visible. Use
 detected model.
 Send the `connectionId` from `devices.scan` in `device.apply` and firmware
 requests. The service rechecks it while holding the device lock.
+`firmware.recover` accepts the single loader present even if its
+`connectionId` changed. The loader enumerates again when macOS resets its
+USB connection or a virtual machine attaches and releases it.
 
 A CPI table provides `startupPreset`, `enabledCount`, and `presets`.
 Each preset has `number`, `enabled`, and `axes` with `x` and `y` CPI.
