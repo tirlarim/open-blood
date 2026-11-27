@@ -166,3 +166,6 @@ utmctl usb connect <vm> 09DA:5575
 
 If `bloody status` shows `09da:d022`, the mouse restarted into the loader.
 Recover it as described in [Recover on macOS](#recover-on-macos) instead.
+
+For a session with several restarts, `research/windows/keep-attached.sh`
+attaches the mouse again each time it appears on the Mac in normal mode.
