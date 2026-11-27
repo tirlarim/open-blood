@@ -33,6 +33,25 @@
     <Content Include="Assets\OpenBlood.png" />
   </ItemGroup>
 
+  <!--
+    The package carries the engine service that the manifest declares as its COM server.
+    OpenBloodEngineBuilds names a folder with one engine build per architecture, as
+    scripts/package-windows.ps1 makes them. Without it, the debug build of the engine is used.
+  -->
+  <PropertyGroup>
+    <OpenBloodArchitecture>$(RuntimeIdentifier.Replace('win-', ''))</OpenBloodArchitecture>
+    <OpenBloodService Condition="'$(OpenBloodEngineBuilds)' != ''">$(OpenBloodEngineBuilds)\cmake-build-release-msvc-$(OpenBloodArchitecture)\open-blood-service.exe</OpenBloodService>
+    <OpenBloodService Condition="'$(OpenBloodService)' == ''">$(MSBuildProjectDirectory)\..\..\..\..\cmake-build-debug-native-msvc\open-blood-service.exe</OpenBloodService>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="$(OpenBloodService)" Link="open-blood-service.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Condition="Exists('$(OpenBloodService)')" />
+  </ItemGroup>
+
+  <Target Name="RequireOpenBloodService" BeforeTargets="Build" Condition="'$(OpenBloodEngineBuilds)' != '' and !Exists('$(OpenBloodService)')">
+    <Error Text="The engine service for $(OpenBloodArchitecture) is missing: $(OpenBloodService)" />
+  </Target>
+
   <ItemGroup>
     <Content Include="Assets\AppIcon.ico" CopyToPublishDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />

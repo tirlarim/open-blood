@@ -93,7 +93,7 @@ public static partial class ServiceClient
         {
             var missing = result is ClassNotRegistered or ServerExecutionFailed;
             throw new ServiceFailure(new(missing ? "service-unavailable" : "transport", missing
-                ? "Windows could not start the OpenBlood service. Reinstall OpenBlood, or run open-blood-service --register for a development build."
+                ? "Windows could not start the OpenBlood service. Reinstall OpenBlood. A development build needs the open_blood_service target of the engine built first."
                 : $"Windows could not reach the OpenBlood service (0x{result:X8})."));
         }
         try

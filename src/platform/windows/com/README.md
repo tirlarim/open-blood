@@ -29,8 +29,11 @@ open-blood-service.exe --call '{"version":1,"method":"devices.scan"}'
 open-blood-service.exe --unregister
 ```
 
-`--register` writes the class, the interface, and the type library under
-`HKEY_CURRENT_USER\Software\Classes` for the current user. `--call` sends
-one request through COM and prints the response.
+The [app package](../../../interface/gui/windows/Package.appxmanifest)
+declares the class, the interface, and the type library, so installing
+the app registers the service it carries. `--register` writes the same
+registrations under `HKEY_CURRENT_USER\Software\Classes` for a service
+outside a package, and `--unregister` removes them. `--call` sends one
+request through COM and prints the response.
 
 The service logs to `%LOCALAPPDATA%\OpenBlood\Logs`.

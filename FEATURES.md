@@ -416,8 +416,18 @@ toward unchecked items.
 - [ ] **Verify every setting and firmware flow from the Windows app.** Key
   recording, calibration, mode switching, and recovery need checking by
   hand. The app has no unit tests yet.
-- [ ] **Package the Windows app.** An MSIX package should declare the COM
-  server so that installing the app registers it.
+- [x] **Package the Windows app as MSIX.** `scripts/package-windows.ps1`
+  builds one signed `.msixbundle` for x64 and ARM64 with the COM service
+  and the Windows App SDK and .NET runtimes, and a zip of `bloody.exe` for
+  each architecture. The manifest declares the COM service. Verified on
+  Windows 11 ARM64 with the A70 and a self-signed certificate: the bundle
+  installed its ARM64 package, the installed app started the service from
+  the package and read the mouse, and removal unregistered the service.
+  The x64 CLI read the mouse under emulation; the x64 package is not yet
+  tested on an x64 PC.
+- [ ] **Sign the Windows packages with a trusted certificate.** Test
+  releases use a self-signed certificate, which users trust once by hand.
+  The Microsoft Store is an optional channel.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in

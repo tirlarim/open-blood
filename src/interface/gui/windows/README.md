@@ -12,17 +12,22 @@ The app is a .NET project of its own and is not part of the CMake build.
 
 The app needs the .NET 10 SDK and the WinApp CLI (`winget install
 Microsoft.winappcli --source winget`), and Windows Developer Mode for a
-packaged run. Build and register the service of the engine build first:
+packaged run. Build the service of the engine first:
 
 ```powershell
 cmake --build cmake-build-debug-native-msvc --target open_blood_service
-.\cmake-build-debug-native-msvc\open-blood-service.exe --register
 cd src\interface\gui\windows
 winapp run .
 ```
 
-`--register` registers the service executable for the current user, so
-Windows starts it when the app connects. `--unregister` removes it.
+The [manifest](Package.appxmanifest) declares `open-blood-service.exe` as
+the package's COM server, so Windows starts the service that the package
+carries. A development build carries the service of
+`cmake-build-debug-native-msvc`. The release packages carry the engine
+builds of [package-windows.ps1](../../../../scripts/package-windows.ps1);
+see [Windows packages](../../../../README.md#windows-packages). Remove an
+installed package before a development run, since both use the same
+package identity.
 
 `OpenBlood.exe --snapshot <file> [seconds]` draws the window into a PNG
 after a few seconds and quits. It does not depend on screen capture, which

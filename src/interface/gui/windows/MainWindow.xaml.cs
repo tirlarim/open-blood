@@ -21,7 +21,7 @@ public sealed partial class MainWindow : Window
     private readonly SettingsView _settings;
     private ScreenKind? _shownKind;
 
-    public static MainWindow? Current { get; private set; }
+    public static new MainWindow? Current { get; private set; }
 
     public MainWindow()
     {

@@ -7,7 +7,8 @@
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:systemai="http://schemas.microsoft.com/appx/manifest/systemai/windows10"
-  IgnorableNamespaces="uap uap10 rescap systemai">
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  IgnorableNamespaces="uap uap10 rescap systemai com">
 
   <Identity
     Name="Tirlarim.OpenBlood"
@@ -47,6 +48,31 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
         <uap:SplashScreen Image="Assets\SplashScreen.png" />
       </uap:VisualElements>
+      <!-- The engine service of src/platform/windows/com. Windows registers it with the package and
+           starts it when the app creates the class. The type library is a resource of the
+           executable, and the universal marshaler carries the calls from it. -->
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="open-blood-service.exe" DisplayName="OpenBlood service">
+              <com:Class Id="EF7508CB-6268-425E-A224-F7535028390E" DisplayName="OpenBloodService" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <com:Extension Category="windows.comInterface">
+          <com:ComInterface>
+            <com:Interface Id="D129B6BA-D1B6-448F-9EF9-0D5B311148D3" UseUniversalMarshaler="true">
+              <com:TypeLib Id="400B4E8E-4896-40EA-8AD1-4FCB7D3838EC" VersionNumber="1.0" />
+            </com:Interface>
+            <com:TypeLib Id="400B4E8E-4896-40EA-8AD1-4FCB7D3838EC">
+              <com:Version DisplayName="OpenBlood" VersionNumber="1.0" LocaleId="0" LibraryFlag="0">
+                <com:Win32Path Path="open-blood-service.exe" />
+                <com:Win64Path Path="open-blood-service.exe" />
+              </com:Version>
+            </com:TypeLib>
+          </com:ComInterface>
+        </com:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

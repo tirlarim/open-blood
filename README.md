@@ -128,6 +128,46 @@ ARM64 or x64. `bloody.exe` links the static CRT and needs no Visual C++
 redistributable. Windows lets HID clients open the mouse's vendor
 collection without extra permissions.
 
+### Windows packages
+
+```powershell
+.\scripts\package-windows.ps1 -Certificate OpenBlood.pfx -CertificatePassword <password>
+```
+
+This builds the engine for x64 and ARM64 with generic CPU code, the
+other architecture with the cross compiler of Visual Studio, and writes
+the GitHub release files to `cmake-build-package-windows`:
+
+| File | Contents |
+| --- | --- |
+| `OpenBlood_VERSION.msixbundle` | The [Windows app](src/interface/gui/windows/README.md) and the COM service for both architectures, with the Windows App SDK and .NET runtimes |
+| `OpenBlood.cer` | The public certificate that signed the bundle |
+| `bloody_VERSION_ARCH.zip` | `bloody.exe` for one architecture |
+
+The package declares the [COM service](src/platform/windows/com/README.md),
+so installing it registers the service and removing it unregisters the
+service. VERSION is the app's version followed by the commit count, so
+each release installs over the previous one.
+
+The certificate's Publisher must match `CN=tirlarim` in the
+[manifest](src/interface/gui/windows/Package.appxmanifest). A self-signed
+certificate for test releases:
+
+```powershell
+winapp cert generate --publisher "CN=tirlarim" --output OpenBlood.pfx --password <password> --valid-days 1825
+```
+
+Windows installs a package with a self-signed signature only after the
+user trusts its certificate once, from an administrator PowerShell:
+
+```powershell
+Import-Certificate -FilePath OpenBlood.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Add-AppxPackage OpenBlood_VERSION.msixbundle
+```
+
+After that, opening the bundle installs or updates the app. Windows picks
+the package for its architecture.
+
 ## Check device status
 
 ```sh
