@@ -252,6 +252,8 @@ toward unchecked items.
     A70 built from the factory records of both images.
   - [ ] Verify CPI, report rate, calibration, and brightness writes on the
     A70 in this mode.
+  - [x] Add step markers to the WorkShop trace and a decoder for the
+    uploaded flash words. See the [capture plan](docs/click-programming-capture.md).
   - [ ] Capture WorkShop creating the custom click record, an ordinary
     button assignment, Key Response, and a lighting effect in this mode.
   - [ ] Edit Right, Middle, Forward, Back, and scroll assignments, Key
