@@ -1111,6 +1111,64 @@ sent Button 2 from the physical left button and Button 1 from the
 physical right button. Mode `3` then ran the four-click sequence
 from the physical right button.
 
+### Other settings in Left Click Programming
+
+On 2026-11-27, a WorkShop 8 trace in Left Click Programming covered a
+RESET, three ordinary assignments, the swap, Key Response, a lighting
+effect, brightness, CPI, the report rate, manual calibration, and a final
+RESET. Each setting used the same reports and the same record words as in
+Full Key Programming:
+
+| Step | Reports | Flash words |
+| --- | --- | --- |
+| N → four combos | Button upload, `07 0c 00 00 00 00 00 00 06 80 01` | The whole record. WorkShop rebuilt it with the longer `N` sequence and moved the later sections. |
+| Back → Tab | Button upload, `07 0c` | `0x26e6 0x26e7`: `2508 2408` → `212b 202b`, and the checksums. |
+| Middle → Forward | Button upload, `07 0c` | `0x26e4 0x26e5`: `2504 2404` → `2510 2410`, and the checksums. |
+| Switch Left / Right Button | Button upload, `07 0c` | Word 5: `0000` → `0080`. |
+| Key Response 7 ms | `07 0d`, button upload, `07 0c` with `08` in byte 10 | Word 6: `0001` → `0008`. |
+| Breathing | Button upload, `07 0c` | The seven effect words, `01xx` → `03xx`. |
+| Brightness 1 | `07 11 00 00 80 00 00 00 01`, `07 0a`, `07 03 03 0b` | None. |
+| Preset 2 at 1600 | `07 0d`, CPI upload, `07 13` | `0x240b`: `001a` → `0023`. |
+| 250 Hz | `07 0d` with `04` in byte 13, CPI upload, `07 13` | `0x241e`: `0002` → `0004`. |
+| Calibration level 4 | `07 13 00 00 80 00 00 00 cc`, `07 0a` | None. The next CPI upload saved `004c` at `0x241f`. |
+
+Key Response sent one upload when Apply was selected, although the
+WorkShop slider moved in single steps.
+
+The RESET sent the six reports listed under
+[Settings reset](#settings-reset-in-normal-mode-on-firmware-0x13), with
+the same marker words. After the restart and the reattach, WorkShop
+uploaded both records without an Apply. The CPI record kept 1600, 250 Hz,
+and level 4, and brightness stayed at 1. The button record kept the swap
+and Key Response 7 ms. The assignments and the lighting effect returned
+to WorkShop's defaults.
+
+WorkShop's default click record after the RESET is
+[`a70-click-buttons.bin`](resources/profiles/a70-click-buttons.bin). Its
+0x29d words are padded with zeros to 0x2a0. Like the Full Key default, it
+holds seven profiles in the high byte of word 4, pointers without the
+`0x4000` flag, `ffff` in word 12, and the start of the ten end words in
+word 13. Word 5 is `0000`. The click directory at word 11 holds
+`262e c08a c097` with the double and triple hits of the factory record,
+encoded with the `2608 2814` click and `2850 2609 4000` gap words of the
+WorkShop presets.
+
+The `07 05` reply lists the record addresses that the firmware uses. In
+both modes, bytes 9–24 hold eight little-endian words:
+
+| Bytes | Full Key Programming | Left Click Programming | Meaning |
+| --- | --- | --- | --- |
+| 9–10 | `3000` | `3000` | Unknown |
+| 11–12 | `03e8` | `03e8` | Unknown, 1000 |
+| 13–14 | `2400` | `2400` | Custom CPI record |
+| 15–16 | `2600` | `2600` | Custom button record |
+| 17–18 | `3e00` | `3e00` | Settings block with brightness at `0x3e04` |
+| 19–20 | `1966` | `1952` | Factory CPI record |
+| 21–22 | `3ff0` | `3ff0` | Unknown |
+| 23–24 | `199c` | `1988` | Factory button record |
+
+These match the catalog addresses of each image.
+
 ### COMBO and Oscar compatibility
 
 The older Super Combo editor creates sequences of input events and

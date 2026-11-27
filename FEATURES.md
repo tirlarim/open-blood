@@ -254,8 +254,10 @@ toward unchecked items.
     A70 in this mode.
   - [x] Add step markers to the WorkShop trace and a decoder for the
     uploaded flash words. See the [capture plan](docs/click-programming-capture.md).
-  - [ ] Capture WorkShop creating the custom click record, an ordinary
+  - [x] Capture WorkShop creating the custom click record, an ordinary
     button assignment, Key Response, and a lighting effect in this mode.
+    Every setting used the Full Key reports and record words. The default
+    click record is in `resources/profiles/a70-click-buttons.bin`.
   - [ ] Edit Right, Middle, Forward, Back, and scroll assignments, Key
     Response, and the lighting effect in this mode.
 - [x] **Switch between programming templates.**
