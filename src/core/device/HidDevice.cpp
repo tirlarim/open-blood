@@ -18,16 +18,24 @@ void checkCancellation(const std::function<bool()>& cancelled) {
 
 }  // namespace
 
-HidDevice::HidDevice(HidConnection connection, const u16 usage) : connection_(std::move(connection)), usage_(usage) {}
+HidDevice::HidDevice(HidConnection connection, const u16 usage)
+    : HidDevice(std::make_unique<HidConnection>(std::move(connection)), usage) {}
+
+HidDevice::HidDevice(std::unique_ptr<HidReportTransport> connection, const u16 usage)
+    : connection_(std::move(connection)), usage_(usage) {
+  if (!connection_) {
+    throw DeviceError("A HID report transport is required.");
+  }
+}
 
 void HidDevice::sendFeature(const HidReport& request) const {
-  connection_.sendFeature(request);
+  connection_->sendFeature(request);
 }
 
 HidReport HidDevice::exchange(const HidReport& request) const {
   sendFeature(request);
   HidReport reply{kReportId};
-  if (connection_.readFeature(reply) != reply.size() || reply[0] != kReportId || reply[1] != request[1]) {
+  if (connection_->readFeature(reply) != reply.size() || reply[0] != kReportId || reply[1] != request[1]) {
     throw DeviceError("The HID reply to opcode 0x{:02x} has an unexpected length or header.", std::to_integer<u8>(request[1]));
   }
   return reply;
@@ -100,10 +108,11 @@ void HidDevice::applyButtonTable(const HidReport& report, const u8 tableIndex) c
 }
 
 ClickProgramming HidDevice::readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::clickProgramming, "Click Programming");
   std::array<std::byte, kFactoryClickProfileWords * kFlashWordSize> factory{};
   std::array<std::byte, kMaxButtonProfileWords * kFlashWordSize> custom{};
-  const std::array ranges{FlashRange{kFactoryClickProfileWord, factory}, FlashRange{kCustomButtonProfileWord, custom}};
-  readFlash(profile, ranges, cancelled, FlashFormat::clickProgramming);
+  const std::array ranges{FlashRange{layout.buttons.factory, factory}, FlashRange{layout.buttons.custom, custom}};
+  readFlashRanges(layout, ranges, cancelled);
   return decodeClickProgramming(factory, custom);
 }
 
@@ -111,12 +120,12 @@ void HidDevice::saveClickProgramming(
     const DeviceProfile& profile,
     const ClickProgrammingChange& change,
     const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::clickProgramming, "Click Programming");
   ButtonProfileHeader header{};
-  constexpr auto format = FlashFormat::clickProgramming;
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled, format);
-  const auto original = readCustomButtonProfile(profile, header, cancelled, format);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
+  const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeClickProgrammingRecord(original, change);
-  saveCustomButtonProfile(profile, original, updated, cancelled, format);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
 
   auto apply = makeKeyResponseApplyReport(header);
   apply[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag);
@@ -128,13 +137,14 @@ void HidDevice::saveClickProgramming(
 }
 
 HidDevice::ButtonProfileRecord HidDevice::readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button assignment");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   if (std::to_integer<u8>(header.front()) == kCustomButtonProfileMarker) {
     return {.custom = true, .bytes = readCustomButtonProfile(profile, header, cancelled)};
   }
   std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
-  readFlash(profile, std::array{FlashRange{kFactoryButtonProfileWord, factory}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}}, cancelled);
   return {.custom = false, .bytes = std::move(factory)};
 }
 
@@ -153,8 +163,9 @@ ButtonProfileStatus HidDevice::readButtonProfileStatus(const DeviceProfile& prof
 }
 
 u8 HidDevice::saveButtonProfileCount(const DeviceProfile& profile, const u8 enabledCount, const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button profile");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeButtonProfileCountRecord(original, enabledCount);
   const auto currentIndex = activeButtonTable();
@@ -176,8 +187,9 @@ std::optional<ButtonInput> HidDevice::readButtonProfileTrigger(const DeviceProfi
 
 void HidDevice::saveButtonProfileTrigger(const DeviceProfile& profile, const ButtonInput input, const std::function<bool()>& cancelled)
     const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button profile");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeButtonProfileTriggerRecord(original, input);
   const auto index = activeButtonTable();
@@ -191,8 +203,9 @@ void HidDevice::saveButtonProfileTrigger(const DeviceProfile& profile, const But
 }
 
 void HidDevice::selectButtonProfile(const DeviceProfile& profile, const u8 tableIndex, const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button profile");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   if (std::to_integer<u8>(header.front()) != kCustomButtonProfileMarker) {
     if (tableIndex != 0 || activeButtonTable() != 0) {
       throw DeviceError("Only button profile 1 is available with factory settings.");
@@ -210,8 +223,9 @@ void HidDevice::saveButtonAssignment(
     const ButtonInput input,
     const ButtonAction action,
     const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button assignment");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto index = activeButtonTable();
   const auto updated = makeButtonAssignmentRecord(original, index, input, action);
@@ -277,27 +291,34 @@ void HidDevice::collectFlash(const FlashRange& range, const bool verify, const s
   }
 }
 
-const FlashLayout& HidDevice::requireFlashLayout(const DeviceProfile& profile, const FlashFormat format) const {
-  const auto identity = readIdentity(profile);
-  if (const auto* layout =
-          profile.findFlashLayout(format, identity.firmwareFamily, identity.configurationUsage, identity.firmwareVersion)) {
-    return *layout;
+const FlashLayout& HidDevice::flashLayout(const DeviceProfile& profile) const {
+  // A connection keeps its firmware: a mode change or update re-enumerates the mouse.
+  if (layout_ && layout_->first == profile.id) {
+    return layout_->second;
   }
-  const auto mode = format == FlashFormat::keyProgramming ? "Full Key Programming" : "Left Click Programming";
-  throw DeviceError(
-      "{} has no verified {} flash layout for HID usage 0x{:04x}, firmware 0x{:02x}.",
-      profile.modelName,
-      mode,
-      identity.configurationUsage,
-      identity.firmwareVersion);
+  const auto identity = readIdentity(profile);
+  const auto* layout = profile.findFlashLayout(identity.firmwareFamily, identity.configurationUsage, identity.firmwareVersion);
+  if (!layout) {
+    throw DeviceError(
+        "{} has no verified flash layout for HID usage 0x{:04x}, firmware 0x{:02x}.",
+        profile.modelName,
+        identity.configurationUsage,
+        identity.firmwareVersion);
+  }
+  return layout_.emplace(profile.id, *layout).second;
 }
 
-void HidDevice::readFlash(
-    const DeviceProfile& profile,
-    const std::span<const FlashRange> ranges,
-    const std::function<bool()>& cancelled,
-    const FlashFormat format) const {
-  readFlashRanges(requireFlashLayout(profile, format), ranges, cancelled);
+const FlashLayout& HidDevice::requireMode(const DeviceProfile& profile, const FlashFormat format, const std::string_view feature) const {
+  const auto& layout = flashLayout(profile);
+  if (layout.format != format) {
+    throw DeviceError("{} is not supported in {}.", feature, programmingModeTitle(layout.format));
+  }
+  return layout;
+}
+
+void HidDevice::readFlash(const DeviceProfile& profile, const std::span<const FlashRange> ranges, const std::function<bool()>& cancelled)
+    const {
+  readFlashRanges(flashLayout(profile), ranges, cancelled);
 }
 
 void HidDevice::readFlashRanges(const FlashLayout& flash, const std::span<const FlashRange> ranges, const std::function<bool()>& cancelled)
@@ -338,7 +359,7 @@ void HidDevice::readFlashRanges(const FlashLayout& flash, const std::span<const 
 }
 
 std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  const auto& flash = requireFlashLayout(profile, FlashFormat::keyProgramming);
+  const auto& flash = flashLayout(profile);
   std::vector<std::byte> image(flash.wordCount * kFlashWordSize);
   const std::array ranges{FlashRange{0, image}};
   readFlashRanges(flash, ranges, cancelled);
@@ -346,10 +367,12 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
 }
 
 void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  // The WorkShop reset was captured in Full Key Programming only.
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Settings reset");
   std::array<std::byte, kFlashWordSize> cpiMarker{};
   std::array<std::byte, kFlashWordSize> buttonMarker{};
-  const std::array ranges{FlashRange{kCustomCpiWord, cpiMarker}, FlashRange{kCustomButtonProfileWord, buttonMarker}};
-  readFlash(profile, ranges, cancelled);
+  const std::array ranges{FlashRange{layout.cpi.custom, cpiMarker}, FlashRange{layout.buttons.custom, buttonMarker}};
+  readFlashRanges(layout, ranges, cancelled);
   saveBrightness(profile, readActiveBrightness(), cancelled);
   checkCancellation(cancelled);
 
@@ -417,18 +440,18 @@ HidDevice::writeRecoveryFirmware(const RecoveryImage& image, const usize firstRe
 KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   KeyResponseHeader factory{};
   KeyResponseHeader custom{};
-  const std::array ranges{FlashRange{kFactoryButtonProfileWord, factory}, FlashRange{kCustomButtonProfileWord, custom}};
-  readFlash(profile, ranges, cancelled);
+  const auto& layout = flashLayout(profile);
+  const std::array ranges{FlashRange{layout.buttons.factory, factory}, FlashRange{layout.buttons.custom, custom}};
+  readFlashRanges(layout, ranges, cancelled);
   return decodeKeyResponse(factory, custom);
 }
 
 std::vector<std::byte> HidDevice::readCustomButtonProfile(
     const DeviceProfile& profile,
     const ButtonProfileHeader& header,
-    const std::function<bool()>& cancelled,
-    const FlashFormat format) const {
+    const std::function<bool()>& cancelled) const {
   std::vector<std::byte> original(buttonProfileSize(header));
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, original}}, cancelled, format);
+  readFlash(profile, std::array{FlashRange{flashLayout(profile).buttons.custom, original}}, cancelled);
   if (!std::ranges::equal(header, std::span{original}.first<kButtonProfileHeaderSize>())) {
     throw DeviceError("The custom button profile header changed while reading. Read the profile and retry.");
   }
@@ -439,34 +462,35 @@ void HidDevice::saveCustomButtonProfile(
     const DeviceProfile& profile,
     const std::span<const std::byte> original,
     const std::span<const std::byte> updated,
-    const std::function<bool()>& cancelled,
-    const FlashFormat format) const {
+    const std::function<bool()>& cancelled) const {
   checkCancellation(cancelled);
   if (std::ranges::equal(original, updated)) {
     return;
   }
+  const auto address = flashLayout(profile).buttons.custom;
   std::vector<std::byte> image(buttonProfileWriteSize(std::max(original.size(), updated.size())));
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, image}}, cancelled, format);
+  readFlash(profile, std::array{FlashRange{address, image}}, cancelled);
   if (!std::ranges::equal(original, std::span{image}.first(original.size()))) {
     throw DeviceError("The custom button profile changed before saving. Read the profile and retry.");
   }
   // The firmware erases a whole block on the first chunk written at its address.
   std::ranges::copy(updated, image.begin());
-  verifyProfileHeader(kCustomButtonProfileWord, original);
-  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, image, 2);
+  verifyProfileHeader(address, original);
+  const auto reports = makeProfileWriteReports(address, image, 2);
   std::vector<std::byte> readback(image.size());
   checkCancellation(cancelled);
   // Complete the flash transaction and verify the result before allowing interruption again.
   writeProfile(reports);
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, readback}}, {}, format);
+  readFlash(profile, std::array{FlashRange{address, readback}}, {});
   if (!std::ranges::equal(readback, image)) {
     throw DeviceError("The saved button profile or the rest of its flash block did not match the requested update.");
   }
 }
 
 void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Key Response editing");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeKeyResponseRecord(original, milliseconds);
   saveCustomButtonProfile(profile, original, updated, cancelled);
@@ -484,8 +508,9 @@ u8 HidDevice::readActiveBrightness() const {
 LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   std::array<std::byte, kFlashWordSize> saved{};
   ButtonProfileHeader header{};
-  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}, FlashRange{kCustomButtonProfileWord, header}};
-  readFlash(profile, ranges, cancelled);
+  const auto& layout = flashLayout(profile);
+  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}, FlashRange{layout.buttons.custom, header}};
+  readFlashRanges(layout, ranges, cancelled);
   LightingStatus status{.activeBrightness = readActiveBrightness(), .savedBrightness = std::nullopt, .savedEffect = std::nullopt};
   if (const auto level = std::to_integer<u8>(saved.front()); level <= kMaxBrightness) {
     status.savedBrightness = level;
@@ -522,8 +547,9 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
 
 void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingEffect effect, const std::function<bool()>& cancelled)
     const {
+  const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Lighting effect editing");
   ButtonProfileHeader header{};
-  readFlash(profile, std::array{FlashRange{kCustomButtonProfileWord, header}}, cancelled);
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   const auto original = readCustomButtonProfile(profile, header, cancelled);
   const auto updated = makeLightingEffectRecord(original, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);
@@ -538,12 +564,12 @@ HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, co
   std::array<std::byte, kFlashWordSize> family{};
   std::array<std::byte, 2 * kFlashWordSize> signature{};
   CpiRecords records{};
+  const auto& flash = flashLayout(profile);
   const std::array ranges{
       FlashRange{kFlashFamilyWord, family},
       FlashRange{kFlashSignatureWord, signature},
-      FlashRange{kFactoryCpiWord, records.factory},
-      FlashRange{kCustomCpiWord, records.custom}};
-  const auto& flash = requireFlashLayout(profile, FlashFormat::keyProgramming);
+      FlashRange{flash.cpi.factory, records.factory},
+      FlashRange{flash.cpi.custom, records.custom}};
   readFlashRanges(flash, ranges, cancelled);
   if (littleEndianWord(family, 0) != profile.firmwareFamily || littleEndianWord(signature, 0) != kFlashProfileMarker ||
       littleEndianWord(signature, kFlashWordSize) != flash.firmwareVersion) {
@@ -726,7 +752,7 @@ u8 HidDevice::measureSensorCalibration(
 }
 
 void HidDevice::startSensorCalibrationMeasurement(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  static_cast<void>(requireFlashLayout(profile, FlashFormat::keyProgramming));
+  static_cast<void>(flashLayout(profile));
   if (cancelled && cancelled()) {
     throw DeviceError("Sensor calibration interrupted.");
   }
@@ -774,8 +800,9 @@ void HidDevice::saveCustomCpiRecord(
     return;
   }
 
-  verifyProfileHeader(kCustomCpiWord, original);
-  const auto reports = makeProfileWriteReports(kCustomCpiWord, updated, 1);
+  const auto address = flashLayout(profile).cpi.custom;
+  verifyProfileHeader(address, original);
+  const auto reports = makeProfileWriteReports(address, updated, 1);
   if (cancelled && cancelled()) {
     throw DeviceError("Saving the custom CPI profile was interrupted before writing.");
   }
@@ -783,7 +810,7 @@ void HidDevice::saveCustomCpiRecord(
   // Complete the flash transaction and verify the result before allowing interruption again.
   writeProfile(reports);
   CpiRecord readback{};
-  const std::array ranges{FlashRange{kCustomCpiWord, readback}};
+  const std::array ranges{FlashRange{address, readback}};
   readFlash(profile, ranges, {});
   if (readback != updated) {
     throw DeviceError("The saved CPI profile did not match the requested update.");
@@ -799,7 +826,7 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
   const auto waitForStatus = [&](const milliseconds timeout) -> std::optional<LiveCpiStatus> {
     const auto deadline = steady_clock::now() + timeout;
     for (auto now = steady_clock::now(); now < deadline; now = steady_clock::now()) {
-      const auto size = connection_.readInput(input, ceil<milliseconds>(deadline - now));
+      const auto size = connection_->readInput(input, ceil<milliseconds>(deadline - now));
       if (size == 0) {
         ++emptyReads;
         break;
@@ -820,7 +847,7 @@ std::optional<LiveCpiStatus> HidDevice::readLiveCpiStatus() const {
   std::optional<LiveCpiStatus> status;
   std::exception_ptr failure;
   try {
-    for (usize index = 0; index < kLiveStatusDrainLimit && connection_.readInput(input, milliseconds{0}) != 0; ++index) {
+    for (usize index = 0; index < kLiveStatusDrainLimit && connection_->readInput(input, milliseconds{0}) != 0; ++index) {
       // Discard reports that arrived before this read.
     }
     sendFeature(enableReporting);

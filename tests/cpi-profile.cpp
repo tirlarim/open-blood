@@ -175,7 +175,7 @@ TEST(CpiProfile, SwitchesTheProfileSourceByChangingOnlyTheMarker) {
 
 TEST(CpiProfile, BuildsEightWriteChunksWithDeferredValidityMarker) {
   auto expectedPayload = makeStartupCpiRecord(fourEnabledRecord, 3);
-  const auto reports = makeProfileWriteReports(kCustomCpiWord, expectedPayload, 1);
+  const auto reports = makeProfileWriteReports(0x2400, expectedPayload, 1);
   ASSERT_EQ(reports.size(), 9u);
   const auto chunks = std::span{reports}.first<8>();
   expectedPayload[0] = std::byte{0xff};

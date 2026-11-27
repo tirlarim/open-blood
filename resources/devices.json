@@ -11,8 +11,16 @@
       "firmwareFamily": "04ec",
       "configurationUsages": ["04ec", "04ed", "04ef"],
       "flashLayouts": [
-        {"mode": "key", "usage": "04ec", "version": "13", "wordCount": 16384},
-        {"mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384}
+        {
+          "mode": "key", "usage": "04ec", "version": "13", "wordCount": 16384,
+          "cpi": {"factory": "1966", "custom": "2400"},
+          "buttons": {"factory": "199c", "custom": "2600"}
+        },
+        {
+          "mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384,
+          "cpi": {"factory": "1952", "custom": "2400"},
+          "buttons": {"factory": "1988", "custom": "2600"}
+        }
       ],
       "bootloader": {
         "format": "sn8encode5",

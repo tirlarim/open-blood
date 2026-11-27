@@ -17,7 +17,6 @@ usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSiz
 }
 
 usize buttonProfileWriteSize(const usize recordSize) {
-  static_assert(kCustomButtonProfileWord % kButtonProfileEraseBlockWords == 0);
   static_assert(kMaxButtonProfileWords % kButtonProfileEraseBlockWords == 0);
   constexpr auto blockSize = kButtonProfileEraseBlockWords * kFlashWordSize;
   if (recordSize == 0 || recordSize % kProfileWriteChunkSize != 0 || recordSize > kMaxButtonProfileWords * kFlashWordSize) {

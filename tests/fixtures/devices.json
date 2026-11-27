@@ -11,7 +11,11 @@
       "firmwareFamily": "0001",
       "configurationUsages": ["0002"],
       "flashLayouts": [
-        {"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384}
+        {
+          "mode": "key", "usage": "0002", "version": "13", "wordCount": 16384,
+          "cpi": {"factory": "1966", "custom": "2400"},
+          "buttons": {"factory": "199c", "custom": "2600"}
+        }
       ],
       "bootloader": {"format": "sn8encode5", "productId": "0003", "hardware": "0102", "signature": "03040506"}
     },

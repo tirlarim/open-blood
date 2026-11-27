@@ -26,6 +26,7 @@ struct RecoveryWriteInterruption {
 class HidDevice : private NonCopyable {
 public:
   HidDevice(HidConnection connection, u16 usage);
+  HidDevice(std::unique_ptr<HidReportTransport> connection, u16 usage);
 
   [[nodiscard]] HidIdentity readHidIdentity() const;
   [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
@@ -103,25 +104,22 @@ private:
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
-  [[nodiscard]] const FlashLayout& requireFlashLayout(const DeviceProfile& profile, FlashFormat format) const;
-  void readFlash(
-      const DeviceProfile& profile,
-      std::span<const FlashRange> ranges,
-      const std::function<bool()>& cancelled,
-      FlashFormat format = FlashFormat::keyProgramming) const;
+  // Resolves the layout of the connected firmware once per connection.
+  [[nodiscard]] const FlashLayout& flashLayout(const DeviceProfile& profile) const;
+  // Checks before any flash access that the connected firmware runs in `format`.
+  const FlashLayout& requireMode(const DeviceProfile& profile, FlashFormat format, std::string_view feature) const;
+  void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
       const DeviceProfile& profile,
       const ButtonProfileHeader& header,
-      const std::function<bool()>& cancelled,
-      FlashFormat format = FlashFormat::keyProgramming) const;
+      const std::function<bool()>& cancelled) const;
   void saveCustomButtonProfile(
       const DeviceProfile& profile,
       std::span<const std::byte> original,
       std::span<const std::byte> updated,
-      const std::function<bool()>& cancelled,
-      FlashFormat format = FlashFormat::keyProgramming) const;
+      const std::function<bool()>& cancelled) const;
   [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void setProfileWriteMode(bool enabled) const;
   void verifyProfileHeader(u16 address, std::span<const std::byte> expected) const;
@@ -132,8 +130,9 @@ private:
       const CpiRecord& updated,
       const std::function<bool()>& cancelled) const;
 
-  HidConnection connection_;
+  std::unique_ptr<HidReportTransport> connection_;
   u16 usage_;
+  mutable std::optional<std::pair<std::string, FlashLayout>> layout_;
 };
 
 }  // namespace ob

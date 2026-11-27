@@ -237,7 +237,7 @@ record, the bytes without trailing zero padding, and the request name.
 ```
 
 Flash backup supports one connected A70 in normal mode with firmware
-`0x13` and configuration usage `ff32:04ec`. The CLI compares two complete
+`0x13` in either programming mode (`ff32:04ec` or `ff32:04ef`). The CLI compares two complete
 reads and confirms that temporary read access is closed before publishing
 the 32,768-byte raw image. Specify a new file in an existing directory.
 Invalid destinations rejected during argument parsing return exit code 2.
@@ -260,7 +260,7 @@ require further verification.
 ./cmake-build-debug-native-llvm/bloody raw cpi-profile
 ```
 
-On the A70 with firmware `0x13` and usage `ff32:04ec`, `cpi-profile` queries
+On the A70 with firmware `0x13` in either programming mode, `cpi-profile` queries
 the active preset index from the mouse and looks up its CPI in the saved
 profile when known. The preset row shows `active` for the current selection
 and `saved startup` for the power-on selection. A row can carry both
@@ -480,6 +480,12 @@ swap setting.
 `four-combos`, and `right-click` for either `N` or `3`.
 Both write commands require an enabled custom Click Programming profile.
 They save the requested change to flash and apply it in the same USB session.
+
+The CPI, report rate, calibration, brightness, and `backup` commands use
+the Left Click Programming record addresses in this mode. `key-response`
+and `lighting` read the click profile. Button assignments, Key Response
+and lighting effect changes, and `reset` are available only in Full Key
+Programming until their WorkShop sequences are captured in this mode.
 
 ## Restart, bootloader, and settings reset
 

@@ -11,13 +11,28 @@ export namespace ob {
 
 void initializeHidApi();
 
-class HidConnection {
+// The report exchange a device session needs. Tests substitute a scripted device.
+class HidReportTransport {
+public:
+  HidReportTransport() = default;
+  HidReportTransport(const HidReportTransport&) = default;
+  HidReportTransport(HidReportTransport&&) = default;
+  HidReportTransport& operator=(const HidReportTransport&) = default;
+  HidReportTransport& operator=(HidReportTransport&&) = default;
+  virtual ~HidReportTransport() = default;
+
+  virtual void sendFeature(std::span<const std::byte> report) const = 0;
+  [[nodiscard]] virtual usize readFeature(std::span<std::byte> report) const = 0;
+  [[nodiscard]] virtual usize readInput(std::span<std::byte> report, std::chrono::milliseconds timeout) const = 0;
+};
+
+class HidConnection final : public HidReportTransport {
 public:
   explicit HidConnection(std::string_view path);
 
-  void sendFeature(std::span<const std::byte> report) const;
-  [[nodiscard]] usize readFeature(std::span<std::byte> report) const;
-  [[nodiscard]] usize readInput(std::span<std::byte> report, std::chrono::milliseconds timeout) const;
+  void sendFeature(std::span<const std::byte> report) const override;
+  [[nodiscard]] usize readFeature(std::span<std::byte> report) const override;
+  [[nodiscard]] usize readInput(std::span<std::byte> report, std::chrono::milliseconds timeout) const override;
   [[nodiscard]] std::optional<u32> locationId() const;
 
 private:

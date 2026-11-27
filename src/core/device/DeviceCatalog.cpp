@@ -72,18 +72,39 @@ FlashFormat readMode(const std::string_view mode) {
   return static_cast<FlashFormat>(format - kProgrammingModes.begin());
 }
 
+ProfileAddresses readAddresses(const Json& entry) {
+  return {.factory = parseHex<u16>(stringField(entry, "factory")), .custom = parseHex<u16>(stringField(entry, "custom"))};
+}
+
+void requireRecord(const FlashLayout& layout, const u16 address, const usize words, const std::string_view record) {
+  if (address + words > layout.wordCount) {
+    throw DeviceError("The {} record at word 0x{:04x} ends past the catalog flash size.", record, address);
+  }
+}
+
 FlashLayout readLayout(const Json& entry) {
   const auto& words = entry.at("wordCount");
   if (!words.is_number_unsigned() || words == 0 || words > std::numeric_limits<u16>::max()) {
     throw DeviceError("Catalog flash word count is out of range.");
   }
-  return {
+  FlashLayout layout{
       .format = readMode(stringField(entry, "mode")),
       .configurationUsage = parseHex<u16>(stringField(entry, "usage")),
       .firmwareVersion = parseHex<u8>(stringField(entry, "version")),
       .wordCount = words.get<u16>(),
+      .cpi = readAddresses(entry.at("cpi")),
+      .buttons = readAddresses(entry.at("buttons")),
       .recoveryImage = std::nullopt,
   };
+  requireRecord(layout, layout.cpi.factory, kCpiRecordWords, "factory CPI");
+  requireRecord(layout, layout.cpi.custom, kCpiRecordWords, "custom CPI");
+  requireRecord(layout, layout.buttons.factory, kFactoryButtonProfileReadWords, "factory button");
+  requireRecord(layout, layout.buttons.custom, kMaxButtonProfileWords, "custom button");
+  // A button profile write erases whole blocks starting at the custom record.
+  if (layout.buttons.custom % kButtonProfileEraseBlockWords != 0) {
+    throw DeviceError("The custom button record at word 0x{:04x} is not at an erase block boundary.", layout.buttons.custom);
+  }
+  return layout;
 }
 
 BootloaderProfile readBootloader(const Json& entry) {

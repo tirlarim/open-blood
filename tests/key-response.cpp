@@ -7,11 +7,15 @@ import ob;
 namespace ob {
 namespace {
 
+// The A70 custom CPI and button records.
+constexpr u16 kA70CustomCpiWord = 0x2400;
+constexpr u16 kA70CustomButtonWord = 0x2600;
+
 TEST(ProfileRecord, BuildsTheCapturedResetReports) {
   const HidReport cpiClear{std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x24}};
   const HidReport buttonClear{std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x26}};
-  EXPECT_EQ(makeProfileMarkerReport(kCustomCpiWord, 0), cpiClear);
-  EXPECT_EQ(makeProfileMarkerReport(kCustomButtonProfileWord, 0), buttonClear);
+  EXPECT_EQ(makeProfileMarkerReport(kA70CustomCpiWord, 0), cpiClear);
+  EXPECT_EQ(makeProfileMarkerReport(kA70CustomButtonWord, 0), buttonClear);
 }
 
 TEST(ProfileRecord, RoundsButtonWritesToCompleteEraseBlocks) {
@@ -102,7 +106,7 @@ TEST(KeyResponse, RejectsUnrecognizedButtonProfilesAndDelays) {
 
 TEST(KeyResponse, PublishesBothButtonMarkersAfterTheFullUpload) {
   const auto updated = makeKeyResponseRecord(kCustomRecord, 16);
-  const auto reports = makeProfileWriteReports(kCustomButtonProfileWord, updated, 2);
+  const auto reports = makeProfileWriteReports(kA70CustomButtonWord, updated, 2);
   ASSERT_EQ(reports.size(), 42u);
   EXPECT_EQ(littleEndianWord(reports.front(), 8), 0xffffu);
   EXPECT_EQ(littleEndianWord(reports.front(), 10), 0xffffu);

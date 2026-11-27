@@ -11,6 +11,11 @@ enum class FlashFormat {
 };
 
 inline constexpr std::array<std::string_view, 2> kProgrammingModes{"key", "click"};
+inline constexpr std::array<std::string_view, 2> kProgrammingModeTitles{"Full Key Programming", "Left Click Programming"};
+
+[[nodiscard]] constexpr std::string_view programmingModeTitle(const FlashFormat format) {
+  return kProgrammingModeTitles[std::to_underlying(format)];
+}
 
 struct FirmwareImageSpec {
   std::string file;
@@ -18,11 +23,20 @@ struct FirmwareImageSpec {
   std::array<u8, 32> reportsSha256;
 };
 
+// Word addresses of a profile record: the firmware falls back to the factory record
+// unless the custom record starts with the enabled marker.
+struct ProfileAddresses {
+  u16 factory;
+  u16 custom;
+};
+
 struct FlashLayout {
   FlashFormat format;
   u16 configurationUsage;
   u8 firmwareVersion;
   u16 wordCount;
+  ProfileAddresses cpi;
+  ProfileAddresses buttons;
   std::optional<FirmwareImageSpec> recoveryImage;
 };
 
@@ -61,15 +75,21 @@ struct DeviceProfile {
     return page == configurationPage && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
   }
 
-  [[nodiscard]] const FlashLayout* findFlashLayout(const FlashFormat format, const u16 family, const u16 usage, const u8 firmwareVersion)
-      const {
+  // The configuration usage identifies the programming mode, so usage and version select one layout.
+  [[nodiscard]] const FlashLayout* findFlashLayout(const u16 family, const u16 usage, const u8 firmwareVersion) const {
     if (family != firmwareFamily) {
       return nullptr;
     }
     const auto match = std::ranges::find_if(flashLayouts, [&](const FlashLayout& layout) {
-      return layout.format == format && layout.configurationUsage == usage && layout.firmwareVersion == firmwareVersion;
+      return layout.configurationUsage == usage && layout.firmwareVersion == firmwareVersion;
     });
     return match == flashLayouts.end() ? nullptr : &*match;
+  }
+
+  [[nodiscard]] const FlashLayout* findFlashLayout(const FlashFormat format, const u16 family, const u16 usage, const u8 firmwareVersion)
+      const {
+    const auto* layout = findFlashLayout(family, usage, firmwareVersion);
+    return layout && layout->format == format ? layout : nullptr;
   }
 };
 

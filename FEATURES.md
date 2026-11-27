@@ -243,6 +243,19 @@ toward unchecked items.
       the swap enabled.
 - [ ] **Other Left Click Programming settings.** Verify inherited
   assignments and wheel LED controls.
+  - [x] Read the record addresses for each programming mode from the
+    device catalog. The factory click images keep the CPI table at `0x1952`
+    and the button record at `0x1988`, and both modes share the custom
+    records at `0x2400` and `0x2600`.
+  - [x] Allow CPI, report rate, calibration, brightness, backup, Key
+    Response reads, and lighting reads in this mode. Tested with a virtual
+    A70 built from the factory records of both images.
+  - [ ] Verify CPI, report rate, calibration, and brightness writes on the
+    A70 in this mode.
+  - [ ] Capture WorkShop creating the custom click record, an ordinary
+    button assignment, Key Response, and a lighting effect in this mode.
+  - [ ] Edit Right, Middle, Forward, Back, and scroll assignments, Key
+    Response, and the lighting effect in this mode.
 - [x] **Switch between programming templates.**
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.

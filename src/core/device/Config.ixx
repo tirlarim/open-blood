@@ -84,16 +84,11 @@ inline constexpr u16 kFlashFamilyWord = 0x0006;
 inline constexpr u16 kFlashSignatureWord = 0x0100;
 inline constexpr u16 kSavedBrightnessWord = 0x3e04;
 inline constexpr u16 kFlashProfileMarker = 0xa4a4;
-inline constexpr u16 kFactoryCpiWord = 0x1966;
-inline constexpr u16 kCustomCpiWord = 0x2400;
 inline constexpr usize kCpiRecordWords = 0x80;
 inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;
 using CpiRecord = std::array<std::byte, kCpiRecordSize>;
 
-inline constexpr u16 kFactoryButtonProfileWord = 0x199c;
-inline constexpr u16 kFactoryClickProfileWord = 0x1988;
 inline constexpr usize kFactoryClickProfileWords = 0x90;
-inline constexpr u16 kCustomButtonProfileWord = 0x2600;
 inline constexpr usize kKeyResponseCodeOffset = 6 * kFlashWordSize;
 inline constexpr usize kKeyResponseHeaderSize = kKeyResponseCodeOffset + kFlashWordSize;
 inline constexpr u8 kCustomButtonProfileMarker = 0xa4;

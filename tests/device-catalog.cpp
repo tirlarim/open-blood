@@ -58,6 +58,39 @@ TEST(DeviceCatalog, GrantsFlashAccessOnlyForADeclaredLayoutAndVersion) {
   EXPECT_EQ(second->findFlashLayout(FlashFormat::keyProgramming, 0x0003, 0x0002, 0x13), nullptr);
 }
 
+std::string catalogWithLayout(const std::string_view cpi, const std::string_view buttons) {
+  return std::format(
+      R"({{"schemaVersion": 1, "models": [{{
+        "id": "one", "name": "One", "protocol": "bloody-hid", "vendorId": "fffe", "productId": "0001",
+        "configurationPage": "ff00", "firmwareFamily": "0001", "configurationUsages": ["0002"],
+        "flashLayouts": [{{"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384,
+          "cpi": {}, "buttons": {}}}]}}]}})",
+      cpi,
+      buttons);
+}
+
+TEST(DeviceCatalog, ValidatesProfileRecordAddresses) {
+  const auto catalog = DeviceCatalog::parse(
+      catalogWithLayout(R"({"factory": "1952", "custom": "2400"})", R"({"factory": "1988", "custom": "2600"})"));
+  const auto& layout = catalog.profiles().front().flashLayouts.front();
+  EXPECT_EQ(layout.cpi.factory, 0x1952);
+  EXPECT_EQ(layout.buttons.custom, 0x2600);
+
+  // Every layout declares both records.
+  EXPECT_THROW(
+      static_cast<void>(DeviceCatalog::parse(catalogWithLayout(R"({"factory": "1952", "custom": "2400"})", "null"))), DeviceError);
+  // A record must fit in flash.
+  EXPECT_THROW(
+      static_cast<void>(DeviceCatalog::parse(
+          catalogWithLayout(R"({"factory": "1952", "custom": "3fc0"})", R"({"factory": "1988", "custom": "2600"})"))),
+      DeviceError);
+  // Button profile writes erase whole blocks from the custom record.
+  EXPECT_THROW(
+      static_cast<void>(DeviceCatalog::parse(
+          catalogWithLayout(R"({"factory": "1952", "custom": "2400"})", R"({"factory": "1988", "custom": "2610"})"))),
+      DeviceError);
+}
+
 TEST(DeviceCatalog, LoadsOnlyVerifiedA70ModesInTheProductionCatalog) {
   const auto& catalog = bundledDeviceCatalog();
   ASSERT_EQ(catalog.profiles().size(), 1);
@@ -75,6 +108,15 @@ TEST(DeviceCatalog, LoadsOnlyVerifiedA70ModesInTheProductionCatalog) {
   ASSERT_NE(click, nullptr);
   EXPECT_EQ(key->wordCount, 0x4000);
   EXPECT_EQ(click->wordCount, 0x4000);
+  EXPECT_EQ(key->cpi.factory, 0x1966);
+  EXPECT_EQ(key->buttons.factory, 0x199c);
+  EXPECT_EQ(click->cpi.factory, 0x1952);
+  EXPECT_EQ(click->buttons.factory, 0x1988);
+  for (const auto* layout : {key, click}) {
+    EXPECT_EQ(layout->cpi.custom, 0x2400);
+    EXPECT_EQ(layout->buttons.custom, 0x2600);
+  }
+  EXPECT_EQ(profile->findFlashLayout(0x04ec, 0x04ef, 0x13), click);
   ASSERT_TRUE(key->recoveryImage);
   ASSERT_TRUE(click->recoveryImage);
   EXPECT_EQ(key->recoveryImage->file, "bin/A60cir_P3332A_4EC_0_13.sn8encode5");
