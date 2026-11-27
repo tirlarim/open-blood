@@ -31,7 +31,10 @@ package identity.
 
 `OpenBlood.exe --snapshot <file> [seconds]` draws the window into a PNG
 after a few seconds and quits. It does not depend on screen capture, which
-loses windows in some virtual machines.
+shows black windows in some virtual machines. See
+[Known issues](../../../../README.md#windows-apps-draw-black-windows-in-a-virtual-machine).
+The snapshot cannot capture animated icons. The check mark of a selected
+check box, an `AnimatedIcon`, appears as a dash or another partial frame.
 
 ## Structure
 

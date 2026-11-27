@@ -542,6 +542,16 @@ reporting rate, such as 125 or 250 Hz, before passing the mouse to a
 virtual machine, and restore it afterwards. Older or slower hosts may
 need the same. Native installs have not shown the problem.
 
+### Windows apps draw black windows in a virtual machine
+
+In the Windows 11 ARM virtual machine in UTM with GPU acceleration, app
+windows sometimes draw entirely black, on screen and in screen captures. The
+OpenBlood window and other WinUI windows are affected. Restarting the app
+brings the content back. Native installs have not shown the problem. For
+screenshots in such a machine, `OpenBlood.exe --snapshot` draws the window's
+XAML straight into a PNG without the screen. See the
+[Windows app](src/interface/gui/windows/README.md#build-and-run).
+
 ## Architecture
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the design discussion and the
