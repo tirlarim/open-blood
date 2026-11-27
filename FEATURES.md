@@ -339,8 +339,9 @@ toward unchecked items.
   the .rpm on Fedora 44 for both architectures, with one engine build per
   architecture. Each package installs in a clean container of its
   distribution, where the session bus starts the service and the app
-  renders. Fedora 45 installs the Fedora 44 package. The .rpm and the
-  x86-64 packages are not yet tested with a mouse.
+  renders. Fedora 45 installs the Fedora 44 package. The ARM64 .deb from
+  Docker read the A70 on Ubuntu 26.04; the .rpm and the x86-64 packages
+  are not yet tested with a mouse.
 - [ ] **Sign and notarize public macOS releases.** The packaging script
   accepts a Developer ID identity and a `notarytool` profile. Not yet
   verified with a Developer ID certificate.
