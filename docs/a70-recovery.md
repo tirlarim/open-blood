@@ -143,3 +143,26 @@ If the A70 is already in the loader, `bloody recover --mode key` or
 with the loader already attached also restored it to the mode WorkShop
 had selected. See the [mode switch capture](../PROTOCOL.md#entering-the-bootloader-from-normal-mode)
 for the reports sent from normal mode and the USB handoff.
+
+## Attach the A70 to the VM again after a restart
+
+Every restart drops the mouse from USB, and it enumerates again as a new
+device. UTM passes a device to the VM only for the connection it attached,
+so after the restart the A70 returns to macOS. In Windows, WorkShop then
+shows that no mouse is connected. This applies to the button-page RESET,
+`bloody reset` and `bloody restart`, and the restart at the end of a mode
+switch.
+
+On 2026-11-27, the RESET in Full Key Programming sent `07 00`, and the A70
+came back on the Mac as `09da:5575` in normal mode. After attaching it again
+from the Mac, WorkShop found it and uploaded its remembered settings without
+any action in WorkShop. See
+[Creating the custom records](../PROTOCOL.md#creating-the-custom-records-on-firmware-0x13).
+
+```sh
+bloody status
+utmctl usb connect <vm> 09DA:5575
+```
+
+If `bloody status` shows `09da:d022`, the mouse restarted into the loader.
+Recover it as described in [Recover on macOS](#recover-on-macos) instead.
