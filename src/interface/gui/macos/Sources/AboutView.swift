@@ -4,7 +4,7 @@ import SwiftUI
 struct AboutView: View {
     static let size = CGSize(width: 416, height: 206)
 
-    private let email = "stasromanov800@gmail.com"
+    private let email = "openblood20k@gmail.com"
 
     private var build: String {
         let number = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"

@@ -130,7 +130,7 @@ public static class Sheets
         // The links differ in length, so each gets its own line.
         var links = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
         links.Children.Add(new HyperlinkButton { Content = "GitHub", NavigateUri = new Uri("https://github.com/tirlarim/open-blood"), HorizontalAlignment = HorizontalAlignment.Center });
-        links.Children.Add(new HyperlinkButton { Content = "stasromanov800@gmail.com", NavigateUri = new Uri("mailto:stasromanov800@gmail.com"), HorizontalAlignment = HorizontalAlignment.Center });
+        links.Children.Add(new HyperlinkButton { Content = "openblood20k@gmail.com", NavigateUri = new Uri("mailto:openblood20k@gmail.com"), HorizontalAlignment = HorizontalAlignment.Center });
         var content = new StackPanel
         {
             Spacing = 6,

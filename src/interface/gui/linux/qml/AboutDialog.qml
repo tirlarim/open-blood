@@ -47,7 +47,7 @@ Popup {
             Repeater {
                 model: [
                     { title: "GitHub", url: "https://github.com/tirlarim/open-blood" },
-                    { title: "stasromanov800@gmail.com", url: "mailto:stasromanov800@gmail.com" }
+                    { title: "openblood20k@gmail.com", url: "mailto:openblood20k@gmail.com" }
                 ]
                 delegate: RowLayout {
                     id: link
