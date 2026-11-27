@@ -60,7 +60,8 @@ SheetDialog {
     readonly property var defaultAssignment: Catalog.defaultAssignment(input)
 
     title: "Assign " + Catalog.inputTitle(input)
-    trailing: "Profile " + preset
+    // Left Click Programming has no button profiles and passes 0.
+    trailing: preset > 0 ? "Profile " + preset : ""
     width: 580
     closePolicy: recording ? Popup.NoAutoClose : Popup.CloseOnEscape
     onClosed: stopRecording()
@@ -240,7 +241,7 @@ SheetDialog {
                     clip: true
                     spacing: 2
                     boundsBehavior: Flickable.StopAtBounds
-                    model: visible ? Catalog.commands(dialog.input, dialog.category, true) : []
+                    model: visible ? Catalog.commands(dialog.input, dialog.category, dialog.preset > 0) : []
                     delegate: Rectangle {
                         id: commandRow
                         required property var modelData

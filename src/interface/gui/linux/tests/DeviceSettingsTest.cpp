@@ -173,6 +173,28 @@ private slots:
     QCOMPARE(commands[0].params, json(R"({"input":"3","action":"four-combos"})"));
   }
 
+  void editsAllSettingsInLeftClickProgramming() {
+    // Left Click Programming reads every setting except the button profiles and their trigger.
+    auto readback = fullKeyReadback();
+    readback.presets.reset();
+    readback.trigger.reset();
+    readback.buttons = json(R"({"preset":1,"custom":false,"inputs":{
+      "back":{"label":"Mouse back","keyboardUsage":null,"cpiAction":null}}})");
+    readback.clicks = json(R"({"factory":{"N":"double-hit","3":"triple-hit"},"custom":null})");
+    DeviceSettings settings(readback);
+    QVERIFY(!settings.usesButtonPresets());
+    QVERIFY(settings.canEdit(u"back"_s));
+    QVERIFY(!settings.canEdit(u"left"_s));
+
+    settings.assign(ButtonAssignment::keyboard(0x2B), u"back"_s, 1);
+    settings.setKeyResponse(3);
+    settings.setClickAction(u"N"_s, u"right-click"_s);
+    settings.setSwapsButtons(true);
+    // The engine creates the click record on the first edit, and there is no profile to select.
+    QCOMPARE(methods(settings.edits()),
+             (QStringList{u"buttonDelay.set"_s, u"buttons.assign"_s, u"click.assign"_s, u"click.swap"_s}));
+  }
+
   void mapsLinuxKeyCodesToUsages() {
     QCOMPARE(usageForEvdevKey(30), 0x04);   // A
     QCOMPARE(usageForEvdevKey(15), 0x2B);   // Tab

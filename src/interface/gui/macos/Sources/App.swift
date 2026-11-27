@@ -310,22 +310,26 @@ private final class DeviceController {
 
     private func readSettings(for mode: ProgrammingMode) async throws -> DeviceSettings {
         let info: CoreInfo = try await client.request(.init("service.info"))
-        if mode == .leftClick {
-            let clicks: CoreClickSettings = try await client.request(.init("click.get"))
-            return DeviceSettings(limits: info.limits, clicks: clicks)
-        }
         let cpi: CoreCpi = try await client.request(.init("cpi.get"))
         let rate: CoreReportingRate = try await client.request(.init("reportingRate.get"))
         let delay: CoreButtonDelay = try await client.request(.init("buttonDelay.get"))
         let calibration: CoreCalibration = try await client.request(.init("calibration.get"))
         let lighting: CoreLighting = try await client.request(.init("lighting.get"))
         let buttons: CoreButtons = try await client.request(.init("buttons.get"))
-        let presets: CoreButtonPresets = try await client.request(.init("buttons.presets"))
-        let trigger: CoreButtonTrigger = try await client.request(.init("buttons.trigger"))
+        // Left Click Programming has one button table, and 1, N, and 3 select the click mode.
+        var presets: CoreButtonPresets?
+        var trigger: CoreButtonTrigger?
+        var clicks: CoreClickSettings?
+        if mode == .leftClick {
+            clicks = try await client.request(.init("click.get"))
+        } else {
+            presets = try await client.request(.init("buttons.presets"))
+            trigger = try await client.request(.init("buttons.trigger"))
+        }
         return DeviceSettings(
             limits: info.limits, resolution: ResolutionSettings(cpi, limits: info.limits.cpi),
             buttons: buttons, buttonPresets: presets, trigger: trigger,
-            rate: rate, delay: delay, calibration: calibration, lighting: lighting
+            rate: rate, delay: delay, calibration: calibration, lighting: lighting, clicks: clicks
         )
     }
 }

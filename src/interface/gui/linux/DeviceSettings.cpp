@@ -231,8 +231,9 @@ DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
   const auto clicks = readback.clicks.value_or(QJsonObject{});
   const auto custom = clicks[u"custom"].toObject();
   enabledButtonPresets_ = readback.presets ? (*readback.presets)[u"enabledCount"].toInt() : 0;
-  // Full Key Programming reads the buttons. The engine creates the custom button record on the
-  // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+  usesButtonPresets_ = readback.presets.has_value();
+  // The engine creates the custom button record on the first edit in either mode, so the buttons,
+  // Key Response, lighting, and click assignments are editable with factory settings.
   editableButtons_ = readback.buttons.has_value();
   customClicks_ = custom[u"enabled"].toBool();
   if (readback.buttons) {
@@ -503,12 +504,14 @@ QList<Command> DeviceSettings::edits() const {
       }
     }
     if (!assignments.isEmpty()) {
-      commands.append({u"buttons.selectPreset"_s, {{u"preset"_s, preset}}});
+      if (usesButtonPresets_) {
+        commands.append({u"buttons.selectPreset"_s, {{u"preset"_s, preset}}});
+      }
       commands += assignments;
       selected = preset;
     }
   }
-  if (selected != draft_.buttonPreset) {
+  if (usesButtonPresets_ && selected != draft_.buttonPreset) {
     commands.append({u"buttons.selectPreset"_s, {{u"preset"_s, draft_.buttonPreset}}});
   }
   for (const auto& input : kClickInputs) {

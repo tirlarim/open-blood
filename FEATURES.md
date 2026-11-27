@@ -265,6 +265,11 @@ toward unchecked items.
   - [x] Verify the assignment, Key Response, lighting, and reset writes on
     the A70 in this mode. Reverting the edits and rebuilding the records
     after `reset` restored the flash image byte for byte.
+  - [x] Show and edit every setting in this mode in the macOS, Linux, and
+    Windows apps, with the click controls for 1, N, and 3 in the button card.
+    Checked on the A70 in the macOS and Windows apps. An Apply in the Windows
+    app saved the swap and Key Response.
+  - [ ] Check the Linux app on the A70 in this mode.
 - [x] **Switch between programming templates.**
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.
@@ -326,7 +331,7 @@ toward unchecked items.
   and they show the factory record's lighting effect.
   Verified on the A70 after `bloody reset` with CPI, button, rate, and
   lighting edits. See [Creating the custom records](PROTOCOL.md#creating-the-custom-records-on-firmware-0x13).
-  - [ ] Capture WorkShop's default button record in Left Click Programming,
+  - [x] Capture WorkShop's default button record in Left Click Programming,
     so button edits there work with factory settings too.
 - [x] **Recover from the bootloader on macOS.**
   - [x] Capture WorkShop's HID reports and identify the factory image for

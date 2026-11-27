@@ -16,8 +16,6 @@ public sealed partial class SettingsView : UserControl
 
     private readonly DeviceController _controller;
     private bool _syncing;
-    private string[] _clickChoicesN = [];
-    private string[] _clickChoicesThree = [];
 
     public SettingsView(DeviceController controller)
     {
@@ -64,8 +62,6 @@ public sealed partial class SettingsView : UserControl
                 settings.LightingEffect = settings.Limits.LightingEffects[EffectBox.SelectedIndex].Id;
             }
         });
-        NClickBox.SelectionChanged += (_, _) => Edit(settings => SetClick(settings, "N", NClickBox, _clickChoicesN));
-        ThreeClickBox.SelectionChanged += (_, _) => Edit(settings => SetClick(settings, "3", ThreeClickBox, _clickChoicesThree));
         SwapSwitch.Toggled += (_, _) => Edit(settings => settings.SwapsButtons = SwapSwitch.IsOn);
         RevertButton.Click += (_, _) => _controller.Revert();
         ApplyButton.Click += (_, _) => _controller.Apply();
@@ -84,14 +80,6 @@ public sealed partial class SettingsView : UserControl
 
     private static int? Pick(int[] values, double index) =>
         values.Length == 0 ? null : values[Math.Clamp((int)Math.Round(index), 0, values.Length - 1)];
-
-    private static void SetClick(DeviceSettings settings, string input, ComboBox box, string[] choices)
-    {
-        if (box.SelectedIndex >= 0 && box.SelectedIndex < choices.Length)
-        {
-            settings.SetClickAction(input, choices[box.SelectedIndex]);
-        }
-    }
 
     private static string Format(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
 
@@ -128,20 +116,10 @@ public sealed partial class SettingsView : UserControl
         try
         {
             UpdateHeader();
-            var clicks = _controller.Mode == "click";
-            ClickCard.Visibility = clicks ? Visibility.Visible : Visibility.Collapsed;
-            Cards.Visibility = clicks ? Visibility.Collapsed : Visibility.Visible;
-            if (clicks)
-            {
-                UpdateClicks(settings);
-            }
-            else
-            {
-                UpdateResolution(settings);
-                UpdateButtons(settings);
-                UpdatePerformance(settings);
-                UpdateLighting(settings);
-            }
+            UpdateResolution(settings);
+            UpdateButtons(settings);
+            UpdatePerformance(settings);
+            UpdateLighting(settings);
             UpdateBar(settings);
             Scroller.IsEnabled = !_controller.BlocksWindow;
         }
@@ -260,6 +238,10 @@ public sealed partial class SettingsView : UserControl
 
     private void UpdateButtons(DeviceSettings settings)
     {
+        var clicks = _controller.Mode == "click";
+        ProfileBox.Visibility = settings.UsesButtonProfiles ? Visibility.Visible : Visibility.Collapsed;
+        SwapRow.Visibility = clicks ? Visibility.Visible : Visibility.Collapsed;
+        SwapSwitch.IsOn = settings.SwapsButtons;
         var profiles = Math.Max(1, settings.EnabledButtonProfiles);
         if (ProfileBox.Items.Count != profiles)
         {
@@ -298,7 +280,11 @@ public sealed partial class SettingsView : UserControl
 
             var assignment = settings.Assignment(input.Id);
             FrameworkElement value;
-            if (settings.CanEdit(input.Id))
+            if (clicks && input.Id is "1" or "n" or "3")
+            {
+                value = ClickControl(settings, input.Id == "n" ? "N" : input.Id);
+            }
+            else if (settings.CanEdit(input.Id))
             {
                 var button = new Button
                 {
@@ -372,25 +358,32 @@ public sealed partial class SettingsView : UserControl
         BrightnessValue.Text = settings.Brightness?.ToString(CultureInfo.CurrentCulture) ?? "—";
     }
 
-    private void UpdateClicks(DeviceSettings settings)
+    // 1 always sends a single click. N and 3 send the click series chosen here.
+    private FrameworkElement ClickControl(DeviceSettings settings, string input)
     {
-        string[] Choices(ComboBox box, string input)
+        if (input == "1")
         {
-            var current = settings.ClickAction(input);
-            var choices = DeviceSettings.EditableClickActions.Contains(current) || current.Length == 0
-                ? DeviceSettings.EditableClickActions
-                : [current, .. DeviceSettings.EditableClickActions];
-            box.Items.Clear();
-            foreach (var choice in choices)
-            {
-                box.Items.Add(DeviceSettings.ClickActionTitle(choice));
-            }
-            box.SelectedIndex = Array.IndexOf(choices, current);
-            return choices;
+            return new TextBlock { Text = "Single click", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         }
-        _clickChoicesN = Choices(NClickBox, "N");
-        _clickChoicesThree = Choices(ThreeClickBox, "3");
-        SwapSwitch.IsOn = settings.SwapsButtons;
+        var current = settings.ClickAction(input);
+        string[] choices = DeviceSettings.EditableClickActions.Contains(current) || current.Length == 0
+            ? DeviceSettings.EditableClickActions
+            : [current, .. DeviceSettings.EditableClickActions];
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var choice in choices)
+        {
+            box.Items.Add(DeviceSettings.ClickActionTitle(choice));
+        }
+        box.SelectedIndex = Array.IndexOf(choices, current);
+        AutomationProperties.SetName(box, $"Action for {input}");
+        box.SelectionChanged += (_, _) => Edit(edited =>
+        {
+            if (box.SelectedIndex >= 0)
+            {
+                edited.SetClickAction(input, choices[box.SelectedIndex]);
+            }
+        });
+        return box;
     }
 
     private void UpdateBar(DeviceSettings settings)

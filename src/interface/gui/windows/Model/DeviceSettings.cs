@@ -51,8 +51,8 @@ public sealed class ServiceLimits
     }
 }
 
-// The service replies that DeviceSettings is built from. Left Click Programming reads only
-// Info and Clicks.
+// The service replies that DeviceSettings is built from. Full Key Programming reads Presets and
+// Trigger, and Left Click Programming reads Clicks.
 public sealed class DeviceReadback
 {
     public JsonObject Info { get; init; } = new();
@@ -310,8 +310,10 @@ public sealed class DeviceSettings
 
     public ServiceLimits Limits { get; }
     public int EnabledButtonProfiles { get; private set; }
-    // Full Key Programming reads the buttons. The engine creates the custom button record on the
-    // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+    // Only Full Key Programming has button profiles to select.
+    public bool UsesButtonProfiles { get; }
+    // The engine creates the custom button record on the first edit in either mode, so the buttons,
+    // Key Response, lighting, and click assignments are editable with factory settings.
     public bool EditableButtons { get; private set; }
     public bool CustomClicks { get; private set; }
 
@@ -326,6 +328,7 @@ public sealed class DeviceSettings
         var clicks = readback.Clicks ?? new JsonObject();
         var custom = clicks["custom"] as JsonObject ?? new JsonObject();
         EnabledButtonProfiles = readback.Presets?["enabledCount"]?.GetValue<int>() ?? 0;
+        UsesButtonProfiles = readback.Presets is not null;
         EditableButtons = readback.Buttons is not null;
         CustomClicks = custom["enabled"]?.GetValue<bool>() ?? false;
         var profile = buttons["preset"]?.GetValue<int>() ?? 1;
@@ -568,12 +571,15 @@ public sealed class DeviceSettings
             }
             if (assignments.Count > 0)
             {
-                commands.Add(new("buttons.selectPreset", new() { ["preset"] = profile }));
+                if (UsesButtonProfiles)
+                {
+                    commands.Add(new("buttons.selectPreset", new() { ["preset"] = profile }));
+                }
                 commands.AddRange(assignments);
                 selected = profile;
             }
         }
-        if (selected != _draft.ButtonProfile)
+        if (UsesButtonProfiles && selected != _draft.ButtonProfile)
         {
             commands.Add(new("buttons.selectPreset", new() { ["preset"] = _draft.ButtonProfile }));
         }

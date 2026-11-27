@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import OpenBlood
 
 // The connected mouse: header, settings panels, and the apply bar. Two columns from 1000
-// points, one below. Left Click Programming shows only its buttons.
+// points, one below. Left Click Programming replaces the button profile and the 1, N, and 3
+// assignments with its click controls.
 Item {
     id: page
 
@@ -62,7 +63,6 @@ Item {
             rowSpacing: 12
 
             ResolutionPanel {
-                visible: page.fullKey
                 settings: page.settings
                 Layout.row: page.wide ? 0 : 1
                 Layout.column: 0
@@ -86,13 +86,15 @@ Item {
             ClickButtonsPanel {
                 visible: !page.fullKey
                 settings: page.settings
-                Layout.row: 3
-                Layout.column: 0
-                Layout.columnSpan: 2
+                Layout.row: 0
+                Layout.column: page.wide ? 1 : 0
+                Layout.columnSpan: page.wide ? 1 : 2
                 Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.fillHeight: page.wide
+                onEditRequested: input => page.editRequested(input)
             }
             PerformancePanel {
-                visible: page.fullKey
                 settings: page.settings
                 labelWidth: page.wide ? 100 : 76
                 onAutoCalibrationRequested: page.autoCalibrationRequested()
@@ -103,7 +105,6 @@ Item {
                 Layout.alignment: Qt.AlignTop
             }
             LightingPanel {
-                visible: page.fullKey
                 settings: page.settings
                 labelWidth: page.wide ? 100 : 76
                 valueWidth: page.wide ? 70 : 24

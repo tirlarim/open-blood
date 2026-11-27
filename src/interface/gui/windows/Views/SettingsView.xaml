@@ -59,39 +59,6 @@
                     </Button>
                 </Grid>
 
-                <!-- Left Click Programming: the firmware has only the click series of N and 3. -->
-                <Border x:Name="ClickCard" Style="{StaticResource CardStyle}" Visibility="Collapsed">
-                    <StackPanel Spacing="12">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <FontIcon Glyph="&#xE962;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Text="Buttons" Style="{StaticResource CardTitleStyle}" />
-                        </StackPanel>
-                        <TextBlock Text="Button 1 always sends a single left click. N and 3 send the click series chosen below." TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                        <Grid ColumnSpacing="16" RowSpacing="8" HorizontalAlignment="Left">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="88" />
-                                <ColumnDefinition Width="240" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="1" Style="{StaticResource RowLabelStyle}" />
-                            <TextBlock Grid.Column="1" Text="Single click" Style="{StaticResource RowLabelStyle}" Margin="12,0,0,0" />
-                            <TextBlock Grid.Row="1" Text="N" Style="{StaticResource RowLabelStyle}" />
-                            <ComboBox x:Name="NClickBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Action for N" />
-                            <TextBlock Grid.Row="2" Text="3" Style="{StaticResource RowLabelStyle}" />
-                            <ComboBox x:Name="ThreeClickBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Action for 3" />
-                        </Grid>
-                        <MenuFlyoutSeparator Margin="-4,0" />
-                        <Grid>
-                            <TextBlock Text="Swap left and right buttons" Style="{StaticResource RowLabelStyle}" />
-                            <ToggleSwitch x:Name="SwapSwitch" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0" Width="40" AutomationProperties.Name="Swap left and right buttons" />
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
                 <Grid x:Name="Cards" ColumnSpacing="12" RowSpacing="12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition />
@@ -167,6 +134,7 @@
                                 <ComboBox x:Name="ProfileBox" HorizontalAlignment="Right" MinWidth="128" AutomationProperties.Name="Button profile"
                                           ToolTipService.ToolTip="Button profile. The 3 button switches to the next enabled profile." />
                             </Grid>
+                            <!-- In Left Click Programming, 1, N, and 3 select what the left button sends. -->
                             <Grid x:Name="ButtonRows" ColumnSpacing="10" RowSpacing="4">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" MinWidth="88" />
@@ -174,6 +142,10 @@
                                     <ColumnDefinition Width="Auto" MinWidth="76" />
                                     <ColumnDefinition />
                                 </Grid.ColumnDefinitions>
+                            </Grid>
+                            <Grid x:Name="SwapRow" Visibility="Collapsed">
+                                <TextBlock Text="Swap left and right buttons" Style="{StaticResource RowLabelStyle}" />
+                                <ToggleSwitch x:Name="SwapSwitch" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0" Width="40" AutomationProperties.Name="Swap left and right buttons" />
                             </Grid>
                         </StackPanel>
                     </Border>

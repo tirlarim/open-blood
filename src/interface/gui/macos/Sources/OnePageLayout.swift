@@ -110,25 +110,18 @@ struct OnePageLayout: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    @ViewBuilder
     private var wideLayout: some View {
-        if mode == .fullKey {
-            VStack(spacing: rowSpacing) {
-                columns(resolution, buttons)
-                columns(performance, lighting())
-            }
-        } else {
-            buttons
+        VStack(spacing: rowSpacing) {
+            columns(resolution, buttons)
+            columns(performance, lighting())
         }
     }
 
     private var narrowLayout: some View {
         VStack(spacing: rowSpacing) {
             buttons
-            if mode == .fullKey {
-                resolution
-                columns(performance, lighting(compact: true))
-            }
+            resolution
+            columns(performance, lighting(compact: true))
         }
     }
 
@@ -277,14 +270,13 @@ struct OnePageLayout: View {
     private var leftClickButtons: some View {
         DevicePanel("Buttons", icon: "gamecontroller") {
             HStack(alignment: .top, spacing: 14) {
-                inputColumn([.right, .middle, .forward, .back])
+                inputColumn([.left, .right, .middle, .forward, .back])
                 inputColumn([.scrollUp, .scrollDown, .one, .n, .three])
             }
 
             Toggle("Swap left and right buttons", isOn: $settings.draft.swapsButtons)
                 .font(.system(size: 12))
                 .controlSize(.small)
-                .disabled(!settings.customClicks)
         }
     }
 
@@ -304,7 +296,6 @@ struct OnePageLayout: View {
         .pickerStyle(.menu)
         .controlSize(.small)
         .fixedSize()
-        .disabled(!settings.customClicks)
     }
 
     private var buttonAssignmentPreset: Int? {
@@ -344,7 +335,7 @@ struct OnePageLayout: View {
     private func assignmentControl(for input: PreviewInput) -> some View {
         let preset = buttonAssignmentPreset ?? 1
         let label = settings.action(for: input, preset: preset).label(in: keyboardLayout)
-        if mode == .fullKey && settings.editableButtons && input.canEdit(in: preset) && input != settings.draft.cycleButton {
+        if settings.editableButtons && input.canEdit(in: preset) && input != settings.draft.cycleButton {
             Button {
                 editingInput = AssignmentEditor(input: input, preset: buttonAssignmentPreset)
             } label: {

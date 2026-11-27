@@ -53,7 +53,7 @@ ApplicationWindow {
             controller: controller
             onEditRequested: input => {
                 const settings = controller.settings
-                assignmentDialog.edit(input, settings.buttonPreset, settings.assignment(input))
+                assignmentDialog.edit(input, settings.usesButtonPresets ? settings.buttonPreset : 0, settings.assignment(input))
             }
             onFirmwareRequested: index => modeDialog.ask(index)
             onMenuRequested: anchor => appMenu.toggle(anchor, anchor.width - appMenu.width, anchor.height + 6)

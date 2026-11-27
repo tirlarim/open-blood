@@ -64,8 +64,9 @@ uses. In Manual, **Auto Calibrate** measures the level: hold the left button on
 the measurement area, move the mouse in a Z across the surface, and
 release. The measured level goes into the draft.
 
-In Left Click Programming the service reads only the click settings, so
-the window shows buttons 1, N, and 3 and the left/right swap.
+Left Click Programming shows every setting. The button card has no
+profile selector. Button 1 sends a single click, N and 3 offer the click
+series, and a check box swaps the left and right buttons.
 
 In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
 make the mouse ignore slow movement. See

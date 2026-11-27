@@ -33,7 +33,9 @@ public sealed partial class AssignmentSheet : Sheet
     }
 
     private AssignmentSheet(DeviceSettings settings, string input, Grid body)
-        : base($"Assign {ButtonCatalog.Input(input)?.Title} in profile {settings.ButtonProfile}", body, [], [])
+        : base(settings.UsesButtonProfiles
+                ? $"Assign {ButtonCatalog.Input(input)?.Title} in profile {settings.ButtonProfile}"
+                : $"Assign {ButtonCatalog.Input(input)?.Title}", body, [], [])
     {
         _settings = settings;
         _input = input;
@@ -135,7 +137,7 @@ public sealed partial class AssignmentSheet : Sheet
     private UIElement CommandList()
     {
         var list = new ListView { SelectionMode = ListViewSelectionMode.Single };
-        var commands = ButtonCatalog.CategoryCommands(_input, _category, allowsProfileCycle: true);
+        var commands = ButtonCatalog.CategoryCommands(_input, _category, allowsProfileCycle: _settings.UsesButtonProfiles);
         foreach (var command in commands)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };

@@ -453,18 +453,19 @@ QList<FirmwareImage> DeviceController::firmwareImages(const QString& modelId) {
 
 DeviceReadback DeviceController::readSettings(const QString& mode) {
   DeviceReadback readback{.info = ServiceClient::request(u"service.info"_s)};
-  if (mode == u"click") {
-    readback.clicks = ServiceClient::request(u"click.get"_s);
-    return readback;
-  }
   readback.cpi = ServiceClient::request(u"cpi.get"_s);
   readback.rate = ServiceClient::request(u"reportingRate.get"_s);
   readback.delay = ServiceClient::request(u"buttonDelay.get"_s);
   readback.calibration = ServiceClient::request(u"calibration.get"_s);
   readback.lighting = ServiceClient::request(u"lighting.get"_s);
   readback.buttons = ServiceClient::request(u"buttons.get"_s);
-  readback.presets = ServiceClient::request(u"buttons.presets"_s);
-  readback.trigger = ServiceClient::request(u"buttons.trigger"_s);
+  // Left Click Programming has one button table, and 1, N, and 3 select the click mode.
+  if (mode == u"click") {
+    readback.clicks = ServiceClient::request(u"click.get"_s);
+  } else {
+    readback.presets = ServiceClient::request(u"buttons.presets"_s);
+    readback.trigger = ServiceClient::request(u"buttons.trigger"_s);
+  }
   return readback;
 }
 

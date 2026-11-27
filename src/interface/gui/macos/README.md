@@ -88,5 +88,8 @@ uses. In Manual, **Auto Calibrate** measures the level: hold the left button on
 the measurement area, move the mouse in a Z across the surface, and
 release. The measured level goes into the unsaved changes.
 
-Custom keyboard chords, ordinary button editing in Left Click Programming,
-and local firmware files await core support.
+Left Click Programming shows every setting. The button card has no
+profile selector. Button 1 sends a single click, N and 3 offer the click
+series, and a check box swaps the left and right buttons.
+
+Custom keyboard chords and local firmware files await core support.

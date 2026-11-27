@@ -144,6 +144,7 @@ class DeviceSettings : public QObject {
   Q_PROPERTY(int enabledButtonPresets READ enabledButtonPresets NOTIFY changed)
   Q_PROPERTY(bool editableButtons READ editableButtons NOTIFY changed)
   Q_PROPERTY(bool customClicks READ customClicks NOTIFY changed)
+  Q_PROPERTY(bool usesButtonPresets READ usesButtonPresets NOTIFY changed)
   Q_PROPERTY(QString cycleButton READ cycleButton NOTIFY changed)
   Q_PROPERTY(QVariant reportingRate READ reportingRate WRITE setReportingRate NOTIFY changed)
   Q_PROPERTY(QVariant keyResponse READ keyResponse WRITE setKeyResponse NOTIFY changed)
@@ -182,6 +183,7 @@ public:
   [[nodiscard]] int buttonPreset() const { return draft_.buttonPreset; }
   [[nodiscard]] int enabledButtonPresets() const { return enabledButtonPresets_; }
   [[nodiscard]] bool editableButtons() const { return editableButtons_; }
+  [[nodiscard]] bool usesButtonPresets() const { return usesButtonPresets_; }
   [[nodiscard]] bool customClicks() const { return customClicks_; }
   [[nodiscard]] QString cycleButton() const { return draft_.cycleButton; }
   [[nodiscard]] QVariant reportingRate() const;
@@ -261,6 +263,8 @@ private:
   ServiceLimits limits_;
   std::optional<ResolutionSettings> resolution_;
   int enabledButtonPresets_ = 0;
+  // Only Full Key Programming has button profiles to select.
+  bool usesButtonPresets_ = false;
   bool editableButtons_ = false;
   bool customClicks_ = false;
   SettingsDraft saved_;

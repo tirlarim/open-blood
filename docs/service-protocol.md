@@ -121,7 +121,9 @@ Other action kinds are `none`, `mouse`, `cpi`, `scroll`, `office`,
 value, or `preset` for `sniper`. The engine validates the action against
 the button and active profile. In Left Click Programming the available
 click actions are `double-hit`, `triple-hit`, `four-combos`, and
-`right-click`.
+`right-click`. That mode has one button table, so `buttons.get` reads it
+without `preset`, and `buttons.presets`, `buttons.trigger`,
+`buttons.setTrigger`, and `buttons.selectPreset` are unavailable there.
 
 Confirm the selected image and the factory settings reset before sending
 a firmware request. The service selects only bundled catalog images and

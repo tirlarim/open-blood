@@ -484,10 +484,8 @@ public sealed class DeviceController
     private static DeviceReadback ReadSettings(string mode)
     {
         var info = ServiceClient.Request("service.info");
-        if (mode == "click")
-        {
-            return new DeviceReadback { Info = info, Clicks = ServiceClient.Request("click.get") };
-        }
+        // Left Click Programming has one button table, and 1, N, and 3 select the click mode.
+        var clicks = mode == "click";
         return new DeviceReadback
         {
             Info = info,
@@ -497,8 +495,9 @@ public sealed class DeviceController
             Calibration = ServiceClient.Request("calibration.get"),
             Lighting = ServiceClient.Request("lighting.get"),
             Buttons = ServiceClient.Request("buttons.get"),
-            Presets = ServiceClient.Request("buttons.presets"),
-            Trigger = ServiceClient.Request("buttons.trigger"),
+            Presets = clicks ? null : ServiceClient.Request("buttons.presets"),
+            Trigger = clicks ? null : ServiceClient.Request("buttons.trigger"),
+            Clicks = clicks ? ServiceClient.Request("click.get") : null,
         };
     }
 

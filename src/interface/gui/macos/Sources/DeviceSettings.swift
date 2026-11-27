@@ -174,8 +174,10 @@ final class DeviceSettings {
     let limits: CoreLimits
     private(set) var resolution: ResolutionSettings?
     private(set) var enabledButtonPresets: Int
-    // Full Key Programming loads the buttons. The engine creates the custom button record on the
-    // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+    // Only Full Key Programming has button profiles to select.
+    let usesButtonPresets: Bool
+    // The engine creates the custom button record on the first edit in either mode, so the
+    // buttons, Key Response, lighting, and click assignments are editable with factory settings.
     private(set) var editableButtons: Bool
     private(set) var customClicks: Bool
     private var saved: SettingsDraft
@@ -198,6 +200,7 @@ final class DeviceSettings {
         self.limits = limits
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0
+        usesButtonPresets = buttonPresets != nil
         editableButtons = buttons != nil
         let customClicks = clicks?.custom?.enabled == true
         self.customClicks = customClicks
@@ -330,12 +333,12 @@ final class DeviceSettings {
                 return .init("buttons.assign", ["input": input.wireID, "action": action])
             }
             if !assignments.isEmpty {
-                requests.append(.init("buttons.selectPreset", ["preset": preset]))
+                if usesButtonPresets { requests.append(.init("buttons.selectPreset", ["preset": preset])) }
                 requests += assignments
                 selected = preset
             }
         }
-        if selected != draft.buttonPreset {
+        if usesButtonPresets && selected != draft.buttonPreset {
             requests.append(.init("buttons.selectPreset", ["preset": draft.buttonPreset]))
         }
         for input in ["N", "3"] {
