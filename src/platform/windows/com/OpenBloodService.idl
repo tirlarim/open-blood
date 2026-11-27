@@ -1,0 +1,37 @@
+// The OpenBlood service interface for Windows clients. Request carries one request of the
+// version 1 JSON service protocol, as the macOS XPC and Linux D-Bus services do. The interface
+// is OLE Automation compatible, so the type library lets Windows marshal it between
+// processes without a proxy DLL.
+
+import "oaidl.idl";
+import "ocidl.idl";
+
+[
+    object,
+    uuid(D129B6BA-D1B6-448F-9EF9-0D5B311148D3),
+    oleautomation,
+    helpstring("OpenBlood service, version 1 JSON protocol")
+]
+interface IOpenBloodService : IUnknown
+{
+    HRESULT Request([in] BSTR request, [out, retval] BSTR* response);
+};
+
+[
+    uuid(400B4E8E-4896-40EA-8AD1-4FCB7D3838EC),
+    version(1.0),
+    helpstring("OpenBlood service type library")
+]
+library OpenBloodServiceLib
+{
+    importlib("stdole2.tlb");
+
+    [
+        uuid(EF7508CB-6268-425E-A224-F7535028390E),
+        helpstring("OpenBlood service")
+    ]
+    coclass OpenBloodService
+    {
+        [default] interface IOpenBloodService;
+    };
+};

@@ -6,8 +6,9 @@ protocol. The engine implements it in
 passes each request to `handleServiceRequest` together with a
 `ServiceHost`, which reports client cancellation and, on macOS, Input
 Monitoring access. Each platform adds only the transport: the
-[macOS XPC service](../src/platform/macos/xpc/README.md) and the
-[Linux D-Bus service](../src/platform/linux/dbus/README.md).
+[macOS XPC service](../src/platform/macos/xpc/README.md), the
+[Linux D-Bus service](../src/platform/linux/dbus/README.md), and the
+[Windows COM service](../src/platform/windows/com/README.md).
 
 ## Request and response
 

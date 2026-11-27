@@ -110,7 +110,7 @@ include(ModuleSources)
 
 # The `ob` module: device protocol, platform access, and the operations on the connected mouse.
 collect_module_sources("${SRC_DIR}" core_interfaces core_sources
-    EXCLUDE interface platform/macos/xpc platform/linux/dbus ${other_platform_sources})
+    EXCLUDE interface platform/macos/xpc platform/linux/dbus platform/windows/com ${other_platform_sources})
 add_library(open_blood_core STATIC)
 configure_clang_target(open_blood_core)
 target_sources(open_blood_core
@@ -166,6 +166,8 @@ if(APPLE)
   set(CMAKE_EXE_LINKER_FLAGS "${cxx_exe_linker_flags}")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   add_subdirectory(src/platform/linux/dbus)
+elseif(WIN32)
+  add_subdirectory(src/platform/windows/com)
 endif()
 
 include(CTest)

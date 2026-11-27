@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Window
+    x:Class="OpenBlood.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="OpenBlood">
+    <Grid x:Name="Root" Background="{StaticResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Modifiers="Control" Key="R" Invoked="OnRefreshAccelerator" />
+            <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
+            <KeyboardAccelerator Modifiers="Control" Key="S" Invoked="OnApplyAccelerator" />
+        </Grid.KeyboardAccelerators>
+
+        <TitleBar x:Name="AppTitleBar" Title="OpenBlood">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/OpenBlood.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <ContentPresenter x:Name="Host" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        <!-- Sheets cover the content below the title bar. -->
+        <Grid x:Name="SheetLayer" Grid.Row="1" />
+    </Grid>
+</Window>

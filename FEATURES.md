@@ -394,6 +394,26 @@ toward unchecked items.
   recording, other settings writes, mode switching, and recovery still
   need checking by hand.
 
+## Windows app
+
+- [x] **Carry the service protocol through COM.** `open-blood-service.exe`
+  is an out-of-process COM server that Windows starts on demand and that
+  exits 60 seconds after its last client. Its type library marshals the
+  one-method interface. Verified on Windows 11 ARM64 with MSVC: a `--call`
+  through COM reached the engine.
+- [x] **Build the WinUI 3 app.** The [Windows app](src/interface/gui/windows/README.md)
+  follows the chosen Hybrid design: the one-page layout from Fluent cards
+  with the Bloody red, sheets that confirm on the right, and fader-style
+  slider thumbs. Verified on Windows 11 ARM64 with the A70: settings read,
+  and a brightness change applied and restored through the app with readback.
+- [x] **Name the button profiles.** The apps call WorkShop's M1–M7
+  **Profile 1–7** and the profile cycle **Next profile**.
+- [ ] **Verify every setting and firmware flow from the Windows app.** Key
+  recording, calibration, mode switching, and recovery need checking by
+  hand. The app has no unit tests yet.
+- [ ] **Package the Windows app.** An MSIX package should declare the COM
+  server so that installing the app registers it.
+
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in
 [PROTOCOL.md](PROTOCOL.md). See [WORKSHOP_UI.md](WORKSHOP_UI.md) for the original
