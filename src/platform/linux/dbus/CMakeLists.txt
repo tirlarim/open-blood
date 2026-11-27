@@ -27,4 +27,4 @@ install(TARGETS open_blood_service RUNTIME DESTINATION "${service_dir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/install/${bus_name}.service"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/dbus-1/services")
 install(FILES "${PROJECT_SOURCE_DIR}/resources/packaging/linux/70-open-blood.rules"
-    DESTINATION "${CMAKE_INSTALL_PREFIX}/lib/udev/rules.d")
+    DESTINATION "lib/udev/rules.d")

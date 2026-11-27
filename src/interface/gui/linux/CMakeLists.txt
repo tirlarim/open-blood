@@ -6,6 +6,8 @@ project(open_blood_gui VERSION 1.0.0 LANGUAGES CXX)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent DBus Gui Qml Quick QuickControls2 Svg Test)
 qt_standard_project_setup(REQUIRES 6.8)
+# scripts/package-linux.sh reads the Qt version for the package dependencies.
+set(OPEN_BLOOD_QT_VERSION "${Qt6_VERSION}" CACHE INTERNAL "Qt version of the build")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -40,6 +42,9 @@ qt_add_qml_module(open_blood_gui
     QML_FILES ${qml_files}
     RESOURCES "${app_icon}" "${udev_rule}"
 )
+# Compiled bindings call private Qt API, which ties the binary to the exact Qt release.
+# Byte code only keeps the app working when the distribution updates Qt.
+set_target_properties(open_blood_gui PROPERTIES QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 target_compile_options(open_blood_gui PRIVATE ${warnings})
 target_compile_definitions(open_blood_gui PRIVATE OPEN_BLOOD_VERSION="${PROJECT_VERSION}" OPEN_BLOOD_APP_ID="${app_id}")
 target_link_libraries(open_blood_gui PRIVATE Qt6::Concurrent Qt6::DBus Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Svg)

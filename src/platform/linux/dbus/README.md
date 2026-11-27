@@ -33,6 +33,8 @@ ln -sf "$PWD/cmake-build-debug-native-linux-llvm/dbus-1/services/com.tirlarim.Op
 `cmake --install` places the service in `libexec/open-blood/` with an
 activation file in `share/dbus-1/services/`, together with `bloody` and
 the [udev rule](../../../../resources/packaging/linux/70-open-blood.rules).
+`scripts/package-linux.sh` packages them with the app as a .deb or .rpm;
+see [Linux packages](../../../../README.md#linux-packages).
 
 Try it with `busctl`:
 

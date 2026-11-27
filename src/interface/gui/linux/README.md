@@ -27,6 +27,10 @@ ctest --test-dir cmake-build-gui-linux
 ```
 
 `cmake --install` adds `open-blood`, its desktop entry, and the app icon.
+QML compiles to byte code only, without the generated C++ that calls
+private Qt API, so a packaged app keeps working when the distribution
+updates Qt. [Linux packages](../../../../README.md#linux-packages) describes
+the .deb and .rpm.
 
 `--screenshot FILE` saves the window after a few seconds and quits. With
 `-platform offscreen` it works without a display, for example over SSH.

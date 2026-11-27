@@ -1,0 +1,8 @@
+#!/bin/sh
+# Reloads the udev rules after the package removed its rule. An open mouse keeps the
+# user's access until it is replugged.
+set -e
+if command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload-rules >/dev/null 2>&1 || true
+fi
+exit 0

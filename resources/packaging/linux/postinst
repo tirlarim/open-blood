@@ -1,0 +1,9 @@
+#!/bin/sh
+# Applies the udev rule to a mouse that is already connected, so the app opens it
+# without a replug. Debian passes "configure"; RPM passes the install count.
+set -e
+if command -v udevadm >/dev/null 2>&1; then
+  udevadm control --reload-rules >/dev/null 2>&1 || true
+  udevadm trigger --action=change --subsystem-match=hidraw >/dev/null 2>&1 || true
+fi
+exit 0

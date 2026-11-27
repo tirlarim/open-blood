@@ -86,6 +86,23 @@ sudo udevadm control --reload
 
 Replug the mouse after installing the rule.
 
+### Linux packages
+
+```sh
+./scripts/package-linux.sh
+```
+
+The script builds the engine and the [Linux app](src/interface/gui/linux/README.md)
+for `/usr` with generic CPU code and packages them as one `open-blood`
+package: `open-blood_VERSION-BUILD_ARCH.deb` on Debian and Ubuntu,
+`open-blood-VERSION-BUILD.ARCH.rpm` on Fedora. It installs `bloody`, the
+app, the D-Bus service, and the udev rule, and applies the rule to a
+connected mouse. Set `OPEN_BLOOD_PACKAGE_FORMATS="DEB;RPM"` to build both.
+
+Build on the distribution and release the package targets. The engine
+needs only glibc 2.38, libudev, and libsystemd, but the app needs the Qt
+of that release, 6.8 or later.
+
 ### Windows
 
 The Windows presets use MSVC from Visual Studio 2022 17.6 or later with

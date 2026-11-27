@@ -328,6 +328,15 @@ toward unchecked items.
 - [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
   drag-to-install image with a branded background and an Applications
   link. The app is signed ad hoc by default.
+- [x] **Package the Linux app as .deb and .rpm.** `scripts/package-linux.sh`
+  builds one `open-blood` package with the CLI, the app, the D-Bus
+  service, and the udev rule. Verified the ARM64 .deb on Ubuntu 26.04 with
+  the A70: the install granted access to the connected mouse without a
+  replug, the session bus started the installed service, the app read the
+  mouse, and removal deleted the files. The .rpm builds but is not yet
+  installed on Fedora.
+- [ ] **Build Linux packages for x86-64 and Fedora.** The packages so far
+  come from the ARM64 Ubuntu machine.
 - [ ] **Sign and notarize public macOS releases.** The packaging script
   accepts a Developer ID identity and a `notarytool` profile. Not yet
   verified with a Developer ID certificate.
