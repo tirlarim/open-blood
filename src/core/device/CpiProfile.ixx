@@ -70,10 +70,13 @@ enum class LiveStatusRejection {
 [[nodiscard]] LiveStatusRejection classifyLiveStatusReport(std::span<const std::byte> report);
 [[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(std::span<const std::byte> report);
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
+[[nodiscard]] CpiRecord makeCustomCpiRecordFromFactory(std::span<const std::byte, kCpiRecordSize> factory);
+[[nodiscard]] CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& custom);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
 [[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
+[[nodiscard]] CpiRecord makeCustomCpiSourceRecord(const CpiRecord& factory, const CpiRecord& custom, bool enabled);
 [[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
 [[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, SensorCalibration calibration);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(

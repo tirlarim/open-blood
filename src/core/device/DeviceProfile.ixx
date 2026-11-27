@@ -38,6 +38,9 @@ struct FlashLayout {
   ProfileAddresses cpi;
   ProfileAddresses buttons;
   std::optional<FirmwareImageSpec> recoveryImage;
+  // The custom button record that WorkShop writes for its default settings. OpenBlood saves it on
+  // the first button edit when the mouse uses its factory record.
+  std::optional<std::string> defaultButtonProfile;
 };
 
 struct BootloaderProfile {

@@ -20,7 +20,7 @@ Panel {
         Text { Layout.preferredWidth: panel.labelWidth; text: "Effect"; color: Theme.secondaryText; font.pixelSize: 13 }
         DropDown {
             implicitWidth: 200
-            enabled: panel.settings.customButtons
+            enabled: panel.settings.editableButtons
             Accessible.name: "Lighting effect"
             text: {
                 const known = panel.effects.find(e => e.id === panel.effect)

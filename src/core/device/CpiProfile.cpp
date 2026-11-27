@@ -127,6 +127,42 @@ std::array<u16, kCpiPresetWords> encodeCpiAxes(const CpiAxes cpi) {
 
 }  // namespace
 
+CpiRecord makeCustomCpiRecordFromFactory(const std::span<const std::byte, kCpiRecordSize> factory) {
+  const auto factoryWords = unpackCpiWords(factory);
+  const auto table = decodeCpiTable(factoryWords, false);
+  if (!table) {
+    throw DeviceError("The factory CPI record is not recognized, so a custom CPI profile cannot be created.");
+  }
+  // The same layout WorkShop writes when it creates the record: the factory presets in the
+  // custom encoding, unused slots cleared, and WorkShop's fixed table.
+  CpiWords words{};
+  words[0] = kFlashProfileMarker;
+  words[1] = kCustomCpiHeader;
+  words[kCpiPresetCountWord] = factoryWords[kCpiPresetCountWord];
+  words[kCpiInitialPresetWord] = factoryWords[kCpiInitialPresetWord];
+  for (usize index = 0; index < table->presets.size(); ++index) {
+    const auto& cpi = table->presets[index].cpi;
+    if (!cpi) {
+      throw DeviceError("Factory CPI preset {} is not recognized, so a custom CPI profile cannot be created.", index + 1);
+    }
+    std::ranges::copy(encodeCpiAxes(*cpi), words.begin() + static_cast<isize>(kFirstCpiPresetWord + index * kCpiPresetWords));
+  }
+  words[kCpiReportRateWord] = factoryWords[kCpiReportRateWord];
+  // The high byte is 0xff in the factory record and 0 in WorkShop's records.
+  words[kCpiSensorCalibrationWord] = factoryWords[kCpiSensorCalibrationWord] & 0x00ffu;
+  std::ranges::copy(kCpiWorkShopTable, words.begin() + kCpiWorkShopTableWord);
+  return packCustomCpiRecord(words);
+}
+
+CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& custom) {
+  const auto words = unpackCpiWords(custom);
+  if (words[0] == kFlashProfileMarker && decodeCustomCpiTable(words, custom)) {
+    return custom;
+  }
+  // The mouse uses its factory record, so edits start from the values it shows.
+  return makeCustomCpiRecordFromFactory(factory);
+}
+
 CpiRecord makeStartupCpiRecord(const CpiRecord& record, const usize presetIndex) {
   auto words = unpackCpiWords(record);
   const auto table = requireEnabledCustomCpiTable(words, record);
@@ -185,6 +221,15 @@ CpiRecord makeCustomCpiStateRecord(CpiRecord record, const bool enabled) {
   }
   storeLittleEndianWord(record, 0, enabled ? kFlashProfileMarker : u16{0});
   return record;
+}
+
+CpiRecord makeCustomCpiSourceRecord(const CpiRecord& factory, const CpiRecord& custom, const bool enabled) {
+  // Enabling keeps a saved custom record, even a disabled one. Without one it creates it from the
+  // factory record.
+  if (enabled && !decodeCustomCpiTable(unpackCpiWords(custom), custom)) {
+    return makeCustomCpiRecordFromFactory(factory);
+  }
+  return makeCustomCpiStateRecord(custom, enabled);
 }
 
 CpiRecord makeReportingRateRecord(CpiRecord record, const u16 hertz) {

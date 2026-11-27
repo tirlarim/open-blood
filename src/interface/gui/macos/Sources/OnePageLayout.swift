@@ -344,7 +344,7 @@ struct OnePageLayout: View {
     private func assignmentControl(for input: PreviewInput) -> some View {
         let preset = buttonAssignmentPreset ?? 1
         let label = settings.action(for: input, preset: preset).label(in: keyboardLayout)
-        if mode == .fullKey && settings.customButtons && input.canEdit(in: preset) && input != settings.draft.cycleButton {
+        if mode == .fullKey && settings.editableButtons && input.canEdit(in: preset) && input != settings.draft.cycleButton {
             Button {
                 editingInput = AssignmentEditor(input: input, preset: buttonAssignmentPreset)
             } label: {
@@ -393,7 +393,7 @@ struct OnePageLayout: View {
                     value: $settings.draft.keyResponse,
                     steps: Array(settings.limits.buttonDelayMs.values.reversed()),
                     unit: " ms",
-                    isEnabled: settings.customButtons
+                    isEnabled: settings.editableButtons
                 )
                 .help("Button response delay in milliseconds. Move right for a faster response.")
 
@@ -481,7 +481,7 @@ struct OnePageLayout: View {
                 }
                 .labelsHidden()
                 .controlSize(.small)
-                .disabled(!settings.customButtons)
+                .disabled(!settings.editableButtons)
                 Spacer()
             }
 

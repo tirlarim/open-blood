@@ -334,7 +334,7 @@ public sealed partial class SettingsView : UserControl
         SetSlider(RateSlider, limits.ReportingRates, settings.ReportingRate);
         RateValue.Text = settings.ReportingRate is { } rate ? $"{Format(rate)} Hz" : "—";
         SetSlider(DelaySlider, limits.ButtonDelays, settings.KeyResponse);
-        DelaySlider.IsEnabled &= settings.CustomButtons;
+        DelaySlider.IsEnabled &= settings.EditableButtons;
         DelayValue.Text = settings.KeyResponse is { } delay ? $"{delay} ms" : "—";
 
         var manual = !settings.CalibrationDefault;

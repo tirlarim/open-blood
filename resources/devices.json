@@ -14,7 +14,7 @@
         {
           "mode": "key", "usage": "04ec", "version": "13", "wordCount": 16384,
           "cpi": {"factory": "1966", "custom": "2400"},
-          "buttons": {"factory": "199c", "custom": "2600"}
+          "buttons": {"factory": "199c", "custom": "2600", "defaults": "profiles/a70-key-buttons.bin"}
         },
         {
           "mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384,

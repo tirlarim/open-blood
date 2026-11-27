@@ -1,10 +1,33 @@
-# Lists the catalogs in resources/ and the firmware images that firmware.json references.
+# Lists the catalogs in resources/, the firmware images that firmware.json references, and the
+# default button records that devices.json references.
 function(open_blood_bundled_resources out_files resources)
   set(manifest "${resources}/firmware.json")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")
   file(READ "${manifest}" catalog)
 
-  set(files "${resources}/devices.json" "${manifest}")
+  set(devices "${resources}/devices.json")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${devices}")
+  file(READ "${devices}" device_catalog)
+
+  set(files "${devices}" "${manifest}")
+  # Default button records that the device catalog references.
+  string(JSON device_count LENGTH "${device_catalog}" models)
+  set(device_index 0)
+  while(device_index LESS device_count)
+    string(JSON layout_count ERROR_VARIABLE no_layouts LENGTH "${device_catalog}" models ${device_index} flashLayouts)
+    if(no_layouts)
+      set(layout_count 0)
+    endif()
+    set(layout_index 0)
+    while(layout_index LESS layout_count)
+      string(JSON defaults ERROR_VARIABLE no_defaults GET "${device_catalog}" models ${device_index} flashLayouts ${layout_index} buttons defaults)
+      if(NOT no_defaults)
+        list(APPEND files "${resources}/${defaults}")
+      endif()
+      math(EXPR layout_index "${layout_index} + 1")
+    endwhile()
+    math(EXPR device_index "${device_index} + 1")
+  endwhile()
   string(JSON model_count LENGTH "${catalog}" models)
   set(model_index 0)
   while(model_index LESS model_count)

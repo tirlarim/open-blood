@@ -60,6 +60,27 @@ private slots:
     QVERIFY(settings.canEdit(u"back"_s));
   }
 
+  void editsFactorySettingsInFullKeyProgramming() {
+    // After a mode switch the mouse uses its factory records. The engine creates the custom records
+    // on the first edit, so the settings stay editable.
+    auto readback = fullKeyReadback();
+    readback.cpi = json(R"({"source":"factory","activePreset":1,"override":false,"custom":null,
+      "factory":{"startupPreset":1,"presets":[
+        {"number":1,"enabled":true,"axes":{"x":1000,"y":1000}},{"number":2,"enabled":true,"axes":{"x":1200,"y":1200}}]}})");
+    readback.buttons = json(R"({"preset":1,"custom":false,"inputs":{
+      "back":{"label":"Mouse back","keyboardUsage":null,"cpiAction":null}}})");
+    readback.presets = json(R"({"active":1,"enabledCount":1,"storedCount":1})");
+    DeviceSettings settings(readback);
+    QVERIFY(settings.resolutionWritable());
+    QVERIFY(settings.editableButtons());
+    QVERIFY(settings.canEdit(u"back"_s));
+
+    settings.setSelectedCpiPreset(2);
+    settings.setSelectedAxes(1400, 1400);
+    settings.assign(ButtonAssignment::keyboard(0x2B), u"back"_s, 1);
+    QCOMPARE(methods(settings.edits()), (QStringList{u"cpi.set"_s, u"buttons.selectPreset"_s, u"buttons.assign"_s}));
+  }
+
   void ordersEditsLikeTheMacApp() {
     DeviceSettings settings(fullKeyReadback());
     settings.setBrightness(1);

@@ -30,7 +30,7 @@ Panel {
         value: panel.settings.keyResponse
         unit: " ms"
         labelWidth: panel.labelWidth
-        enabled: panel.settings.customButtons
+        enabled: panel.settings.editableButtons
         onMoved: value => panel.settings.keyResponse = value
     }
     Divider {}

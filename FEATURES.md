@@ -312,6 +312,15 @@ toward unchecked items.
 - [x] **Reset settings in normal mode.** `bloody reset` switches to factory
   CPI and button profiles, preserves brightness, and verifies that the mouse
   returns in normal mode. Verified on the A70 with two matching flash reads.
+- [x] **Keep the mouse editable with factory settings.** After a mode
+  switch, a recovery, or a reset, the first edit creates the custom CPI
+  record from the factory one and, in Full Key Programming, saves
+  WorkShop's default button record. The apps no longer lock the settings,
+  and they show the factory record's lighting effect.
+  Verified on the A70 after `bloody reset` with CPI, button, rate, and
+  lighting edits. See [Creating the custom records](PROTOCOL.md#creating-the-custom-records-on-firmware-0x13).
+  - [ ] Capture WorkShop's default button record in Left Click Programming,
+    so button edits there work with factory settings too.
 - [x] **Recover from the bootloader on macOS.**
   - [x] Capture WorkShop's HID reports and identify the factory image for
     each programming mode.

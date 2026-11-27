@@ -164,10 +164,8 @@ ButtonProfileStatus HidDevice::readButtonProfileStatus(const DeviceProfile& prof
 
 u8 HidDevice::saveButtonProfileCount(const DeviceProfile& profile, const u8 enabledCount, const std::function<bool()>& cancelled) const {
   const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button profile");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
-  const auto updated = makeButtonProfileCountRecord(original, enabledCount);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeButtonProfileCountRecord(base, enabledCount);
   const auto currentIndex = activeButtonTable();
   const auto index = currentIndex < enabledCount ? currentIndex : u8{0};
   const auto apply = makeButtonProfileSelectionReport(updated, index);
@@ -188,10 +186,8 @@ std::optional<ButtonInput> HidDevice::readButtonProfileTrigger(const DeviceProfi
 void HidDevice::saveButtonProfileTrigger(const DeviceProfile& profile, const ButtonInput input, const std::function<bool()>& cancelled)
     const {
   const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button profile");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
-  const auto updated = makeButtonProfileTriggerRecord(original, input);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeButtonProfileTriggerRecord(base, input);
   const auto index = activeButtonTable();
   const auto apply = makeButtonProfileSelectionReport(updated, index);
   saveCustomButtonProfile(profile, original, updated, cancelled);
@@ -224,11 +220,9 @@ void HidDevice::saveButtonAssignment(
     const ButtonAction action,
     const std::function<bool()>& cancelled) const {
   const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Button assignment");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
   const auto index = activeButtonTable();
-  const auto updated = makeButtonAssignmentRecord(original, index, input, action);
+  const auto updated = makeButtonAssignmentRecord(base, index, input, action);
   const auto apply = makeButtonProfileSelectionReport(updated, index);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
@@ -446,6 +440,27 @@ KeyResponse HidDevice::readSavedKeyResponse(const DeviceProfile& profile, const 
   return decodeKeyResponse(factory, custom);
 }
 
+HidDevice::EditableButtonProfile HidDevice::readEditableButtonProfile(
+    const DeviceProfile& profile,
+    const FlashLayout& layout,
+    const std::function<bool()>& cancelled) const {
+  ButtonProfileHeader header{};
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
+  if (littleEndianWord(header, 0) == kFlashProfileMarker && littleEndianWord(header, kFlashWordSize) == kFlashProfileMarker) {
+    auto record = readCustomButtonProfile(profile, header, cancelled);
+    return {.original = record, .record = std::move(record)};
+  }
+  // The mouse uses its factory record. WorkShop saves its default record at this point, and the
+  // edit applies to that record.
+  const auto defaults = bundledDefaultButtonProfile(layout);
+  if (defaults.empty()) {
+    throw DeviceError("The mouse uses its factory button profile, and OpenBlood has no default profile for {}.", programmingModeTitle(layout.format));
+  }
+  std::vector<std::byte> original(defaults.size());
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, original}}, cancelled);
+  return {.original = std::move(original), .record = {defaults.begin(), defaults.end()}};
+}
+
 std::vector<std::byte> HidDevice::readCustomButtonProfile(
     const DeviceProfile& profile,
     const ButtonProfileHeader& header,
@@ -489,10 +504,8 @@ void HidDevice::saveCustomButtonProfile(
 
 void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {
   const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Key Response editing");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
-  const auto updated = makeKeyResponseRecord(original, milliseconds);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeKeyResponseRecord(base, milliseconds);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
     sendFeature(makeKeyResponseApplyReport(std::span{updated}.first<kButtonProfileHeaderSize>()));
@@ -519,6 +532,11 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     const auto record = readCustomButtonProfile(profile, header, cancelled);
     verifyCustomButtonProfile(record);
     status.savedEffect = decodeSavedLightingEffect(record);
+  } else {
+    // The mouse uses the effect of its factory record.
+    std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
+    readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}}, cancelled);
+    status.savedEffect = decodeSavedLightingEffect(factory);
   }
   return status;
 }
@@ -548,10 +566,8 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
 void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingEffect effect, const std::function<bool()>& cancelled)
     const {
   const auto& layout = requireMode(profile, FlashFormat::keyProgramming, "Lighting effect editing");
-  ButtonProfileHeader header{};
-  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  const auto original = readCustomButtonProfile(profile, header, cancelled);
-  const auto updated = makeLightingEffectRecord(original, effect);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeLightingEffectRecord(base, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
     sendFeature({kReportId, kReloadLightingEffect});
@@ -639,8 +655,9 @@ void HidDevice::writeProfile(const std::span<const HidReport> reports) const {
 }
 
 void HidDevice::saveStartupCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
-  const auto original = readCpiRecords(profile, cancelled).custom;
-  saveCustomCpiRecord(profile, original, makeStartupCpiRecord(original, presetIndex), cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom);
+  saveCustomCpiRecord(profile, records.custom, makeStartupCpiRecord(base, presetIndex), cancelled);
 }
 
 void HidDevice::saveCpiPreset(
@@ -648,8 +665,9 @@ void HidDevice::saveCpiPreset(
     const usize presetIndex,
     const CpiAxes cpi,
     const std::function<bool()>& cancelled) const {
-  const auto original = readCpiRecords(profile, cancelled).custom;
-  saveCustomCpiRecord(profile, original, makeEditedCpiRecord(original, presetIndex, cpi), cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom);
+  saveCustomCpiRecord(profile, records.custom, makeEditedCpiRecord(base, presetIndex, cpi), cancelled);
 }
 
 void HidDevice::setCpiPresetEnabled(
@@ -657,18 +675,19 @@ void HidDevice::setCpiPresetEnabled(
     const usize presetIndex,
     const bool enabled,
     const std::function<bool()>& cancelled) const {
-  const auto original = readCpiRecords(profile, cancelled).custom;
-  saveCustomCpiRecord(profile, original, makeCpiPresetAvailabilityRecord(original, presetIndex, enabled), cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom);
+  saveCustomCpiRecord(profile, records.custom, makeCpiPresetAvailabilityRecord(base, presetIndex, enabled), cancelled);
 }
 
 void HidDevice::setCustomCpiEnabled(const DeviceProfile& profile, const bool enabled, const std::function<bool()>& cancelled) const {
-  const auto original = readCpiRecords(profile, cancelled).custom;
-  saveCustomCpiRecord(profile, original, makeCustomCpiStateRecord(original, enabled), cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  saveCustomCpiRecord(profile, records.custom, makeCustomCpiSourceRecord(records.factory, records.custom, enabled), cancelled);
 }
 
 void HidDevice::saveReportingRate(const DeviceProfile& profile, const u16 hertz, const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  const auto updated = makeReportingRateRecord(records.custom, hertz);
+  const auto updated = makeReportingRateRecord(editableCustomCpiRecord(records.factory, records.custom), hertz);
   const auto saved = decodeSavedCpiProfile(records.factory, updated);
   const auto live = readLiveCpiStatus();
   if (!live || live->cpiOverride) {
@@ -710,12 +729,12 @@ SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfi
 
 void HidDevice::saveSensorCalibration(
     const DeviceProfile& profile, const SensorCalibration calibration, const std::function<bool()>& cancelled) const {
-  const auto original = readCpiRecords(profile, cancelled).custom;
-  const auto updated = makeSensorCalibrationRecord(original, calibration);
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto updated = makeSensorCalibrationRecord(editableCustomCpiRecord(records.factory, records.custom), calibration);
   const auto code = std::to_integer<u8>(updated[kCpiSensorCalibrationWord * kFlashWordSize]);
   const auto live = exchange({kReportId, kSensorCalibration});
   checkCancellation(cancelled);
-  saveCustomCpiRecord(profile, original, updated, cancelled);
+  saveCustomCpiRecord(profile, records.custom, updated, cancelled);
   const auto requested = decodeSensorCalibration(code);
   if (decodeSensorCalibration(std::to_integer<u8>(live[kSensorCalibrationCodeOffset])) == requested) {
     return;

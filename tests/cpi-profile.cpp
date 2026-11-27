@@ -37,6 +37,58 @@ constexpr auto fourEnabledRecord = packRecord({
     0x0640, 0x0740, 0x0840, 0x0940, 0x0a40, 0x0c40, 0x0d40, 0x0e40, 0x0f40, 0x1040, 0x1140,
 });
 
+// The factory record of the A70 Full Key Programming image at word 0x1966.
+constexpr auto a70FactoryRecord = packRecord({
+    0xa4a4, 0xa4a4, 0x0000, 0x0000, 0x0004, 0x0000, 0x0040, 0x0040, 0x0017, 0x0040, 0x0040, 0x001b, 0x0040, 0x0040,
+    0x0024, 0x0040, 0x0040, 0x002e, 0x0040, 0x0040, 0x004a, 0x0067, 0x0067, 0x0091, 0x007b, 0x007b, 0x0091, 0x0040,
+    0x0040, 0x0091, 0x0001, 0xff00, 0xffff, 0xffff, 0xffff, 0x0000, 0x0007, 0x0410, 0x0420, 0x0430, 0x0440, 0x0635,
+    0x0640, 0x0938, 0x0940, 0x0b3a, 0x0b40, 0x0d3b, 0x0d40, 0x0f3b, 0x0f40, 0x123c, 0x1240, 0x0000,
+});
+
+// The record WorkShop wrote on 2026-11-27 when it found the A70 on its factory record. It kept its
+// remembered 2000 Hz rate and calibration code 0x4d.
+constexpr auto workShopCreatedRecord = packRecord({
+    0xa4a4, 0xffff, 0x92b0, 0x98e1, 0x0004, 0x0000, 0x0040, 0x0040, 0x0016, 0x0040, 0x0040, 0x001a, 0x0040, 0x0040,
+    0x0023, 0x0040, 0x0040, 0x002c, 0x0040, 0x0040, 0x0048, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000,
+    0x0000, 0x0000, 0x0011, 0x004d, 0x0000, 0x0000, 0x0000, 0x0000, 0x0007, 0x0040, 0x0140, 0x0240, 0x0440, 0x0540,
+    0x0640, 0x0740, 0x0840, 0x0940, 0x0a40, 0x0c40, 0x0d40, 0x0e40, 0x0f40, 0x1040, 0x1140,
+});
+
+TEST(CpiProfile, CreatesTheCustomRecordFromTheFactoryRecordAsWorkShopDoes) {
+  auto factory = a70FactoryRecord;
+  storeLittleEndianWord(factory, kCpiReportRateWord * kFlashWordSize, 0x0011);
+  storeLittleEndianWord(factory, kCpiSensorCalibrationWord * kFlashWordSize, 0xff4d);
+  EXPECT_EQ(makeCustomCpiRecordFromFactory(factory), workShopCreatedRecord);
+
+  const auto created = makeCustomCpiRecordFromFactory(a70FactoryRecord);
+  const auto saved = decodeSavedCpiProfile(a70FactoryRecord, created);
+  EXPECT_EQ(saved.source, CpiProfileSource::custom);
+  ASSERT_TRUE(saved.custom);
+  EXPECT_EQ(saved.custom->reportRateCode, 0x0001);
+  EXPECT_EQ(saved.custom->sensorCalibrationCode, 0x00);
+  EXPECT_EQ(saved.custom->initialPresetIndex, saved.factory.initialPresetIndex);
+  EXPECT_EQ(saved.custom->enabledPresetCount, 5u);
+  ASSERT_EQ(saved.custom->presets.size(), saved.factory.presets.size());
+  for (usize index = 0; index < saved.factory.presets.size(); ++index) {
+    EXPECT_EQ(saved.custom->presets[index].cpi, saved.factory.presets[index].cpi);
+  }
+}
+
+TEST(CpiProfile, EditsStartFromTheFactoryRecordWithoutAnEnabledCustomRecord) {
+  const CpiRecord empty{};
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, empty), makeCustomCpiRecordFromFactory(a70FactoryRecord));
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, workShopCreatedRecord), workShopCreatedRecord);
+
+  // A disabled record is not what the mouse shows, so edits start from the factory record.
+  const auto disabled = makeCustomCpiStateRecord(workShopCreatedRecord, false);
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, disabled), makeCustomCpiRecordFromFactory(a70FactoryRecord));
+
+  // Choosing the custom source keeps a saved record and creates one only when there is none.
+  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, disabled, true), workShopCreatedRecord);
+  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, empty, true), makeCustomCpiRecordFromFactory(a70FactoryRecord));
+  EXPECT_THROW(static_cast<void>(makeCustomCpiSourceRecord(a70FactoryRecord, empty, false)), DeviceError);
+}
+
 TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
   const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
   EXPECT_EQ(profile.source, CpiProfileSource::custom);

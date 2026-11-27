@@ -506,7 +506,8 @@ firmware `0x13`, `enter-bootloader` reboots into `09da:d022` from either
 programming mode. Use `bloody recover` to return to normal operation.
 
 From normal mode, `bloody switch-mode MODE --apply` switches between
-`key` and `click` and loads the target mode's factory settings. It uses
+`key` and `click` and loads the target mode's factory settings. They stay
+editable: the first change creates the custom profiles, as WorkShop does. It uses
 the verified firmware built into the CLI. Pass a `.sn8encode5` file after
 `MODE` to use a local image instead.
 See [Switch programming modes](docs/a70-recovery.md#switch-programming-modes-from-normal-mode).

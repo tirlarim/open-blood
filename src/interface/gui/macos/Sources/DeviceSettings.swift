@@ -43,7 +43,8 @@ final class ResolutionSettings {
     init?(_ status: CoreCpi, limits: CoreLimits.Range) {
         guard let table = status.selectedTable, let first = table.presets.first else { return nil }
         self.limits = limits
-        self.writable = status.source == .custom
+        // The engine creates the custom record from the factory one on the first edit.
+        self.writable = status.source != .unknown
         savedActive = status.activePreset
         savedStartup = table.startupPreset
         savedPresets = table.presets
@@ -173,7 +174,9 @@ final class DeviceSettings {
     let limits: CoreLimits
     private(set) var resolution: ResolutionSettings?
     private(set) var enabledButtonPresets: Int
-    private(set) var customButtons: Bool
+    // Full Key Programming loads the buttons. The engine creates the custom button record on the
+    // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+    private(set) var editableButtons: Bool
     private(set) var customClicks: Bool
     private var saved: SettingsDraft
     private var submitted: SettingsDraft?
@@ -195,7 +198,7 @@ final class DeviceSettings {
         self.limits = limits
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0
-        customButtons = buttons?.custom == true
+        editableButtons = buttons != nil
         let customClicks = clicks?.custom?.enabled == true
         self.customClicks = customClicks
         buttonTables = buttons.map { [$0.preset: $0] } ?? [:]
@@ -292,7 +295,7 @@ final class DeviceSettings {
 
         if resolution?.writable != readback.resolution?.writable { resolution = readback.resolution }
         enabledButtonPresets = readback.enabledButtonPresets
-        customButtons = readback.customButtons
+        editableButtons = readback.editableButtons
         customClicks = readback.customClicks
         buttonTables = readback.buttonTables
         saved = readback.saved

@@ -84,7 +84,8 @@ std::optional<ResolutionSettings> ResolutionSettings::parse(const QJsonObject& c
     }
     settings.savedPresets_.push_back(preset);
   }
-  settings.writable_ = source == u"custom";
+  // The engine creates the custom record from the factory one on the first edit.
+  settings.writable_ = true;
   settings.savedActive_ = optionalInt(cpi[u"activePreset"]);
   settings.savedStartup_ = table[u"startupPreset"].toInt(1);
   settings.presets_ = settings.savedPresets_;
@@ -230,7 +231,9 @@ DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
   const auto clicks = readback.clicks.value_or(QJsonObject{});
   const auto custom = clicks[u"custom"].toObject();
   enabledButtonPresets_ = readback.presets ? (*readback.presets)[u"enabledCount"].toInt() : 0;
-  customButtons_ = buttons[u"custom"].toBool();
+  // Full Key Programming reads the buttons. The engine creates the custom button record on the
+  // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+  editableButtons_ = readback.buttons.has_value();
   customClicks_ = custom[u"enabled"].toBool();
   if (readback.buttons) {
     buttonTables_[buttons[u"preset"].toInt(1)] = buttons;
@@ -432,7 +435,7 @@ QVariantMap DeviceSettings::assignment(const QString& input) const {
 }
 
 bool DeviceSettings::canEdit(const QString& input) const {
-  return customButtons_ && canEditInput(input, draft_.buttonPreset) && input != draft_.cycleButton;
+  return editableButtons_ && canEditInput(input, draft_.buttonPreset) && input != draft_.cycleButton;
 }
 
 bool DeviceSettings::assign(const QString& input, const QVariantMap& assignment) {
@@ -585,7 +588,7 @@ void DeviceSettings::finishApply(const DeviceSettings* readback) {
       resolution_ = readback->resolution_;
     }
     enabledButtonPresets_ = readback->enabledButtonPresets_;
-    customButtons_ = readback->customButtons_;
+    editableButtons_ = readback->editableButtons_;
     customClicks_ = readback->customClicks_;
     buttonTables_ = readback->buttonTables_;
     saved_ = readback->saved_;

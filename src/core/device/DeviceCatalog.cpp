@@ -95,7 +95,11 @@ FlashLayout readLayout(const Json& entry) {
       .cpi = readAddresses(entry.at("cpi")),
       .buttons = readAddresses(entry.at("buttons")),
       .recoveryImage = std::nullopt,
+      .defaultButtonProfile = std::nullopt,
   };
+  if (const auto& buttons = entry.at("buttons"); buttons.contains("defaults")) {
+    layout.defaultButtonProfile = stringField(buttons, "defaults");
+  }
   requireRecord(layout, layout.cpi.factory, kCpiRecordWords, "factory CPI");
   requireRecord(layout, layout.cpi.custom, kCpiRecordWords, "custom CPI");
   requireRecord(layout, layout.buttons.factory, kFactoryButtonProfileReadWords, "factory button");

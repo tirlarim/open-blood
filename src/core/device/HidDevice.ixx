@@ -94,6 +94,12 @@ private:
     std::vector<std::byte> bytes;
   };
 
+  // `original` holds the flash contents that `record` replaces when saved.
+  struct EditableButtonProfile {
+    std::vector<std::byte> original;
+    std::vector<std::byte> record;
+  };
+
   void sendFeature(const HidReport& request) const;
   [[nodiscard]] HidReport exchange(const HidReport& request) const;
   [[nodiscard]] HidReport readConfiguration(const DeviceProfile& profile) const;
@@ -114,6 +120,12 @@ private:
   [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
       const DeviceProfile& profile,
       const ButtonProfileHeader& header,
+      const std::function<bool()>& cancelled) const;
+  // Reads the enabled custom button record, or the default record of the layout when the mouse
+  // uses its factory record.
+  [[nodiscard]] EditableButtonProfile readEditableButtonProfile(
+      const DeviceProfile& profile,
+      const FlashLayout& layout,
       const std::function<bool()>& cancelled) const;
   void saveCustomButtonProfile(
       const DeviceProfile& profile,

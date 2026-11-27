@@ -7,8 +7,10 @@ std::optional<usize> lightingSectionOffset(const std::span<const std::byte> reco
   if (record.size() < kButtonProfileHeaderSize) {
     return std::nullopt;
   }
-  const usize section = littleEndianWord(record, kLightingSectionPointerWord * kFlashWordSize);
-  const usize firstTable = littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) + kFirstButtonTableOffset;
+  // Factory records set the 0x4000 flag on these pointers.
+  const usize section = littleEndianWord(record, kLightingSectionPointerWord * kFlashWordSize) & kButtonPointerMask;
+  const usize firstTable =
+      (littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask) + kFirstButtonTableOffset;
   if (section < kButtonProfileHeaderSize / kFlashWordSize || section + kLightingOffWords.size() != firstTable ||
       firstTable >= record.size() / kFlashWordSize) {
     return std::nullopt;

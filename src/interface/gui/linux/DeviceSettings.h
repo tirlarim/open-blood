@@ -142,7 +142,7 @@ class DeviceSettings : public QObject {
   Q_PROPERTY(bool hasChanges READ hasChanges NOTIFY changed)
   Q_PROPERTY(int buttonPreset READ buttonPreset NOTIFY changed)
   Q_PROPERTY(int enabledButtonPresets READ enabledButtonPresets NOTIFY changed)
-  Q_PROPERTY(bool customButtons READ customButtons NOTIFY changed)
+  Q_PROPERTY(bool editableButtons READ editableButtons NOTIFY changed)
   Q_PROPERTY(bool customClicks READ customClicks NOTIFY changed)
   Q_PROPERTY(QString cycleButton READ cycleButton NOTIFY changed)
   Q_PROPERTY(QVariant reportingRate READ reportingRate WRITE setReportingRate NOTIFY changed)
@@ -181,7 +181,7 @@ public:
   [[nodiscard]] bool hasChanges() const;
   [[nodiscard]] int buttonPreset() const { return draft_.buttonPreset; }
   [[nodiscard]] int enabledButtonPresets() const { return enabledButtonPresets_; }
-  [[nodiscard]] bool customButtons() const { return customButtons_; }
+  [[nodiscard]] bool editableButtons() const { return editableButtons_; }
   [[nodiscard]] bool customClicks() const { return customClicks_; }
   [[nodiscard]] QString cycleButton() const { return draft_.cycleButton; }
   [[nodiscard]] QVariant reportingRate() const;
@@ -261,7 +261,7 @@ private:
   ServiceLimits limits_;
   std::optional<ResolutionSettings> resolution_;
   int enabledButtonPresets_ = 0;
-  bool customButtons_ = false;
+  bool editableButtons_ = false;
   bool customClicks_ = false;
   SettingsDraft saved_;
   std::optional<SettingsDraft> submitted_;

@@ -30,6 +30,19 @@ const DeviceCatalog& bundledDeviceCatalog() {
   return catalog;
 }
 
+std::span<const std::byte> bundledDefaultButtonProfile(const FlashLayout& layout) {
+  if (!layout.defaultButtonProfile) {
+    return {};
+  }
+  const auto& file = *layout.defaultButtonProfile;
+  const auto record = bundledResource(file);
+  if (record.empty()) {
+    throw DeviceError("The executable does not contain the bundled button profile {}.", file);
+  }
+  verifyCustomButtonProfile(record);
+  return record;
+}
+
 RecoveryImage bundledRecoveryImage(const DeviceProfile& profile, const FlashLayout& layout) {
   if (!layout.recoveryImage) {
     throw DeviceError(

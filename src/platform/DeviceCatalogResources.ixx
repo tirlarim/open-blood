@@ -10,6 +10,9 @@ export namespace ob {
 // Returns a file from resources/ that CMake compiled into the engine, or an empty span.
 [[nodiscard]] std::span<const std::byte> bundledResource(std::string_view path);
 
+// Returns the verified default custom button record of the layout, or an empty span.
+[[nodiscard]] std::span<const std::byte> bundledDefaultButtonProfile(const FlashLayout& layout);
+
 // Decodes the verified image that the bundled catalog records for this layout.
 [[nodiscard]] RecoveryImage bundledRecoveryImage(const DeviceProfile& profile, const FlashLayout& layout);
 

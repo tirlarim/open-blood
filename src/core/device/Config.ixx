@@ -205,6 +205,13 @@ inline constexpr std::array<std::pair<u16, u8>, 5> kReportingRates{{
     {u16{2000}, u8{0x11}},
 }};
 inline constexpr usize kWorkShopCpiPresetCount = 5;
+// WorkShop writes this table to words 36-52 of every custom CPI record it creates. The
+// factory records hold other values there, and their meaning is not known.
+inline constexpr usize kCpiWorkShopTableWord = 36;
+inline constexpr std::array<u16, 17> kCpiWorkShopTable{
+    0x0007, 0x0040, 0x0140, 0x0240, 0x0440, 0x0540, 0x0640, 0x0740, 0x0840,
+    0x0940, 0x0a40, 0x0c40, 0x0d40, 0x0e40, 0x0f40, 0x1040, 0x1140,
+};
 inline constexpr usize kMaxCpiPresets = 8;
 
 inline constexpr u16 kCpiStep = 100;

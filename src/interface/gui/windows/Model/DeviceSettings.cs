@@ -112,7 +112,8 @@ public sealed class ResolutionSettings
                 value["enabled"] is JsonValue enabled && enabled.TryGetValue<bool>(out var on) ? on : null,
                 axes is null ? null : new CpiAxes(axes["x"]!.GetValue<int>(), axes["y"]!.GetValue<int>())));
         }
-        settings.Writable = source == "custom";
+        // The engine creates the custom record from the factory one on the first edit.
+        settings.Writable = true;
         settings.SavedActive = cpi["activePreset"] is JsonValue active && active.TryGetValue<int>(out var number) ? number : null;
         settings._savedStartup = table["startupPreset"]?.GetValue<int>() ?? 1;
         settings._presets = [.. settings._savedPresets];
@@ -309,7 +310,9 @@ public sealed class DeviceSettings
 
     public ServiceLimits Limits { get; }
     public int EnabledButtonProfiles { get; private set; }
-    public bool CustomButtons { get; private set; }
+    // Full Key Programming reads the buttons. The engine creates the custom button record on the
+    // first edit there, so the buttons, Key Response, and lighting are editable with factory settings.
+    public bool EditableButtons { get; private set; }
     public bool CustomClicks { get; private set; }
 
     public DeviceSettings(DeviceReadback readback)
@@ -323,7 +326,7 @@ public sealed class DeviceSettings
         var clicks = readback.Clicks ?? new JsonObject();
         var custom = clicks["custom"] as JsonObject ?? new JsonObject();
         EnabledButtonProfiles = readback.Presets?["enabledCount"]?.GetValue<int>() ?? 0;
-        CustomButtons = buttons["custom"]?.GetValue<bool>() ?? false;
+        EditableButtons = readback.Buttons is not null;
         CustomClicks = custom["enabled"]?.GetValue<bool>() ?? false;
         var profile = buttons["preset"]?.GetValue<int>() ?? 1;
         if (readback.Buttons is not null)
@@ -481,7 +484,7 @@ public sealed class DeviceSettings
 
     // Whether Full Key Programming lets the user edit this input in the selected profile.
     public bool CanEdit(string input) =>
-        CustomButtons && ButtonCatalog.CanEditInput(input, _draft.ButtonProfile) && input != _draft.CycleButton;
+        EditableButtons && ButtonCatalog.CanEditInput(input, _draft.ButtonProfile) && input != _draft.CycleButton;
 
     public void Assign(string input, ButtonAssignment assignment, int? profile = null) => Update(() =>
     {
@@ -646,7 +649,7 @@ public sealed class DeviceSettings
             _resolution = readback._resolution;
         }
         EnabledButtonProfiles = readback.EnabledButtonProfiles;
-        CustomButtons = readback.CustomButtons;
+        EditableButtons = readback.EditableButtons;
         CustomClicks = readback.CustomClicks;
         _buttonTables = readback._buttonTables;
         _saved = readback._saved;

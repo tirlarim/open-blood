@@ -102,6 +102,8 @@ public:
       reply_[kBrightnessLevelOffset] = brightness_;
     } else if (opcode == kSaveSettings) {
       flash_[kSavedBrightnessWord * kFlashWordSize] = brightness_;
+    } else if (opcode == kApplyButtonSettings || opcode == kReloadLightingEffect) {
+      // The firmware reloads the saved button record. The active table stays 0.
     } else {
       ADD_FAILURE() << "Unexpected feature report opcode " << std::to_integer<unsigned>(opcode);
     }
@@ -220,7 +222,8 @@ TEST(HidDevice, ReadsSharedButtonRecordSettingsInLeftClickProgramming) {
 
   const auto lighting = click.device->readLighting(*click.profile, {});
   EXPECT_EQ(lighting.savedBrightness, 3);
-  EXPECT_FALSE(lighting.savedEffect);
+  // Both factory records hold Neon Glare.
+  EXPECT_EQ(lighting.savedEffect, LightingEffect::neonGlare);
 
   click.device->saveBrightness(*click.profile, 1, {});
   EXPECT_EQ(click.mouse->word(kSavedBrightnessWord), 1u);
@@ -243,6 +246,57 @@ TEST(HidDevice, RejectsModeSpecificFeaturesBeforeFlashAccess) {
   EXPECT_THROW(key.device->saveClickProgramming(*key.profile, ClickSwapChange{true}, {}), DeviceError);
   EXPECT_TRUE(key.mouse->flashReads.empty());
   EXPECT_TRUE(key.mouse->profileWrites.empty());
+}
+
+TEST(HidDevice, CreatesTheCustomCpiRecordOnTheFirstEditAfterAModeSwitch) {
+  Session key(FlashFormat::keyProgramming);
+  ASSERT_EQ(key.device->readSavedCpiProfile(*key.profile, {}).source, CpiProfileSource::factory);
+
+  key.device->saveCpiPreset(*key.profile, 1, CpiAxes{.x = 1400, .y = 1400}, {});
+  EXPECT_EQ(key.mouse->word(kA70CustomCpiWord), kFlashProfileMarker);
+  EXPECT_EQ(key.mouse->word(kA70CustomCpiWord + 1), kCustomCpiHeader);
+  EXPECT_EQ(key.mouse->word(kA70CustomCpiWord + kCpiWorkShopTableWord), kCpiWorkShopTable.front());
+
+  const auto saved = key.device->readSavedCpiProfile(*key.profile, {});
+  EXPECT_EQ(saved.source, CpiProfileSource::custom);
+  ASSERT_TRUE(saved.custom);
+  ASSERT_EQ(saved.custom->presets.size(), saved.factory.presets.size());
+  for (usize index = 0; index < saved.factory.presets.size(); ++index) {
+    const auto expected = index == 1 ? std::optional{CpiAxes{.x = 1400, .y = 1400}} : saved.factory.presets[index].cpi;
+    EXPECT_EQ(saved.custom->presets[index].cpi, expected);
+  }
+  EXPECT_EQ(saved.custom->reportRateCode, saved.factory.reportRateCode);
+
+  key.device->saveReportingRate(*key.profile, 500, {});
+  EXPECT_EQ(key.device->readSavedCpiProfile(*key.profile, {}).custom->presets[1].cpi, (CpiAxes{.x = 1400, .y = 1400}));
+}
+
+TEST(HidDevice, CreatesTheDefaultButtonRecordOnTheFirstEdit) {
+  Session key(FlashFormat::keyProgramming);
+  const auto factory = key.device->readButtonAssignments(*key.profile, std::nullopt, {});
+  ASSERT_FALSE(factory.customProfile);
+
+  const ButtonAction tab{ButtonActionKind::keyboard, 0x2b};
+  key.device->saveButtonAssignment(*key.profile, ButtonInput::back, tab, {});
+  EXPECT_EQ(key.mouse->word(kA70CustomButtonWord), kFlashProfileMarker);
+  EXPECT_EQ(key.mouse->word(kA70CustomButtonWord + 1), kFlashProfileMarker);
+
+  const auto saved = key.device->readButtonAssignments(*key.profile, std::nullopt, {});
+  EXPECT_TRUE(saved.customProfile);
+  const auto action = [](const ButtonAssignments& assignments, const ButtonInput input) {
+    return assignments.inputs[std::to_underlying(input)].action;
+  };
+  for (const auto input : {ButtonInput::left, ButtonInput::right, ButtonInput::middle, ButtonInput::forward, ButtonInput::scrollUp}) {
+    EXPECT_EQ(action(saved, input), action(factory, input)) << kButtonInputNames[std::to_underlying(input)];
+  }
+  EXPECT_EQ(saved.inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+}
+
+TEST(HidDevice, CreatesTheDefaultButtonRecordForALightingEffect) {
+  Session key(FlashFormat::keyProgramming);
+  EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::neonGlare);
+  key.device->saveLightingEffect(*key.profile, LightingEffect::breathing, {});
+  EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::breathing);
 }
 
 TEST(HidDevice, IdentifiesTheFirmwareOncePerConnection) {
