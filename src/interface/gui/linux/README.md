@@ -60,7 +60,7 @@ layout.
 sensor default (WorkShop's Preset mode) is the sensor's built-in
 calibration and has no level, so the level slider appears only for Manual.
 WorkShop shows 16 for the default instead, which is not a level the sensor
-uses. **Auto Calibrate** measures a manual level: hold the left button on
+uses. In Manual, **Auto Calibrate** measures the level: hold the left button on
 the measurement area, move the mouse in a Z across the surface, and
 release. The measured level goes into the draft.
 

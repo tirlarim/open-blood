@@ -47,8 +47,9 @@ Panel {
             onSelected: index => panel.settings.calibrationDefault = index === 0
         }
         Item { Layout.fillWidth: true }
+        // Auto Calibrate measures a manual level, so it appears with the level slider.
         TintButton {
-            visible: panel.roomy
+            visible: panel.roomy && !panel.settings.calibrationDefault
             text: "Auto Calibrate"
             leadingIcon: "crosshair"
             enabled: panel.settings.resolutionWritable
@@ -71,10 +72,10 @@ Panel {
         wrapMode: Text.Wrap
         color: Theme.secondaryText
         font.pixelSize: 12
-        text: "The sensor uses its built-in calibration. Choose Manual or Auto Calibrate to tune it for this surface."
+        text: "The sensor uses its built-in calibration. Choose Manual to tune it for this surface."
     }
     TintButton {
-        visible: !panel.roomy
+        visible: !panel.roomy && !panel.settings.calibrationDefault
         Layout.alignment: Qt.AlignRight
         text: "Auto Calibrate"
         leadingIcon: "crosshair"

@@ -411,6 +411,8 @@ struct OnePageLayout: View {
 
     private func calibration(compact: Bool) -> some View {
         let writable = settings.resolution?.writable == true
+        // Auto Calibrate measures a manual level, so it appears with the level slider.
+        let manual = !settings.draft.usesDefaultCalibration
         let autoCalibrate = Button("Auto Calibrate", systemImage: "scope") { showsAutoCalibration = true }
             .font(.system(size: 12))
             .controlSize(.small)
@@ -431,10 +433,10 @@ struct OnePageLayout: View {
                 .fixedSize()
                 .disabled(!writable)
                 Spacer(minLength: 8)
-                if !compact { autoCalibrate }
+                if !compact && manual { autoCalibrate }
             }
-            if settings.draft.usesDefaultCalibration {
-                Text("The sensor uses its built-in calibration. Choose Manual or Auto Calibrate to tune it for this surface.")
+            if !manual {
+                Text("The sensor uses its built-in calibration. Choose Manual to tune it for this surface.")
                     .font(.system(size: 11))
                     .foregroundStyle(OnePagePalette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -447,7 +449,7 @@ struct OnePageLayout: View {
                     isEnabled: writable
                 )
             }
-            if compact {
+            if compact && manual {
                 HStack {
                     Spacer()
                     autoCalibrate
