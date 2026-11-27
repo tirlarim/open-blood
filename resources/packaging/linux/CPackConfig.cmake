@@ -1,13 +1,13 @@
 # CPack settings for the Linux packages: one open-blood package with the engine, the
-# D-Bus service, the udev rule, and the Qt app. scripts/package-linux.sh builds both
-# projects with the /usr prefix and sets the OPEN_BLOOD_* variables before this file.
+# D-Bus service, the udev rule, and the Qt app. scripts/package-linux.sh installs both
+# projects for /usr into one directory and sets the OPEN_BLOOD_* variables before this file.
 #
-#   OPEN_BLOOD_ENGINE_BUILD_DIR  engine build tree (bloody, open-blood-service)
-#   OPEN_BLOOD_GUI_BUILD_DIR     Qt app build tree (open-blood)
+#   OPEN_BLOOD_PACKAGE_ROOT      the installed files, with usr/ at the top
 #   OPEN_BLOOD_VERSION           app version, 1.0.0
 #   OPEN_BLOOD_RELEASE           build number, the commit count as in the macOS app
 #   OPEN_BLOOD_QT_VERSION        Qt version of the app build, 6.10.2
 #   OPEN_BLOOD_MAINTAINER        "Name <email>" of the packager
+#   OPEN_BLOOD_RPM_CHANGELOG     RPM changelog entry for this build
 
 set(CPACK_PACKAGE_NAME open-blood)
 set(CPACK_PACKAGE_VENDOR tirlarim)
@@ -24,15 +24,8 @@ firmware mode. It installs the OpenBlood app, the bloody command-line tool, the 
 session D-Bus service that both use, and a udev rule that lets the local user open \
 the mouse.")
 
-set(CPACK_INSTALL_CMAKE_PROJECTS
-    "${OPEN_BLOOD_ENGINE_BUILD_DIR};open_blood;ALL;/"
-    "${OPEN_BLOOD_GUI_BUILD_DIR};open_blood_gui;ALL;/")
-set(CPACK_CMAKE_GENERATOR Ninja)
-set(CPACK_PACKAGING_INSTALL_PREFIX /usr)
-# Strip keeps the dynamic symbol table, which the engine's stack traces read (-rdynamic).
-set(CPACK_STRIP_FILES ON)
-set(CPACK_INSTALL_DEFAULT_DIRECTORY_PERMISSIONS
-    OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+set(CPACK_INSTALLED_DIRECTORIES "${OPEN_BLOOD_PACKAGE_ROOT};/")
+set(CPACK_PACKAGING_INSTALL_PREFIX /)
 set(CPACK_THREADS 0)
 
 set(scripts "${CMAKE_CURRENT_LIST_DIR}")
@@ -56,6 +49,7 @@ set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
 set(CPACK_RPM_PACKAGE_RELEASE "${OPEN_BLOOD_RELEASE}")
 set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
 set(CPACK_RPM_PACKAGE_GROUP "Applications/System")
+set(CPACK_RPM_CHANGELOG_FILE "${OPEN_BLOOD_RPM_CHANGELOG}")
 set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative >= ${qt_minor}, qt6-qtsvg")
 set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${scripts}/postinst")
 set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${scripts}/postrm")

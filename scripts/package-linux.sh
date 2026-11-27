@@ -2,16 +2,22 @@
 # Builds the engine and the Linux app for the /usr prefix and packages them as one
 # open-blood package for the host distribution: .deb on Debian and Ubuntu, .rpm on Fedora.
 # Build on the oldest release the package should support; it needs that glibc and Qt.
+# scripts/package-linux-docker.sh runs this script in containers for every package.
 #
 # Usage: scripts/package-linux.sh [output-directory]
 #
-# Requires VCPKG_ROOT, the LLVM toolchain of the engine presets, Qt 6.8 or later with
-# its development files, and dpkg-deb or rpmbuild.
+# Requires Qt 6.8 or later with its development files and dpkg-deb or rpmbuild. The
+# engine build also needs VCPKG_ROOT and the LLVM toolchain of the engine presets.
 # Optional environment:
 #   OPEN_BLOOD_PACKAGE_FORMATS  CPack generators, "DEB", "RPM", or "DEB;RPM"; the host's
 #                               format when unset
 #   OPEN_BLOOD_MAINTAINER       "Name <email>"; the Git user when unset
+#   OPEN_BLOOD_BUILD_DIR        build directory; cmake-build-package-linux when unset
+#   OPEN_BLOOD_ENGINE_STAGE     engine files installed by an earlier run, used instead of
+#                               building the engine; it links only glibc, libudev, and
+#                               libsystemd, so one build serves several distributions
 set -eu
+umask 022
 
 if [ "$#" -gt 1 ]; then
   printf 'Usage: %s [output-directory]\n' "$0" >&2
@@ -19,19 +25,11 @@ if [ "$#" -gt 1 ]; then
 fi
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-build_root="$repo/cmake-build-package-linux"
-engine="$build_root/engine"
-gui="$build_root/gui"
+build_root=${OPEN_BLOOD_BUILD_DIR:-"$repo/cmake-build-package-linux"}
 output_dir=${1:-$build_root}
-
-case $(uname -m) in
-  x86_64) triplet=x64-linux-llvm ;;
-  aarch64 | arm64) triplet=arm64-linux-llvm ;;
-  *)
-    printf 'No vcpkg triplet for %s.\n' "$(uname -m)" >&2
-    exit 1
-    ;;
-esac
+engine_stage=${OPEN_BLOOD_ENGINE_STAGE:-}
+mkdir -p "$build_root"
+build_root=$(cd "$build_root" && pwd)
 
 formats=${OPEN_BLOOD_PACKAGE_FORMATS:-}
 if [ -z "$formats" ]; then
@@ -46,16 +44,12 @@ if [ -z "$formats" ]; then
 fi
 case ";$formats;" in *";DEB;"*) tools=dpkg-deb ;; *) tools= ;; esac
 case ";$formats;" in *";RPM;"*) tools="$tools rpmbuild" ;; esac
-for tool in cmake cpack $tools; do
+for tool in cmake cpack git $tools; do
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf '%s is required.\n' "$tool" >&2
     exit 1
   fi
 done
-if [ -z "${VCPKG_ROOT:-}" ]; then
-  printf 'Set VCPKG_ROOT to the vcpkg checkout.\n' >&2
-  exit 1
-fi
 
 maintainer=${OPEN_BLOOD_MAINTAINER:-}
 if [ -z "$maintainer" ]; then
@@ -78,18 +72,57 @@ quiet() {
     exit "$status"
   }
 }
+# Installs a build tree for /usr into an empty directory.
+stage() {
+  rm -rf "$2"
+  DESTDIR="$2" quiet cmake --install "$1" --strip
+}
 
-# Generic CPU code, so the package runs on any machine of the architecture. The /usr
-# prefix goes into the D-Bus activation file and the desktop entry at configure time.
+# The /usr prefix goes into the D-Bus activation file and the desktop entry at
+# configure time.
 cd "$repo"
-quiet cmake --preset release-native-linux-llvm -B "$engine" \
-  -DCPU_MODE=none -DVCPKG_TARGET_TRIPLET="$triplet" \
-  -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
-"$repo/scripts/build.sh" "$engine" bloody
-"$repo/scripts/build.sh" "$engine" open_blood_service
-quiet cmake -S "$repo/src/interface/gui/linux" -B "$gui" -G Ninja \
+if [ -z "$engine_stage" ]; then
+  case $(uname -m) in
+    x86_64) triplet=x64-linux-llvm ;;
+    aarch64 | arm64) triplet=arm64-linux-llvm ;;
+    *)
+      printf 'No vcpkg triplet for %s.\n' "$(uname -m)" >&2
+      exit 1
+      ;;
+  esac
+  if [ -z "${VCPKG_ROOT:-}" ]; then
+    printf 'Set VCPKG_ROOT to the vcpkg checkout.\n' >&2
+    exit 1
+  fi
+  # Generic CPU code, so the package runs on any machine of the architecture. libc++
+  # is linked statically, so the binaries need no run path into the LLVM installation.
+  # vcpkg builds its host tools with the same LLVM toolchain, so no GCC is needed.
+  engine="$build_root/engine"
+  quiet cmake --preset release-native-linux-llvm -B "$engine" \
+    -DCPU_MODE=none -DVCPKG_TARGET_TRIPLET="$triplet" -DVCPKG_HOST_TRIPLET="$triplet" \
+    -DVCPKG_INSTALLED_DIR="$build_root/vcpkg_installed" \
+    -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_INSTALL_RPATH=ON -DBUILD_TESTING=OFF
+  "$repo/scripts/build.sh" "$engine" bloody
+  "$repo/scripts/build.sh" "$engine" open_blood_service
+  engine_stage="$build_root/engine-stage"
+  stage "$engine" "$engine_stage"
+fi
+if [ ! -x "$engine_stage/usr/libexec/open-blood/open-blood-service" ]; then
+  printf 'No engine files in %s.\n' "$engine_stage" >&2
+  exit 1
+fi
+
+# A fresh cache keeps no options from earlier runs; the app is small to rebuild.
+gui="$build_root/gui"
+quiet cmake --fresh -S "$repo/src/interface/gui/linux" -B "$gui" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
 "$repo/scripts/build.sh" "$gui" open_blood_gui
+stage "$gui" "$build_root/gui-stage"
+
+root="$build_root/package-root"
+rm -rf "$root"
+mkdir -p "$root"
+cp -R "$engine_stage/." "$build_root/gui-stage/." "$root/"
 
 cache_value() {
   sed -n "s/^$1:[A-Z]*=//p" "$gui/CMakeCache.txt"
@@ -106,17 +139,26 @@ if [ "$(git -C "$repo" rev-parse --is-shallow-repository 2>/dev/null)" = false ]
   release=$(git -C "$repo" rev-list --count HEAD)
 fi
 
+# RPM dates the package files by the changelog, so its entry carries the commit date.
+epoch=$(git -C "$repo" log -1 --format=%ct)
+commit=$(git -C "$repo" rev-parse --short HEAD)
+cat >"$work/rpm-changelog" <<EOF
+* $(LC_ALL=C date -u -d "@$epoch" '+%a %b %d %Y') $maintainer - $version-$release
+- Build $release from commit $commit.
+EOF
+
 cat >"$work/CPackConfig.cmake" <<EOF
-set(OPEN_BLOOD_ENGINE_BUILD_DIR [[$engine]])
-set(OPEN_BLOOD_GUI_BUILD_DIR [[$gui]])
+set(OPEN_BLOOD_PACKAGE_ROOT [[$root]])
 set(OPEN_BLOOD_VERSION [[$version]])
 set(OPEN_BLOOD_RELEASE [[$release]])
 set(OPEN_BLOOD_QT_VERSION [[$qt_version]])
 set(OPEN_BLOOD_MAINTAINER [[$maintainer]])
+set(OPEN_BLOOD_RPM_CHANGELOG [[$work/rpm-changelog]])
 include([[$repo/resources/packaging/linux/CPackConfig.cmake]])
 EOF
 
 mkdir -p "$output_dir"
+export SOURCE_DATE_EPOCH="$epoch"
 quiet cpack --config "$work/CPackConfig.cmake" -G "$formats" -B "$work/cpack"
 for package in "$work"/cpack/*.deb "$work"/cpack/*.rpm; do
   [ -f "$package" ] || continue

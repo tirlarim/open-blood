@@ -333,10 +333,14 @@ toward unchecked items.
   service, and the udev rule. Verified the ARM64 .deb on Ubuntu 26.04 with
   the A70: the install granted access to the connected mouse without a
   replug, the session bus started the installed service, the app read the
-  mouse, and removal deleted the files. The .rpm builds but is not yet
-  installed on Fedora.
-- [ ] **Build Linux packages for x86-64 and Fedora.** The packages so far
-  come from the ARM64 Ubuntu machine.
+  mouse, and removal deleted the files.
+- [x] **Build the Linux packages for ARM64 and x86-64 in Docker.**
+  `scripts/package-linux-docker.sh` builds the .deb on Ubuntu 26.04 and
+  the .rpm on Fedora 44 for both architectures, with one engine build per
+  architecture. Each package installs in a clean container of its
+  distribution, where the session bus starts the service and the app
+  renders. Fedora 45 installs the Fedora 44 package. The .rpm and the
+  x86-64 packages are not yet tested with a mouse.
 - [ ] **Sign and notarize public macOS releases.** The packaging script
   accepts a Developer ID identity and a `notarytool` profile. Not yet
   verified with a Developer ID certificate.

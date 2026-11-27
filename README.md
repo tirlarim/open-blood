@@ -89,19 +89,25 @@ Replug the mouse after installing the rule.
 ### Linux packages
 
 ```sh
-./scripts/package-linux.sh
+./scripts/package-linux-docker.sh
 ```
 
-The script builds the engine and the [Linux app](src/interface/gui/linux/README.md)
-for `/usr` with generic CPU code and packages them as one `open-blood`
-package: `open-blood_VERSION-BUILD_ARCH.deb` on Debian and Ubuntu,
-`open-blood-VERSION-BUILD.ARCH.rpm` on Fedora. It installs `bloody`, the
-app, the D-Bus service, and the udev rule, and applies the rule to a
-connected mouse. Set `OPEN_BLOOD_PACKAGE_FORMATS="DEB;RPM"` to build both.
+This builds four packages in Docker, for ARM64 and x86-64:
+`open-blood_VERSION-BUILD_ARCH.deb` on Ubuntu 26.04 and
+`open-blood-VERSION-BUILD.fc44.ARCH.rpm` on Fedora 44. Each package installs
+`bloody`, the [Linux app](src/interface/gui/linux/README.md), the D-Bus
+service, and the udev rule, and applies the rule to a connected mouse.
+vcpkg fetches the private tirlarim ports through the host's SSH agent. On
+Apple silicon, select the Apple Virtualization framework in Docker Desktop
+and turn on Rosetta for the x86-64 builds, and give it about 30 GB of disk.
 
-Build on the distribution and release the package targets. The engine
-needs only glibc 2.38, libudev, and libsystemd, but the app needs the Qt
-of that release, 6.8 or later.
+The engine uses generic CPU code and links only glibc 2.38, libudev, and
+libsystemd, so each architecture builds it once on Ubuntu and both packages
+use it. The app is built against the Qt of each distribution, 6.8 or later,
+so a package installs on that release and later ones.
+
+`scripts/package-linux.sh` builds the package for the machine it runs on;
+the Docker script runs it in the containers.
 
 ### Windows
 
