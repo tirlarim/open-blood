@@ -85,6 +85,8 @@ if(APPLE)
   set(other_platform_sources platform/linux platform/windows)
 elseif(WIN32)
   set(platform_libraries cfgmgr32)
+  # Every target that includes windows.h gets the lean headers without the min and max macros.
+  add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
   set(other_platform_sources platform/linux platform/macos platform/posix)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(platform_libraries "")
