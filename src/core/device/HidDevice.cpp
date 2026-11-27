@@ -817,27 +817,23 @@ std::optional<LiveCpiStatus> HidDevice::readLiveStatus(const std::byte statusFla
     }
     return std::nullopt;
   };
-  const auto requestStatus = [&] {
-    for (usize index = 0; index < kLiveStatusDrainLimit && connection_.readInput(input, milliseconds{0}) != 0; ++index) {
-      // Discard reports that arrived before this request.
-    }
-    sendFeature({kReportId, kRequestLiveStatus});
-    return waitForStatus(kLiveStatusTimeout);
-  };
-  if (auto status = requestStatus()) {
-    return status;
-  }
-
-  HidTrace::global().note("No live status report; enabling status reporting and asking again");
+  // The A70 answers 07 06 only while status reporting is on, on macOS and Windows alike, so
+  // the read turns reporting on first instead of waiting 500 ms for a request that gets no answer.
   HidReport enableReporting{kReportId, kSetLiveStatusReporting};
   enableReporting[kLiveStatusEnableOffset] = std::byte{1};
   std::optional<LiveCpiStatus> status;
   std::exception_ptr failure;
   try {
+    for (usize index = 0; index < kLiveStatusDrainLimit && connection_.readInput(input, milliseconds{0}) != 0; ++index) {
+      // Discard reports that arrived before this read.
+    }
     sendFeature(enableReporting);
-    // Give the device time to start reporting before requesting a fresh sample.
-    static_cast<void>(waitForStatus(kLiveStatusWarmup));
-    status = requestStatus();
+    // Give the device time to start reporting. A status report it sends meanwhile is current.
+    status = waitForStatus(kLiveStatusWarmup);
+    if (!status) {
+      sendFeature({kReportId, kRequestLiveStatus});
+      status = waitForStatus(kLiveStatusTimeout);
+    }
   } catch (...) {
     failure = std::current_exception();
   }

@@ -357,11 +357,20 @@ the saved preset table. Independent live changes to the values of a preset
 have yet to be observed.
 
 The same query works on macOS using an IOKit input report callback.
-If no status report arrives, `cpi-profile` enables status reporting
-with `07 09 00 00 00 00 00 00 01`, waits briefly, and retries `07 06`.
-It then turns off the temporary reporting with zero-padded `07 09`.
 The macOS test returned active index 4 (3200 CPI) while the saved
 startup index remained 3 (2000 CPI).
+
+The answer depends on status reporting. In HID traces of the A70 with
+firmware `0x13` on macOS and Windows, taken without WorkShop, `07 06`
+alone got no `07 01` report within 500 ms. After
+`07 09 00 00 00 00 00 00 01` turned status reporting on and 100 ms
+passed, the same request was answered within 3 ms. The earlier Windows
+observation was probably made while WorkShop had left reporting on. The
+engine therefore turns reporting on, accepts a status report that arrives
+during the 100 ms wait, otherwise sends `07 06`, and turns reporting off
+again with zero-padded `07 09`. In the macOS traces of `cpi-profile`, the
+status report now arrives about 345 ms after the first record instead of
+about 855 ms.
 
 ### Selecting a preset for the current session
 
