@@ -105,8 +105,13 @@ public sealed partial class MainWindow : Window
             SheetLayer.Children.Clear();
             var scale = Root.XamlRoot.RasterizationScale;
             var narrow = screen["layout"]?.GetValue<string>() == "narrow";
-            var titleBar = AppTitleBar.ActualHeight;
-            AppWindow.ResizeClient(new SizeInt32((int)((narrow ? 760 : DefaultWidth) * scale), (int)(((narrow ? 1150 : 700) + titleBar) * scale)));
+            var (width, height) = narrow ? (760, 1150) : (DefaultWidth, 700);
+            AppWindow.ResizeClient(new SizeInt32((int)(width * scale), (int)((height + AppTitleBar.ActualHeight) * scale)));
+            // Windows keeps a window within the screen, which can be shorter than the narrow
+            // page. The page takes its size anyway, and the render draws all of it.
+            Page.Width = width;
+            Page.Height = height;
+            Page.VerticalAlignment = VerticalAlignment.Top;
 
             // A refresh waits for the one running, such as the startup read.
             while (_controller.Busy) await Task.Delay(100);
