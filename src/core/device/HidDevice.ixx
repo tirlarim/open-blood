@@ -130,7 +130,7 @@ private:
   void saveCustomButtonProfile(
       const DeviceProfile& profile,
       std::span<const std::byte> original,
-      std::span<const std::byte> updated,
+      std::span<const std::byte> edited,
       const std::function<bool()>& cancelled) const;
   [[nodiscard]] CpiRecords readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void setProfileWriteMode(bool enabled) const;

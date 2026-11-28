@@ -488,9 +488,11 @@ std::vector<std::byte> HidDevice::readCustomButtonProfile(
 void HidDevice::saveCustomButtonProfile(
     const DeviceProfile& profile,
     const std::span<const std::byte> original,
-    const std::span<const std::byte> updated,
+    const std::span<const std::byte> edited,
     const std::function<bool()>& cancelled) const {
   checkCancellation(cancelled);
+  // Sequences that the edit no longer references leave the record, as in WorkShop's uploads.
+  const auto updated = normalizeButtonProfile(edited);
   if (std::ranges::equal(original, updated)) {
     return;
   }
@@ -500,8 +502,11 @@ void HidDevice::saveCustomButtonProfile(
   if (!std::ranges::equal(original, std::span{image}.first(original.size()))) {
     throw DeviceError("The custom button profile changed before saving. Read the profile and retry.");
   }
-  // The firmware erases a whole block on the first chunk written at its address.
+  // The firmware erases a whole block on the first chunk written at its address. As after a
+  // WorkShop upload, the words after the record stay erased, so a shorter record leaves no
+  // remains of the longer one.
   std::ranges::copy(updated, image.begin());
+  std::fill(image.begin() + static_cast<isize>(updated.size()), image.end(), std::byte{0xff});
   verifyProfileHeader(address, original);
   const auto reports = makeProfileWriteReports(address, image, 2);
   std::vector<std::byte> readback(image.size());

@@ -1089,9 +1089,10 @@ saved swap flag from the custom header.
 `bloody click-programming-set` reuses the requested sequence when it
 already exists. Otherwise it appends the sequence and copies the footer
 to the new end of the record. It updates the footer reference, the
-selected directory entry, and both checksums. This keeps existing
-sequence offsets and other assignments intact. The same sequence can
-be selected from either `N` or `3`.
+selected directory entry, and both checksums. The same sequence can be
+selected from either `N` or `3`. Before writing, every button record edit
+rebuilds the record in WorkShop's layout, as described in
+[Rebuilding the button record](#rebuilding-the-button-record).
 
 `bloody click-programming-swap` changes bit `0x0080` of header word 5
 and recomputes the checksums. Both commands preserve the other words
@@ -1188,6 +1189,38 @@ mouse loaded its factory records. `click-programming-swap on`,
 `key-response-set 7`, and `cpi-custom enable` then rebuilt the flash image
 that WorkShop had left, byte for byte. The physical button events were not
 checked.
+
+### Rebuilding the button record
+
+WorkShop writes the custom button record in one order in both programming
+modes. After the header and two zero words come the sequences, then the
+36-word section at word 11 with 16 references and the lighting effect, the
+button tables, the button table directory, the two-word wheel tables, the
+wheel directory, the auxiliary table and its directory, five three-word
+entries, and ten end words that point to those entries. References to
+sequences carry `c000` and occur only in the 16 references and in the
+button and wheel tables. The auxiliary table holds no absolute addresses:
+when WorkShop moved it by 0x23 words, its contents stayed the same.
+
+WorkShop stores the sequences that the button tables reference first, then
+those of the 16 references, and stores identical sequences once. After
+`N` → four combos it dropped the double hit, which nothing referenced, and
+`N` and the fourth reference shared the four combos.
+
+Before each write, OpenBlood rebuilds the record in this order from what
+the references reach. Sequences that nothing references are dropped, along
+with words that earlier appends left between the entries and the end words.
+The words after the record stay erased, as after a WorkShop upload. A record
+in another layout is written as edited. Rebuilding every captured WorkShop
+upload and both default records returns them unchanged, and rebuilding the
+default click record with four combos on `N` matches WorkShop's sequences
+and references word for word.
+
+On the A70 in Left Click Programming, the record carried a right-click
+sequence and an old footer from an earlier edit. Saving `N` again rebuilt
+it, and the flash image matched the one WorkShop had left byte for byte.
+Setting `N` to right click shortened the record from 0x29d to 0x293 words,
+and returning to the double hit restored WorkShop's image again.
 
 ### COMBO and Oscar compatibility
 

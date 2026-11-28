@@ -63,5 +63,59 @@ TEST(ClickUploads, KeepsTheClickModeSelectorsAndProfileOne) {
   EXPECT_NO_THROW(requireButtonProfileMode(upload("swap"), kClick));
 }
 
+std::vector<std::byte> bundled(const std::string_view path) {
+  const auto bytes = bundledResource(path);
+  return {bytes.begin(), bytes.end()};
+}
+
+u16 wordAt(const std::span<const std::byte> record, const usize index) { return littleEndianWord(record, index * kFlashWordSize); }
+
+TEST(ClickUploads, KeepsWorkShopRecordsAsTheyAre) {
+  for (const auto* step : {"n-four", "back-tab", "middle-forward", "swap", "key-response", "lighting"}) {
+    EXPECT_EQ(normalizeButtonProfile(upload(step)), upload(step)) << step;
+  }
+  for (const auto* path : {"profiles/a70-click-buttons.bin", "profiles/a70-key-buttons.bin"}) {
+    EXPECT_EQ(normalizeButtonProfile(bundled(path)), bundled(path)) << path;
+  }
+}
+
+TEST(ClickUploads, DropsSequencesThatNothingReferences) {
+  const auto defaults = bundled("profiles/a70-click-buttons.bin");
+  const auto right = makeClickProgrammingRecord(defaults, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::rightClick});
+  const auto compact = normalizeButtonProfile(right);
+  EXPECT_LT(compact.size(), right.size());
+  EXPECT_NO_THROW(verifyCustomButtonProfile(compact));
+  // The compact record already holds the right click on N.
+  EXPECT_EQ(makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::rightClick}), compact);
+  const auto before = decodeButtonAssignments(defaults, true, 0);
+  const auto after = decodeButtonAssignments(compact, true, 0);
+  for (usize index = 0; index < before.inputs.size(); ++index) {
+    EXPECT_EQ(after.inputs[index].action, before.inputs[index].action) << kButtonInputNames[index];
+  }
+
+  // Returning to the double hit restores WorkShop's default record word for word.
+  const auto back = makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit});
+  EXPECT_EQ(normalizeButtonProfile(back), defaults);
+}
+
+TEST(ClickUploads, StoresSequencesInWorkShopOrder) {
+  // WorkShop's own upload after N -> four combos: the same sequences and reference section.
+  const auto four = normalizeButtonProfile(
+      makeClickProgrammingRecord(bundled("profiles/a70-click-buttons.bin"), ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::fourCombos}));
+  const auto workshop = upload("n-four");
+  const usize lighting = wordAt(workshop, kLightingSectionPointerWord);
+  ASSERT_EQ(wordAt(four, kLightingSectionPointerWord), lighting);
+  for (usize index = kButtonProfileHeaderSize / kFlashWordSize; index < lighting; ++index) {
+    EXPECT_EQ(wordAt(four, index), wordAt(workshop, index)) << index;
+  }
+}
+
+TEST(ClickUploads, LeavesUnknownLayoutsAlone) {
+  auto record = upload("swap");
+  // A button directory past the end words is not WorkShop's layout.
+  storeLittleEndianWord(record, kButtonDirectoryWord * kFlashWordSize, 0x3ff0);
+  EXPECT_EQ(normalizeButtonProfile(record), record);
+}
+
 }  // namespace
 }  // namespace ob
