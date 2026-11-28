@@ -400,7 +400,9 @@ toward unchecked items.
   CRT. Recovery and mode switching are not yet verified on Windows.
 - [x] **Package the macOS app as a disk image.** `open_blood_dmg` builds a
   drag-to-install image with a branded background and an Applications
-  link. The app is signed ad hoc by default.
+  link. The app is signed with the Apple Development identity of the
+  build, so Input Monitoring stays allowed after an update; ad hoc only
+  without one.
 - [x] **Package the Linux app as .deb and .rpm.** `scripts/package-linux.sh`
   builds one `open-blood` package with the CLI, the app, the D-Bus
   service, and the udev rule. Verified the ARM64 .deb on Ubuntu 26.04 with

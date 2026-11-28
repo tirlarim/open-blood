@@ -10,18 +10,23 @@ open cmake-build-debug-native-apple/OpenBlood.app
 
 ## Signing
 
-Debug builds sign the app and its XPC service with the first valid
+Every build type signs the app and its XPC service with the first valid
 Apple Development identity in the keychain. The free Personal Team
 certificate that Xcode creates for an Apple ID is enough. macOS then
 identifies the app by its bundle ID and certificate rather than by the
-code hash, so Input Monitoring stays allowed across rebuilds. Grant it
-once after switching from ad hoc signing. Without such an identity,
-Debug builds are signed ad hoc and ask again after each rebuild.
+code hash, so Input Monitoring stays allowed across rebuilds and between
+Debug, RelWithDebInfo, and Release builds. Without such an identity, the
+build warns and signs ad hoc, and the app asks again after each rebuild.
 
-Other build types are signed ad hoc. The certificate name contains the
-Apple ID email, so it stays out of release builds. To choose an identity
-explicitly, configure with `-DOPEN_BLOOD_CODESIGN_IDENTITY=<SHA-1 or name>`,
-or pass `-` for ad hoc signing.
+When the app moves from an ad hoc signature to a certificate, the Input
+Monitoring entry still holds the old code hash, so the switch stays on
+while the app keeps asking. Remove OpenBlood from the list with **−**
+and allow it again once.
+
+The certificate name contains the Apple ID email, and the signature
+shows it. To choose an identity explicitly, configure with
+`-DOPEN_BLOOD_CODESIGN_IDENTITY=<SHA-1 or name>`, or pass `-` for ad hoc
+signing.
 
 ## Disk image
 
@@ -45,9 +50,10 @@ window through AppleScript, so the first run asks to allow the terminal
 to control Finder. Set `OPEN_BLOOD_DMG_NO_FINDER=1` on a machine without
 a GUI session to skip the layout.
 
-Without `OPEN_BLOOD_SIGN_IDENTITY`, the app is signed ad hoc, even when
-the build directory's app uses a development certificate. On another
-Mac, Gatekeeper blocks the downloaded app until the user allows it in
+Without `OPEN_BLOOD_SIGN_IDENTITY`, the script signs the app with the same
+Apple Development identity as the build, so Input Monitoring stays
+allowed after an update. Without that identity, it signs ad hoc. On
+another Mac, Gatekeeper blocks the downloaded app until the user allows it in
 **System Settings → Privacy & Security**. For public releases, set
 `OPEN_BLOOD_SIGN_IDENTITY` to a Developer ID Application identity and
 `OPEN_BLOOD_NOTARY_PROFILE` to a `notarytool` keychain profile. The

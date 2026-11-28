@@ -55,14 +55,14 @@ add_custom_target(open_blood_build_number
     BYPRODUCTS "${build_number_file}"
     VERBATIM
 )
-# Debug builds use an Apple Development identity when one is installed, such as the free
-# Personal Team certificate from Xcode. Its stable designated requirement keeps the Input
-# Monitoring permission across rebuilds. Other builds are signed ad hoc so that no
-# certificate details, which include the Apple ID email, ship with the app.
+# Every build type uses an Apple Development identity when one is installed, such as the
+# free Personal Team certificate from Xcode. Its stable designated requirement keeps the
+# Input Monitoring permission across rebuilds and between Debug and release builds; an ad
+# hoc signature changes with every build, so macOS would ask again each time.
 set(OPEN_BLOOD_CODESIGN_IDENTITY "" CACHE STRING
-    "Identity for signing OpenBlood.app. Empty selects Apple Development for Debug and ad hoc otherwise.")
+    "Identity for signing OpenBlood.app. Empty selects the first Apple Development identity, or ad hoc without one.")
 set(sign_identity "${OPEN_BLOOD_CODESIGN_IDENTITY}")
-if(sign_identity STREQUAL "" AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(sign_identity STREQUAL "")
   execute_process(COMMAND security find-identity -v -p codesigning
       OUTPUT_VARIABLE codesigning_identities ERROR_QUIET)
   # Use the certificate hash so that the name and email stay out of build logs.
@@ -72,7 +72,7 @@ if(sign_identity STREQUAL "" AND CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 if(sign_identity STREQUAL "")
   set(sign_identity "-")
-  message(STATUS "OpenBlood.app signing: ad hoc")
+  message(WARNING "No Apple Development identity: OpenBlood.app is signed ad hoc and asks for Input Monitoring again after each build.")
 else()
   string(SUBSTRING "${sign_identity}" 0 8 sign_identity_label)
   message(STATUS "OpenBlood.app signing: identity ${sign_identity_label}")

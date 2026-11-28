@@ -5,7 +5,9 @@
 #
 # Requires create-dmg and rsvg-convert (brew install create-dmg librsvg).
 # Optional environment:
-#   OPEN_BLOOD_SIGN_IDENTITY   codesign identity; ad-hoc signing when unset
+#   OPEN_BLOOD_SIGN_IDENTITY   codesign identity, signed with the hardened runtime and a
+#                              timestamp; when unset, the first Apple Development identity,
+#                              as the CMake build uses, or ad hoc without one
 #   OPEN_BLOOD_NOTARY_PROFILE  notarytool keychain profile; notarizes and staples the image
 #   OPEN_BLOOD_DMG_NO_FINDER=1 skip the Finder layout step on headless machines
 set -eu
@@ -19,7 +21,18 @@ app=${1%/}
 output_dir=${2:-$(dirname "$app")}
 repo=$(cd "$(dirname "$0")/.." && pwd)
 design="$repo/resources/packaging/macos"
-identity=${OPEN_BLOOD_SIGN_IDENTITY:--}
+# The Apple Development identity keeps the Input Monitoring permission across updates; an
+# ad hoc signature changes with every build. Its hash keeps the name and email out of logs.
+identity=${OPEN_BLOOD_SIGN_IDENTITY:-}
+distribution=${identity:+1}
+if [ -z "$identity" ]; then
+  identity=$(security find-identity -v -p codesigning |
+    sed -n 's/^ *[0-9]*) \([0-9A-F]*\) "Apple Development: .*/\1/p' | head -n 1)
+fi
+if [ -z "$identity" ]; then
+  identity=-
+  printf 'No Apple Development identity: the app is signed ad hoc and asks for Input Monitoring again after each update.\n' >&2
+fi
 
 for tool in create-dmg rsvg-convert; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -47,10 +60,10 @@ ditto --norsrc --noextattr "$app" "$work/stage/OpenBlood.app"
 staged="$work/stage/OpenBlood.app"
 find "$staged" -name '*.dSYM' -prune -exec rm -rf {} +
 sign() {
-  if [ "$identity" = "-" ]; then
-    codesign --force --sign - "$1"
-  else
+  if [ -n "$distribution" ]; then
     codesign --force --sign "$identity" --options runtime --timestamp "$1"
+  else
+    codesign --force --timestamp=none --sign "$identity" "$1"
   fi
 }
 sign "$staged/Contents/XPCServices/OpenBloodCore.xpc"
@@ -73,7 +86,7 @@ set -- --volname "OpenBlood" \
 if [ "${OPEN_BLOOD_DMG_NO_FINDER:-0}" = 1 ]; then
   set -- "$@" --skip-jenkins
 fi
-if [ "$identity" != "-" ]; then
+if [ -n "$distribution" ]; then
   set -- "$@" --codesign "$identity"
 fi
 if [ -n "${OPEN_BLOOD_NOTARY_PROFILE:-}" ]; then
