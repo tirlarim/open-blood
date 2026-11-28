@@ -131,7 +131,7 @@ public:
     return kReportSize;
   }
 
-  [[nodiscard]] usize count(const std::byte opcode) const { return std::ranges::count(opcodes, std::to_integer<u8>(opcode)); }
+  [[nodiscard]] usize count(const std::byte opcode) const { return static_cast<usize>(std::ranges::count(opcodes, std::to_integer<u8>(opcode))); }
 
   mutable std::vector<u8> opcodes;
   mutable std::vector<u16> flashReads;

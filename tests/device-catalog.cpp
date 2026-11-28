@@ -73,7 +73,9 @@ std::string catalogWithLayout(const std::string_view cpi, const std::string_view
 TEST(DeviceCatalog, ValidatesProfileRecordAddresses) {
   const auto catalog = DeviceCatalog::parse(
       catalogWithLayout(R"({"factory": "1952", "custom": "2400"})", R"({"factory": "1988", "custom": "2600"})"));
-  const auto& layout = catalog.profiles().front().flashLayouts.front();
+  // The span points into the catalog; a named one keeps -Wdangling-gsl from taking it for a temporary owner.
+  const auto profiles = catalog.profiles();
+  const auto& layout = profiles.front().flashLayouts.front();
   EXPECT_EQ(layout.cpi.factory, 0x1952);
   EXPECT_EQ(layout.buttons.custom, 0x2600);
 

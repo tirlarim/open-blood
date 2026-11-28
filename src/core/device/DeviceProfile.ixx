@@ -7,7 +7,7 @@ import :core.device.CpiProfile;
 
 export namespace ob {
 
-enum class FlashFormat {
+enum class FlashFormat : u8 {
   keyProgramming,
   clickProgramming,
 };

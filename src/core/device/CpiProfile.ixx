@@ -72,7 +72,7 @@ struct LiveCpiStatus {
 };
 
 // Why an input report is not a usable live status report.
-enum class LiveStatusRejection {
+enum class LiveStatusRejection : u8 {
   none,
   // Another report, or a report of the wrong size.
   otherReport,
