@@ -269,7 +269,9 @@ toward unchecked items.
     Windows apps, with the click controls for 1, N, and 3 in the button card.
     Checked on the A70 in the macOS and Windows apps. An Apply in the Windows
     app saved the swap and Key Response.
-  - [ ] Check the Linux app on the A70 in this mode.
+  - [x] Check the Linux app on the A70 in this mode. It showed every setting
+    at three window widths, and the D-Bus service applied and restored a
+    batch of Key Response, Back, N, and swap changes.
 - [x] **Switch between programming templates.**
   - [x] Capture WorkShop's commands to enter the bootloader from Key
     Programming and identify why the switch stalled in UTM.

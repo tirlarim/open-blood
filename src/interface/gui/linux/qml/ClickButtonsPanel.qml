@@ -57,7 +57,10 @@ Panel {
                         }
                         DropDown {
                             visible: inputRow.clickMode && inputRow.modelData !== "1"
-                            implicitWidth: 160
+                            // Shrinks with the column, so narrow windows keep the card's edge.
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 80
+                            Layout.maximumWidth: 160
                             text: Catalog.clickActionTitle(inputRow.clickAction)
                             Accessible.name: "Action for " + inputRow.modelData
                             choices: Catalog.clickActionChoices(inputRow.clickAction).map(choice => ({
