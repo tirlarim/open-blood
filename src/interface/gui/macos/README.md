@@ -36,15 +36,17 @@ Applications link. It needs `create-dmg` and `rsvg-convert`:
 
 ```sh
 brew install create-dmg librsvg
-cmake --preset release-arm64-apple
-./scripts/build.sh cmake-build-release-arm64-apple open_blood_dmg
+cmake --preset relwithdebinfo-arm64-llvm
+./scripts/build.sh cmake-build-relwithdebinfo-arm64-llvm open_blood_dmg
 ```
 
 The image is written to the build directory as
 `OpenBlood-VERSION-BUILD-macos-ARCH.dmg`. Use an `arm64` or `x86_64`
 preset for distribution. The `native` presets tune the code for the
-build machine's CPU. The script copies the app without debug symbols and
-signs it again. The [background](../../../../resources/packaging/macos/dmg-background.svg)
+build machine's CPU. Release images come from RelWithDebInfo, since Release
+builds have no debug information. The script keeps the dSYMs next to the
+app's and the service's binaries, where the stack traces read source
+files and lines, and signs the app again. The [background](../../../../resources/packaging/macos/dmg-background.svg)
 is kept as SVG and rendered to a Retina TIFF at packaging time. Finder lays out the
 window through AppleScript, so the first run asks to allow the terminal
 to control Finder. Set `OPEN_BLOOD_DMG_NO_FINDER=1` on a machine without

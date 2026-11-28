@@ -9,9 +9,11 @@ The service runs on demand in the host app's session.
 ./scripts/build.sh cmake-build-debug-native-apple open_blood_xpc
 ```
 
-Debug and RelWithDebInfo builds produce `OpenBloodCore.xpc.dSYM` in the
-build directory. Keep it with the matching build to resolve crash addresses
-to source lines.
+Debug and RelWithDebInfo builds put `OpenBloodCore.dSYM` next to the
+binary in `OpenBloodCore.xpc/Contents/MacOS`, and the app embeds it with
+the service. libbacktrace reads it there, so the stack traces in the
+service's logs show source files and lines; without it they show
+addresses only.
 
 Import [`OpenBloodXPC.h`](OpenBloodXPC.h) in your app's bridging header.
 Create a Foundation connection using the service bundle identifier.

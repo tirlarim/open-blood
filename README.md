@@ -67,8 +67,8 @@ GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
 
 ```sh
 brew install create-dmg librsvg
-cmake --preset release-arm64-llvm
-./scripts/build.sh cmake-build-release-arm64-llvm open_blood_dmg
+cmake --preset relwithdebinfo-arm64-llvm
+./scripts/build.sh cmake-build-relwithdebinfo-arm64-llvm open_blood_dmg
 ```
 
 This builds `OpenBlood-VERSION-BUILD-macos-arm64.dmg` in the build

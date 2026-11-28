@@ -55,10 +55,10 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/open-blood-dmg.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 mkdir -p "$work/stage" "$output_dir"
 
-# Ship the bundle without debug symbols, then sign it again from the inside out.
+# Ship the bundle with the dSYMs next to its binaries, where libbacktrace reads them to
+# give stack traces source files and lines, then sign it again from the inside out.
 ditto --norsrc --noextattr "$app" "$work/stage/OpenBlood.app"
 staged="$work/stage/OpenBlood.app"
-find "$staged" -name '*.dSYM' -prune -exec rm -rf {} +
 sign() {
   if [ -n "$distribution" ]; then
     codesign --force --sign "$identity" --options runtime --timestamp "$1"
