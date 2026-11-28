@@ -143,10 +143,20 @@
                                     <ColumnDefinition />
                                 </Grid.ColumnDefinitions>
                             </Grid>
-                            <Grid x:Name="SwapRow" Visibility="Collapsed">
-                                <TextBlock Text="Swap left and right buttons" Style="{StaticResource RowLabelStyle}" />
-                                <ToggleSwitch x:Name="SwapSwitch" HorizontalAlignment="Right" OnContent="" OffContent="" MinWidth="0" Width="40" AutomationProperties.Name="Swap left and right buttons" />
-                            </Grid>
+                            <!-- A selected box takes the selected preset tile's tint and red border with a white mark. -->
+                            <CheckBox x:Name="SwapCheck" Content="Swap left and right buttons" Visibility="Collapsed">
+                                <CheckBox.Resources>
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#29FF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#3DFF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#52FF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#FF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#FF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#FF0013" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="White" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="White" />
+                                    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="White" />
+                                </CheckBox.Resources>
+                            </CheckBox>
                         </StackPanel>
                     </Border>
 

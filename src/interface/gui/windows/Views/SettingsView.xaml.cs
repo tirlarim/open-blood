@@ -62,7 +62,7 @@ public sealed partial class SettingsView : UserControl
                 settings.LightingEffect = settings.Limits.LightingEffects[EffectBox.SelectedIndex].Id;
             }
         });
-        SwapSwitch.Toggled += (_, _) => Edit(settings => settings.SwapsButtons = SwapSwitch.IsOn);
+        SwapCheck.Click += (_, _) => Edit(settings => settings.SwapsButtons = SwapCheck.IsChecked == true);
         RevertButton.Click += (_, _) => _controller.Revert();
         ApplyButton.Click += (_, _) => _controller.Apply();
         SizeChanged += (_, _) => ArrangeCards();
@@ -240,8 +240,8 @@ public sealed partial class SettingsView : UserControl
     {
         var clicks = _controller.Mode == "click";
         ProfileBox.Visibility = settings.UsesButtonProfiles ? Visibility.Visible : Visibility.Collapsed;
-        SwapRow.Visibility = clicks ? Visibility.Visible : Visibility.Collapsed;
-        SwapSwitch.IsOn = settings.SwapsButtons;
+        SwapCheck.Visibility = clicks ? Visibility.Visible : Visibility.Collapsed;
+        SwapCheck.IsChecked = settings.SwapsButtons;
         var profiles = Math.Max(1, settings.EnabledButtonProfiles);
         if (ProfileBox.Items.Count != profiles)
         {
