@@ -70,7 +70,7 @@ DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
   }
   return DeviceIdentity{
       .modelName = profile.modelName,
-      .configurationPage = profile.configurationPage,
+      .configurationPage = profile.configurationPage.value_or(0),
       .configurationUsage = usage_,
       .firmwareFamily = identity.firmwareFamily,
       .firmwareVersion = identity.firmwareVersion,
@@ -311,7 +311,30 @@ const FlashLayout& HidDevice::flashLayout(const DeviceProfile& profile) const {
         identity.configurationUsage,
         identity.firmwareVersion);
   }
+  addressesConfirmed_ = false;
   return layout_.emplace(profile.id, *layout).second;
+}
+
+void HidDevice::confirmRecordAddresses(const DeviceProfile& profile) const {
+  const auto& layout = flashLayout(profile);
+  if (addressesConfirmed_) {
+    return;
+  }
+  const auto reply = exchange({kReportId, kReadRecordAddresses});
+  const auto reported = [&](const usize index) { return littleEndianWord(reply, kRecordAddressesOffset + index * kFlashWordSize); };
+  if (reported(0) != layout.cpi.custom || reported(1) != layout.buttons.custom || reported(2) != layout.settings ||
+      reported(3) != layout.cpi.factory || reported(5) != layout.buttons.factory) {
+    throw DeviceError(
+        "{} reports record addresses {:04x} {:04x} {:04x} {:04x} {:04x} that differ from the catalog, so OpenBlood does not write "
+        "its memory.",
+        profile.modelName,
+        reported(0),
+        reported(1),
+        reported(2),
+        reported(3),
+        reported(5));
+  }
+  addressesConfirmed_ = true;
 }
 
 const FlashLayout& HidDevice::requireMode(const DeviceProfile& profile, const FlashFormat format, const std::string_view feature) const {
@@ -374,6 +397,7 @@ std::vector<std::byte> HidDevice::readFlashBackup(const DeviceProfile& profile, 
 
 void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   const auto& layout = flashLayout(profile);
+  confirmRecordAddresses(profile);
   std::array<std::byte, kFlashWordSize> cpiMarker{};
   std::array<std::byte, kFlashWordSize> buttonMarker{};
   const std::array ranges{FlashRange{layout.cpi.custom, cpiMarker}, FlashRange{layout.buttons.custom, buttonMarker}};
@@ -496,6 +520,7 @@ void HidDevice::saveCustomButtonProfile(
   if (std::ranges::equal(original, updated)) {
     return;
   }
+  confirmRecordAddresses(profile);
   const auto address = flashLayout(profile).buttons.custom;
   std::vector<std::byte> image(buttonProfileWriteSize(std::max(original.size(), updated.size())));
   readFlash(profile, std::array{FlashRange{address, image}}, cancelled);
@@ -539,7 +564,7 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
   std::array<std::byte, kFlashWordSize> saved{};
   ButtonProfileHeader header{};
   const auto& layout = flashLayout(profile);
-  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}, FlashRange{layout.buttons.custom, header}};
+  const std::array ranges{FlashRange{savedBrightnessWord(layout), saved}, FlashRange{layout.buttons.custom, header}};
   readFlashRanges(layout, ranges, cancelled);
   LightingStatus status{.activeBrightness = readActiveBrightness(), .savedBrightness = std::nullopt, .savedEffect = std::nullopt};
   if (const auto level = std::to_integer<u8>(saved.front()); level <= kMaxBrightness) {
@@ -561,7 +586,7 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
 void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, const std::function<bool()>& cancelled) const {
   const auto request = makeBrightnessWriteReport(level);
   std::array<std::byte, kFlashWordSize> saved{};
-  const std::array ranges{FlashRange{kSavedBrightnessWord, saved}};
+  const std::array ranges{FlashRange{savedBrightnessWord(flashLayout(profile)), saved}};
   readFlash(profile, ranges, cancelled);
   const auto active = readActiveBrightness();
   checkCancellation(cancelled);
@@ -572,6 +597,7 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
     }
   }
   if (saved.front() != static_cast<std::byte>(level)) {
+    confirmRecordAddresses(profile);
     sendFeature({kReportId, kSaveSettings});
     readFlash(profile, ranges, {});
     if (saved.front() != static_cast<std::byte>(level)) {
@@ -594,18 +620,17 @@ void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingE
 }
 
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  std::array<std::byte, kFlashWordSize> family{};
-  std::array<std::byte, 2 * kFlashWordSize> signature{};
+  std::array<std::byte, kFlashWordSize> signature{};
   CpiRecords records{};
   const auto& flash = flashLayout(profile);
   const std::array ranges{
-      FlashRange{kFlashFamilyWord, family},
       FlashRange{kFlashSignatureWord, signature},
       FlashRange{flash.cpi.factory, records.factory},
       FlashRange{flash.cpi.custom, records.custom}};
   readFlashRanges(flash, ranges, cancelled);
-  if (littleEndianWord(family, 0) != profile.firmwareFamily || littleEndianWord(signature, 0) != kFlashProfileMarker ||
-      littleEndianWord(signature, kFlashWordSize) != flash.firmwareVersion) {
+  // Every catalog image starts its firmware with the marker. The record addresses are checked
+  // against the mouse's own report before a write.
+  if (littleEndianWord(signature, 0) != kFlashProfileMarker) {
     throw DeviceError("Unrecognized flash layout for the saved CPI profile.");
   }
   return records;
@@ -835,6 +860,7 @@ void HidDevice::saveCustomCpiRecord(
   if (updated == original) {
     return;
   }
+  confirmRecordAddresses(profile);
 
   const auto address = flashLayout(profile).cpi.custom;
   verifyProfileHeader(address, original);

@@ -17,6 +17,8 @@ constexpr u8 kA70Firmware = 0x13;
 constexpr u16 kA70CustomCpiWord = 0x2400;
 constexpr u16 kA70CustomButtonWord = 0x2600;
 constexpr usize kA70FlashWords = 0x4000;
+constexpr u16 kA70SettingsWord = 0x3e00;
+constexpr u16 kA70BrightnessWord = kA70SettingsWord + kSettingsBrightnessWord;
 
 std::vector<std::byte> hexBytes(const std::string_view text) {
   std::vector<std::byte> bytes(text.size() / 2);
@@ -43,12 +45,13 @@ public:
       const auto text = record.at("address").get<std::string>();
       std::from_chars(text.data(), text.data() + text.size(), address, 16);
       std::ranges::copy(hexBytes(record.at("bytes").get<std::string>()), flash_.begin() + address * kFlashWordSize);
+      (std::string_view{name} == "cpi" ? factoryCpi_ : factoryButtons_) = address;
     }
     storeWord(kFlashFamilyWord, kA70Family);
     storeWord(kFlashSignatureWord, kFlashProfileMarker);
     storeWord(kFlashSignatureWord + 1, kA70Firmware);
     storeWord(kFlashAccessProbeAddress, 0x2d02);
-    storeWord(kSavedBrightnessWord, 3);
+    storeWord(kA70BrightnessWord, 3);
   }
 
   [[nodiscard]] u16 usage() const { return usage_; }
@@ -74,6 +77,12 @@ public:
     if (opcode == kReadDeviceInfo) {
       storeLittleEndianWord(reply_, kConfigurationUsageOffset, usage_);
       reply_[kFirmwareVersionOffset] = static_cast<std::byte>(kA70Firmware);
+    } else if (opcode == kReadRecordAddresses) {
+      // The addresses that the A70 reported in both programming modes.
+      const std::array<u16, 6> addresses{kA70CustomCpiWord, kA70CustomButtonWord, kA70SettingsWord, factoryCpi_, 0x3ff0, factoryButtons_};
+      for (usize index = 0; index < addresses.size(); ++index) {
+        storeLittleEndianWord(reply_, kRecordAddressesOffset + index * kFlashWordSize, addresses[index]);
+      }
     } else if (opcode == kReadConfiguration && report[5] == kFlashWindowMode) {
       if (address != kFlashAccessProbeAddress) {
         flashReads.push_back(address);
@@ -101,7 +110,7 @@ public:
       }
       reply_[kBrightnessLevelOffset] = brightness_;
     } else if (opcode == kSaveSettings) {
-      flash_[kSavedBrightnessWord * kFlashWordSize] = brightness_;
+      flash_[kA70BrightnessWord * kFlashWordSize] = brightness_;
     } else if (opcode == kApplyButtonSettings) {
       // The firmware reloads the saved button record. The active table stays 0.
       applies.emplace_back();
@@ -157,6 +166,8 @@ private:
   }
 
   u16 usage_;
+  u16 factoryCpi_{};
+  u16 factoryButtons_{};
   mutable std::vector<std::byte> flash_;
   mutable HidReport reply_{};
   mutable bool flashReadable_ = false;
@@ -234,7 +245,7 @@ TEST(HidDevice, ReadsSharedButtonRecordSettingsInLeftClickProgramming) {
   EXPECT_EQ(lighting.savedEffect, LightingEffect::neonGlare);
 
   click.device->saveBrightness(*click.profile, 1, {});
-  EXPECT_EQ(click.mouse->word(kSavedBrightnessWord), 1u);
+  EXPECT_EQ(click.mouse->word(kA70BrightnessWord), 1u);
 
   const auto clicks = click.device->readClickProgramming(*click.profile, {});
   EXPECT_EQ(clicks.factory, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));

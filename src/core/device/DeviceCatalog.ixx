@@ -19,6 +19,8 @@ public:
   [[nodiscard]] std::span<const DeviceProfile> profiles() const { return profiles_; }
 
   [[nodiscard]] bool hasNormalUsb(u16 vendor, u16 product) const;
+  // True when a retail model entry names this product, not only a family entry.
+  [[nodiscard]] bool hasProduct(u16 vendor, u16 product) const;
   [[nodiscard]] bool hasBootloaderUsb(u16 vendor, u16 product) const;
   [[nodiscard]] bool hasUniqueBootloader(const DeviceProfile& target) const;
   [[nodiscard]] bool supportsUsage(u16 vendor, u16 product, u16 page, u16 usage) const;

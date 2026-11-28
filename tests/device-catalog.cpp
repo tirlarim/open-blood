@@ -63,7 +63,7 @@ std::string catalogWithLayout(const std::string_view cpi, const std::string_view
       R"({{"schemaVersion": 1, "models": [{{
         "id": "one", "name": "One", "protocol": "bloody-hid", "vendorId": "fffe", "productId": "0001",
         "configurationPage": "ff00", "firmwareFamily": "0001", "configurationUsages": ["0002"],
-        "flashLayouts": [{{"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384,
+        "flashLayouts": [{{"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384, "settings": "3e00",
           "cpi": {}, "buttons": {}}}]}}]}})",
       cpi,
       buttons);
@@ -91,16 +91,37 @@ TEST(DeviceCatalog, ValidatesProfileRecordAddresses) {
       DeviceError);
 }
 
-TEST(DeviceCatalog, LoadsOnlyVerifiedA70ModesInTheProductionCatalog) {
+TEST(DeviceCatalog, LoadsTheA70AndTheWorkShopFamiliesInTheProductionCatalog) {
   const auto& catalog = bundledDeviceCatalog();
-  ASSERT_EQ(catalog.profiles().size(), 1);
+  // The A70 and the 62 wired firmware families that WorkShop accepts.
+  ASSERT_EQ(catalog.profiles().size(), 63);
   const auto* profile = catalog.resolve(0x09da, 0x5575, 0xff32, HidIdentity{0x04ec, 0x04ec, 0x13});
   ASSERT_NE(profile, nullptr);
   EXPECT_EQ(profile->modelName, "A70");
   EXPECT_TRUE(catalog.hasBootloaderUsb(0x09da, 0xd022));
   EXPECT_TRUE(catalog.hasUniqueBootloader(*profile));
-  EXPECT_FALSE(catalog.hasNormalUsb(0x09da, 0xd022));
+  EXPECT_FALSE(catalog.hasProduct(0x09da, 0xd022));
+  EXPECT_TRUE(catalog.hasProduct(0x09da, 0x5575));
   EXPECT_FALSE(catalog.hasNormalUsb(0xfffe, 0x0001));
+
+  // The published A60 identity resolves through its family and takes its retail name.
+  const auto* a60 = catalog.resolve(0x09da, 0x72e7, 0xff32, HidIdentity{0x04ee, 0x04ec, 0x13});
+  ASSERT_NE(a60, nullptr);
+  EXPECT_EQ(a60->id, "a60cir-p3332a-4ec");
+  EXPECT_EQ(a60->modelNameFor(0x72e7), "A60");
+  const auto* a60Layout = a60->findFlashLayout(0x04ec, 0x04ee, 0x13);
+  ASSERT_NE(a60Layout, nullptr);
+  EXPECT_EQ(a60Layout->format, FlashFormat::clickProgramming);
+  EXPECT_EQ(a60Layout->cpi.factory, 0x1952);
+
+  // A family entry accepts any product on a vendor page, as WorkShop does.
+  const auto* a90 = catalog.resolve(0x09da, 0x1068, 0xff01, HidIdentity{0x04fd, 0x04fc, 0x0c});
+  ASSERT_NE(a90, nullptr);
+  EXPECT_EQ(a90->modelNameFor(0x1068), "A90cir P3332A");
+  EXPECT_EQ(catalog.resolve(0x09da, 0x1068, 0x0001, HidIdentity{0x04fd, 0x04fc, 0x0c}), nullptr);
+  const auto* small = catalog.resolve(0x09da, 0x0001, 0xff00, HidIdentity{0x0010, 0x0010, 0xf5});
+  ASSERT_NE(small, nullptr);
+  EXPECT_EQ(small->findFlashLayout(0x0010, 0x0010, 0xf5)->settings, 0x2700);
 
   const auto* key = profile->findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ec, 0x13);
   const auto* click = profile->findFlashLayout(FlashFormat::clickProgramming, 0x04ec, 0x04ef, 0x13);

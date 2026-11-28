@@ -89,7 +89,7 @@ RecoveryImage RecoveryImage::decode(
       layout = &candidate;
     }
   }
-  if (!target || layout->wordCount < kSn8RecoveryEndWord) {
+  if (!target || !target->normalProductId || layout->wordCount < kSn8RecoveryEndWord) {
     throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", name);
   }
 
@@ -107,8 +107,8 @@ RecoveryImage RecoveryImage::decode(
   std::span flash = std::span{decoded}.subspan<kSn8RecoveryImageHeaderSize>();
   // WorkShop stages the image with an erased validity marker and the normal USB PID.
   storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
-  flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(target->normalProductId & 0xffu);
-  flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(target->normalProductId >> 8u);
+  flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId & 0xffu);
+  flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId >> 8u);
 
   std::vector<HidReport> reports;
   reports.reserve(kSn8RecoveryBlockCount + 2);

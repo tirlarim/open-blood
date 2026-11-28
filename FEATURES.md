@@ -17,6 +17,23 @@ toward unchecked items.
 - [x] **Read raw button slot data.** `bloody button-slots` shows 16 raw
   slot values. The output matched the C prototype on the physical A70.
 
+## Other wired Bloody mice
+
+- [ ] **Support the wired mice that WorkShop 8 supports.** Only the A70 is
+  available for hardware checks. See [research/workshop](research/workshop/README.md).
+  - [x] Identify mice as WorkShop does: VID `09da`, a configuration
+    collection on a vendor page, and one of the 62 wired firmware families
+    that WorkShop's family check accepts, emulated over all 16-bit values.
+    The catalog gives each family its layouts for the four image variants.
+  - [x] Take the record addresses and the settings block from the firmware
+    images, and check them against the mouse's `07 05` report before the
+    first write. In all 252 images the report matches the record selectors.
+  - [ ] Test every family with a virtual mouse built from its factory image.
+  - [ ] Take CPI scaling per sensor, report rates, calibration levels, and
+    lighting support from WorkShop.
+  - [ ] Name retail models and their buttons from the manufacturer's
+    product pages.
+
 ## CPI and sensitivity
 
 - [x] **CPI profile support**

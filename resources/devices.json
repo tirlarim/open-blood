@@ -9,17 +9,43 @@
       "productId": "5575",
       "configurationPage": "ff32",
       "firmwareFamily": "04ec",
-      "configurationUsages": ["04ec", "04ed", "04ef"],
+      "configurationUsages": [
+        "04ec",
+        "04ed",
+        "04ef"
+      ],
       "flashLayouts": [
         {
-          "mode": "key", "usage": "04ec", "version": "13", "wordCount": 16384,
-          "cpi": {"factory": "1966", "custom": "2400"},
-          "buttons": {"factory": "199c", "custom": "2600", "defaults": "profiles/a70-key-buttons.bin"}
+          "mode": "key",
+          "usage": "04ec",
+          "version": "13",
+          "wordCount": 16384,
+          "cpi": {
+            "factory": "1966",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "199c",
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
+          },
+          "settings": "3e00"
         },
         {
-          "mode": "click", "usage": "04ef", "version": "13", "wordCount": 16384,
-          "cpi": {"factory": "1952", "custom": "2400"},
-          "buttons": {"factory": "1988", "custom": "2600", "defaults": "profiles/a70-click-buttons.bin"}
+          "mode": "click",
+          "usage": "04ef",
+          "version": "13",
+          "wordCount": 16384,
+          "cpi": {
+            "factory": "1952",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1988",
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
+          },
+          "settings": "3e00"
         }
       ],
       "bootloader": {
@@ -28,6 +54,4662 @@
         "hardware": "0f4a",
         "signature": "f38c6a50"
       }
+    },
+    {
+      "id": "v-p3307-00c",
+      "name": "V P3307",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "000c",
+      "configurationUsages": [
+        "000c",
+        "000d",
+        "000e",
+        "000f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "000c",
+          "version": "09",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "000d",
+          "version": "09",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "000e",
+          "version": "09",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "000f",
+          "version": "09",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-p3305-010",
+      "name": "V P3305",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0010",
+      "configurationUsages": [
+        "0010",
+        "0011",
+        "0012",
+        "0013"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0010",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0011",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0012",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0013",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "f-a3050-014",
+      "name": "F A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0014",
+      "configurationUsages": [
+        "0014",
+        "0015",
+        "0016",
+        "0017"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0014",
+          "version": "31",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1b00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1c00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0015",
+          "version": "31",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1b00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1c00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0016",
+          "version": "31",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1b00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1c00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0017",
+          "version": "31",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1b00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1c00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fl-a9800-01c",
+      "name": "FL A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "001c",
+      "configurationUsages": [
+        "001c",
+        "001d",
+        "001e",
+        "001f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "001c",
+          "version": "66",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "001d",
+          "version": "66",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "001e",
+          "version": "66",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "001f",
+          "version": "66",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "flc-a9800-030",
+      "name": "FLc A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0030",
+      "configurationUsages": [
+        "0030",
+        "0031",
+        "0032",
+        "0033"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0030",
+          "version": "5c",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0031",
+          "version": "5c",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0032",
+          "version": "5c",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0033",
+          "version": "5c",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fc-a3050-034",
+      "name": "Fc A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0034",
+      "configurationUsages": [
+        "0034",
+        "0035",
+        "0036",
+        "0037"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0034",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0035",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0036",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0037",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "air-a3050-038",
+      "name": "Air A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0038",
+      "configurationUsages": [
+        "0038",
+        "0039",
+        "003a",
+        "003b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0038",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0039",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "003a",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "003b",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ff-a3050-03c",
+      "name": "FF A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "003c",
+      "configurationUsages": [
+        "003c",
+        "003d",
+        "003e",
+        "003f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "003c",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "003d",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "003e",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "003f",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fc2-a3050-054",
+      "name": "Fc2 A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0054",
+      "configurationUsages": [
+        "0054",
+        "0055",
+        "0056",
+        "0057"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0054",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0055",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0056",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0057",
+          "version": "2f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "air2-a3050-05c",
+      "name": "Air2 A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "005c",
+      "configurationUsages": [
+        "005c",
+        "005d",
+        "005e",
+        "005f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "005c",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "005d",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "005e",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "005f",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-a3050-060",
+      "name": "T A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0060",
+      "configurationUsages": [
+        "0060",
+        "0061",
+        "0062",
+        "0063"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0060",
+          "version": "37",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0061",
+          "version": "37",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0062",
+          "version": "37",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0063",
+          "version": "37",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tlcir2-a9800-064",
+      "name": "TLcir2 A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0064",
+      "configurationUsages": [
+        "0064",
+        "0065",
+        "0066",
+        "0067"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0064",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0065",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0066",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0067",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tl-a9800-068",
+      "name": "TL A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0068",
+      "configurationUsages": [
+        "0068",
+        "0069",
+        "006a",
+        "006b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0068",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0069",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "006a",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "006b",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcir2-a3050-06c",
+      "name": "Tcir2 A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "006c",
+      "configurationUsages": [
+        "006c",
+        "006d",
+        "006e",
+        "006f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "006c",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "006d",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "006e",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "006f",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zl-a9800-088",
+      "name": "ZL A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0088",
+      "configurationUsages": [
+        "0088",
+        "0089",
+        "008a",
+        "008b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0088",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0089",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "008a",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "008b",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ml-a9800-0a8",
+      "name": "ML A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00a8",
+      "configurationUsages": [
+        "00a8",
+        "00a9",
+        "00aa",
+        "00ab"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00a8",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00a9",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00aa",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00ab",
+          "version": "95",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acir2-a3050-0b4",
+      "name": "Acir2 A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00b4",
+      "configurationUsages": [
+        "00b4",
+        "00b5",
+        "00b6",
+        "00b7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00b4",
+          "version": "3e",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1b40",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1b76",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00b5",
+          "version": "3e",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1b40",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1b76",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00b6",
+          "version": "3e",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1b40",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1b76",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00b7",
+          "version": "3e",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1b40",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1b76",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acir2-p3332a-0b8",
+      "name": "Acir2 P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00b8",
+      "configurationUsages": [
+        "00b8",
+        "00b9",
+        "00ba",
+        "00bb"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00b8",
+          "version": "45",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1ab6",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1aec",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00b9",
+          "version": "45",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1ab6",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1aec",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00ba",
+          "version": "45",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1ab6",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1aec",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00bb",
+          "version": "45",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "1ab6",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "1aec",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acir-a3050-0e0",
+      "name": "Acir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00e0",
+      "configurationUsages": [
+        "00e0",
+        "00e1",
+        "00e2",
+        "00e3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00e0",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00e1",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00e2",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00e3",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "alcir-a9800-0e4",
+      "name": "ALcir A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00e4",
+      "configurationUsages": [
+        "00e4",
+        "00e5",
+        "00e6",
+        "00e7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00e4",
+          "version": "49",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00e5",
+          "version": "49",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00e6",
+          "version": "49",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00e7",
+          "version": "49",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tcir-a3050-0e8",
+      "name": "Tcir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00e8",
+      "configurationUsages": [
+        "00e8",
+        "00e9",
+        "00ea",
+        "00eb"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00e8",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00e9",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00ea",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00eb",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1d00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1e00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tlcir-a9800-0ec",
+      "name": "TLcir A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00ec",
+      "configurationUsages": [
+        "00ec",
+        "00ed",
+        "00ee",
+        "00ef"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00ec",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00ed",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00ee",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00ef",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "zlcir-a9800-0f0",
+      "name": "ZLcir A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00f0",
+      "configurationUsages": [
+        "00f0",
+        "00f1",
+        "00f2",
+        "00f3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00f0",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00f1",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00f2",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00f3",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mlcir-a9800-0f4",
+      "name": "MLcir A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "00f4",
+      "configurationUsages": [
+        "00f4",
+        "00f5",
+        "00f6",
+        "00f7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "00f4",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "00f5",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00f6",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "00f7",
+          "version": "4f",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "13cd",
+            "custom": "2200"
+          },
+          "buttons": {
+            "factory": "1403",
+            "custom": "2300"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a80cir-a3050-160",
+      "name": "A80cir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0160",
+      "configurationUsages": [
+        "0160",
+        "0161",
+        "0162",
+        "0163"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0160",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0161",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0162",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0163",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ncir-a3050-164",
+      "name": "Ncir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0164",
+      "configurationUsages": [
+        "0164",
+        "0165",
+        "0166",
+        "0167"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0164",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0165",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0166",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0167",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "n80cir-a3050-16c",
+      "name": "N80cir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "016c",
+      "configurationUsages": [
+        "016c",
+        "016d",
+        "016e",
+        "016f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "016c",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "016d",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "016e",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "016f",
+          "version": "36",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acir-a3050-184",
+      "name": "Acir A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0184",
+      "configurationUsages": [
+        "0184",
+        "0185",
+        "0186",
+        "0187"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0184",
+          "version": "4a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0185",
+          "version": "4a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0186",
+          "version": "4a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0187",
+          "version": "4a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p80cir-p3325-1e0",
+      "name": "P80cir P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "01e0",
+      "configurationUsages": [
+        "01e0",
+        "01e1",
+        "01e2",
+        "01e3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "01e0",
+          "version": "37",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "01e1",
+          "version": "37",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "01e2",
+          "version": "37",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "01e3",
+          "version": "37",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p88rcir-p3325-218",
+      "name": "P88Rcir P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0218",
+      "configurationUsages": [
+        "0218",
+        "0219",
+        "021a",
+        "021b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0218",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0219",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "021a",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "021b",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-a3050-238",
+      "name": "V A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0238",
+      "configurationUsages": [
+        "0238",
+        "0239",
+        "023a",
+        "023b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0238",
+          "version": "1f",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0239",
+          "version": "1f",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "023a",
+          "version": "1f",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "023b",
+          "version": "1f",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s93rcir-p3325-23c",
+      "name": "S93Rcir P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "023c",
+      "configurationUsages": [
+        "023c",
+        "023d",
+        "023e",
+        "023f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "023c",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f58",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f8e",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "023d",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f58",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f8e",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "023e",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f58",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f8e",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "023f",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f58",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f8e",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-p3305korea-290",
+      "name": "V P3305Korea",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0290",
+      "configurationUsages": [
+        "0290",
+        "0291",
+        "0292",
+        "0293"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0290",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0291",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0292",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0293",
+          "version": "f5",
+          "wordCount": 10240,
+          "settings": "2700",
+          "cpi": {
+            "factory": "1438",
+            "custom": "1a00"
+          },
+          "buttons": {
+            "factory": "146e",
+            "custom": "1b00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p88rcir-p3325korea-294",
+      "name": "P88Rcir P3325Korea",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0294",
+      "configurationUsages": [
+        "0294",
+        "0295",
+        "0296",
+        "0297"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0294",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0295",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0296",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0297",
+          "version": "53",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acir-a3050korea-298",
+      "name": "Acir A3050Korea",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0298",
+      "configurationUsages": [
+        "0298",
+        "0299",
+        "029a",
+        "029b"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0298",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0299",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "029a",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "029b",
+          "version": "3d",
+          "wordCount": 12288,
+          "settings": "2e00",
+          "cpi": {
+            "factory": "14a5",
+            "custom": "1c00"
+          },
+          "buttons": {
+            "factory": "14db",
+            "custom": "1d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s90prorcir-p3389-2b0",
+      "name": "S90ProRcir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02b0",
+      "configurationUsages": [
+        "02b0",
+        "02b1",
+        "02b2",
+        "02b3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02b0",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02b1",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02b2",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02b3",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s93prorcir-p3389-2b4",
+      "name": "S93ProRcir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02b4",
+      "configurationUsages": [
+        "02b4",
+        "02b5",
+        "02b6",
+        "02b7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02b4",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02b5",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02b6",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02b7",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s95prorcir-p3389-2b8",
+      "name": "S95ProRcir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02b8",
+      "configurationUsages": [
+        "02b8",
+        "02b9",
+        "02ba",
+        "02bb"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02b8",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02b9",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02ba",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02bb",
+          "version": "4b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2d00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2f00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "pl81rcir-a9800-2d4",
+      "name": "PL81Rcir A9800",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02d4",
+      "configurationUsages": [
+        "02d4",
+        "02d5",
+        "02d6",
+        "02d7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02d4",
+          "version": "24",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02d5",
+          "version": "24",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02d6",
+          "version": "24",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02d7",
+          "version": "24",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2e00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j95c-p3325-2e0",
+      "name": "J95c P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02e0",
+      "configurationUsages": [
+        "02e0",
+        "02e1",
+        "02e2",
+        "02e3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02e0",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02e1",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02e2",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02e3",
+          "version": "39",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j86c-a3050-2f0",
+      "name": "J86c A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "02f0",
+      "configurationUsages": [
+        "02f0",
+        "02f1",
+        "02f2",
+        "02f3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "02f0",
+          "version": "2b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1a9a",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1ad0",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "02f1",
+          "version": "2b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1a9a",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1ad0",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02f2",
+          "version": "2b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1a9a",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1ad0",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "02f3",
+          "version": "2b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1a9a",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1ad0",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v7mplus-p3104-37c",
+      "name": "V7MPlus P3104",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "037c",
+      "configurationUsages": [
+        "037c",
+        "037d",
+        "037e",
+        "037f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "037c",
+          "version": "0b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "187c",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "18b2",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "037d",
+          "version": "0b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "187c",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "18b2",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "037e",
+          "version": "0b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "187c",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "18b2",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "037f",
+          "version": "0b",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "187c",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "18b2",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j90c-p3325-480",
+      "name": "J90c P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0480",
+      "configurationUsages": [
+        "0480",
+        "0481",
+        "0482",
+        "0483"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0480",
+          "version": "34",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0481",
+          "version": "34",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0482",
+          "version": "34",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0483",
+          "version": "34",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v3mprocir-p3360-484",
+      "name": "V3MProcir P3360",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0484",
+      "configurationUsages": [
+        "0484",
+        "0485",
+        "0486",
+        "0487"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0484",
+          "version": "23",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0485",
+          "version": "23",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0486",
+          "version": "23",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0487",
+          "version": "23",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2800"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j95cir-p3325-490",
+      "name": "J95cir P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "0490",
+      "configurationUsages": [
+        "0490",
+        "0491",
+        "0492",
+        "0493"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "0490",
+          "version": "27",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "0491",
+          "version": "27",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0492",
+          "version": "27",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "0493",
+          "version": "27",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1467",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "149d",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v3mprocir-p3389-49c",
+      "name": "V3MProcir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "049c",
+      "configurationUsages": [
+        "049c",
+        "049d",
+        "049e",
+        "049f"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "049c",
+          "version": "1c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14a4",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "14da",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "049d",
+          "version": "1c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14a4",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "14da",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "049e",
+          "version": "1c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14a4",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "14da",
+            "custom": "2800"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "049f",
+          "version": "1c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14a4",
+            "custom": "2600"
+          },
+          "buttons": {
+            "factory": "14da",
+            "custom": "2800"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j82c-p3325-4a0",
+      "name": "J82c P3325",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04a0",
+      "configurationUsages": [
+        "04a0",
+        "04a1",
+        "04a2",
+        "04a3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04a0",
+          "version": "1a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f62",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f98",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04a1",
+          "version": "1a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f62",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1f98",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04a2",
+          "version": "1a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f6e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1fa4",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04a3",
+          "version": "1a",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1f6e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1fa4",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p91prorcir-p3389-4a4",
+      "name": "P91ProRcir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04a4",
+      "configurationUsages": [
+        "04a4",
+        "04a5",
+        "04a6",
+        "04a7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04a4",
+          "version": "29",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04a5",
+          "version": "29",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04a6",
+          "version": "29",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2e00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04a7",
+          "version": "29",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "15ab",
+            "custom": "2c00"
+          },
+          "buttons": {
+            "factory": "15e1",
+            "custom": "2e00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "n81c-a3050-4b4",
+      "name": "N81c A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04b4",
+      "configurationUsages": [
+        "04b4",
+        "04b5",
+        "04b6",
+        "04b7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04b4",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04b5",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04b6",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04b7",
+          "version": "46",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp30cir-p3389-4b8",
+      "name": "SP30cir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04b8",
+      "configurationUsages": [
+        "04b8",
+        "04b9",
+        "04ba",
+        "04bb"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04b8",
+          "version": "18",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "231c",
+            "custom": "2700"
+          },
+          "buttons": {
+            "factory": "2352",
+            "custom": "2900"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04b9",
+          "version": "18",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "231c",
+            "custom": "2700"
+          },
+          "buttons": {
+            "factory": "2352",
+            "custom": "2900"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04ba",
+          "version": "18",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "22eb",
+            "custom": "2700"
+          },
+          "buttons": {
+            "factory": "2321",
+            "custom": "2900"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04bb",
+          "version": "18",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "22eb",
+            "custom": "2700"
+          },
+          "buttons": {
+            "factory": "2321",
+            "custom": "2900"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp80cir-p3389-4bc",
+      "name": "SP80cir P3389",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04bc",
+      "configurationUsages": [
+        "04bc",
+        "04bd",
+        "04be",
+        "04bf"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04bc",
+          "version": "19",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "27ee",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "2824",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04bd",
+          "version": "19",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "27ef",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "2825",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04be",
+          "version": "19",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "27ee",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "2824",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04bf",
+          "version": "19",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "27ee",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "2824",
+            "custom": "2d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p91srcir-p3332s-4c0",
+      "name": "P91SRcir P3332S",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04c0",
+      "configurationUsages": [
+        "04c0",
+        "04c1",
+        "04c2",
+        "04c3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04c0",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04c1",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04c2",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04c3",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v9mc-a3050-4c4",
+      "name": "V9Mc A3050",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04c4",
+      "configurationUsages": [
+        "04c4",
+        "04c5",
+        "04c6",
+        "04c7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04c4",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04c5",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04c6",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04c7",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "14e2",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1518",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p91maxrcir-p3332-4cc",
+      "name": "P91MaxRcir P3332",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04cc",
+      "configurationUsages": [
+        "04cc",
+        "04cd",
+        "04ce",
+        "04cf"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04cc",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04cd",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04ce",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2d00"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04cf",
+          "version": "12",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2b00"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2d00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "p91rcir2-p3332s-4d8",
+      "name": "P91Rcir2 P3332S",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04d8",
+      "configurationUsages": [
+        "04d8",
+        "04d9",
+        "04da",
+        "04db"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04d8",
+          "version": "14",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "200b",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "2041",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04d9",
+          "version": "14",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "200b",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "2041",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04da",
+          "version": "14",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "200b",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "2041",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04db",
+          "version": "14",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "200b",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "2041",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j95s-p3332s-4e0",
+      "name": "J95S P3332S",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04e0",
+      "configurationUsages": [
+        "04e0",
+        "04e1",
+        "04e2",
+        "04e3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04e0",
+          "version": "0d",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04e1",
+          "version": "0d",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04e2",
+          "version": "0d",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04e3",
+          "version": "0d",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "j90s-p3332s-4e4",
+      "name": "J90S P3332S",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04e4",
+      "configurationUsages": [
+        "04e4",
+        "04e5",
+        "04e6",
+        "04e7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04e4",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04e5",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04e6",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04e7",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "152e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1564",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a60cir-p3332a-4ec",
+      "name": "A60cir P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04ec",
+      "configurationUsages": [
+        "04ec",
+        "04ed",
+        "04ee",
+        "04ef"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04ec",
+          "version": "13",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1966",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "199c",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04ed",
+          "version": "13",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1966",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "199c",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04ee",
+          "version": "13",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1952",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1988",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04ef",
+          "version": "13",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1952",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1988",
+            "custom": "2600"
+          }
+        }
+      ],
+      "products": [
+        {
+          "productId": "72e7",
+          "name": "A60"
+        }
+      ]
+    },
+    {
+      "id": "n81c-p3332a-4f0",
+      "name": "N81c P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04f0",
+      "configurationUsages": [
+        "04f0",
+        "04f1",
+        "04f2",
+        "04f3"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04f0",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "190e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1944",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04f1",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "190e",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1944",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04f2",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "18fa",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1930",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04f3",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "18fa",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "1930",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v9mc-p3332a-4f4",
+      "name": "V9Mc P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04f4",
+      "configurationUsages": [
+        "04f4",
+        "04f5",
+        "04f6",
+        "04f7"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04f4",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04f5",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04f6",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04f7",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "v-p3332a-4f8",
+      "name": "V P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04f8",
+      "configurationUsages": [
+        "04f8",
+        "04f9",
+        "04fa",
+        "04fb"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04f8",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04f9",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04fa",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04fb",
+          "version": "08",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1709",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "173f",
+            "custom": "2600"
+          }
+        }
+      ]
+    },
+    {
+      "id": "a90cir-p3332a-4fc",
+      "name": "A90cir P3332A",
+      "protocol": "bloody-hid",
+      "vendorId": "09da",
+      "firmwareFamily": "04fc",
+      "configurationUsages": [
+        "04fc",
+        "04fd",
+        "04fe",
+        "04ff"
+      ],
+      "flashLayouts": [
+        {
+          "mode": "key",
+          "usage": "04fc",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1844",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "187a",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "key",
+          "usage": "04fd",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1844",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "187a",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04fe",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1844",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "187a",
+            "custom": "2600"
+          }
+        },
+        {
+          "mode": "click",
+          "usage": "04ff",
+          "version": "0c",
+          "wordCount": 16384,
+          "settings": "3e00",
+          "cpi": {
+            "factory": "1844",
+            "custom": "2400"
+          },
+          "buttons": {
+            "factory": "187a",
+            "custom": "2600"
+          }
+        }
+      ]
     }
   ]
 }

@@ -2,6 +2,7 @@ export module ob:core.device.DeviceProfile;
 
 import std;
 import foundation;
+import :core.device.Config;
 
 export namespace ob {
 
@@ -35,6 +36,8 @@ struct FlashLayout {
   u16 configurationUsage;
   u8 firmwareVersion;
   u16 wordCount;
+  // The settings block that 07 0a saves, which holds the brightness.
+  u16 settings;
   ProfileAddresses cpi;
   ProfileAddresses buttons;
   std::optional<FirmwareImageSpec> recoveryImage;
@@ -42,6 +45,10 @@ struct FlashLayout {
   // the first button edit when the mouse uses its factory record.
   std::optional<std::string> defaultButtonProfile;
 };
+
+[[nodiscard]] constexpr u16 savedBrightnessWord(const FlashLayout& layout) {
+  return static_cast<u16>(layout.settings + kSettingsBrightnessWord);
+}
 
 struct BootloaderProfile {
   u16 productId;
@@ -57,25 +64,47 @@ struct HidIdentity {
   u8 firmwareVersion;
 };
 
+// A retail model that shares a firmware family entry, told apart by its product ID.
+struct ProductName {
+  u16 productId;
+  std::string name;
+};
+
+// A verified retail model has a product ID and configuration page. A firmware family entry has
+// neither: like WorkShop, it accepts any product of the vendor whose configuration collection
+// reports one of its usages.
 struct DeviceProfile {
   std::string id;
   std::string modelName;
   u16 vendorId;
-  u16 normalProductId;
-  u16 configurationPage;
+  std::optional<u16> normalProductId;
+  std::optional<u16> configurationPage;
   u16 firmwareFamily;
   std::vector<u16> configurationUsages;
   std::vector<FlashLayout> flashLayouts;
   std::optional<BootloaderProfile> bootloader;
+  std::vector<ProductName> products;
 
-  [[nodiscard]] bool matchesNormalUsb(u16 vendor, u16 product) const { return vendor == vendorId && product == normalProductId; }
+  [[nodiscard]] bool matchesNormalUsb(u16 vendor, u16 product) const {
+    return vendor == vendorId && (!normalProductId || product == *normalProductId);
+  }
+
+  [[nodiscard]] bool matchesProduct(u16 vendor, u16 product) const {
+    return vendor == vendorId && normalProductId == product;
+  }
+
+  [[nodiscard]] std::string_view modelNameFor(const u16 product) const {
+    const auto match = std::ranges::find(products, product, &ProductName::productId);
+    return match == products.end() ? std::string_view{modelName} : std::string_view{match->name};
+  }
 
   [[nodiscard]] bool matchesBootloaderUsb(u16 vendor, u16 product) const {
     return vendor == vendorId && bootloader && product == bootloader->productId;
   }
 
   [[nodiscard]] bool acceptsConfiguration(const u16 page, const u16 usage) const {
-    return page == configurationPage && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
+    const bool pageMatches = configurationPage ? page == *configurationPage : page >= kVendorUsagePageMinimum;
+    return pageMatches && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
   }
 
   // The configuration usage identifies the programming mode, so usage and version select one layout.

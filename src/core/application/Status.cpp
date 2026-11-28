@@ -11,12 +11,28 @@ module ob;
 namespace ob {
 namespace {
 
+// Like WorkShop, a family entry accepts any product of the vendor. Only a product with a
+// vendor-defined collection whose usage the catalog knows counts as a mouse, which leaves out the
+// vendor's keyboards and other devices without sending them anything.
+bool hasConfigurationCollection(const DeviceCatalog& catalog, const u16 vendor, const u16 product) {
+  initializeHidApi();
+  const std::unique_ptr<hid_device_info, decltype(&hid_free_enumeration)> devices(hid_enumerate(vendor, product), hid_free_enumeration);
+  for (auto* entry = devices.get(); entry; entry = entry->next) {
+    if (catalog.supportsUsage(vendor, product, entry->usage_page, entry->usage)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::vector<DeviceStatus> catalogUsbDevices() {
   const auto& catalog = bundledDeviceCatalog();
   std::vector<DeviceStatus> statuses;
   for (auto& usb : enumerateUsbDevices()) {
     const bool inBootloader = catalog.hasBootloaderUsb(usb.vendorId, usb.productId);
-    if (!inBootloader && !catalog.hasNormalUsb(usb.vendorId, usb.productId)) {
+    if (!inBootloader && (!catalog.hasNormalUsb(usb.vendorId, usb.productId) ||
+                          (!catalog.hasProduct(usb.vendorId, usb.productId) &&
+                           !hasConfigurationCollection(catalog, usb.vendorId, usb.productId)))) {
       continue;
     }
     statuses.push_back(
@@ -126,7 +142,7 @@ std::optional<ConnectedDevice> connectDevice(const DeviceStatus& status) {
         std::move(device),
         profile,
         DeviceIdentity{
-            .modelName = profile->modelName,
+            .modelName = std::string{profile->modelNameFor(status.productId)},
             .modelId = profile->id,
             .configurationPage = configuration.page,
             .configurationUsage = identity.configurationUsage,

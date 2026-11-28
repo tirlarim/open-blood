@@ -82,7 +82,14 @@ inline constexpr std::array<std::byte, kReportSize> kFlashAccessRequest{
 
 inline constexpr u16 kFlashFamilyWord = 0x0006;
 inline constexpr u16 kFlashSignatureWord = 0x0100;
-inline constexpr u16 kSavedBrightnessWord = 0x3e04;
+// The settings block address comes from the flash layout. The saved brightness is its word 4.
+inline constexpr u16 kSettingsBrightnessWord = 4;
+// 07 05 reports the record addresses that the firmware uses, as little-endian words from byte 12:
+// custom CPI, custom buttons, the settings block, factory CPI, another block, factory buttons.
+inline constexpr std::byte kReadRecordAddresses{0x05};
+inline constexpr usize kRecordAddressesOffset = 12;
+// Configuration collections are on a vendor-defined usage page.
+inline constexpr u16 kVendorUsagePageMinimum = 0xff00;
 inline constexpr u16 kFlashProfileMarker = 0xa4a4;
 inline constexpr usize kCpiRecordWords = 0x80;
 inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;

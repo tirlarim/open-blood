@@ -114,6 +114,9 @@ private:
   [[nodiscard]] const FlashLayout& flashLayout(const DeviceProfile& profile) const;
   // Checks before any flash access that the connected firmware runs in `format`.
   const FlashLayout& requireMode(const DeviceProfile& profile, FlashFormat format, std::string_view feature) const;
+  // Compares the layout with the record addresses that the mouse reports, once per connection,
+  // before the first write to its memory.
+  void confirmRecordAddresses(const DeviceProfile& profile) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -145,6 +148,7 @@ private:
   std::unique_ptr<HidReportTransport> connection_;
   u16 usage_;
   mutable std::optional<std::pair<std::string, FlashLayout>> layout_;
+  mutable bool addressesConfirmed_ = false;
 };
 
 }  // namespace ob

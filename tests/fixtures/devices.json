@@ -12,7 +12,7 @@
       "configurationUsages": ["0002"],
       "flashLayouts": [
         {
-          "mode": "key", "usage": "0002", "version": "13", "wordCount": 16384,
+          "mode": "key", "usage": "0002", "version": "13", "wordCount": 16384, "settings": "3e00",
           "cpi": {"factory": "1966", "custom": "2400"},
           "buttons": {"factory": "199c", "custom": "2600"}
         }
