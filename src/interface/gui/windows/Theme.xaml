@@ -10,6 +10,23 @@
     <SolidColorBrush x:Key="SmokeBrush" Color="#A6000000" />
     <SolidColorBrush x:Key="SelectedPresetBrush" Color="#29FF0013" />
 
+    <!-- Dark theme puts black content on accent fills; white reads better on the deep red, as
+         in the macOS and Linux apps. Overrides in the theme dictionaries of App.xaml did not
+         reach the control templates, so these keys sit here with the slider ones. -->
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="#FFFFFF" />
+
     <!-- Slider thumb: an upright white bar, like a fader. The stock thumb template reads these
          keys through ThemeResource. -->
     <SolidColorBrush x:Key="SliderOuterThumbBackground" Color="#FFFFFF" />

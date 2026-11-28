@@ -66,8 +66,6 @@ public sealed partial class SettingsView : UserControl
         RevertButton.Click += (_, _) => _controller.Revert();
         ApplyButton.Click += (_, _) => _controller.Apply();
         SizeChanged += (_, _) => ArrangeCards();
-        // Segmented applies a selection only once its items exist.
-        CalibrationMode.Loaded += (_, _) => Update();
     }
 
     private void Edit(Action<DeviceSettings> change)
@@ -324,10 +322,7 @@ public sealed partial class SettingsView : UserControl
         DelayValue.Text = settings.KeyResponse is { } delay ? $"{delay} ms" : "—";
 
         var manual = !settings.CalibrationDefault;
-        if (CalibrationMode.Items.Count > 0)
-        {
-            CalibrationMode.SelectedIndex = manual ? 1 : 0;
-        }
+        CalibrationMode.SelectedIndex = manual ? 1 : 0;
         CalibrationMode.IsEnabled = settings.ResolutionWritable;
         // Auto calibrate measures a manual level, so it appears with the level slider.
         AutoCalibrateButton.Visibility = manual ? Visibility.Visible : Visibility.Collapsed;

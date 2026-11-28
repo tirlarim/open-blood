@@ -22,14 +22,6 @@
                     <Color x:Key="SystemAccentColorDark1">#B7000D</Color>
                     <Color x:Key="SystemAccentColorDark2">#9C000B</Color>
                     <Color x:Key="SystemAccentColorDark3">#7D0009</Color>
-                    <!-- Dark theme puts black text on accent fills; white reads better on the deep red. -->
-                    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

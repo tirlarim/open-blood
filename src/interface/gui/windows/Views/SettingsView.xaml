@@ -4,7 +4,7 @@
     x:Class="OpenBlood.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:controls="using:CommunityToolkit.WinUI.Controls">
+    xmlns:views="using:OpenBlood.Views">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -187,10 +187,8 @@
                                 <TextBlock x:Name="DelayValue" Grid.Row="1" Grid.Column="2" Style="{StaticResource RowValueStyle}" />
                                 <TextBlock Grid.Row="2" Text="Calibration" Style="{StaticResource RowLabelStyle}" />
                                 <!-- The mode and the measurement are separate controls, so the button sits at the right edge. -->
-                                <controls:Segmented x:Name="CalibrationMode" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" AutomationProperties.Name="Calibration mode">
-                                    <controls:SegmentedItem Content="Sensor default" />
-                                    <controls:SegmentedItem Content="Manual" />
-                                </controls:Segmented>
+                                <views:SegmentedChoice x:Name="CalibrationMode" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                       Options="Sensor default;Manual" AutomationProperties.Name="Calibration mode" />
                                 <Button x:Name="AutoCalibrateButton" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Content="Auto calibrate" HorizontalAlignment="Right" />
                                 <TextBlock x:Name="LevelLabel" Grid.Row="3" Text="Level" Style="{StaticResource RowLabelStyle}" />
                                 <Slider x:Name="LevelSlider" Grid.Row="3" Grid.Column="1" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" AutomationProperties.Name="Calibration level" />
