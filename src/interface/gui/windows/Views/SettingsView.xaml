@@ -11,8 +11,10 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer x:Name="Scroller" Padding="24,4,24,16">
-            <StackPanel Spacing="16">
+        <!-- The margin goes on the content: ScrollViewer padding would clip the cards along
+             a straight line above the bar, which hides their rounded corners. -->
+        <ScrollViewer x:Name="Scroller">
+            <StackPanel Spacing="16" Margin="24,4,24,16">
                 <!-- Header -->
                 <Grid ColumnSpacing="14">
                     <Grid.ColumnDefinitions>
