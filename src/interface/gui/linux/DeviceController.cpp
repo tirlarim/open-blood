@@ -410,7 +410,8 @@ Screen DeviceController::readScreen() {
     return screen;
   }
   if (state == u"bootloader") {
-    const auto modelId = ServiceClient::request(u"bootloader.identify"_s)[u"modelId"];
+    // A QJsonValue copy: indexing the temporary reply returns a reference into it.
+    const QJsonValue modelId = ServiceClient::request(u"bootloader.identify"_s)[u"modelId"];
     if (modelId.isString()) {
       screen.images = firmwareImages(modelId.toString());
     }
