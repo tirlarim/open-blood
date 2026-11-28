@@ -39,7 +39,7 @@ Rectangle {
                 contentItem: Text {
                     id: label
                     text: segment.modelData
-                    color: segment.active ? "black" : segment.hovered ? Theme.text : Theme.secondaryText
+                    color: segment.active ? "white" : segment.hovered ? Theme.text : Theme.secondaryText
                     font { pixelSize: 12; weight: Font.DemiBold }
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

@@ -512,7 +512,7 @@ struct OnePageLayout: View {
             hasChanges: settings.hasChanges,
             isBusy: isBusy,
             accent: accent,
-            foreground: .black,
+            foreground: .white,
             inactiveAppearance: (background: OnePagePalette.panel, foreground: OnePagePalette.secondaryText),
             onRevert: onRevert,
             onApply: onApply

@@ -20,14 +20,14 @@ Button {
         Icon {
             visible: control.iconName !== ""
             name: control.iconName
-            color: control.prominent && control.enabled ? "black" : control.enabled ? Theme.text : Theme.tertiaryText
+            color: control.prominent && control.enabled ? "white" : control.enabled ? Theme.text : Theme.tertiaryText
             implicitWidth: 15; implicitHeight: 15
         }
         Text {
             Layout.fillWidth: true
             text: control.text
             font: control.font
-            color: !control.enabled ? Theme.tertiaryText : control.prominent ? "black" : Theme.text
+            color: !control.enabled ? Theme.tertiaryText : control.prominent ? "white" : Theme.text
             horizontalAlignment: Text.AlignHCenter
         }
     }

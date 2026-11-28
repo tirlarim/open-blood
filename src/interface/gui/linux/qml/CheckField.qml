@@ -13,7 +13,7 @@ CheckBox {
         color: control.checked ? Theme.accent : Theme.inset
         border.color: control.checked ? Theme.accent : Qt.rgba(1, 1, 1, 0.3)
         opacity: control.enabled ? 1 : 0.45
-        Icon { anchors.centerIn: parent; visible: control.checked; name: "check"; color: "black"; implicitWidth: 13; implicitHeight: 13; lineWidth: 2.4 }
+        Icon { anchors.centerIn: parent; visible: control.checked; name: "check"; color: "white"; implicitWidth: 13; implicitHeight: 13; lineWidth: 2.4 }
     }
     contentItem: Text {
         leftPadding: control.indicator.width + control.spacing
