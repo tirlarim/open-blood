@@ -553,7 +553,9 @@ TEST(ButtonAssignments, EncodesCapturedConsumerAndSystemControlActionsFromTheCli
     const auto record = makeButtonAssignmentRecord(original, 0, command.input, command.action);
     const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
     EXPECT_EQ(binding.words, sample.words);
-    EXPECT_EQ(binding.action, sample.label);
+    // Windows names the computer This PC.
+    const auto windows = buttonCatalogPlatform() == "windows" && sample.argument == std::string_view{"my-computer"};
+    EXPECT_EQ(binding.action, windows ? "This PC" : sample.label);
   }
 }
 
