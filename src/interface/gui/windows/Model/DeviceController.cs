@@ -495,6 +495,7 @@ public sealed class DeviceController
             Calibration = ServiceClient.Request("calibration.get"),
             Lighting = ServiceClient.Request("lighting.get"),
             Buttons = ServiceClient.Request("buttons.get"),
+            ButtonActions = ServiceClient.Request("buttons.catalog"),
             Presets = clicks ? null : ServiceClient.Request("buttons.presets"),
             Trigger = clicks ? null : ServiceClient.Request("buttons.trigger"),
             Clicks = clicks ? ServiceClient.Request("click.get") : null,

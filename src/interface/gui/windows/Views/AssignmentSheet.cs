@@ -28,11 +28,12 @@ public sealed partial class AssignmentSheet : Sheet
     private TextBlock? _feedback;
     private Border? _recorder;
 
-    public AssignmentSheet(DeviceSettings settings, string input) : this(settings, input, new Grid())
+    public AssignmentSheet(DeviceSettings settings, string input, string? initialCategory = null)
+        : this(settings, input, initialCategory, new Grid())
     {
     }
 
-    private AssignmentSheet(DeviceSettings settings, string input, Grid body)
+    private AssignmentSheet(DeviceSettings settings, string input, string? initialCategory, Grid body)
         : base(settings.UsesButtonProfiles
                 ? $"Assign {ButtonCatalog.Input(input)?.Title} in profile {settings.ButtonProfile}"
                 : $"Assign {ButtonCatalog.Input(input)?.Title}", body, [], [])
@@ -41,7 +42,7 @@ public sealed partial class AssignmentSheet : Sheet
         _input = input;
         _original = settings.Assignment(input);
         _pending = _original;
-        _category = _original.Kind == AssignmentKind.Stored ? "keyboard" : _original.Category;
+        _category = initialCategory ?? (_original.Kind == AssignmentKind.Stored ? "keyboard" : _original.Category);
 
         body.Width = 600;
         body.Height = 340;

@@ -68,6 +68,7 @@ public sealed class DeviceReadback
     public JsonObject? Presets { get; init; }
     public JsonObject? Trigger { get; init; }
     public JsonObject? Clicks { get; init; }
+    public JsonObject? ButtonActions { get; init; }
 }
 
 public readonly record struct CpiAxes(int X, int Y);
@@ -322,6 +323,7 @@ public sealed class DeviceSettings
 
     public DeviceSettings(DeviceReadback readback)
     {
+        ButtonCatalog.Load(readback.ButtonActions);
         Limits = ServiceLimits.Parse(readback.Info["limits"] as JsonObject,
             readback.Cpi?["maxCpi"]?.GetValue<int>(), readback.Rate?["maxHz"]?.GetValue<int>());
         if (readback.Cpi is { } cpi)

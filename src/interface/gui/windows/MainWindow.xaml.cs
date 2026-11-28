@@ -133,7 +133,7 @@ public sealed partial class MainWindow : Window
         switch (dialog?["kind"]?.GetValue<string>())
         {
             case "assign" when _controller.Settings is { } settings:
-                new AssignmentSheet(settings, dialog["input"]?.GetValue<string>() ?? "left").Show();
+                new AssignmentSheet(settings, dialog["input"]?.GetValue<string>() ?? "left", dialog["category"]?.GetValue<string>()).Show();
                 break;
             case "switch-mode" when otherImage is not null:
                 Sheets.Firmware(_controller, recovery: false, otherImage).Show();

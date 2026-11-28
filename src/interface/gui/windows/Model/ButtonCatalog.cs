@@ -2,8 +2,9 @@ using System.Text.Json.Nodes;
 
 namespace OpenBlood.Model;
 
-// The button actions the app offers, mirrored from the Full Key Programming encoder, and the
-// keyboard keys a button can send. The same catalog as the macOS and Linux apps.
+// The button actions the app offers, mirrored from the Full Key Programming encoder or read
+// from the service, and the keyboard keys a button can send. The same catalog as the macOS
+// and Linux apps.
 public sealed record ButtonCommand(string Id, string Label, string Category, string EditorLabel);
 
 public sealed record ButtonInput(string Id, string Title);
@@ -94,23 +95,30 @@ public static class ButtonCatalog
             new("down", "CPI Down", "sensitivity", "Previous CPI preset"),
             new("cycle", "Cycle CPI presets", "sensitivity", "Cycle CPI presets"),
         ],
-        ["shortcuts"] = Commands("shortcuts", ("cut", "Cut (Ctrl+X)"), ("copy", "Copy (Ctrl+C)"), ("paste", "Paste (Ctrl+V)"),
-            ("delete", "Delete"), ("search", "Find (Ctrl+F)"), ("select-all", "Select all (Ctrl+A)"), ("undo", "Undo (Ctrl+Z)"),
-            ("redo", "Redo (Ctrl+Y)"), ("new-file", "New file (Ctrl+N)"), ("open-file", "Open file (Ctrl+O)"),
-            ("save-file", "Save file (Ctrl+S)"), ("print", "Print (Ctrl+P)"), ("all-minimum", "Minimize all (Win+M)")),
-        ["media"] = Commands("media", ("play-pause", "Play / pause"), ("previous-track", "Previous track"), ("next-track", "Next track"),
-            ("playback-stop", "Stop playback"), ("mute", "Mute"), ("volume-up", "Volume up"), ("volume-down", "Volume down"),
-            ("browser-back", "Browser back"), ("browser-forward", "Browser forward"), ("browser-stop", "Stop loading"),
-            ("browser-refresh", "Refresh page"), ("browser-search", "Browser search"), ("browser-favorites", "Browser favorites"),
-            ("browser-home", "Browser home"), ("email", "Email"), ("media-player", "Media player"), ("calculator", "Calculator"),
-            ("my-computer", "This PC"), ("sleep", "System sleep"), ("shutdown", "System power down")),
         ["sniper"] = Commands("sniper", ("1", "Sniper Rifle 1"), ("2", "Sniper Rifle 2"), ("3", "Sniper Rifle 3"), ("4", "Sniper Rifle 4"),
             ("5", "Sniper Rifle 5"), ("6", "Sniper Rifle 6")),
     };
 
     // Click macros that the firmware stores with the office shortcuts.
-    public static readonly ButtonCommand[] MouseClickPresets =
-        Commands("mouse", ("double-click", "Double click"), ("triple-click", "Triple click"), ("triple-fire", "Triple Fire"));
+    public static ButtonCommand[] MouseClickPresets { get; private set; } = [];
+
+    // The Office Hot Keys and media actions from the service's buttons.catalog.
+    private static ButtonCommand[] _shortcuts = [];
+    private static ButtonCommand[] _media = [];
+
+    public static void Load(JsonObject? catalog)
+    {
+        var office = (catalog?["office"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(action => (Action: action, Mouse: action["menu"]?.GetValue<string>() == "mouse")).ToArray();
+        ButtonCommand Command(JsonObject action, string category)
+        {
+            var label = action["label"]!.GetValue<string>();
+            return new(action["name"]!.GetValue<string>(), label, category, label);
+        }
+        _shortcuts = office.Where(entry => !entry.Mouse).Select(entry => Command(entry.Action, "shortcuts")).ToArray();
+        MouseClickPresets = office.Where(entry => entry.Mouse).Select(entry => Command(entry.Action, "mouse")).ToArray();
+        _media = (catalog?["media"] as JsonArray ?? []).OfType<JsonObject>().Select(action => Command(action, "media")).ToArray();
+    }
 
     // The firmware's button preset cycle, shown as switching to the next button profile.
     public static readonly ButtonCommand NextProfile = new("cycle-button-presets", "Next button profile", "mouse", "Next button profile");
@@ -125,7 +133,12 @@ public static class ButtonCatalog
         new("n", "N"), new("3", "3"),
     ];
 
-    public static ButtonCommand[] CommandsIn(string category) => Catalog.GetValueOrDefault(category, []);
+    public static ButtonCommand[] CommandsIn(string category) => category switch
+    {
+        "shortcuts" => _shortcuts,
+        "media" => _media,
+        _ => Catalog.GetValueOrDefault(category, []),
+    };
 
     public static ButtonInput? Input(string id) => Inputs.FirstOrDefault(input => input.Id == id);
 
