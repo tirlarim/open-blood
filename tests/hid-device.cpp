@@ -90,6 +90,7 @@ public:
     } else if (opcode == kProfileTransfer) {
       transfer(report, address);
     } else if (opcode == std::byte{0x0d}) {
+      std::ranges::copy(report, selection.begin());
       livePreset_ = report[kCpiSelectionOffset + 1];
       liveRate_ = report[kCpiSelectionOffset + 5];
     } else if (opcode == kSetLiveStatusReporting || opcode == kRequestLiveStatus) {
@@ -136,6 +137,7 @@ public:
   mutable std::vector<u16> flashReads;
   mutable std::vector<u16> profileWrites;
   mutable std::vector<HidReport> applies;
+  mutable HidReport selection{};
   mutable bool restarted = false;
 
 private:
@@ -381,6 +383,16 @@ TEST(HidDevice, SavesKeyResponseLightingAndClicksFromFactorySettings) {
   const auto clicks = swap.device->readClickProgramming(*swap.profile, {});
   ASSERT_TRUE(clicks.custom);
   EXPECT_TRUE(clicks.custom->swappedButtons);
+}
+
+TEST(HidDevice, AppliesAnEditedCpiPresetAtOnce) {
+  for (const auto format : {FlashFormat::keyProgramming, FlashFormat::clickProgramming}) {
+    Session session(format);
+    session.device->saveCpiPreset(*session.profile, 0, CpiAxes{.x = 100, .y = 100}, {});
+    const auto saved = session.device->readSavedCpiProfile(*session.profile, {});
+    ASSERT_EQ(saved.custom->presets[0].cpi, (CpiAxes{.x = 100, .y = 100}));
+    EXPECT_EQ(session.mouse->selection, makeCpiSelectionReport(saved, 0));
+  }
 }
 
 TEST(HidDevice, ResetsLeftClickProgramming) {

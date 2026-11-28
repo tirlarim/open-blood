@@ -710,7 +710,28 @@ void HidDevice::saveCpiPreset(
   const auto records = readCpiRecords(profile, cancelled);
   const auto base = editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor);
   const CpiSensor sensor{.workshopId = profile.cpiSensor.workshopId, .maxCpi = decodeSavedCpiProfile(records.factory, records.custom, profile.cpiSensor).maxCpi};
-  saveCustomCpiRecord(profile, records.custom, makeEditedCpiRecord(base, presetIndex, cpi, sensor), cancelled);
+  const auto updated = makeEditedCpiRecord(base, presetIndex, cpi, sensor);
+  const auto live = readLiveCpiStatus();
+  if (!live || live->cpiOverride) {
+    throw DeviceError("Could not confirm the current CPI preset. Release the mouse buttons and retry.");
+  }
+  // The mouse keeps the CPI it loaded until a selection arrives, so the edited table is applied
+  // again at the current preset, as WorkShop sends 07 0d with each CPI upload.
+  const auto request = makeCpiSelectionReport(decodeSavedCpiProfile(records.factory, updated, profile.cpiSensor), live->presetIndex);
+  if (cancelled && cancelled()) {
+    throw DeviceError("Saving the CPI preset was interrupted before writing.");
+  }
+  saveCustomCpiRecord(profile, records.custom, updated, cancelled);
+
+  try {
+    sendFeature(request);
+    const auto confirmed = readLiveCpiStatus();
+    if (!confirmed || confirmed->presetIndex != live->presetIndex) {
+      throw DeviceError("The active CPI preset could not be confirmed.");
+    }
+  } catch (const DeviceError& error) {
+    throw DeviceError("The CPI preset was saved. Reconnect the mouse to apply it. {}", error.message());
+  }
 }
 
 void HidDevice::setCpiPresetEnabled(

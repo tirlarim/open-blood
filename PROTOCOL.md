@@ -488,6 +488,13 @@ For scaled values, Open Blood uses the larger axis as the base, capped at
 same 6200 CPI limit to either axis. All other preset words and the startup
 selection are preserved.
 
+The mouse keeps the CPI values it loaded until it receives a selection.
+WorkShop sends `07 0d` with each CPI upload. After the upload, `cpi-set`
+sends `07 0d` for the active preset, built from the saved table, and confirms
+the preset index. On the A70 in Left Click Programming, saving
+12000 × 12000 at the active preset 1 sent
+`07 0d 00 00 00 00 00 00 04 00 7c 7c 91 01`.
+
 The tested A70 retained linked 1300 × 1300 and independent 3200 × 4700
 presets after a USB power cycle. The full flash comparison covered the two
 preset edits and the enabled count change below. It found differences only

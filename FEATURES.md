@@ -75,6 +75,7 @@ toward unchecked items.
       that the A70 selected preset 4 after disconnecting and reconnecting USB.
     - [x] Edit and save the linked X/Y CPI value of one preset with
       `bloody cpi-set PRESET CPI`. Verified 1300 × 1300 CPI after reconnecting.
+      The edited table applies to the active preset at once, as in WorkShop.
     - [x] Enable or disable presets at the end of the enabled range with
       `bloody cpi-enable PRESET` and `bloody cpi-disable PRESET`. The assigned
       CPI+ button selected preset 5 only while it was enabled.
