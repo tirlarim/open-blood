@@ -8,6 +8,9 @@ import :core.device.DeviceProfile;
 
 export namespace ob {
 
+// Decodes a WorkShop .sn8encode5 container of any flash size into the image's flash bytes.
+[[nodiscard]] std::vector<std::byte> decodeSn8Image(std::span<const std::byte> contents, std::string_view name);
+
 class RecoveryImage {
 public:
   [[nodiscard]] static RecoveryImage load(const DeviceCatalog& catalog, const std::filesystem::path& path, FlashFormat mode);

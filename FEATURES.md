@@ -28,9 +28,13 @@ toward unchecked items.
   - [x] Take the record addresses and the settings block from the firmware
     images, and check them against the mouse's `07 05` report before the
     first write. In all 252 images the report matches the record selectors.
-  - [ ] Test every family with a virtual mouse built from its factory image.
+  - [x] Test every family with a virtual mouse built from its factory image.
+    All 248 accepted images read their CPI, Key Response, lighting, and
+    button records and save the brightness. The CPI values are known for the
+    BC3332-A sensor of the A70 and show as unknown for other sensors.
   - [ ] Take CPI scaling per sensor, report rates, calibration levels, and
-    lighting support from WorkShop.
+    lighting support from WorkShop. The factory records use other CPI codes
+    for the A3050, A9800, PMW3325, PMW3389, PMW3360, and PMW3305 sensors.
   - [ ] Name retail models and their buttons from the manufacturer's
     product pages.
 

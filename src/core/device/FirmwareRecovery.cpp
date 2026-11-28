@@ -53,6 +53,26 @@ inline constexpr usize kAesBlockSize = 16;
 
 }  // namespace
 
+std::vector<std::byte> decodeSn8Image(const std::span<const std::byte> contents, const std::string_view name) {
+  if (contents.size() < kSn8RecoveryImageHeaderSize + kWorkShopFirmwareSeedSize ||
+      (contents.size() - kWorkShopFirmwareSeedSize) % kAesBlockSize != 0) {
+    throw DeviceError("Unexpected firmware image size for {}.", name);
+  }
+  // The WorkShop container is AES-128-ECB with an appended four-byte XOR seed.
+  std::vector<std::byte> encrypted(contents.begin(), contents.end() - kWorkShopFirmwareSeedSize);
+  const auto seed = contents.last<kWorkShopFirmwareSeedSize>();
+  for (usize offset = 0; offset < encrypted.size(); ++offset) {
+    encrypted[offset] ^= seed[offset % seed.size()];
+  }
+  std::vector<std::byte> decoded(encrypted.size());
+  if (!decryptAesEcb(kWorkShopFirmwareContainerKey, encrypted, decoded) ||
+      std::ranges::any_of(std::span{decoded}.first(kSn8RecoveryImageHeaderSize), [](const std::byte value) { return value != std::byte{}; })) {
+    throw DeviceError("Could not decode the firmware image {}.", name);
+  }
+  decoded.erase(decoded.begin(), decoded.begin() + kSn8RecoveryImageHeaderSize);
+  return decoded;
+}
+
 RecoveryImage RecoveryImage::load(const DeviceCatalog& catalog, const fs::path& path, const FlashFormat mode) {
   std::ifstream file(path, std::ios::binary);
   if (!file) {
@@ -93,18 +113,8 @@ RecoveryImage RecoveryImage::decode(
     throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", name);
   }
 
-  // The WorkShop container is AES-128-ECB with an appended four-byte XOR seed.
-  auto encrypted = std::span{encoded}.first<kSn8RecoveryEncodedBodySize>();
-  const auto seed = std::span{encoded}.last<kWorkShopFirmwareSeedSize>();
-  for (usize offset = 0; offset < encrypted.size(); ++offset) {
-    encrypted[offset] ^= seed[offset % seed.size()];
-  }
-  std::array<std::byte, kSn8RecoveryEncodedBodySize> decoded{};
-  if (!decryptAesEcb(kWorkShopFirmwareContainerKey, encrypted, decoded)) {
-    throw DeviceError("Could not decode the verified {} recovery firmware.", target->modelName);
-  }
-
-  std::span flash = std::span{decoded}.subspan<kSn8RecoveryImageHeaderSize>();
+  auto image = decodeSn8Image(encoded, name);
+  const std::span flash{image};
   // WorkShop stages the image with an erased validity marker and the normal USB PID.
   storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
   flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId & 0xffu);

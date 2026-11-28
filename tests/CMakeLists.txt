@@ -12,6 +12,7 @@ configure_file(fixtures/a70-click-uploads.json fixtures/a70-click-uploads.json C
 target_compile_definitions(open_blood_tests PRIVATE
     OPEN_BLOOD_DEVICE_FIXTURE="${CMAKE_CURRENT_BINARY_DIR}/fixtures/devices.json"
     OPEN_BLOOD_A70_RECORDS_FIXTURE="${CMAKE_CURRENT_BINARY_DIR}/fixtures/a70-factory-records.json"
-    OPEN_BLOOD_A70_CLICK_UPLOADS_FIXTURE="${CMAKE_CURRENT_BINARY_DIR}/fixtures/a70-click-uploads.json")
+    OPEN_BLOOD_A70_CLICK_UPLOADS_FIXTURE="${CMAKE_CURRENT_BINARY_DIR}/fixtures/a70-click-uploads.json"
+    OPEN_BLOOD_FIRMWARE_DIRECTORY="${PROJECT_SOURCE_DIR}/resources/bin")
 
 gtest_discover_tests(open_blood_tests PROPERTIES TIMEOUT 30)

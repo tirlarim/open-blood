@@ -30,31 +30,23 @@ std::vector<std::byte> hexBytes(const std::string_view text) {
   return bytes;
 }
 
-// Answers the A70 feature reports used by the configuration commands. Flash starts with the
-// factory CPI and button records of the selected mode taken from the WorkShop images.
-class VirtualA70 final : public HidReportTransport {
-public:
-  explicit VirtualA70(const FlashFormat mode)
-      : usage_(mode == FlashFormat::keyProgramming ? kA70KeyUsage : kA70ClickUsage), flash_(kA70FlashWords * kFlashWordSize) {
-    std::ifstream file(OPEN_BLOOD_A70_RECORDS_FIXTURE);
-    const auto fixture = Json::parse(file);
-    const auto& records = fixture.at("modes").at(kProgrammingModes[std::to_underlying(mode)]);
-    for (const auto* name : {"cpi", "buttons"}) {
-      const auto& record = records.at(name);
-      u16 address{};
-      const auto text = record.at("address").get<std::string>();
-      std::from_chars(text.data(), text.data() + text.size(), address, 16);
-      std::ranges::copy(hexBytes(record.at("bytes").get<std::string>()), flash_.begin() + address * kFlashWordSize);
-      (std::string_view{name} == "cpi" ? factoryCpi_ : factoryButtons_) = address;
-    }
-    storeWord(kFlashFamilyWord, kA70Family);
-    storeWord(kFlashSignatureWord, kFlashProfileMarker);
-    storeWord(kFlashSignatureWord + 1, kA70Firmware);
-    storeWord(kFlashAccessProbeAddress, 0x2d02);
-    storeWord(kA70BrightnessWord, 3);
-  }
+// What a virtual mouse reports about itself: its configuration usage, firmware version and family,
+// and the six record addresses of its 07 05 reply.
+struct VirtualIdentity {
+  u16 usage;
+  u8 version;
+  u16 family;
+  std::array<u16, 6> addresses;
+};
 
-  [[nodiscard]] u16 usage() const { return usage_; }
+// Answers the feature reports used by the configuration commands from a flash image.
+class VirtualMouse final : public HidReportTransport {
+public:
+  VirtualMouse(std::vector<std::byte> flash, const VirtualIdentity& identity) : identity_(identity), flash_(std::move(flash)) {}
+
+  [[nodiscard]] u16 usage() const { return identity_.usage; }
+
+  [[nodiscard]] u16 brightnessWord() const { return static_cast<u16>(identity_.addresses[2] + kSettingsBrightnessWord); }
 
   // Stores a custom CPI record copied from the factory record, as WorkShop leaves it.
   void addCustomCpi(const u16 factoryWord) {
@@ -62,7 +54,7 @@ public:
     std::ranges::copy_n(flash_.begin() + factoryWord * kFlashWordSize, kCpiRecordSize, record.begin());
     storeLittleEndianWord(record, kFlashWordSize, kCustomCpiHeader);
     updateProfileChecksums(record);
-    std::ranges::copy(record, flash_.begin() + kA70CustomCpiWord * kFlashWordSize);
+    std::ranges::copy(record, flash_.begin() + identity_.addresses[0] * kFlashWordSize);
   }
 
   [[nodiscard]] u16 word(const u16 address) const { return littleEndianWord(flash_, address * kFlashWordSize); }
@@ -75,13 +67,11 @@ public:
     const auto opcode = report[1];
     opcodes.push_back(std::to_integer<u8>(opcode));
     if (opcode == kReadDeviceInfo) {
-      storeLittleEndianWord(reply_, kConfigurationUsageOffset, usage_);
-      reply_[kFirmwareVersionOffset] = static_cast<std::byte>(kA70Firmware);
+      storeLittleEndianWord(reply_, kConfigurationUsageOffset, identity_.usage);
+      reply_[kFirmwareVersionOffset] = static_cast<std::byte>(identity_.version);
     } else if (opcode == kReadRecordAddresses) {
-      // The addresses that the A70 reported in both programming modes.
-      const std::array<u16, 6> addresses{kA70CustomCpiWord, kA70CustomButtonWord, kA70SettingsWord, factoryCpi_, 0x3ff0, factoryButtons_};
-      for (usize index = 0; index < addresses.size(); ++index) {
-        storeLittleEndianWord(reply_, kRecordAddressesOffset + index * kFlashWordSize, addresses[index]);
+      for (usize index = 0; index < identity_.addresses.size(); ++index) {
+        storeLittleEndianWord(reply_, kRecordAddressesOffset + index * kFlashWordSize, identity_.addresses[index]);
       }
     } else if (opcode == kReadConfiguration && report[5] == kFlashWindowMode) {
       if (address != kFlashAccessProbeAddress) {
@@ -92,7 +82,7 @@ public:
         std::copy_n(flash_.begin() + address * kFlashWordSize, kReportSize - kFlashHeaderSize, reply_.begin() + kFlashHeaderSize);
       }
     } else if (opcode == kReadConfiguration) {
-      storeLittleEndianWord(reply_, kFirmwareFamilyOffset, kA70Family);
+      storeLittleEndianWord(reply_, kFirmwareFamilyOffset, identity_.family);
     } else if (opcode == kFlashAccessRequest[1]) {
       flashReadable_ = report[kFlashHeaderSize] == std::byte{1};
     } else if (opcode == kProfileWriteMode) {
@@ -110,7 +100,7 @@ public:
       }
       reply_[kBrightnessLevelOffset] = brightness_;
     } else if (opcode == kSaveSettings) {
-      flash_[kA70BrightnessWord * kFlashWordSize] = brightness_;
+      flash_[brightnessWord() * kFlashWordSize] = brightness_;
     } else if (opcode == kApplyButtonSettings) {
       // The firmware reloads the saved button record. The active table stays 0.
       applies.emplace_back();
@@ -165,9 +155,7 @@ private:
     std::ranges::copy(report.subspan(kFlashHeaderSize, size), flash_.begin() + address * kFlashWordSize);
   }
 
-  u16 usage_;
-  u16 factoryCpi_{};
-  u16 factoryButtons_{};
+  VirtualIdentity identity_;
   mutable std::vector<std::byte> flash_;
   mutable HidReport reply_{};
   mutable bool flashReadable_ = false;
@@ -178,15 +166,45 @@ private:
   mutable std::byte brightness_{3};
 };
 
+// The A70 with the factory CPI and button records of the selected mode, taken from its images.
+std::unique_ptr<VirtualMouse> makeVirtualA70(const FlashFormat mode) {
+  std::vector<std::byte> flash(kA70FlashWords * kFlashWordSize);
+  const auto store = [&](const u16 address, const u16 value) { storeLittleEndianWord(flash, address * kFlashWordSize, value); };
+  std::ifstream file(OPEN_BLOOD_A70_RECORDS_FIXTURE);
+  const auto fixture = Json::parse(file);
+  const auto& records = fixture.at("modes").at(kProgrammingModes[std::to_underlying(mode)]);
+  std::array<u16, 2> factory{};
+  for (usize index = 0; const auto* name : {"cpi", "buttons"}) {
+    const auto& record = records.at(name);
+    const auto text = record.at("address").get<std::string>();
+    std::from_chars(text.data(), text.data() + text.size(), factory[index++], 16);
+    std::ranges::copy(hexBytes(record.at("bytes").get<std::string>()), flash.begin() + factory[index - 1] * kFlashWordSize);
+  }
+  store(kFlashFamilyWord, kA70Family);
+  store(kFlashSignatureWord, kFlashProfileMarker);
+  store(kFlashSignatureWord + 1, kA70Firmware);
+  store(kFlashAccessProbeAddress, 0x2d02);
+  store(kA70BrightnessWord, 3);
+  // The addresses that the A70 reported in both programming modes.
+  const VirtualIdentity identity{
+      .usage = mode == FlashFormat::keyProgramming ? kA70KeyUsage : kA70ClickUsage,
+      .version = kA70Firmware,
+      .family = kA70Family,
+      .addresses = {kA70CustomCpiWord, kA70CustomButtonWord, kA70SettingsWord, factory[0], 0x3ff0, factory[1]},
+  };
+  return std::make_unique<VirtualMouse>(std::move(flash), identity);
+}
+
 struct Session {
-  explicit Session(const FlashFormat mode) {
-    auto transport = std::make_unique<VirtualA70>(mode);
+  explicit Session(const FlashFormat mode) : Session(makeVirtualA70(mode), 0x5575, 0xff32) {}
+
+  Session(std::unique_ptr<VirtualMouse> transport, const u16 product, const u16 page) {
     mouse = transport.get();
     device = std::make_unique<HidDevice>(std::move(transport), mouse->usage());
-    profile = bundledDeviceCatalog().resolve(0x09da, 0x5575, 0xff32, device->readHidIdentity());
+    profile = bundledDeviceCatalog().resolve(0x09da, product, page, device->readHidIdentity());
   }
 
-  VirtualA70* mouse;
+  VirtualMouse* mouse;
   std::unique_ptr<HidDevice> device;
   const DeviceProfile* profile;
 };
@@ -382,6 +400,87 @@ TEST(HidDevice, IdentifiesTheFirmwareOncePerConnection) {
   static_cast<void>(click.device->readLighting(*click.profile, {}));
   static_cast<void>(click.device->readSavedKeyResponse(*click.profile, {}));
   EXPECT_EQ(click.mouse->count(kReadDeviceInfo), before + 1);
+}
+
+struct FirmwareImage {
+  std::filesystem::path path;
+  u16 usage;
+  u8 version;
+};
+
+// The wired WorkShop images, named <family name>_<family>_<variant>_<version>.sn8encode5.
+std::vector<FirmwareImage> firmwareImages() {
+  static const std::regex name(R"(.+_([0-9A-Fa-f]+)_([0-3])_([0-9A-Fa-f]{2})\.sn8encode5)");
+  std::vector<FirmwareImage> images;
+  for (const auto& entry : std::filesystem::directory_iterator(OPEN_BLOOD_FIRMWARE_DIRECTORY)) {
+    std::smatch match;
+    const auto filename = entry.path().filename().string();
+    if (!std::regex_match(filename, match, name)) {
+      continue;
+    }
+    images.push_back({
+        .path = entry.path(),
+        .usage = static_cast<u16>(std::stoul(match[1].str(), nullptr, 16) + std::stoul(match[2].str())),
+        .version = static_cast<u8>(std::stoul(match[3].str(), nullptr, 16)),
+    });
+  }
+  std::ranges::sort(images, {}, &FirmwareImage::path);
+  return images;
+}
+
+// A mouse of any wired family: the factory flash of its WorkShop image and the identity and
+// record addresses that the image's handlers report.
+std::optional<Session> familySession(const FirmwareImage& image) {
+  std::ifstream file(image.path, std::ios::binary);
+  const std::vector<char> contents{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+  auto flash = decodeSn8Image(std::as_bytes(std::span{contents}), image.path.filename().string());
+  const u16 family = image.usage & 0xfffc;
+  const auto* profile = bundledDeviceCatalog().resolve(0x09da, 0x0001, 0xff00, HidIdentity{image.usage, family, image.version});
+  if (!profile) {
+    return std::nullopt;
+  }
+  const auto* layout = profile->findFlashLayout(family, image.usage, image.version);
+  if (!layout) {
+    ADD_FAILURE() << image.path.filename() << " has no layout";
+    return std::nullopt;
+  }
+  storeLittleEndianWord(flash, savedBrightnessWord(*layout) * kFlashWordSize, 3);
+  const VirtualIdentity identity{
+      .usage = image.usage,
+      .version = image.version,
+      .family = family,
+      .addresses = {layout->cpi.custom, layout->buttons.custom, layout->settings, layout->cpi.factory, 0, layout->buttons.factory},
+  };
+  return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), 0x0001, 0xff00};
+}
+
+// Every wired family that WorkShop accepts reads its settings through the shared code. CPI values
+// are known for the BC3332-A sensor, which the A70 uses; other sensors report unknown values.
+TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
+  usize checked = 0;
+  for (const auto& image : firmwareImages()) {
+    auto session = familySession(image);
+    if (!session) {
+      continue;
+    }
+    ++checked;
+    SCOPED_TRACE(image.path.filename().string());
+    auto& [mouse, device, profile] = *session;
+    const auto cpi = device->readSavedCpiProfile(*profile, {});
+    EXPECT_EQ(cpi.source, CpiProfileSource::factory);
+    if (image.path.filename().string().contains("_P3332A_")) {
+      for (const auto& preset : cpi.factory.presets) {
+        EXPECT_TRUE(preset.cpi) << std::format("code 0x{:04x}", preset.code);
+      }
+    }
+    EXPECT_NO_THROW(static_cast<void>(device->readSavedKeyResponse(*profile, {})));
+    EXPECT_NO_THROW(static_cast<void>(device->readLighting(*profile, {})));
+    EXPECT_NO_THROW(static_cast<void>(device->readButtonAssignments(*profile, std::nullopt, {})));
+    EXPECT_NO_THROW(device->saveBrightness(*profile, 1, {}));
+    EXPECT_EQ(mouse->word(mouse->brightnessWord()), 1u);
+  }
+  // All 252 images but the four of family 02dc, which WorkShop's family check does not accept.
+  EXPECT_EQ(checked, 248u);
 }
 
 }  // namespace
