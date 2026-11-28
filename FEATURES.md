@@ -16,6 +16,10 @@ toward unchecked items.
   `ff32:04ec` and firmware `0x13`.
 - [x] **Read raw button slot data.** `bloody button-slots` shows 16 raw
   slot values. The output matched the C prototype on the physical A70.
+- [x] **Run the A70 firmware in an SN8F22E88B research model.** All four
+  variants pass simulated USB enumeration, HID descriptor reads, and
+  checks of the `07 1f` and `07 05` replies.
+  [Firmware emulation](research/workshop/README.md#run-a70-firmware-in-the-sn8f22e88b-model)
 
 ## Other wired Bloody mice
 
