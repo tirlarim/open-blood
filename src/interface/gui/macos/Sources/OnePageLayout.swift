@@ -280,22 +280,40 @@ struct OnePageLayout: View {
         }
     }
 
+    // A plain menu whose label is the assignment buttons' bordered look, so both fill the column
+    // and the whole label opens the menu. A menu picker or a bordered menu keeps its title's width.
     private func clickActionPicker(_ input: String) -> some View {
         let current = settings.draft.clickActions[input] ?? .unknown
-        return Picker("Action for \(input)", selection: Binding {
-            settings.draft.clickActions[input] ?? .unknown
-        } set: { action in
-            settings.draft.clickActions[input] = action
-        }) {
-            if !ClickAction.editable.contains(current) { Text(current.title).tag(current) }
-            ForEach(ClickAction.editable) { action in
-                Text(action.title).tag(action)
+        let choices = ClickAction.editable.contains(current) ? ClickAction.editable : [current] + ClickAction.editable
+        return Menu {
+            ForEach(choices) { action in
+                Toggle(action.title, isOn: Binding {
+                    current == action
+                } set: { selected in
+                    if selected { settings.draft.clickActions[input] = action }
+                })
             }
+        } label: {
+            Button {} label: {
+                HStack(spacing: 6) {
+                    Text(current.title).font(.system(size: 12)).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(OnePagePalette.secondaryText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.bordered)
+            .allowsHitTesting(false)
+            .contentShape(Rectangle())
         }
-        .labelsHidden()
-        .pickerStyle(.menu)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
         .controlSize(.small)
-        .fixedSize()
+        .accessibilityLabel("Action for \(input)")
+        .accessibilityValue(Text(current.title))
     }
 
     private var buttonAssignmentPreset: Int? {

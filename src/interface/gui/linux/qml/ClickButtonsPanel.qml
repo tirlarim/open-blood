@@ -57,10 +57,9 @@ Panel {
                         }
                         DropDown {
                             visible: inputRow.clickMode && inputRow.modelData !== "1"
-                            // Shrinks with the column, so narrow windows keep the card's edge.
+                            // As wide as the assignment buttons, and shrinks with the column.
                             Layout.fillWidth: true
                             Layout.minimumWidth: 80
-                            Layout.maximumWidth: 160
                             text: Catalog.clickActionTitle(inputRow.clickAction)
                             Accessible.name: "Action for " + inputRow.modelData
                             choices: Catalog.clickActionChoices(inputRow.clickAction).map(choice => ({
@@ -76,10 +75,6 @@ Panel {
                             color: Theme.text
                             font { pixelSize: 13; weight: Font.Medium }
                             elide: Text.ElideRight
-                        }
-                        Item {
-                            visible: inputRow.clickMode && inputRow.modelData !== "1"
-                            Layout.fillWidth: true
                         }
                     }
                 }
