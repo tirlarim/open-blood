@@ -64,7 +64,7 @@ Item {
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">`
                 + `<path d="${path}" fill="none" stroke="${stroke}" stroke-opacity="${c.a}" stroke-width="${icon.lineWidth}"`
                 + ` stroke-linecap="round" stroke-linejoin="round"/></svg>`
-            return "data:image/svg+xml;base64," + Qt.btoa(svg)
+            return Theme.svgSource(svg)
         }
     }
 }

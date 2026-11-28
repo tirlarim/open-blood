@@ -23,7 +23,7 @@ Popup {
             spacing: 4
             Image {
                 Layout.alignment: Qt.AlignHCenter
-                source: "qrc:/qt/qml/OpenBlood/AppIcon.svg"
+                source: "image://svg/resource/qt/qml/OpenBlood/AppIcon.svg"
                 sourceSize: Qt.size(64, 64)
             }
             Text { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6; text: "OpenBlood"; color: Theme.text; font { pixelSize: 22; weight: Font.DemiBold } }

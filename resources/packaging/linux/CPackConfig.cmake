@@ -31,8 +31,9 @@ set(CPACK_THREADS 0)
 set(scripts "${CMAKE_CURRENT_LIST_DIR}")
 string(REGEX MATCH "^[0-9]+\\.[0-9]+" qt_minor "${OPEN_BLOOD_QT_VERSION}")
 
-# Debian and Ubuntu. dpkg-shlibdeps adds the shared libraries; the QML modules and the
-# SVG image plugin load at run time, so they are listed here.
+# Debian and Ubuntu. dpkg-shlibdeps adds the shared libraries, Qt SVG among them, which
+# draws the icons without the SVG image plugin; the QML modules load at run time, so
+# they are listed here.
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_RELEASE "${OPEN_BLOOD_RELEASE}")
 set(CPACK_DEBIAN_PACKAGE_SECTION utils)
@@ -40,17 +41,17 @@ set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "qml6-module-qtquick (>= ${qt_minor}), qml6-module-qtquick-controls, \
 qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, \
-qml6-module-qtqml-workerscript, qt6-svg-plugins")
+qml6-module-qtqml-workerscript")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${scripts}/postinst" "${scripts}/postrm")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
 
-# Fedora. Automatic requirements cover the shared libraries.
+# Fedora. Automatic requirements cover the shared libraries, Qt SVG among them.
 set(CPACK_RPM_FILE_NAME RPM-DEFAULT)
 set(CPACK_RPM_PACKAGE_RELEASE "${OPEN_BLOOD_RELEASE}")
 set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
 set(CPACK_RPM_PACKAGE_GROUP "Applications/System")
 set(CPACK_RPM_CHANGELOG_FILE "${OPEN_BLOOD_RPM_CHANGELOG}")
-set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative >= ${qt_minor}, qt6-qtsvg")
+set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative >= ${qt_minor}")
 set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${scripts}/postinst")
 set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${scripts}/postrm")
 # The filesystem, systemd, dbus, and hicolor packages own these directories.

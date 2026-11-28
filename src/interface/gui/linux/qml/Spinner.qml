@@ -12,7 +12,7 @@ Item {
     Image {
         anchors.fill: parent
         sourceSize: Qt.size(Math.ceil(spinner.width * Screen.devicePixelRatio), Math.ceil(spinner.height * Screen.devicePixelRatio))
-        source: "data:image/svg+xml;base64," + Qt.btoa(
+        source: Theme.svgSource(
             `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">`
             + `<circle cx="9" cy="9" r="7" fill="none" stroke="${Theme.track}" stroke-width="2.5"/>`
             + `<path d="M9 2 A7 7 0 0 1 15.9 7.8" fill="none" stroke="${Theme.accent}" stroke-width="2.5" stroke-linecap="round"/></svg>`)

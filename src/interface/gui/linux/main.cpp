@@ -3,12 +3,12 @@
 #include "BuildInfo.h"
 #include "ScreenRenderer.h"
 #include "ServiceClient.h"
+#include "SvgImageProvider.h"
 #include <QCommandLineParser>
 #include <QDate>
 #include <QFile>
 #include <QJsonDocument>
 #include <QGuiApplication>
-#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
   QGuiApplication::setApplicationName(u"OpenBlood"_s);
   QGuiApplication::setApplicationVersion(QString::fromLatin1(OPEN_BLOOD_VERSION));
   QGuiApplication::setDesktopFileName(QString::fromLatin1(OPEN_BLOOD_APP_ID));
-  QGuiApplication::setWindowIcon(QIcon(u":/qt/qml/OpenBlood/AppIcon.svg"_s));
+  QGuiApplication::setWindowIcon(ob::gui::svgIcon(u":/qt/qml/OpenBlood/AppIcon.svg"_s));
   QQuickStyle::setStyle(u"Basic"_s);
   // The window is always dark, like the macOS app, so its Wayland decorations are too.
   QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
@@ -59,6 +59,7 @@ int main(int argc, char* argv[]) {
   }
 
   QQmlApplicationEngine engine;
+  engine.addImageProvider(u"svg"_s, new ob::gui::SvgImageProvider);
   engine.setInitialProperties({
       {u"buildNumber"_s, QString::fromLatin1(OPEN_BLOOD_BUILD_NUMBER)},
       {u"buildDate"_s, QDate::fromString(QString::fromLatin1(OPEN_BLOOD_BUILD_DATE), Qt::ISODate)},

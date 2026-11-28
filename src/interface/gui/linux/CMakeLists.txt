@@ -40,6 +40,7 @@ qt_add_qml_module(open_blood_gui
       DeviceSettings.cpp DeviceSettings.h
       ScreenRenderer.cpp ScreenRenderer.h
       ServiceClient.cpp ServiceClient.h
+      SvgImageProvider.cpp SvgImageProvider.h
     QML_FILES ${qml_files}
     RESOURCES "${app_icon}" "${udev_rule}"
 )
@@ -69,6 +70,12 @@ if(BUILD_TESTING)
   target_link_libraries(open_blood_gui_tests PRIVATE Qt6::Qml Qt6::Test)
   set_target_properties(open_blood_gui_tests PROPERTIES QT_QML_MODULE_NO_IMPORT_SCAN TRUE)
   add_test(NAME open_blood_gui_tests COMMAND open_blood_gui_tests)
+
+  qt_add_executable(open_blood_gui_svg_tests tests/SvgImageProviderTest.cpp SvgImageProvider.cpp)
+  target_include_directories(open_blood_gui_svg_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  target_compile_options(open_blood_gui_svg_tests PRIVATE ${warnings})
+  target_link_libraries(open_blood_gui_svg_tests PRIVATE Qt6::Quick Qt6::Svg Qt6::Test)
+  add_test(NAME open_blood_gui_svg_tests COMMAND open_blood_gui_svg_tests)
 endif()
 
 install(TARGETS open_blood_gui RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")

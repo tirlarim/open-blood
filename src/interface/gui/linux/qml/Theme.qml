@@ -22,4 +22,10 @@ QtObject {
     function number(value) {
         return Number(value).toLocaleString(Qt.locale(), "f", 0)
     }
+
+    // An image://svg URL for SVG markup. The provider draws it with the Qt SVG library, so
+    // no SVG image plugin is needed. The markup goes in base64url, which a URL path keeps.
+    function svgSource(markup) {
+        return "image://svg/data/" + Qt.btoa(markup).replace(/\+/g, "-").replace(/\//g, "_")
+    }
 }
