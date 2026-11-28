@@ -47,6 +47,17 @@ class DeviceSettingsTest : public QObject {
   Q_OBJECT
 
 private slots:
+  void limitsCpiAndRatesToTheMouse() {
+    auto readback = fullKeyReadback();
+    QCOMPARE(DeviceSettings(readback).cpiMax(), 12000);
+    QCOMPARE(DeviceSettings(readback).reportingRates().size(), 5);
+    readback.cpi->insert(u"maxCpi"_s, 3200);
+    readback.rate->insert(u"maxHz"_s, 1000);
+    const DeviceSettings settings(readback);
+    QCOMPARE(settings.cpiMax(), 3200);
+    QCOMPARE(settings.reportingRates(), (QVariantList{125, 250, 500, 1000}));
+  }
+
   void readsTheDraftWithoutEdits() {
     const DeviceSettings settings(fullKeyReadback());
     QVERIFY(!settings.hasChanges());
