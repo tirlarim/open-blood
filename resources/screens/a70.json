@@ -1,0 +1,624 @@
+{
+  "comment": "Sample service replies for rendering the GUI screens without a mouse. Each screen overrides the base replies.",
+  "replies": {
+    "service.info": {
+      "version": 1,
+      "result": {
+        "limits": {
+          "brightness": {
+            "max": 3,
+            "min": 0
+          },
+          "buttonDelayMs": {
+            "max": 16,
+            "min": 0
+          },
+          "calibrationLevel": {
+            "max": 16,
+            "min": 1
+          },
+          "cpi": {
+            "max": 16000,
+            "min": 100,
+            "step": 100
+          },
+          "lightingEffects": [
+            {
+              "id": "lights-off",
+              "label": "Lights Off"
+            },
+            {
+              "id": "neon-glare",
+              "label": "Neon Glare System"
+            },
+            {
+              "id": "constant",
+              "label": "Constant Light"
+            },
+            {
+              "id": "breathing",
+              "label": "Breathing"
+            }
+          ],
+          "reportingRates": [
+            125,
+            250,
+            500,
+            1000,
+            2000
+          ]
+        },
+        "protocolVersion": 1
+      }
+    },
+    "devices.scan": {
+      "version": 1,
+      "result": {
+        "devices": [
+          {
+            "connectionId": "1",
+            "detail": "",
+            "identity": {
+              "configurationPage": 65330,
+              "configurationUsage": 1260,
+              "firmwareFamily": 1260,
+              "firmwareVersion": 19,
+              "mode": "key",
+              "modelId": "a70",
+              "modelName": "A70"
+            },
+            "locationId": 1179648,
+            "productId": 21877,
+            "state": "ready",
+            "usbProduct": "Bloody A Series",
+            "vendorId": 2522
+          }
+        ],
+        "inputMonitoringGranted": true
+      }
+    },
+    "cpi.get": {
+      "version": 1,
+      "result": {
+        "activePreset": 2,
+        "custom": {
+          "enabledCount": 5,
+          "presets": [
+            {
+              "axes": {
+                "x": 1000,
+                "y": 1000
+              },
+              "enabled": true,
+              "number": 1
+            },
+            {
+              "axes": {
+                "x": 1200,
+                "y": 1200
+              },
+              "enabled": true,
+              "number": 2
+            },
+            {
+              "axes": {
+                "x": 1600,
+                "y": 1600
+              },
+              "enabled": true,
+              "number": 3
+            },
+            {
+              "axes": {
+                "x": 2000,
+                "y": 2000
+              },
+              "enabled": true,
+              "number": 4
+            },
+            {
+              "axes": {
+                "x": 3200,
+                "y": 3200
+              },
+              "enabled": true,
+              "number": 5
+            }
+          ],
+          "startupPreset": 1
+        },
+        "factory": {
+          "enabledCount": null,
+          "presets": [
+            {
+              "axes": {
+                "x": 1000,
+                "y": 1000
+              },
+              "enabled": null,
+              "number": 1
+            },
+            {
+              "axes": {
+                "x": 1200,
+                "y": 1200
+              },
+              "enabled": null,
+              "number": 2
+            },
+            {
+              "axes": {
+                "x": 1600,
+                "y": 1600
+              },
+              "enabled": null,
+              "number": 3
+            },
+            {
+              "axes": {
+                "x": 2000,
+                "y": 2000
+              },
+              "enabled": null,
+              "number": 4
+            },
+            {
+              "axes": {
+                "x": 3200,
+                "y": 3200
+              },
+              "enabled": null,
+              "number": 5
+            }
+          ],
+          "startupPreset": 1
+        },
+        "maxCpi": 12000,
+        "override": false,
+        "source": "custom"
+      }
+    },
+    "reportingRate.get": {
+      "version": 1,
+      "result": {
+        "activeHz": 1000,
+        "savedHz": 1000,
+        "maxHz": 2000
+      }
+    },
+    "buttonDelay.get": {
+      "version": 1,
+      "result": {
+        "milliseconds": 2,
+        "custom": true
+      }
+    },
+    "calibration.get": {
+      "version": 1,
+      "result": {
+        "active": {
+          "level": 4,
+          "manual": true
+        },
+        "saved": {
+          "level": 4,
+          "manual": true
+        }
+      }
+    },
+    "lighting.get": {
+      "version": 1,
+      "result": {
+        "activeBrightness": 3,
+        "savedBrightness": 3,
+        "savedEffect": "neon-glare"
+      }
+    },
+    "buttons.get": {
+      "version": 1,
+      "result": {
+        "preset": 1,
+        "custom": true,
+        "inputs": {
+          "left": {
+            "label": "Mouse left",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "right": {
+            "label": "Mouse right",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "middle": {
+            "label": "Mouse middle",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "forward": {
+            "label": "Mouse forward",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "back": {
+            "label": "Keyboard tab",
+            "keyboardUsage": 43,
+            "cpiAction": null
+          },
+          "scroll-up": {
+            "label": "Scroll Up",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "scroll-down": {
+            "label": "Scroll Down",
+            "keyboardUsage": null,
+            "cpiAction": null
+          },
+          "1": {
+            "label": "CPI+",
+            "keyboardUsage": null,
+            "cpiAction": "up"
+          },
+          "n": {
+            "label": "CPI-",
+            "keyboardUsage": null,
+            "cpiAction": "down"
+          },
+          "3": {
+            "label": "Profile switch",
+            "keyboardUsage": null,
+            "cpiAction": null
+          }
+        }
+      }
+    },
+    "buttons.presets": {
+      "version": 1,
+      "result": {
+        "active": 1,
+        "enabledCount": 3,
+        "storedCount": 5
+      }
+    },
+    "buttons.trigger": {
+      "version": 1,
+      "result": {
+        "input": "3"
+      }
+    },
+    "firmware.catalog": {
+      "version": 1,
+      "result": {
+        "images": [
+          {
+            "filename": "A60cir_P3332A_4EC_0_13.sn8encode5",
+            "mode": "key",
+            "modelId": "a70",
+            "modelName": "A70",
+            "version": 19
+          },
+          {
+            "filename": "A60cir_P3332A_4EC_3_13.sn8encode5",
+            "mode": "click",
+            "modelId": "a70",
+            "modelName": "A70",
+            "version": 19
+          }
+        ]
+      }
+    },
+    "bootloader.identify": {
+      "version": 1,
+      "result": {
+        "modelId": "a70"
+      }
+    }
+  },
+  "screens": [
+    {
+      "id": "full-key",
+      "description": "Full Key Programming settings"
+    },
+    {
+      "id": "full-key-narrow",
+      "layout": "narrow",
+      "description": "The same settings in a narrow window"
+    },
+    {
+      "id": "left-click",
+      "description": "Left Click Programming settings",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [
+              {
+                "connectionId": "1",
+                "detail": "",
+                "identity": {
+                  "configurationPage": 65330,
+                  "configurationUsage": 1263,
+                  "firmwareFamily": 1260,
+                  "firmwareVersion": 19,
+                  "mode": "click",
+                  "modelId": "a70",
+                  "modelName": "A70"
+                },
+                "locationId": 1179648,
+                "productId": 21877,
+                "state": "ready",
+                "usbProduct": "Bloody A Series",
+                "vendorId": 2522
+              }
+            ],
+            "inputMonitoringGranted": true
+          }
+        },
+        "buttons.get": {
+          "version": 1,
+          "result": {
+            "custom": true,
+            "inputs": {
+              "1": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Click mode 1"
+              },
+              "3": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Click mode 3"
+              },
+              "back": {
+                "cpiAction": null,
+                "keyboardUsage": 43,
+                "label": "Keyboard tab"
+              },
+              "forward": {
+                "label": "Mouse forward",
+                "keyboardUsage": null,
+                "cpiAction": null
+              },
+              "left": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Mouse left"
+              },
+              "middle": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Mouse middle"
+              },
+              "n": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Click mode N"
+              },
+              "right": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Mouse right"
+              },
+              "scroll-down": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Scroll Down"
+              },
+              "scroll-up": {
+                "cpiAction": null,
+                "keyboardUsage": null,
+                "label": "Scroll Up"
+              }
+            },
+            "preset": 1
+          }
+        },
+        "click.get": {
+          "version": 1,
+          "result": {
+            "custom": {
+              "assignments": {
+                "3": "triple-hit",
+                "N": "double-hit"
+              },
+              "enabled": true,
+              "swapped": false
+            },
+            "factory": {
+              "3": "triple-hit",
+              "N": "double-hit"
+            }
+          }
+        },
+        "buttons.presets": {
+          "version": 1,
+          "error": {
+            "code": "device-error",
+            "message": "Button profile is not supported in Left Click Programming."
+          }
+        },
+        "buttons.trigger": {
+          "version": 1,
+          "error": {
+            "code": "device-error",
+            "message": "Button profile is not supported in Left Click Programming."
+          }
+        }
+      }
+    },
+    {
+      "id": "assign-button",
+      "dialog": {
+        "kind": "assign",
+        "input": "back"
+      },
+      "description": "Assigning an action to the Back button"
+    },
+    {
+      "id": "switch-mode",
+      "dialog": {
+        "kind": "switch-mode"
+      },
+      "description": "Confirming a switch to Left Click Programming"
+    },
+    {
+      "id": "auto-calibration",
+      "dialog": {
+        "kind": "calibrate"
+      },
+      "description": "Measuring the calibration level"
+    },
+    {
+      "id": "no-mouse",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [],
+            "inputMonitoringGranted": true
+          }
+        }
+      },
+      "description": "No supported mouse connected"
+    },
+    {
+      "id": "multiple-mice",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [
+              {
+                "connectionId": "1",
+                "detail": "",
+                "identity": {
+                  "configurationPage": 65330,
+                  "configurationUsage": 1260,
+                  "firmwareFamily": 1260,
+                  "firmwareVersion": 19,
+                  "mode": "key",
+                  "modelId": "a70",
+                  "modelName": "A70"
+                },
+                "locationId": 1179648,
+                "productId": 21877,
+                "state": "ready",
+                "usbProduct": "Bloody A Series",
+                "vendorId": 2522
+              },
+              {
+                "connectionId": "2",
+                "detail": "",
+                "identity": {
+                  "configurationPage": 65330,
+                  "configurationUsage": 1260,
+                  "firmwareFamily": 1260,
+                  "firmwareVersion": 19,
+                  "mode": "key",
+                  "modelId": "a70",
+                  "modelName": "A70"
+                },
+                "locationId": 2228224,
+                "productId": 21877,
+                "state": "ready",
+                "usbProduct": "Bloody A Series",
+                "vendorId": 2522
+              }
+            ],
+            "inputMonitoringGranted": true
+          }
+        }
+      },
+      "description": "Two mice connected"
+    },
+    {
+      "id": "bootloader",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [
+              {
+                "connectionId": "1",
+                "detail": "Bootloader USB ID detected.",
+                "identity": null,
+                "locationId": 1179648,
+                "productId": 53282,
+                "state": "bootloader",
+                "usbProduct": "",
+                "vendorId": 2522
+              }
+            ],
+            "inputMonitoringGranted": true
+          }
+        }
+      },
+      "description": "Firmware recovery for a mouse in its bootloader"
+    },
+    {
+      "id": "restore-firmware",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [
+              {
+                "connectionId": "1",
+                "detail": "Bootloader USB ID detected.",
+                "identity": null,
+                "locationId": 1179648,
+                "productId": 53282,
+                "state": "bootloader",
+                "usbProduct": "",
+                "vendorId": 2522
+              }
+            ],
+            "inputMonitoringGranted": true
+          }
+        }
+      },
+      "dialog": {
+        "kind": "recover"
+      },
+      "description": "Confirming firmware recovery"
+    },
+    {
+      "id": "unknown-bootloader",
+      "replies": {
+        "devices.scan": {
+          "version": 1,
+          "result": {
+            "devices": [
+              {
+                "connectionId": "1",
+                "detail": "Bootloader USB ID detected.",
+                "identity": null,
+                "locationId": 1179648,
+                "productId": 53282,
+                "state": "bootloader",
+                "usbProduct": "",
+                "vendorId": 2522
+              }
+            ],
+            "inputMonitoringGranted": true
+          }
+        },
+        "bootloader.identify": {
+          "version": 1,
+          "result": {
+            "modelId": null
+          }
+        }
+      },
+      "description": "A bootloader without a verified model"
+    },
+    {
+      "id": "about",
+      "dialog": {
+        "kind": "about"
+      },
+      "description": "The About window"
+    }
+  ]
+}

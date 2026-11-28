@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import OpenBloodXPCProtocol
 
@@ -14,6 +15,15 @@ struct CoreCommand {
 @MainActor
 final class CoreClient {
     private var connection: NSXPCConnection?
+    // Responses by method name that replace the service, for rendering screens without a mouse.
+    private let sampleReplies: [String: Any]?
+
+    init(sampleReplies: [String: Any]? = nil) {
+        self.sampleReplies = sampleReplies
+    }
+
+    // Input Monitoring gates HID access on macOS. Sample replies need no access.
+    var inputAccessGranted: Bool { sampleReplies != nil || CGPreflightListenEventAccess() }
 
     func reconnect() {
         connection?.invalidate()
@@ -21,13 +31,36 @@ final class CoreClient {
     }
 
     func request<Result: Decodable>(_ command: CoreCommand) async throws -> Result {
+        let response = if let sampleReplies {
+            try sampleReply(command, from: sampleReplies)
+        } else {
+            try await send(command)
+        }
+        let reply = try JSONDecoder().decode(CoreResponse<Result>.self, from: response)
+        guard reply.version == 1 else { throw CoreClientError.invalidReply }
+        if let failure = reply.error { throw failure }
+        guard let result = reply.result else { throw CoreClientError.invalidReply }
+        return result
+    }
+
+    func execute(_ command: CoreCommand) async throws {
+        let _: Acknowledgement = try await request(command)
+    }
+
+    private func sampleReply(_ command: CoreCommand, from replies: [String: Any]) throws -> Data {
+        guard let reply = replies[command.method] else {
+            throw ServiceError(code: "unknown-method", message: "No sample reply for \(command.method).")
+        }
+        return try JSONSerialization.data(withJSONObject: reply)
+    }
+
+    private func send(_ command: CoreCommand) async throws -> Data {
         let payload = try JSONSerialization.data(withJSONObject: [
             "version": 1, "method": command.method, "params": command.params
         ])
         let connection = activeConnection()
-        let response: Data
         do {
-            response = try await withCheckedThrowingContinuation { continuation in
+            return try await withCheckedThrowingContinuation { continuation in
                 let remote = connection.remoteObjectProxyWithErrorHandler { @Sendable error in
                     continuation.resume(throwing: error)
                 }
@@ -41,16 +74,6 @@ final class CoreClient {
             if self.connection === connection { reconnect() }
             throw error
         }
-
-        let reply = try JSONDecoder().decode(CoreResponse<Result>.self, from: response)
-        guard reply.version == 1 else { throw CoreClientError.invalidReply }
-        if let failure = reply.error { throw failure }
-        guard let result = reply.result else { throw CoreClientError.invalidReply }
-        return result
-    }
-
-    func execute(_ command: CoreCommand) async throws {
-        let _: Acknowledgement = try await request(command)
     }
 
     private func activeConnection() -> NSXPCConnection {

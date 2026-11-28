@@ -34,6 +34,13 @@ after a few seconds and quits. It does not depend on screen capture, which
 shows black windows in some virtual machines. See
 [Known issues](../../../../README.md#windows-apps-draw-black-windows-in-a-virtual-machine).
 
+`OpenBlood.exe --render <screens.json> <directory>` draws every screen of a
+sample file into PNGs at the display scale and quits. The sample service
+replies in [`resources/screens`](../../../../resources/screens/a70.json)
+stand in for the service, so no mouse is needed. The images show the
+content below the title bar, with dialogs open over it. Run it in the
+desktop session, like `--snapshot`.
+
 ## Structure
 
 | File | Role |

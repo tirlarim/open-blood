@@ -3,6 +3,8 @@
 #include <QDBusError>
 #include <QDBusMessage>
 #include <QJsonDocument>
+#include <QMutex>
+#include <QMutexLocker>
 
 namespace ob::gui {
 
@@ -35,9 +37,40 @@ ServiceFailure invalidReply() {
   return ServiceFailure({u"invalid-reply"_s, u"The OpenBlood service returned an invalid reply."_s});
 }
 
+QMutex sampleMutex;
+std::optional<QJsonObject> sampleReplies;
+
+QJsonObject resultOf(const QJsonDocument& document) {
+  if (!document.isObject() || document[u"version"].toInt() != 1) {
+    throw invalidReply();
+  }
+  if (const auto error = document[u"error"]; error.isObject()) {
+    throw ServiceFailure({error[u"code"].toString(), error[u"message"].toString()});
+  }
+  if (!document[u"result"].isObject()) {
+    throw invalidReply();
+  }
+  return document[u"result"].toObject();
+}
+
 }  // namespace
 
+void ServiceClient::setSampleReplies(std::optional<QJsonObject> replies) {
+  const QMutexLocker lock(&sampleMutex);
+  sampleReplies = std::move(replies);
+}
+
 QJsonObject ServiceClient::request(const QString& method, const QJsonObject& params) {
+  {
+    const QMutexLocker lock(&sampleMutex);
+    if (sampleReplies) {
+      const auto reply = sampleReplies->value(method);
+      if (!reply.isObject()) {
+        throw ServiceFailure({u"unknown-method"_s, u"No sample reply for %1."_s.arg(method)});
+      }
+      return resultOf(QJsonDocument(reply.toObject()));
+    }
+  }
   QJsonObject request{{u"version"_s, 1}, {u"method"_s, method}};
   if (!params.isEmpty()) {
     request[u"params"_s] = params;
@@ -53,17 +86,7 @@ QJsonObject ServiceClient::request(const QString& method, const QJsonObject& par
   if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().size() != 1) {
     throw invalidReply();
   }
-  const auto document = QJsonDocument::fromJson(reply.arguments().front().toString().toUtf8());
-  if (!document.isObject() || document[u"version"].toInt() != 1) {
-    throw invalidReply();
-  }
-  if (const auto error = document[u"error"]; error.isObject()) {
-    throw ServiceFailure({error[u"code"].toString(), error[u"message"].toString()});
-  }
-  if (!document[u"result"].isObject()) {
-    throw invalidReply();
-  }
-  return document[u"result"].toObject();
+  return resultOf(QJsonDocument::fromJson(reply.arguments().front().toString().toUtf8()));
 }
 
 }  // namespace ob::gui

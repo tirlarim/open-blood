@@ -26,6 +26,7 @@ add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/OnePageLayout.swift
     Sources/RecoveryPreview.swift
     Sources/ResolutionControls.swift
+    Sources/ScreenRenderer.swift
     ${asset_files}
 )
 set_target_properties(open_blood_gui PROPERTIES

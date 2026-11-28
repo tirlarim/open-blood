@@ -37,6 +37,16 @@ the .deb and .rpm.
 `--window-size 760x800` opens the window at another size, for example to
 check the one-column layout.
 
+`--render <screens.json> <directory>` draws every screen of a sample file
+into PNGs from the sample service replies, so neither the service nor a
+mouse is needed. The page fills the image without the title bar, and
+dialogs open over it. For 2x images without a display:
+
+```sh
+QT_SCALE_FACTOR=2 ./cmake-build-gui-linux/open-blood -platform offscreen \
+  --render resources/screens/a70.json /tmp/openblood-linux
+```
+
 ## Using the app
 
 The app reads the mouse when it starts and rescans every two seconds while

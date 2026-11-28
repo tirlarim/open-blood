@@ -8,6 +8,31 @@ ApplicationWindow {
 
     property string buildNumber
     property date buildDate
+    // Set by --render: the page fills the window without the title bar.
+    property bool rendering: false
+
+    // Opens the dialog of a rendered sample screen; see ScreenRenderer.
+    function showSample(dialog) {
+        const settings = controller.settings
+        if (dialog.kind === "assign") {
+            assignmentDialog.edit(dialog.input, settings.usesButtonPresets ? settings.buttonPreset : 0, settings.assignment(dialog.input))
+        } else if (dialog.kind === "switch-mode") {
+            const image = controller.firmwareImages.find(image => !image.current)
+            if (image)
+                modeDialog.ask(image.index)
+        } else if (dialog.kind === "calibrate") {
+            calibrationDialog.begin()
+        } else if (dialog.kind === "recover") {
+            recoveryDialog.ask(recoveryDetails.selected)
+        } else if (dialog.kind === "about") {
+            aboutDialog.open()
+        }
+    }
+
+    function closeSamples() {
+        for (const dialog of [assignmentDialog, modeDialog, recoveryDialog, calibrationDialog, messageDialog, aboutDialog, appMenu])
+            dialog.close()
+    }
 
     width: 1100
     height: 700
@@ -42,10 +67,11 @@ ApplicationWindow {
         id: titleBar
         anchors { left: parent.left; right: parent.right; top: parent.top }
         window: window
+        visible: !window.rendering
     }
 
     Item {
-        anchors { left: parent.left; right: parent.right; top: titleBar.bottom; bottom: parent.bottom }
+        anchors { left: parent.left; right: parent.right; top: window.rendering ? parent.top : titleBar.bottom; bottom: parent.bottom }
 
         SettingsPage {
             anchors.fill: parent

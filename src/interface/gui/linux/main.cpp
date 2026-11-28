@@ -1,8 +1,12 @@
 // OpenBlood for Linux: a Qt Quick window over the D-Bus service.
 
 #include "BuildInfo.h"
+#include "ScreenRenderer.h"
+#include "ServiceClient.h"
 #include <QCommandLineParser>
 #include <QDate>
+#include <QFile>
+#include <QJsonDocument>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
@@ -36,8 +40,23 @@ int main(int argc, char* argv[]) {
   const QCommandLineOption screenshot(u"screenshot"_s, u"Save the window to <file> after <seconds>, then quit."_s, u"file"_s);
   const QCommandLineOption delay(u"screenshot-delay"_s, u"Seconds before --screenshot (default 5)."_s, u"seconds"_s, u"5"_s);
   const QCommandLineOption size(u"window-size"_s, u"Open the window at <width>x<height> points."_s, u"size"_s);
-  parser.addOptions({screenshot, delay, size});
+  const QCommandLineOption render(u"render"_s, u"Draw each screen of the sample <file> into PNGs in <directory>, then quit."_s, u"file"_s);
+  parser.addOptions({screenshot, delay, size, render});
+  parser.addPositionalArgument(u"directory"_s, u"Output directory for --render."_s, u"[directory]"_s);
   parser.process(app);
+
+  // --render reads sample replies from the start, so the window never calls the service.
+  QJsonObject renderSample;
+  if (parser.isSet(render)) {
+    QFile file(parser.value(render));
+    const auto sample = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()) : QJsonDocument();
+    if (!sample.isObject() || parser.positionalArguments().size() != 1) {
+      qCritical("--render needs a sample file and an output directory.");
+      return 2;
+    }
+    renderSample = sample.object();
+    ob::gui::ServiceClient::setSampleReplies(renderSample[u"replies"_s].toObject());
+  }
 
   QQmlApplicationEngine engine;
   engine.setInitialProperties({
@@ -58,6 +77,11 @@ int main(int argc, char* argv[]) {
       const bool saved = window && window->grabWindow().save(path);
       QCoreApplication::exit(saved ? 0 : 1);
     });
+  }
+  // Documentation renders of every screen from sample service replies, without a mouse.
+  if (parser.isSet(render) && window) {
+    auto* renderer = new ob::gui::ScreenRenderer(window, renderSample, parser.positionalArguments().front());
+    QTimer::singleShot(0, renderer, &ob::gui::ScreenRenderer::start);
   }
   return app.exec();
 }

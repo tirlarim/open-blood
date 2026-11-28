@@ -1,9 +1,11 @@
 using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using OpenBlood.Model;
+using OpenBlood.Service;
 using OpenBlood.Views;
 using Windows.Graphics;
 
@@ -56,11 +58,25 @@ public sealed partial class MainWindow : Window
             }
         };
         UpdateScreen();
+
+        // --render <screens.json> <directory> draws every screen of a sample file
+        // (resources/screens) into PNGs from sample service replies, without a mouse.
+        var arguments = Environment.GetCommandLineArgs();
+        var render = Array.IndexOf(arguments, "--render");
+        if (render >= 0 && render + 2 < arguments.Length
+            && JsonNode.Parse(File.ReadAllText(arguments[render + 1])) is JsonObject sample)
+        {
+            ServiceClient.SampleReplies = sample["replies"] as JsonObject;
+            Root.Loaded += async (_, _) =>
+            {
+                await RenderScreens(sample, arguments[render + 2]);
+                Application.Current.Exit();
+            };
+        }
         _controller.Refresh();
 
         // --snapshot <file> [seconds] draws the window's XAML into a PNG and quits, for
         // documentation and checks in virtual machines where screen capture is unreliable.
-        var arguments = Environment.GetCommandLineArgs();
         var snapshot = Array.IndexOf(arguments, "--snapshot");
         if (snapshot >= 0 && snapshot + 1 < arguments.Length)
         {
@@ -68,18 +84,73 @@ public sealed partial class MainWindow : Window
             Root.Loaded += async (_, _) =>
             {
                 await Task.Delay(TimeSpan.FromSeconds(delay));
-                await SaveSnapshot(arguments[snapshot + 1]);
+                await SaveSnapshot(Root, arguments[snapshot + 1]);
                 Application.Current.Exit();
             };
         }
     }
 
-    private async Task SaveSnapshot(string path)
+    private async Task RenderScreens(JsonObject sample, string directory)
+    {
+        var replies = sample["replies"] as JsonObject ?? [];
+        Directory.CreateDirectory(directory);
+        foreach (var screen in (sample["screens"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var screenReplies = (JsonObject)replies.DeepClone();
+            foreach (var (method, reply) in screen["replies"] as JsonObject ?? [])
+            {
+                screenReplies[method] = reply?.DeepClone();
+            }
+            ServiceClient.SampleReplies = screenReplies;
+            SheetLayer.Children.Clear();
+            var scale = Root.XamlRoot.RasterizationScale;
+            var narrow = screen["layout"]?.GetValue<string>() == "narrow";
+            var titleBar = AppTitleBar.ActualHeight;
+            AppWindow.ResizeClient(new SizeInt32((int)((narrow ? 760 : DefaultWidth) * scale), (int)(((narrow ? 1150 : 700) + titleBar) * scale)));
+
+            // A refresh waits for the one running, such as the startup read.
+            while (_controller.Busy) await Task.Delay(100);
+            _controller.Refresh();
+            while (_controller.Busy || _controller.Screen.Kind == ScreenKind.Loading) await Task.Delay(100);
+            ShowSample(screen["dialog"] as JsonObject);
+            await Task.Delay(700);
+
+            var id = screen["id"]?.GetValue<string>() ?? "screen";
+            await SaveSnapshot(Page, Path.Combine(directory, id + ".png"));
+        }
+        ServiceClient.SampleReplies = null;
+    }
+
+    // Opens the dialog of a rendered sample screen.
+    private void ShowSample(JsonObject? dialog)
+    {
+        var otherImage = _controller.Screen.FirmwareImages.FirstOrDefault(image => !_controller.IsCurrentImage(image));
+        switch (dialog?["kind"]?.GetValue<string>())
+        {
+            case "assign" when _controller.Settings is { } settings:
+                new AssignmentSheet(settings, dialog["input"]?.GetValue<string>() ?? "left").Show();
+                break;
+            case "switch-mode" when otherImage is not null:
+                Sheets.Firmware(_controller, recovery: false, otherImage).Show();
+                break;
+            case "calibrate":
+                new CalibrationSheet(_controller).Show();
+                break;
+            case "recover":
+                Sheets.Firmware(_controller, recovery: true).Show();
+                break;
+            case "about":
+                Sheets.About().Show();
+                break;
+        }
+    }
+
+    private static async Task SaveSnapshot(UIElement element, string path)
     {
         var bitmap = new Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap();
-        await bitmap.RenderAsync(Root);
+        await bitmap.RenderAsync(element);
         var pixels = await bitmap.GetPixelsAsync();
-        var dpi = 96 * Root.XamlRoot.RasterizationScale;
+        var dpi = 96 * element.XamlRoot.RasterizationScale;
         using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
         var encoder = await Windows.Graphics.Imaging.BitmapEncoder.CreateAsync(Windows.Graphics.Imaging.BitmapEncoder.PngEncoderId, stream);
         encoder.SetPixelData(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied,

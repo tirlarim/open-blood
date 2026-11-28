@@ -13,6 +13,17 @@ extension Color {
 }
 
 @main
+enum OpenBloodMain {
+    static func main() {
+        let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--render") {
+            ScreenRenderer.run(Array(arguments[(index + 1)...]))
+        } else {
+            OpenBloodApp.main()
+        }
+    }
+}
+
 struct OpenBloodApp: App {
     @NSApplicationDelegateAdaptor private var delegate: OpenBloodAppDelegate
 
@@ -84,7 +95,7 @@ private struct DeviceCommands: Commands {
 
 @MainActor
 @Observable
-private final class DeviceController {
+final class DeviceController {
     enum Screen {
         case loading
         case permission
@@ -99,12 +110,16 @@ private final class DeviceController {
 
     private enum Operation { case refresh, inspectPreset, apply, install, calibrate }
 
-    private let client = CoreClient()
+    private let client: CoreClient
     private var operation: Operation?
     private var writeCompletion: CheckedContinuation<Void, Never>?
     private var presetAfterApply: Int?
     var screen = Screen.loading
     var errorMessage: String?
+
+    init(client: CoreClient = CoreClient()) {
+        self.client = client
+    }
 
     private var hasEdits: Bool {
         if case let .connected(_, _, _, settings, _) = screen { return settings.hasChanges }
@@ -127,7 +142,7 @@ private final class DeviceController {
         guard canRefresh else { return }
         operation = .refresh
         defer { operation = nil }
-        guard CGPreflightListenEventAccess() else {
+        guard client.inputAccessGranted else {
             screen = .permission
             return
         }
@@ -339,7 +354,7 @@ private final class DeviceController {
     }
 }
 
-private struct DeviceWindow: View {
+struct DeviceWindow: View {
     let controller: DeviceController
 
     var body: some View {

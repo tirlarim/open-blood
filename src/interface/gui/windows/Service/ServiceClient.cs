@@ -35,6 +35,20 @@ public static partial class ServiceClient
     private static readonly StrategyBasedComWrappers Wrappers = new();
     private static readonly Lock Gate = new();
     private static IOpenBloodService? _service;
+    private static JsonObject? _sampleReplies;
+
+    // Replies by method name that stand in for the service, for rendering screens without a
+    // mouse (see MainWindow's --render). Each value is a whole response; null uses the service.
+    public static JsonObject? SampleReplies
+    {
+        set
+        {
+            lock (Gate)
+            {
+                _sampleReplies = value;
+            }
+        }
+    }
 
     [LibraryImport("ole32.dll")]
     private static partial int CoCreateInstance(in Guid classId, nint outer, uint context, in Guid interfaceId, out nint instance);
@@ -46,7 +60,7 @@ public static partial class ServiceClient
         {
             request["params"] = parameters.DeepClone();
         }
-        var reply = Call(request.ToJsonString());
+        var reply = SampleReply(method) ?? Call(request.ToJsonString());
         if (JsonNode.Parse(reply) is not JsonObject document || document["version"]?.GetValue<int>() != 1)
         {
             throw InvalidReply();
@@ -56,6 +70,19 @@ public static partial class ServiceClient
             throw new ServiceFailure(new(error["code"]?.GetValue<string>() ?? "", error["message"]?.GetValue<string>() ?? ""));
         }
         return document["result"] as JsonObject ?? throw InvalidReply();
+    }
+
+    private static string? SampleReply(string method)
+    {
+        lock (Gate)
+        {
+            if (_sampleReplies is null)
+            {
+                return null;
+            }
+            return _sampleReplies[method]?.ToJsonString()
+                ?? throw new ServiceFailure(new("unknown-method", $"No sample reply for {method}."));
+        }
     }
 
     private static string Call(string request)

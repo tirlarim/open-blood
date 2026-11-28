@@ -21,8 +21,11 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <ContentPresenter x:Name="Host" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-        <!-- Sheets cover the content below the title bar. -->
-        <Grid x:Name="SheetLayer" Grid.Row="1" />
+        <!-- Screen renders draw this element, so it carries the window background. -->
+        <Grid x:Name="Page" Grid.Row="1" Background="{StaticResource WindowBrush}">
+            <ContentPresenter x:Name="Host" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+            <!-- Sheets cover the content below the title bar. -->
+            <Grid x:Name="SheetLayer" />
+        </Grid>
     </Grid>
 </Window>

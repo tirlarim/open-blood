@@ -54,6 +54,24 @@ Mac, Gatekeeper blocks the downloaded app until the user allows it in
 script then signs with the hardened runtime, notarizes the image, and
 staples the ticket.
 
+## Screen renders
+
+`--render <screens.json> <directory>` draws every screen of a sample file
+into PNGs at the display scale, from the sample service replies instead of
+the service, so no mouse is needed. Each screen is drawn from the view
+hierarchy without the title bar, and dialogs over the dimmed window. Key
+names follow the US layout. Controls take the accent color only in the
+active app, and macOS activates an app that Launch Services opens, so
+start the render with `open`:
+
+```sh
+./scripts/build.sh cmake-build-debug-native-llvm open_blood_app
+open -W -a "$PWD/cmake-build-debug-native-llvm/OpenBlood.app" \
+  --args --render "$PWD/resources/screens/a70.json" /tmp/openblood-macos
+```
+
+The app takes focus while it renders.
+
 ## Using the app
 
 The About window shows the app version, build number, and packaging date.

@@ -181,9 +181,13 @@ struct KeyboardLayout {
     let keyboardType: UInt32
     let data: Data?
 
+    // The screen renderer names keys by their US titles, whatever the user's layout is.
+    @MainActor static var usesKeyTitles = false
+
     @MainActor
     static var current: Self {
         let keyboardType = UInt32(LMGetKbdType())
+        if usesKeyTitles { return Self(keyboardType: keyboardType, data: nil) }
         let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
         let property = source.flatMap { TISGetInputSourceProperty($0, kTISPropertyUnicodeKeyLayoutData) }
         let data = property.map { Unmanaged<CFData>.fromOpaque($0).takeUnretainedValue() as Data }

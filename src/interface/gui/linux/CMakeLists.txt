@@ -38,6 +38,7 @@ qt_add_qml_module(open_blood_gui
       Catalog.cpp Catalog.h
       DeviceController.cpp DeviceController.h
       DeviceSettings.cpp DeviceSettings.h
+      ScreenRenderer.cpp ScreenRenderer.h
       ServiceClient.cpp ServiceClient.h
     QML_FILES ${qml_files}
     RESOURCES "${app_icon}" "${udev_rule}"
