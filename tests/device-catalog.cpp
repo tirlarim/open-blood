@@ -63,6 +63,7 @@ std::string catalogWithLayout(const std::string_view cpi, const std::string_view
       R"({{"schemaVersion": 1, "models": [{{
         "id": "one", "name": "One", "protocol": "bloody-hid", "vendorId": "fffe", "productId": "0001",
         "configurationPage": "ff00", "firmwareFamily": "0001", "configurationUsages": ["0002"],
+        "sensor": {{"workshop": 3327, "maxCpi": 12000}}, "maxReportRate": 2000,
         "flashLayouts": [{{"mode": "key", "usage": "0002", "version": "13", "wordCount": 16384, "settings": "3e00",
           "cpi": {}, "buttons": {}}}]}}]}})",
       cpi,

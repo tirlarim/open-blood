@@ -139,7 +139,15 @@ DeviceProfile readProfile(const Json& entry) {
       .flashLayouts = {},
       .bootloader = std::nullopt,
       .products = {},
+      .cpiSensor = {},
+      .maxReportRateHz = 0,
   };
+  const auto& sensor = entry.at("sensor");
+  profile.cpiSensor = {.workshopId = sensor.at("workshop").get<u16>(), .maxCpi = sensor.at("maxCpi").get<u16>()};
+  profile.maxReportRateHz = entry.at("maxReportRate").get<u16>();
+  if (profile.cpiSensor.maxCpi < kCpiStep || profile.cpiSensor.maxCpi > kMaxSupportedCpi || profile.maxReportRateHz == 0) {
+    throw DeviceError("Model {} has an invalid sensor or report rate limit.", profile.id);
+  }
   // A retail model names its product and collection. A family entry names neither.
   if (entry.contains("productId") != entry.contains("configurationPage")) {
     throw DeviceError("Model {} needs both productId and configurationPage, or neither.", profile.id);

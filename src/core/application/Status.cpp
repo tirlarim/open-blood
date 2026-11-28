@@ -684,7 +684,7 @@ CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled) {
 ReportingRateStatus readReportingRateStatus(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the reporting rate", [&](const HidDevice& device, const DeviceProfile& profile) {
     const auto saved = device.readSavedCpiProfile(profile, cancelled);
-    ReportingRateStatus status;
+    ReportingRateStatus status{.savedCode = std::nullopt, .liveCode = std::nullopt, .maxHz = profile.maxReportRateHz};
     if (saved.source == CpiProfileSource::custom && saved.custom) {
       status.savedCode = saved.custom->reportRateCode;
     } else if (saved.source == CpiProfileSource::factory) {

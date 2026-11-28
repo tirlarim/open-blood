@@ -58,10 +58,10 @@ TEST(CpiProfile, CreatesTheCustomRecordFromTheFactoryRecordAsWorkShopDoes) {
   auto factory = a70FactoryRecord;
   storeLittleEndianWord(factory, kCpiReportRateWord * kFlashWordSize, 0x0011);
   storeLittleEndianWord(factory, kCpiSensorCalibrationWord * kFlashWordSize, 0xff4d);
-  EXPECT_EQ(makeCustomCpiRecordFromFactory(factory), workShopCreatedRecord);
+  EXPECT_EQ(makeCustomCpiRecordFromFactory(factory, kBc3332aCpiSensor), workShopCreatedRecord);
 
-  const auto created = makeCustomCpiRecordFromFactory(a70FactoryRecord);
-  const auto saved = decodeSavedCpiProfile(a70FactoryRecord, created);
+  const auto created = makeCustomCpiRecordFromFactory(a70FactoryRecord, kBc3332aCpiSensor);
+  const auto saved = decodeSavedCpiProfile(a70FactoryRecord, created, kBc3332aCpiSensor);
   EXPECT_EQ(saved.source, CpiProfileSource::custom);
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->reportRateCode, 0x0001);
@@ -76,21 +76,21 @@ TEST(CpiProfile, CreatesTheCustomRecordFromTheFactoryRecordAsWorkShopDoes) {
 
 TEST(CpiProfile, EditsStartFromTheFactoryRecordWithoutAnEnabledCustomRecord) {
   const CpiRecord empty{};
-  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, empty), makeCustomCpiRecordFromFactory(a70FactoryRecord));
-  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, workShopCreatedRecord), workShopCreatedRecord);
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, empty, kBc3332aCpiSensor), makeCustomCpiRecordFromFactory(a70FactoryRecord, kBc3332aCpiSensor));
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, workShopCreatedRecord, kBc3332aCpiSensor), workShopCreatedRecord);
 
   // A disabled record is not what the mouse shows, so edits start from the factory record.
   const auto disabled = makeCustomCpiStateRecord(workShopCreatedRecord, false);
-  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, disabled), makeCustomCpiRecordFromFactory(a70FactoryRecord));
+  EXPECT_EQ(editableCustomCpiRecord(a70FactoryRecord, disabled, kBc3332aCpiSensor), makeCustomCpiRecordFromFactory(a70FactoryRecord, kBc3332aCpiSensor));
 
   // Choosing the custom source keeps a saved record and creates one only when there is none.
-  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, disabled, true), workShopCreatedRecord);
-  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, empty, true), makeCustomCpiRecordFromFactory(a70FactoryRecord));
-  EXPECT_THROW(static_cast<void>(makeCustomCpiSourceRecord(a70FactoryRecord, empty, false)), DeviceError);
+  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, disabled, true, kBc3332aCpiSensor), workShopCreatedRecord);
+  EXPECT_EQ(makeCustomCpiSourceRecord(a70FactoryRecord, empty, true, kBc3332aCpiSensor), makeCustomCpiRecordFromFactory(a70FactoryRecord, kBc3332aCpiSensor));
+  EXPECT_THROW(static_cast<void>(makeCustomCpiSourceRecord(a70FactoryRecord, empty, false, kBc3332aCpiSensor)), DeviceError);
 }
 
 TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
-  const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord, kBc3332aCpiSensor);
   EXPECT_EQ(profile.source, CpiProfileSource::custom);
   EXPECT_EQ(profile.factory.initialPresetIndex, 0u);
   ASSERT_EQ(profile.factory.presets.size(), 5u);
@@ -116,7 +116,7 @@ TEST(CpiProfile, ReadsEnabledCustomProfileAndSavedPresetIndex) {
 }
 
 TEST(CpiProfile, ShowsTheSavedValueOfADisabledTrailingPreset) {
-  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord, kBc3332aCpiSensor);
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
   ASSERT_EQ(saved.custom->presets.size(), 5u);
@@ -130,7 +130,7 @@ TEST(CpiProfile, ShowsTheSavedValueOfADisabledTrailingPreset) {
 }
 
 TEST(CpiProfile, EncodesLiveSelectionAndRejectsDisabledPresets) {
-  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, fourEnabledRecord, kBc3332aCpiSensor);
   const HidReport expected{
       std::byte{7},
       std::byte{0x0d},
@@ -159,7 +159,7 @@ TEST(CpiProfile, UpdatesOnlyStartupIndexAndChecksums) {
   const auto updated = makeStartupCpiRecord(fourEnabledRecord, 3);
   EXPECT_EQ(updated, expected);
   EXPECT_EQ(makeStartupCpiRecord(fourEnabledRecord, 0), fourEnabledRecord);
-  const auto saved = decodeSavedCpiProfile(factoryRecord, updated);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, updated, kBc3332aCpiSensor);
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->initialPresetIndex, 3u);
 }
@@ -180,15 +180,15 @@ TEST(CpiProfile, ChangesOnlyTheEditedLinkedPresetAndChecksums) {
   expected[4] = std::byte{0xb1};
   expected[6] = std::byte{0xdf};
   expected[22] = std::byte{0x1d};
-  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1300, 1300}), expected);
-  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1200, 1200}), fourEnabledRecord);
-  EXPECT_THROW(static_cast<void>(makeEditedCpiRecord(fourEnabledRecord, 1, {1350, 1350})), DeviceError);
+  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1300, 1300}, kBc3332aCpiSensor), expected);
+  EXPECT_EQ(makeEditedCpiRecord(fourEnabledRecord, 1, {1200, 1200}, kBc3332aCpiSensor), fourEnabledRecord);
+  EXPECT_THROW(static_cast<void>(makeEditedCpiRecord(fourEnabledRecord, 1, {1350, 1350}, kBc3332aCpiSensor)), DeviceError);
 }
 
 TEST(CpiProfile, EncodesSeparateAxesWithEitherAxisAboveTheBaseLimit) {
   for (const auto cpi : {CpiAxes{3200, 4700}, CpiAxes{12000, 7400}, CpiAxes{7400, 12000}}) {
-    const auto edited = makeEditedCpiRecord(fourEnabledRecord, 2, cpi);
-    const auto saved = decodeSavedCpiProfile(factoryRecord, edited);
+    const auto edited = makeEditedCpiRecord(fourEnabledRecord, 2, cpi, kBc3332aCpiSensor);
+    const auto saved = decodeSavedCpiProfile(factoryRecord, edited, kBc3332aCpiSensor);
     ASSERT_TRUE(saved.custom);
     EXPECT_EQ(saved.custom->presets[2].cpi, cpi);
     EXPECT_EQ(saved.custom->enabledPresetCount, 4u);
@@ -220,7 +220,7 @@ TEST(CpiProfile, SwitchesTheProfileSourceByChangingOnlyTheMarker) {
   expected[1] = std::byte{};
   const auto disabled = makeCustomCpiStateRecord(fourEnabledRecord, false);
   EXPECT_EQ(disabled, expected);
-  EXPECT_EQ(decodeSavedCpiProfile(factoryRecord, disabled).source, CpiProfileSource::factory);
+  EXPECT_EQ(decodeSavedCpiProfile(factoryRecord, disabled, kBc3332aCpiSensor).source, CpiProfileSource::factory);
   EXPECT_EQ(makeCustomCpiStateRecord(disabled, true), fourEnabledRecord);
   EXPECT_EQ(makeCustomCpiStateRecord(fourEnabledRecord, true), fourEnabledRecord);
 }
@@ -258,7 +258,7 @@ TEST(CpiProfile, EncodesExactWorkShopStartupSelection) {
   record[4] = std::byte{0xaf};
   record[6] = std::byte{0xc2};
   record[8] = std::byte{4};
-  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record, kBc3332aCpiSensor);
   const HidReport expected{
       std::byte{7},
       std::byte{0x0d},
@@ -284,7 +284,7 @@ TEST(CpiProfile, EncodesSelectionFromTheFactoryTableWhenCustomIsDisabled) {
   auto custom = fourEnabledRecord;
   custom[0] = std::byte{};
   custom[1] = std::byte{};
-  const auto saved = decodeSavedCpiProfile(factory, custom);
+  const auto saved = decodeSavedCpiProfile(factory, custom, kBc3332aCpiSensor);
   const HidReport expected{
       std::byte{7},
       std::byte{0x0d},
@@ -322,7 +322,7 @@ TEST(CpiProfile, DecodesSeparateAxesInTheCapturedCustomRecord) {
   });
   std::ranges::copy(std::span{capturedPrefix}.first<12 * kFlashWordSize>(), record.begin());
 
-  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record, kBc3332aCpiSensor);
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->presets[0].cpi, (CpiAxes{2000, 1000}));
   EXPECT_EQ(saved.custom->presets[1].cpi, (CpiAxes{1500, 2000}));
@@ -359,7 +359,7 @@ TEST(CpiProfile, DecodesCapturedScaledAxesAcrossTheUiRange) {
   });
   std::ranges::copy(std::span{prefix}.first<18 * kFlashWordSize>(), record.begin());
 
-  const auto saved = decodeSavedCpiProfile(factoryRecord, record);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, record, kBc3332aCpiSensor);
   ASSERT_TRUE(saved.custom);
   EXPECT_EQ(saved.custom->presets[1].cpi, (CpiAxes{100, 1200}));
   EXPECT_EQ(saved.custom->presets[2].cpi, (CpiAxes{3200, 4700}));
@@ -372,14 +372,14 @@ TEST(CpiProfile, RetainsDisabledCustomProfileAndSelectsFactory) {
   auto disabled = customRecord;
   disabled[0] = std::byte{};
   disabled[1] = std::byte{};
-  const auto profile = decodeSavedCpiProfile(factoryRecord, disabled);
+  const auto profile = decodeSavedCpiProfile(factoryRecord, disabled, kBc3332aCpiSensor);
   ASSERT_TRUE(profile.custom);
   EXPECT_EQ(profile.source, CpiProfileSource::factory);
   EXPECT_EQ(profile.custom->initialPresetIndex, 3u);
 }
 
 TEST(CpiProfileOutput, ShowsStartupSelectionAndKeepsWordsInRawView) {
-  const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto profile = decodeSavedCpiProfile(factoryRecord, customRecord, kBc3332aCpiSensor);
   const auto readable = formatCpiProfileStatus({.saved = profile, .activePresetIndex = std::nullopt});
   EXPECT_TRUE(readable.starts_with("Factory CPI profile\n  1: 1000 x 1000 CPI (saved startup)\n"));
   EXPECT_TRUE(readable.contains("4: 2000 x 2000 CPI (enabled, saved startup)"));
@@ -430,7 +430,7 @@ TEST(ReportingRate, ChangesOnlyTheRateWordAndChecksums) {
   storeLittleEndianWord(expected, 60, 0x02);
   const auto updated = makeReportingRateRecord(fourEnabledRecord, 500);
   EXPECT_EQ(updated, expected);
-  const auto saved = decodeSavedCpiProfile(factoryRecord, updated);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, updated, kBc3332aCpiSensor);
   const auto report = makeCpiSelectionReport(saved, 3);
   EXPECT_EQ(report[9], std::byte{3});
   EXPECT_EQ(report[13], std::byte{2});
@@ -515,7 +515,7 @@ TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
 }
 
 TEST(CpiProfileOutput, LabelsActiveAndSavedStartupRows) {
-  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord, kBc3332aCpiSensor);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4});
   EXPECT_TRUE(output.contains("4: 2000 x 2000 CPI (enabled, saved startup)\n"));
   EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (enabled, active)\n"));
@@ -530,21 +530,21 @@ TEST(CpiProfileOutput, LabelsActiveFactoryRow) {
   auto disabled = customRecord;
   disabled[0] = std::byte{};
   disabled[1] = std::byte{};
-  const auto saved = decodeSavedCpiProfile(factoryRecord, disabled);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, disabled, kBc3332aCpiSensor);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 0});
   EXPECT_TRUE(output.starts_with("Factory CPI profile\n  1: 1000 x 1000 CPI (active, saved startup)\n"));
   EXPECT_TRUE(output.contains("Custom CPI profile (disabled)\n  1: 1000 x 1000 CPI (enabled)\n"));
 }
 
 TEST(CpiProfileOutput, ShowsTheTemporaryOverrideWithoutMarkingTheSelectedPresetActive) {
-  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord, kBc3332aCpiSensor);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 4, .cpiOverride = true});
   EXPECT_TRUE(output.contains("5: 3200 x 3200 CPI (enabled)\n"));
   EXPECT_TRUE(output.ends_with("Temporary CPI override active (selected preset 5)\n"));
 }
 
 TEST(CpiProfileOutput, ShowsActiveIndexOutsideSavedTable) {
-  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord);
+  const auto saved = decodeSavedCpiProfile(factoryRecord, customRecord, kBc3332aCpiSensor);
   const auto output = formatCpiProfileStatus({.saved = saved, .activePresetIndex = 7});
   EXPECT_TRUE(output.ends_with("Active preset: 8 (outside the displayed profile)\n"));
   EXPECT_FALSE(output.contains(" (active"));
@@ -553,7 +553,7 @@ TEST(CpiProfileOutput, ShowsActiveIndexOutsideSavedTable) {
 TEST(CpiProfile, IgnoresInvalidCustomChecksumAndReportsUnknownSource) {
   auto corrupt = customRecord;
   corrupt[6] ^= std::byte{1};
-  const auto profile = decodeSavedCpiProfile(factoryRecord, corrupt);
+  const auto profile = decodeSavedCpiProfile(factoryRecord, corrupt, kBc3332aCpiSensor);
   EXPECT_FALSE(profile.custom);
   EXPECT_EQ(profile.source, CpiProfileSource::unknown);
 }
@@ -561,7 +561,7 @@ TEST(CpiProfile, IgnoresInvalidCustomChecksumAndReportsUnknownSource) {
 TEST(CpiProfile, RejectsOutOfRangeFactoryPresetIndex) {
   auto invalid = factoryRecord;
   invalid[10] = std::byte{5};
-  EXPECT_THROW(static_cast<void>(decodeSavedCpiProfile(invalid, customRecord)), DeviceError);
+  EXPECT_THROW(static_cast<void>(decodeSavedCpiProfile(invalid, customRecord, kBc3332aCpiSensor)), DeviceError);
 }
 
 // A status report from a Windows HID trace of an A70 with firmware 0x13. Byte 2 was f0 and the

@@ -390,7 +390,7 @@ struct OnePageLayout: View {
                 SettingSlider(
                     title: "Polling rate",
                     value: $settings.draft.reportingRate,
-                    steps: settings.limits.reportingRates,
+                    steps: settings.reportingRates,
                     unit: " Hz",
                     isEnabled: settings.resolution?.writable == true
                 )

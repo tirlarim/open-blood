@@ -3,6 +3,7 @@ export module ob:core.device.DeviceProfile;
 import std;
 import foundation;
 import :core.device.Config;
+import :core.device.CpiProfile;
 
 export namespace ob {
 
@@ -84,6 +85,9 @@ struct DeviceProfile {
   std::vector<FlashLayout> flashLayouts;
   std::optional<BootloaderProfile> bootloader;
   std::vector<ProductName> products;
+  // The sensor whose CPI encoding WorkShop uses for this family, and its highest report rate.
+  CpiSensor cpiSensor;
+  u16 maxReportRateHz;
 
   [[nodiscard]] bool matchesNormalUsb(u16 vendor, u16 product) const {
     return vendor == vendorId && (!normalProductId || product == *normalProductId);

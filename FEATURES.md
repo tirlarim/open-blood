@@ -32,9 +32,11 @@ toward unchecked items.
     All 248 accepted images read their CPI, Key Response, lighting, and
     button records and save the brightness. The CPI values are known for the
     BC3332-A sensor of the A70 and show as unknown for other sensors.
-  - [ ] Take CPI scaling per sensor, report rates, calibration levels, and
-    lighting support from WorkShop. The factory records use other CPI codes
-    for the A3050, A9800, PMW3325, PMW3389, PMW3360, and PMW3305 sensors.
+  - [x] Take the CPI encoding of each sensor and the CPI and report rate
+    limits of each family from WorkShop. Every factory preset of the 248
+    images decodes, and a first edit creates the custom record in the
+    sensor's encoding. Verified unchanged on the A70.
+  - [ ] Take calibration levels and lighting support per family from WorkShop.
   - [ ] Name retail models and their buttons from the manufacturer's
     product pages.
 

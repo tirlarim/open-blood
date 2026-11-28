@@ -280,7 +280,7 @@ Json limits() {
     effects.push_back({{"id", effect.argument}, {"label", effect.label}});
   }
   return {
-      {"cpi", {{"min", kCpiStep}, {"max", kMaxCpi}, {"step", kCpiStep}}},
+      {"cpi", {{"min", kCpiStep}, {"max", kMaxSupportedCpi}, {"step", kCpiStep}}},
       {"reportingRates", std::move(rates)},
       {"buttonDelayMs", {{"min", 0}, {"max", kMaxKeyResponseMilliseconds}}},
       {"calibrationLevel", {{"min", kMinSensorCalibrationLevel}, {"max", kMaxSensorCalibrationLevel}}},
@@ -322,6 +322,7 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
         {"override", status.cpiOverride},
         {"factory", cpiTableJson(status.saved.factory)},
         {"custom", status.saved.custom ? cpiTableJson(*status.saved.custom) : Json(nullptr)},
+        {"maxCpi", status.saved.maxCpi},
     };
   }
   if (method == "reportingRate.get") {
@@ -329,6 +330,7 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
     return Json{
         {"savedHz", status.savedCode ? nullable(decodeReportingRate(*status.savedCode)) : Json(nullptr)},
         {"activeHz", status.liveCode ? nullable(decodeReportingRate(*status.liveCode)) : Json(nullptr)},
+        {"maxHz", status.maxHz},
     };
   }
   if (method == "buttonDelay.get") {
@@ -408,8 +410,9 @@ std::optional<SettingsWrite> prepareSettingsWrite(const std::string_view method,
   }
   if (method == "cpi.set") {
     const auto index = preset();
-    const auto x = integer<u16>(params, "x", kCpiStep, kMaxCpi);
-    const auto y = integer<u16>(params, "y", kCpiStep, kMaxCpi);
+    // The mouse's own limit, from cpi.get, is checked when the preset is encoded.
+    const auto x = integer<u16>(params, "x", kCpiStep, kMaxSupportedCpi);
+    const auto y = integer<u16>(params, "y", kCpiStep, kMaxSupportedCpi);
     if (x % kCpiStep || y % kCpiStep) {
       throw InvalidRequestError("CPI values must be multiples of {}.", kCpiStep);
     }

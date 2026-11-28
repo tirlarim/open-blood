@@ -306,8 +306,10 @@ to change the active preset in the current session.
 ./cmake-build-debug-native-llvm/bloody cpi-set 3 3200 4700
 ```
 
-Use one value for both axes or pass X and Y separately. Values range from
-100 to 12000 in increments of 100. The command changes one row in the
+Use one value for both axes or pass X and Y separately. Values go in
+increments of 100 from 100 to the sensor's limit: 12000 on the A70, and
+up to 16000 on the PMW3389 mice. The PMW3104 takes one value for both axes
+up to 3200. The command changes one row in the
 enabled custom profile. Reconnect the mouse or use `cpi-select` to apply
 the new setting to the active preset.
 

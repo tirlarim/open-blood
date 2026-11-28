@@ -172,6 +172,8 @@ struct SettingsDraft: Equatable {
 @Observable
 final class DeviceSettings {
     let limits: CoreLimits
+    // The service's rates up to the highest rate of this mouse.
+    let reportingRates: [Int]
     private(set) var resolution: ResolutionSettings?
     private(set) var enabledButtonPresets: Int
     // Only Full Key Programming has button profiles to select.
@@ -198,6 +200,7 @@ final class DeviceSettings {
         clicks: CoreClickSettings? = nil
     ) {
         self.limits = limits
+        reportingRates = limits.reportingRates.filter { $0 <= (rate?.maxHz ?? Int.max) }
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0
         usesButtonPresets = buttonPresets != nil

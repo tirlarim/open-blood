@@ -155,8 +155,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
         ->required()
         ->check(CLI::Range(1, static_cast<i32>(kMaxCpiPresets)));
   }
-  cpiSet->add_option("X", xCpi, "X-axis CPI in steps of 100")->required()->check(CLI::Range(kCpiStep, kMaxCpi));
-  cpiSet->add_option("Y", yCpi, "Y-axis CPI in steps of 100 (defaults to X)")->check(CLI::Range(kCpiStep, kMaxCpi));
+  cpiSet->add_option("X", xCpi, "X-axis CPI in steps of 100")->required()->check(CLI::Range(kCpiStep, kMaxSupportedCpi));
+  cpiSet->add_option("Y", yCpi, "Y-axis CPI in steps of 100 (defaults to X)")->check(CLI::Range(kCpiStep, kMaxSupportedCpi));
   auto* cpiCustom = cli.add_subcommand("cpi-custom", "Choose the saved CPI profile source");
   cpiCustom->require_subcommand(1, 1);
   const auto* enableCustom = cpiCustom->add_subcommand("enable", "Use the custom CPI profile after reconnecting");

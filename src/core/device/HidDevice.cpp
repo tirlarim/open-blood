@@ -638,7 +638,7 @@ HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, co
 
 SavedCpiProfile HidDevice::readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  return decodeSavedCpiProfile(records.factory, records.custom);
+  return decodeSavedCpiProfile(records.factory, records.custom, profile.cpiSensor);
 }
 
 void HidDevice::selectCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
@@ -698,7 +698,7 @@ void HidDevice::writeProfile(const std::span<const HidReport> reports) const {
 
 void HidDevice::saveStartupCpiPreset(const DeviceProfile& profile, const usize presetIndex, const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  const auto base = editableCustomCpiRecord(records.factory, records.custom);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor);
   saveCustomCpiRecord(profile, records.custom, makeStartupCpiRecord(base, presetIndex), cancelled);
 }
 
@@ -708,8 +708,9 @@ void HidDevice::saveCpiPreset(
     const CpiAxes cpi,
     const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  const auto base = editableCustomCpiRecord(records.factory, records.custom);
-  saveCustomCpiRecord(profile, records.custom, makeEditedCpiRecord(base, presetIndex, cpi), cancelled);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor);
+  const CpiSensor sensor{.workshopId = profile.cpiSensor.workshopId, .maxCpi = decodeSavedCpiProfile(records.factory, records.custom, profile.cpiSensor).maxCpi};
+  saveCustomCpiRecord(profile, records.custom, makeEditedCpiRecord(base, presetIndex, cpi, sensor), cancelled);
 }
 
 void HidDevice::setCpiPresetEnabled(
@@ -718,19 +719,22 @@ void HidDevice::setCpiPresetEnabled(
     const bool enabled,
     const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  const auto base = editableCustomCpiRecord(records.factory, records.custom);
+  const auto base = editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor);
   saveCustomCpiRecord(profile, records.custom, makeCpiPresetAvailabilityRecord(base, presetIndex, enabled), cancelled);
 }
 
 void HidDevice::setCustomCpiEnabled(const DeviceProfile& profile, const bool enabled, const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  saveCustomCpiRecord(profile, records.custom, makeCustomCpiSourceRecord(records.factory, records.custom, enabled), cancelled);
+  saveCustomCpiRecord(profile, records.custom, makeCustomCpiSourceRecord(records.factory, records.custom, enabled, profile.cpiSensor), cancelled);
 }
 
 void HidDevice::saveReportingRate(const DeviceProfile& profile, const u16 hertz, const std::function<bool()>& cancelled) const {
+  if (hertz > profile.maxReportRateHz) {
+    throw DeviceError("{} reports at up to {} Hz.", profile.modelName, profile.maxReportRateHz);
+  }
   const auto records = readCpiRecords(profile, cancelled);
-  const auto updated = makeReportingRateRecord(editableCustomCpiRecord(records.factory, records.custom), hertz);
-  const auto saved = decodeSavedCpiProfile(records.factory, updated);
+  const auto updated = makeReportingRateRecord(editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor), hertz);
+  const auto saved = decodeSavedCpiProfile(records.factory, updated, profile.cpiSensor);
   const auto live = readLiveCpiStatus();
   if (!live || live->cpiOverride) {
     throw DeviceError("Could not confirm the current CPI preset. Release the mouse buttons and retry.");
@@ -772,7 +776,7 @@ SensorCalibrationStatus HidDevice::readSensorCalibrationStatus(const DeviceProfi
 void HidDevice::saveSensorCalibration(
     const DeviceProfile& profile, const SensorCalibration calibration, const std::function<bool()>& cancelled) const {
   const auto records = readCpiRecords(profile, cancelled);
-  const auto updated = makeSensorCalibrationRecord(editableCustomCpiRecord(records.factory, records.custom), calibration);
+  const auto updated = makeSensorCalibrationRecord(editableCustomCpiRecord(records.factory, records.custom, profile.cpiSensor), calibration);
   const auto code = std::to_integer<u8>(updated[kCpiSensorCalibrationWord * kFlashWordSize]);
   const auto live = exchange({kReportId, kSensorCalibration});
   checkCancellation(cancelled);

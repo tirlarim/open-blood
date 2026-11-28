@@ -160,6 +160,8 @@ struct CoreCpi: Decodable {
     let activePreset: Int?
     let factory: Table
     let custom: Table?
+    // The highest CPI this mouse's sensor takes.
+    let maxCpi: Int?
 
     var selectedTable: Table? {
         switch source {
@@ -173,6 +175,8 @@ struct CoreCpi: Decodable {
 struct CoreReportingRate: Decodable {
     let activeHz: Int?
     let savedHz: Int?
+    // The highest rate this mouse offers.
+    let maxHz: Int?
 }
 
 struct CoreButtonDelay: Decodable {

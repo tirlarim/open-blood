@@ -308,6 +308,11 @@ private final class DeviceController {
         }
     }
 
+    // The service limits cover every sensor. The mouse's own sensor can stop lower.
+    private func cpiLimits(_ limits: CoreLimits.Range, mouse cpi: CoreCpi) -> CoreLimits.Range {
+        CoreLimits.Range(min: limits.min, max: min(limits.max, cpi.maxCpi ?? limits.max), step: limits.step)
+    }
+
     private func readSettings(for mode: ProgrammingMode) async throws -> DeviceSettings {
         let info: CoreInfo = try await client.request(.init("service.info"))
         let cpi: CoreCpi = try await client.request(.init("cpi.get"))
@@ -327,7 +332,7 @@ private final class DeviceController {
             trigger = try await client.request(.init("buttons.trigger"))
         }
         return DeviceSettings(
-            limits: info.limits, resolution: ResolutionSettings(cpi, limits: info.limits.cpi),
+            limits: info.limits, resolution: ResolutionSettings(cpi, limits: cpiLimits(info.limits.cpi, mouse: cpi)),
             buttons: buttons, buttonPresets: presets, trigger: trigger,
             rate: rate, delay: delay, calibration: calibration, lighting: lighting, clicks: clicks
         )

@@ -224,7 +224,6 @@ inline constexpr std::array<u16, 17> kCpiWorkShopTable{
 inline constexpr usize kMaxCpiPresets = 8;
 
 inline constexpr u16 kCpiStep = 100;
-inline constexpr u16 kMaxCpi = 12000;
 inline constexpr u16 kCpiUnitScale = 64;
 inline constexpr u16 kLinkedCpiRegisterStep = 44;
 
@@ -235,5 +234,18 @@ inline constexpr std::array<u16, 62> kScaledCpiCodes{
     0x64, 0x66, 0x69, 0x6b, 0x6d, 0x70, 0x72, 0x74, 0x77, 0x79, 0x7b, 0x7e, 0x80, 0x82, 0x85, 0x87, 0x89, 0x8c, 0x8e, 0x91,
 };
 inline constexpr auto kMaxCpiBeforeScaling = kScaledCpiCodes.size() * kCpiStep;
+// The highest CPI of any catalog sensor, the PMW3389. Each sensor limits it further.
+inline constexpr u16 kMaxSupportedCpi = 16000;
+
+// WorkShop 8's CPI encoders (sub_45D740) take these tables from its initializer sub_45BA48.
+// BC3332-S: the code for each 100 CPI from 100 to 5000.
+inline constexpr std::array<u16, 50> kBc3332sCpiCodes{
+    0x00, 0x04, 0x06, 0x09, 0x0b, 0x0d, 0x0f, 0x12, 0x14, 0x16, 0x19, 0x1b, 0x1d, 0x20, 0x22, 0x24, 0x27,
+    0x29, 0x2b, 0x2e, 0x30, 0x32, 0x34, 0x37, 0x39, 0x3b, 0x3e, 0x40, 0x42, 0x45, 0x47, 0x49, 0x4c, 0x4e,
+    0x50, 0x53, 0x55, 0x57, 0x5a, 0x5c, 0x5e, 0x61, 0x63, 0x65, 0x68, 0x6a, 0x6c, 0x6f, 0x71, 0x73,
+};
+// The native resolutions of the A3050 and PMW3305 steps, scaled in units of 1/16.
+inline constexpr std::array<u16, 8> kA3050CpiSteps{250, 500, 750, 1000, 1250, 1500, 1750, 2000};
+inline constexpr std::array<u16, 8> kPmw3305CpiSteps{388, 787, 1192, 1582, 1974, 2359, 2749, 3153};
 
 }  // namespace ob

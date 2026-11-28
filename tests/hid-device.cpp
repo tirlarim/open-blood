@@ -458,6 +458,8 @@ std::optional<Session> familySession(const FirmwareImage& image) {
 // are known for the BC3332-A sensor, which the A70 uses; other sensors report unknown values.
 TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
   usize checked = 0;
+  // A write takes a few hundred milliseconds, so the edit runs once per sensor and factory table.
+  std::set<std::vector<u16>> editedTables;
   for (const auto& image : firmwareImages()) {
     auto session = familySession(image);
     if (!session) {
@@ -468,16 +470,31 @@ TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
     auto& [mouse, device, profile] = *session;
     const auto cpi = device->readSavedCpiProfile(*profile, {});
     EXPECT_EQ(cpi.source, CpiProfileSource::factory);
-    if (image.path.filename().string().contains("_P3332A_")) {
-      for (const auto& preset : cpi.factory.presets) {
-        EXPECT_TRUE(preset.cpi) << std::format("code 0x{:04x}", preset.code);
-      }
+    for (const auto& preset : cpi.factory.presets) {
+      EXPECT_TRUE(preset.cpi) << std::format("words {:04x} {:04x} {:04x}", preset.xWord, preset.yWord, preset.code);
     }
+    EXPECT_GE(cpi.maxCpi, profile->cpiSensor.maxCpi);
     EXPECT_NO_THROW(static_cast<void>(device->readSavedKeyResponse(*profile, {})));
     EXPECT_NO_THROW(static_cast<void>(device->readLighting(*profile, {})));
     EXPECT_NO_THROW(static_cast<void>(device->readButtonAssignments(*profile, std::nullopt, {})));
     EXPECT_NO_THROW(device->saveBrightness(*profile, 1, {}));
     EXPECT_EQ(mouse->word(mouse->brightnessWord()), 1u);
+
+    std::vector<u16> table{profile->cpiSensor.workshopId};
+    for (const auto& preset : cpi.factory.presets) {
+      table.insert(table.end(), {preset.xWord, preset.yWord, preset.code});
+    }
+    if (!editedTables.insert(table).second) {
+      continue;
+    }
+    // The first CPI edit creates the custom record in the sensor's encoding.
+    ASSERT_NO_THROW(device->saveCpiPreset(*profile, 0, CpiAxes{.x = 1600, .y = 1600}, {}));
+    const auto edited = device->readSavedCpiProfile(*profile, {});
+    ASSERT_EQ(edited.source, CpiProfileSource::custom);
+    EXPECT_EQ(edited.custom->presets[0].cpi, (CpiAxes{.x = 1600, .y = 1600}));
+    for (usize index = 1; index < cpi.factory.presets.size(); ++index) {
+      EXPECT_EQ(edited.custom->presets[index].cpi, cpi.factory.presets[index].cpi) << "preset " << index + 1;
+    }
   }
   // All 252 images but the four of family 02dc, which WorkShop's family check does not accept.
   EXPECT_EQ(checked, 248u);

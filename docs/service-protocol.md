@@ -50,12 +50,12 @@ return `{}` on success unless specified.
 | `service.info` | | `protocolVersion`, `limits` with CPI, reporting rates, button delay, calibration levels, brightness and lighting effects for the implemented protocol |
 | `devices.scan` | | `inputMonitoringGranted` and `devices` with USB IDs, location, optional `connectionId`, state (`ready`, `detected`, `bootloader`), detail and optional identity |
 | `bootloader.identify` | | Verified `modelId` or `null` for an unconfirmed bootloader |
-| `cpi.get` | | `factory` and `custom` tables, selected `source`, `activePreset`, temporary `override` flag |
+| `cpi.get` | | `factory` and `custom` tables, selected `source`, `activePreset`, temporary `override` flag, and `maxCpi`, the highest CPI that `cpi.set` accepts for this mouse |
 | `cpi.set` | `preset`, `x`, `y` | |
 | `cpi.select`, `cpi.setStartup` | `preset` | |
 | `cpi.setPresetEnabled` | `preset`, `enabled` | |
 | `cpi.setCustomEnabled` | `enabled` | |
-| `reportingRate.get` | | `savedHz`, `activeHz` |
+| `reportingRate.get` | | `savedHz`, `activeHz`, and `maxHz`, the highest rate of this mouse |
 | `reportingRate.set` | `hertz` | |
 | `buttonDelay.get` | | `milliseconds`, `custom` |
 | `buttonDelay.set` | `milliseconds` | |

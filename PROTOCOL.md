@@ -287,6 +287,50 @@ twice on the physical A70. The new triples were `0005 0040 001b`,
 `002c 0040 006d`, and `007c 004c 0091`. They decode to 100 × 1200,
 3200 × 4700, and 12000 × 7400 CPI, respectively.
 
+### CPI encodings of other sensors
+
+WorkShop 8 encodes a preset in `sub_45D740`, which selects an encoder by a
+sensor number. `sub_44298C` gives each firmware family its sensor number, a
+CPI limit, the MCU, and the highest report rate.
+[research/workshop/workshop-family-table.csv](research/workshop/workshop-family-table.csv)
+lists them for every family, from running the function in an emulator. The
+encoders return the X word, the Y word, and the code of a preset:
+
+| Sensor number | Images | Encoding |
+| --- | --- | --- |
+| 3327 | BC3332-A | The A70 encoding above. Linked axes: `(CPI + 22) / 44 - 1`. |
+| 3326 | BC3332-S | The same scheme with `(CPI + 22) / 43 - 1` and a table up to 5000 CPI. |
+| 3325 | PMW3325 | One code per axis, `(CPI + 22) / 43 - 1`, and code `0`. |
+| 3389, 9800 | PMW3389, A9800 | One code per axis, `(CPI + 25) / 50`, and code `0`. |
+| 3360 | PMW3360 | One code per axis, `(CPI + 50) / 100`, and code `0`. |
+| 3050 | A3050 | Steps 250, 500, … 2000. Code `0x80` + step number from 1, scales in sixteenths. Capped at 3900. |
+| 3305 | PMW3305, PMW3307 | Steps 388, 787, 1192, 1582, 1974, 2359, 2749, 3153. Code `0x80` + step index, scales in sixteenths. |
+| 3104 | PMW3104 | Linked axes only: code `(CPI + 16) / 30.4`, scales 64. Above 3200, scales of 3200 with code `106`. |
+
+The tables come from the initializer `sub_45BA48`. Its BC3332-A table
+matches `kScaledCpiCodes` entry for entry. The factory records of all 248
+accepted images decode to plausible presets. The highest factory preset
+reaches the sensor's limit for the PMW3389 (16000), the A9800 (8200), and
+the PMW3325 (5000). Factory records of the step sensors store the step
+number without bit `0x80`. The PMW3360 factory presets decode to 900, 1100,
+1500, 1900, and 11900 with WorkShop's encoder, one step below round values.
+That family has not been checked on a mouse.
+
+The CPI limit in `sub_44298C` is below the factory presets of some
+families, as it is for the A70: 6200 against the 12000 that WorkShop's
+slider offers. OpenBlood accepts edits up to the higher of the limit and the
+highest factory preset, and up to 12000 on the A70.
+
+Words 36–52 of each custom CPI record that WorkShop writes hold 7, then the
+encoding of 50 to 800 CPI in steps of 50, as the low byte of the X word and
+the code in the high byte. On the A70 this gives the fixed table that the
+captures showed. The live `07 0d` report carries the high bytes of the X and
+Y words at bytes 14 and 15, which the PMW3389 needs above 12750 CPI.
+
+Several values share one encoding on the step sensors. OpenBlood shows the
+value in steps of 100 that gives the same words, so an edit reads back as
+entered.
+
 ### Physical CPI buttons
 
 The physical buttons `1` and `N` are remappable. In the tested button

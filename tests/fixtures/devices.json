@@ -9,6 +9,8 @@
       "productId": "0001",
       "configurationPage": "ff00",
       "firmwareFamily": "0001",
+      "sensor": {"workshop": 3327, "maxCpi": 12000},
+      "maxReportRate": 2000,
       "configurationUsages": ["0002"],
       "flashLayouts": [
         {
@@ -27,6 +29,8 @@
       "productId": "0001",
       "configurationPage": "ff00",
       "firmwareFamily": "0003",
+      "sensor": {"workshop": 3327, "maxCpi": 12000},
+      "maxReportRate": 2000,
       "configurationUsages": ["0002", "0004"],
       "bootloader": {"format": "sn8encode5", "productId": "0003", "hardware": "0102", "signature": "03040506"}
     },
@@ -38,6 +42,8 @@
       "productId": "0001",
       "configurationPage": "ff00",
       "firmwareFamily": "0003",
+      "sensor": {"workshop": 3327, "maxCpi": 12000},
+      "maxReportRate": 2000,
       "configurationUsages": ["0004"]
     }
   ]

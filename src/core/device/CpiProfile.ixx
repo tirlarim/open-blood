@@ -7,6 +7,20 @@ import :core.device.SensorCalibration;
 
 export namespace ob {
 
+// WorkShop's sensor number selects its CPI encoder. The catalog gives it with the highest CPI
+// that WorkShop offers for the family.
+struct CpiSensor {
+  u16 workshopId;
+  u16 maxCpi;
+
+  bool operator==(const CpiSensor&) const = default;
+};
+
+// The A70's BC3332-A, verified on the mouse up to 12000 CPI.
+inline constexpr CpiSensor kBc3332aCpiSensor{.workshopId = 3327, .maxCpi = 12000};
+
+[[nodiscard]] bool supportsCpiSensor(u16 workshopId);
+
 struct CpiAxes {
   u16 x;
   u16 y;
@@ -39,6 +53,9 @@ struct SavedCpiProfile {
   CpiTable factory;
   std::optional<CpiTable> custom;
   CpiProfileSource source;
+  // The highest CPI an edit accepts: the sensor's limit, or a higher factory preset. WorkShop's
+  // family limit is below the factory presets of some families.
+  u16 maxCpi{};
 };
 
 struct CpiProfileStatus {
@@ -70,18 +87,19 @@ enum class LiveStatusRejection {
 [[nodiscard]] LiveStatusRejection classifyLiveStatusReport(std::span<const std::byte> report);
 [[nodiscard]] std::optional<LiveCpiStatus> decodeLiveCpiStatus(std::span<const std::byte> report);
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
-[[nodiscard]] CpiRecord makeCustomCpiRecordFromFactory(std::span<const std::byte, kCpiRecordSize> factory);
-[[nodiscard]] CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& custom);
+[[nodiscard]] CpiRecord makeCustomCpiRecordFromFactory(std::span<const std::byte, kCpiRecordSize> factory, const CpiSensor& sensor);
+[[nodiscard]] CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& custom, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
-[[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi);
+[[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);
 [[nodiscard]] CpiRecord makeCustomCpiStateRecord(CpiRecord record, bool enabled);
-[[nodiscard]] CpiRecord makeCustomCpiSourceRecord(const CpiRecord& factory, const CpiRecord& custom, bool enabled);
+[[nodiscard]] CpiRecord makeCustomCpiSourceRecord(const CpiRecord& factory, const CpiRecord& custom, bool enabled, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord makeReportingRateRecord(CpiRecord record, u16 hertz);
 [[nodiscard]] CpiRecord makeSensorCalibrationRecord(CpiRecord record, SensorCalibration calibration);
 [[nodiscard]] SavedCpiProfile decodeSavedCpiProfile(
     std::span<const std::byte, kCpiRecordSize> factory,
-    std::span<const std::byte, kCpiRecordSize> custom);
+    std::span<const std::byte, kCpiRecordSize> custom,
+    const CpiSensor& sensor);
 [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled = {});
 [[nodiscard]] CpiProfileStatus readCpiProfileStatus(const std::function<bool()>& cancelled = {});
 void selectCpiPreset(usize presetIndex, const std::function<bool()>& cancelled = {});
