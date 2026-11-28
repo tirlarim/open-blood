@@ -39,6 +39,16 @@ TEST(ServiceRequests, ListsTheBundledFirmwareImages) {
   EXPECT_EQ(images.front().at("modelId"), "a70");
 }
 
+TEST(ServiceRequests, ListsTheBundledButtonActions) {
+  const auto result = request(R"({"version":1,"method":"buttons.catalog"})").at("result");
+  const auto& catalog = bundledButtonCatalog();
+  ASSERT_EQ(result.at("media").size(), catalog.mediaActions().size());
+  ASSERT_EQ(result.at("office").size(), catalog.officeActions().size());
+  EXPECT_EQ(result.at("media").front(), (Json{{"name", "play-pause"}, {"label", "Play / pause"}}));
+  EXPECT_EQ(result.at("office").front(), (Json{{"name", "cut"}, {"label", "Cut (Ctrl+X)"}, {"menu", "shortcuts"}}));
+  EXPECT_EQ(result.at("office").back(), (Json{{"name", "triple-fire"}, {"label", "Triple Fire"}, {"menu", "mouse"}}));
+}
+
 TEST(ServiceRequests, RejectsMalformedRequests) {
   EXPECT_EQ(errorCode(request("not json")), "invalid-request");
   EXPECT_EQ(errorCode(request(R"([1,2])")), "invalid-request");

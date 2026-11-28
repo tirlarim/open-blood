@@ -186,6 +186,7 @@ final class DeviceSettings {
     private var submitted: SettingsDraft?
     var draft: SettingsDraft
     var buttonTables: [Int: CoreButtons]
+    let buttonCatalog: ButtonCatalog
 
     init(
         limits: CoreLimits,
@@ -197,9 +198,11 @@ final class DeviceSettings {
         delay: CoreButtonDelay? = nil,
         calibration: CoreCalibration? = nil,
         lighting: CoreLighting? = nil,
-        clicks: CoreClickSettings? = nil
+        clicks: CoreClickSettings? = nil,
+        buttonCatalog: CoreButtonCatalog? = nil
     ) {
         self.limits = limits
+        self.buttonCatalog = buttonCatalog.map(ButtonCatalog.init) ?? .empty
         reportingRates = limits.reportingRates.filter { $0 <= (rate?.maxHz ?? Int.max) }
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0

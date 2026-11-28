@@ -287,6 +287,175 @@
         "input": "3"
       }
     },
+    "buttons.catalog": {
+      "version": 1,
+      "result": {
+        "office": [
+          {
+            "name": "cut",
+            "label": "Cut (Ctrl+X)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "copy",
+            "label": "Copy (Ctrl+C)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "paste",
+            "label": "Paste (Ctrl+V)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "delete",
+            "label": "Delete",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "search",
+            "label": "Find (Ctrl+F)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "select-all",
+            "label": "Select all (Ctrl+A)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "undo",
+            "label": "Undo (Ctrl+Z)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "redo",
+            "label": "Redo (Ctrl+Y)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "new-file",
+            "label": "New file (Ctrl+N)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "open-file",
+            "label": "Open file (Ctrl+O)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "save-file",
+            "label": "Save file (Ctrl+S)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "print",
+            "label": "Print (Ctrl+P)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "all-minimum",
+            "label": "Minimize all (Win+M)",
+            "menu": "shortcuts"
+          },
+          {
+            "name": "double-click",
+            "label": "Double click",
+            "menu": "mouse"
+          },
+          {
+            "name": "triple-click",
+            "label": "Triple click",
+            "menu": "mouse"
+          },
+          {
+            "name": "triple-fire",
+            "label": "Triple Fire",
+            "menu": "mouse"
+          }
+        ],
+        "media": [
+          {
+            "name": "play-pause",
+            "label": "Play / pause"
+          },
+          {
+            "name": "previous-track",
+            "label": "Previous track"
+          },
+          {
+            "name": "next-track",
+            "label": "Next track"
+          },
+          {
+            "name": "playback-stop",
+            "label": "Stop playback"
+          },
+          {
+            "name": "mute",
+            "label": "Mute"
+          },
+          {
+            "name": "volume-up",
+            "label": "Volume up"
+          },
+          {
+            "name": "volume-down",
+            "label": "Volume down"
+          },
+          {
+            "name": "browser-back",
+            "label": "Browser back"
+          },
+          {
+            "name": "browser-forward",
+            "label": "Browser forward"
+          },
+          {
+            "name": "browser-stop",
+            "label": "Stop loading"
+          },
+          {
+            "name": "browser-refresh",
+            "label": "Refresh page"
+          },
+          {
+            "name": "browser-search",
+            "label": "Browser search"
+          },
+          {
+            "name": "browser-favorites",
+            "label": "Browser favorites"
+          },
+          {
+            "name": "browser-home",
+            "label": "Browser home"
+          },
+          {
+            "name": "email",
+            "label": "Email"
+          },
+          {
+            "name": "media-player",
+            "label": "Media player"
+          },
+          {
+            "name": "calculator",
+            "label": "Calculator"
+          },
+          {
+            "name": "my-computer",
+            "label": "My Computer"
+          },
+          {
+            "name": "sleep",
+            "label": "System sleep"
+          },
+          {
+            "name": "shutdown",
+            "label": "System power down"
+          }
+        ]
+      }
+    },
     "firmware.catalog": {
       "version": 1,
       "result": {
@@ -454,6 +623,15 @@
         "input": "back"
       },
       "description": "Assigning an action to the Back button"
+    },
+    {
+      "id": "assign-media",
+      "dialog": {
+        "kind": "assign",
+        "input": "back",
+        "category": "media"
+      },
+      "description": "The media actions that the service lists for the Back button"
     },
     {
       "id": "switch-mode",

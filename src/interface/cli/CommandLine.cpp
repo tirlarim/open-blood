@@ -95,22 +95,17 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   buttonSet->add_option("INPUT", buttonInput, "Physical input")->required()->check(CLI::IsMember(kButtonInputNames));
   auto* actionOptions = buttonSet->add_option_group("Action");
   actionOptions->require_option(1, 1);
-  constexpr auto keyNames = [] {
-    std::array<std::string_view, kKeyboardKeys.size()> names{};
-    std::ranges::transform(kKeyboardKeys, names.begin(), &KeyboardKey::name);
-    return names;
-  }();
+  const auto& buttonCatalog = bundledButtonCatalog();
+  std::vector<std::string> keyNames;
+  std::ranges::transform(buttonCatalog.keyboardKeys(), std::back_inserter(keyNames), &KeyboardKey::name);
   actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
   actionOptions->add_option("--mouse", mouseAction, "Mouse button action")->check(CLI::IsMember(kMouseActionNames));
   actionOptions->add_option("--scroll", scrollDirection, "Vertical scroll action")->check(CLI::IsMember(kButtonDirectionNames));
   actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset or hold the temporary override (Sniper Rifle 1)")
       ->check(CLI::IsMember(kButtonCpiActionNames));
   actionOptions->add_option("--office", officeAction, "Built-in Office Hot Keys action")->check(CLI::IsMember(kOfficeActionNames));
-  constexpr auto mediaNames = [] {
-    std::array<std::string_view, kMediaActions.size()> names{};
-    std::ranges::transform(kMediaActions, names.begin(), &MediaAction::argument);
-    return names;
-  }();
+  std::vector<std::string> mediaNames;
+  std::ranges::transform(buttonCatalog.mediaActions(), std::back_inserter(mediaNames), &MediaAction::name);
   actionOptions->add_option("--media", mediaAction, "Built-in Multi-Media Hot Keys action")->check(CLI::IsMember(mediaNames));
   actionOptions->add_option("--sniper", sniperPreset, "Captured WorkShop Sniper Rifle preset")
       ->check(CLI::Range(1, static_cast<i32>(kSniperPresetCount)));
@@ -259,7 +254,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     };
     ButtonAction action{.kind = ButtonActionKind::unassigned};
     if (!buttonKey.empty()) {
-      action = {ButtonActionKind::keyboard, std::ranges::find(kKeyboardKeys, buttonKey, &KeyboardKey::name)->usage};
+      action = {ButtonActionKind::keyboard, buttonCatalog.keyboardKey(buttonKey)->usage};
     } else if (!mouseAction.empty()) {
       action = {ButtonActionKind::mouse, indexOf(kMouseActionNames, mouseAction)};
     } else if (!scrollDirection.empty()) {

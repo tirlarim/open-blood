@@ -336,6 +336,7 @@ final class DeviceController {
         let calibration: CoreCalibration = try await client.request(.init("calibration.get"))
         let lighting: CoreLighting = try await client.request(.init("lighting.get"))
         let buttons: CoreButtons = try await client.request(.init("buttons.get"))
+        let buttonCatalog: CoreButtonCatalog = try await client.request(.init("buttons.catalog"))
         // Left Click Programming has one button table, and 1, N, and 3 select the click mode.
         var presets: CoreButtonPresets?
         var trigger: CoreButtonTrigger?
@@ -349,7 +350,8 @@ final class DeviceController {
         return DeviceSettings(
             limits: info.limits, resolution: ResolutionSettings(cpi, limits: cpiLimits(info.limits.cpi, mouse: cpi)),
             buttons: buttons, buttonPresets: presets, trigger: trigger,
-            rate: rate, delay: delay, calibration: calibration, lighting: lighting, clicks: clicks
+            rate: rate, delay: delay, calibration: calibration, lighting: lighting, clicks: clicks,
+            buttonCatalog: buttonCatalog
         )
     }
 }

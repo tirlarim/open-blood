@@ -424,13 +424,13 @@ TEST(ButtonAssignments, EncodesCapturedOfficeShortcutsFromTheCli) {
   };
   constexpr std::array shortcuts{
       Shortcut{"cut", "Cut (Ctrl+X)", 0x211b, 0x201b},
-      Shortcut{"search", "Search (Ctrl+F)", 0x2109, 0x2009},
-      Shortcut{"select-all", "Select All (Ctrl+A)", 0x2104, 0x2004},
+      Shortcut{"search", "Find (Ctrl+F)", 0x2109, 0x2009},
+      Shortcut{"select-all", "Select all (Ctrl+A)", 0x2104, 0x2004},
       Shortcut{"undo", "Undo (Ctrl+Z)", 0x211d, 0x201d},
       Shortcut{"redo", "Redo (Ctrl+Y)", 0x211c, 0x201c},
-      Shortcut{"new-file", "New File (Ctrl+N)", 0x2111, 0x2011},
-      Shortcut{"open-file", "Open File (Ctrl+O)", 0x2112, 0x2012},
-      Shortcut{"save-file", "Save File (Ctrl+S)", 0x2116, 0x2016},
+      Shortcut{"new-file", "New file (Ctrl+N)", 0x2111, 0x2011},
+      Shortcut{"open-file", "Open file (Ctrl+O)", 0x2112, 0x2012},
+      Shortcut{"save-file", "Save file (Ctrl+S)", 0x2116, 0x2016},
       Shortcut{"print", "Print (Ctrl+P)", 0x2113, 0x2013},
   };
   const auto original = makeButtonProfile();
@@ -482,7 +482,7 @@ TEST(ButtonAssignments, ReadsAndWritesCapturedOfficePressSequences) {
   setWord(middlePress, 0xc000 | tripleFire);
   EXPECT_EQ(describeMiddle(), "Triple Fire");
   setWord(middlePress, 0xc000 | allMinimum);
-  EXPECT_EQ(describeMiddle(), "All Minimum (GUI+M)");
+  EXPECT_EQ(describeMiddle(), "Minimize all (Win+M)");
 
   const auto checkWrite = [&](const char* argument, const std::span<const u16> expected) {
     const std::array argv{"bloody", "button-set", "middle", "--office", argument};
@@ -505,9 +505,13 @@ TEST(ButtonAssignments, ReadsAndWritesCapturedOfficePressSequences) {
 }
 
 TEST(ButtonAssignments, DistinguishesTheTwoCapturedStopActions) {
+  const auto media = [](const std::string_view name) {
+    const auto& actions = bundledButtonCatalog().mediaActions();
+    return ButtonAction{ButtonActionKind::media, static_cast<u8>(std::ranges::find(actions, name, &MediaAction::name) - actions.begin())};
+  };
   const auto record = makeButtonProfile();
-  const auto playback = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, {ButtonActionKind::media, 1});
-  const auto browser = makeButtonAssignmentRecord(playback, 0, ButtonInput::top1, {ButtonActionKind::media, 2});
+  const auto playback = makeButtonAssignmentRecord(record, 0, ButtonInput::topN, media("playback-stop"));
+  const auto browser = makeButtonAssignmentRecord(playback, 0, ButtonInput::top1, media("browser-stop"));
   const auto assignments = decodeButtonAssignments(browser, true, 0);
   EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::topN)].words, (ButtonActionWords{0x34b7, 0x30b7}));
   EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::top1)].words, (ButtonActionWords{0x3626, 0x3226}));
@@ -520,26 +524,26 @@ TEST(ButtonAssignments, EncodesCapturedConsumerAndSystemControlActionsFromTheCli
     ButtonActionWords words;
   };
   constexpr std::array samples{
-      Sample{"browser-back", "Browser Back", {0x3624, 0x3224}},
-      Sample{"browser-forward", "Browser Forward", {0x3625, 0x3225}},
-      Sample{"browser-stop", "Browser Stop", {0x3626, 0x3226}},
-      Sample{"browser-refresh", "Browser Refresh", {0x3627, 0x3227}},
-      Sample{"browser-search", "Browser Search", {0x3621, 0x3221}},
-      Sample{"browser-favorites", "Browser Favorites", {0x362a, 0x322a}},
-      Sample{"browser-home", "Browser Home", {0x3623, 0x3223}},
-      Sample{"email", "E-mail", {0x358a, 0x318a}},
-      Sample{"media-player", "Media Player", {0x3583, 0x3183}},
-      Sample{"previous-track", "Previous Track", {0x34b6, 0x30b6}},
-      Sample{"next-track", "Next Track", {0x34b5, 0x30b5}},
-      Sample{"playback-stop", "Playback Stop", {0x34b7, 0x30b7}},
-      Sample{"play-pause", "Play/Pause", {0x34cd, 0x30cd}},
+      Sample{"browser-back", "Browser back", {0x3624, 0x3224}},
+      Sample{"browser-forward", "Browser forward", {0x3625, 0x3225}},
+      Sample{"browser-stop", "Stop loading", {0x3626, 0x3226}},
+      Sample{"browser-refresh", "Refresh page", {0x3627, 0x3227}},
+      Sample{"browser-search", "Browser search", {0x3621, 0x3221}},
+      Sample{"browser-favorites", "Browser favorites", {0x362a, 0x322a}},
+      Sample{"browser-home", "Browser home", {0x3623, 0x3223}},
+      Sample{"email", "Email", {0x358a, 0x318a}},
+      Sample{"media-player", "Media player", {0x3583, 0x3183}},
+      Sample{"previous-track", "Previous track", {0x34b6, 0x30b6}},
+      Sample{"next-track", "Next track", {0x34b5, 0x30b5}},
+      Sample{"playback-stop", "Stop playback", {0x34b7, 0x30b7}},
+      Sample{"play-pause", "Play / pause", {0x34cd, 0x30cd}},
       Sample{"mute", "Mute", {0x34e2, 0x30e2}},
-      Sample{"volume-up", "Volume Up", {0x34e9, 0x30e9}},
-      Sample{"volume-down", "Volume Down", {0x34ea, 0x30ea}},
+      Sample{"volume-up", "Volume up", {0x34e9, 0x30e9}},
+      Sample{"volume-down", "Volume down", {0x34ea, 0x30ea}},
       Sample{"calculator", "Calculator", {0x3592, 0x3192}},
       Sample{"my-computer", "My Computer", {0x3594, 0x3194}},
-      Sample{"sleep", "System Sleep", {0x3982, 0x3882}},
-      Sample{"shutdown", "System Power Down", {0x3981, 0x3881}},
+      Sample{"sleep", "System sleep", {0x3982, 0x3882}},
+      Sample{"shutdown", "System power down", {0x3981, 0x3881}},
   };
   const auto original = makeButtonProfile();
   for (const auto& sample : samples) {

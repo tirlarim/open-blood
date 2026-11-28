@@ -74,6 +74,7 @@ return `{}` on success unless specified.
 | `buttons.trigger` | | Profile-switch `input` or `null` |
 | `buttons.setTrigger` | `input` | |
 | `buttons.assign` | `input`, `action` object | |
+| `buttons.catalog` | | `office` and `media` actions in menu order, each with `name` and `label`; `office` entries add `menu` (`shortcuts` or `mouse`) |
 | `click.get` | | `factory` mapping and optional `custom` object with `assignments`, `enabled`, `swapped` |
 | `click.assign` | `input` (`N` or `3`), `action` | |
 | `click.swap` | `enabled` | |
@@ -118,7 +119,9 @@ Example for Back → Tab.
 
 Other action kinds are `none`, `mouse`, `cpi`, `scroll`, `office`,
 `media`, and `sniper`. Pass `name` with the corresponding CLI option
-value, or `preset` for `sniper`. The engine validates the action against
+value, or `preset` for `sniper`. `buttons.catalog` lists the `office` and
+`media` names with labels for the platform the service runs on, from
+[`resources/buttons.json`](../resources/buttons.json). The engine validates the action against
 the button and active profile. In Left Click Programming the available
 click actions are `double-hit`, `triple-hit`, `four-combos`, and
 `right-click`. That mode has one button table, so `buttons.get` reads it

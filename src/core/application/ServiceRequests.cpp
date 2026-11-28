@@ -213,7 +213,7 @@ ButtonAction buttonAction(const Json& action) {
   if (kind == "office") {
     return {ButtonActionKind::office, option("name", name, kOfficeActionNames)};
   }
-  return {ButtonActionKind::media, option("name", name, kMediaActions, &MediaAction::argument)};
+  return {ButtonActionKind::media, option("name", name, bundledButtonCatalog().mediaActions(), &MediaAction::name)};
 }
 
 Json lightingJson(const LightingStatus& status) {
@@ -233,6 +233,19 @@ Json lightingJson(const LightingStatus& status) {
 
 Json sensorCalibrationJson(const SensorCalibration& calibration) {
   return {{"level", calibration.level}, {"manual", calibration.manual}};
+}
+
+Json buttonCatalog() {
+  const auto& catalog = bundledButtonCatalog();
+  auto office = Json::array();
+  for (const auto& action : catalog.officeActions()) {
+    office.push_back({{"name", action.name}, {"label", action.label}, {"menu", action.menu.value_or("shortcuts")}});
+  }
+  auto media = Json::array();
+  for (const auto& action : catalog.mediaActions()) {
+    media.push_back({{"name", action.name}, {"label", action.label}});
+  }
+  return {{"office", std::move(office)}, {"media", std::move(media)}};
 }
 
 Json firmwareCatalog() {
@@ -306,6 +319,9 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
   }
   if (method == "firmware.catalog") {
     return Json{{"images", firmwareCatalog()}};
+  }
+  if (method == "buttons.catalog") {
+    return buttonCatalog();
   }
   if (method == "bootloader.identify") {
     return Json{{"modelId", nullable(identifyRecoveryModel())}};

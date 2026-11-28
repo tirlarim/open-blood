@@ -9,7 +9,9 @@ function(open_blood_bundled_resources out_files resources)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${devices}")
   file(READ "${devices}" device_catalog)
 
-  set(files "${devices}" "${manifest}")
+  set(buttons "${resources}/buttons.json")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${buttons}")
+  set(files "${devices}" "${manifest}" "${buttons}")
   # Default button records that the device catalog references.
   string(JSON device_count LENGTH "${device_catalog}" models)
   set(device_index 0)

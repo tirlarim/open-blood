@@ -76,7 +76,8 @@ struct OnePageLayout: View {
                 input: editor.input,
                 preset: editor.preset,
                 original: settings.action(for: editor.input, preset: editor.preset ?? 1),
-                layout: keyboardLayout
+                layout: keyboardLayout,
+                catalog: settings.buttonCatalog
             ) { assignment in
                 settings.assign(assignment, to: editor.input, in: editor.preset ?? 1)
             }

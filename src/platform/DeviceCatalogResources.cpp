@@ -30,6 +30,11 @@ const DeviceCatalog& bundledDeviceCatalog() {
   return catalog;
 }
 
+const ButtonCatalog& bundledButtonCatalog() {
+  static const auto catalog = ButtonCatalog::parse(bundledText("buttons.json"), buttonCatalogPlatform());
+  return catalog;
+}
+
 std::span<const std::byte> bundledDefaultButtonProfile(const FlashLayout& layout) {
   if (!layout.defaultButtonProfile) {
     return {};

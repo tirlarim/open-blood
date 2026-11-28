@@ -52,8 +52,9 @@ last 30 lines and the path to the full log. Pass a CMake target as the
 second argument to build only that target.
 
 `bloody` is a single self-contained executable. CMake compiles
-`resources/devices.json`, `resources/firmware.json`, and the recovery
-images that the firmware catalog references into the engine, so the CLI
+`resources/devices.json`, `resources/firmware.json`,
+`resources/buttons.json`, and the recovery images that the firmware
+catalog references into the engine, so the CLI
 can be copied anywhere without other files. The XPC service in the app
 uses the same embedded resources. Rebuild after editing the catalogs.
 See [Adding a model](ARCHITECTURE.md#adding-a-model) for the catalog

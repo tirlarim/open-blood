@@ -7,6 +7,7 @@ struct ButtonAssignmentSheet: View {
     let preset: Int?
     let original: ButtonAssignment
     let layout: KeyboardLayout
+    let catalog: ButtonCatalog
     let onAssign: (ButtonAssignment) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -15,14 +16,16 @@ struct ButtonAssignmentSheet: View {
 
     init(
         input: PreviewInput, preset: Int?, original: ButtonAssignment,
-        layout: KeyboardLayout, onAssign: @escaping (ButtonAssignment) -> Void
+        layout: KeyboardLayout, catalog: ButtonCatalog, category: AssignmentCategory? = nil,
+        onAssign: @escaping (ButtonAssignment) -> Void
     ) {
         self.input = input
         self.preset = preset
         self.original = original
         self.layout = layout
+        self.catalog = catalog
         self.onAssign = onAssign
-        _category = State(initialValue: original.category)
+        _category = State(initialValue: category ?? original.category)
         _pending = State(initialValue: original)
     }
 
@@ -142,7 +145,7 @@ struct ButtonAssignmentSheet: View {
 
             ScrollView {
                 VStack(spacing: 4) {
-                    ForEach(input.commands(in: category, allowsPresetCycle: preset != nil)) { command in
+                    ForEach(input.commands(in: category, catalog: catalog, allowsPresetCycle: preset != nil)) { command in
                         let assignment = command.assignment
                         let isSelected = pending == assignment
                         Button {
@@ -199,7 +202,7 @@ struct ButtonAssignmentSheet: View {
         original: .keyboard(KeyboardBinding(
             key: KeyboardKey(usage: 0x5D), modifiers: [.control, .option, .shift, .command]
         )),
-        layout: .current, onAssign: { _ in }
+        layout: .current, catalog: .empty, onAssign: { _ in }
     )
     .preferredColorScheme(.dark)
     .tint(OnePagePalette.accent)

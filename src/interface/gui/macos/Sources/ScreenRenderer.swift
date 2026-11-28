@@ -128,9 +128,10 @@ private struct ScreenSnapshot: View {
         case let ("assign", .connected(_, _, mode, settings, _)):
             guard let input = PreviewInput.allCases.first(where: { $0.wireID == dialog["input"] as? String }) else { return nil }
             let preset = mode == .fullKey ? settings.draft.buttonPreset : nil
+            let category = AssignmentCategory.allCases.first { String(describing: $0) == dialog["category"] as? String }
             return AnyView(ButtonAssignmentSheet(
                 input: input, preset: preset, original: settings.action(for: input, preset: preset ?? 1),
-                layout: .current, onAssign: { _ in }
+                layout: .current, catalog: settings.buttonCatalog, category: category, onAssign: { _ in }
             ))
         case let ("switch-mode", .connected(_, identity, mode, _, images)):
             guard let image = images.first(where: { $0.mode != mode }) else { return nil }

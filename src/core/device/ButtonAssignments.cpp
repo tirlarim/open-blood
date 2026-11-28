@@ -118,8 +118,8 @@ void verifyButtonProfile(const std::span<const std::byte> record, const bool cus
 }
 
 std::string keyboardName(const u8 usage) {
-  const auto key = std::ranges::find(kKeyboardKeys, usage, &KeyboardKey::usage);
-  return key == kKeyboardKeys.end() ? fmt::format("Keyboard usage 0x{:02x}", usage) : fmt::format("Keyboard {}", key->name);
+  const auto* key = bundledButtonCatalog().keyboardKey(usage);
+  return key ? fmt::format("Keyboard {}", key->name) : fmt::format("Keyboard usage 0x{:02x}", usage);
 }
 
 std::optional<u8> keyboardUsage(const u16 press, const u16 release) {
@@ -210,15 +210,14 @@ constexpr std::array<u16, 8> kAllMinimumWords{0x2308, 0x280a, 0x2110, 0x2896, 0x
 
 struct PressSequence {
   OfficeAction action;
-  std::string_view label;
   std::span<const u16> words;
 };
 
 constexpr std::array kPressSequences{
-    PressSequence{OfficeAction::doubleClick, "Double Click", kDoubleClickWords},
-    PressSequence{OfficeAction::tripleClick, "Triple Click", kTripleClickWords},
-    PressSequence{OfficeAction::tripleFire, "Triple Fire", kTripleFireWords},
-    PressSequence{OfficeAction::allMinimum, "All Minimum (GUI+M)", kAllMinimumWords},
+    PressSequence{OfficeAction::doubleClick, kDoubleClickWords},
+    PressSequence{OfficeAction::tripleClick, kTripleClickWords},
+    PressSequence{OfficeAction::tripleFire, kTripleFireWords},
+    PressSequence{OfficeAction::allMinimum, kAllMinimumWords},
 };
 
 constexpr u16 kRightPress = kMousePress | 2;
@@ -251,22 +250,21 @@ bool supportsSniper(const ButtonInput input) {
 
 struct OfficeShortcut {
   OfficeAction action;
-  std::string_view label;
   u16 usage;
 };
 
 constexpr std::array kOfficeShortcuts{
-    OfficeShortcut{OfficeAction::copy, "Copy (Ctrl+C)", 0x06},
-    OfficeShortcut{OfficeAction::paste, "Paste (Ctrl+V)", 0x19},
-    OfficeShortcut{OfficeAction::cut, "Cut (Ctrl+X)", 0x1b},
-    OfficeShortcut{OfficeAction::search, "Search (Ctrl+F)", 0x09},
-    OfficeShortcut{OfficeAction::selectAll, "Select All (Ctrl+A)", 0x04},
-    OfficeShortcut{OfficeAction::undo, "Undo (Ctrl+Z)", 0x1d},
-    OfficeShortcut{OfficeAction::redo, "Redo (Ctrl+Y)", 0x1c},
-    OfficeShortcut{OfficeAction::newFile, "New File (Ctrl+N)", 0x11},
-    OfficeShortcut{OfficeAction::openFile, "Open File (Ctrl+O)", 0x12},
-    OfficeShortcut{OfficeAction::saveFile, "Save File (Ctrl+S)", 0x16},
-    OfficeShortcut{OfficeAction::print, "Print (Ctrl+P)", 0x13},
+    OfficeShortcut{OfficeAction::copy, 0x06},
+    OfficeShortcut{OfficeAction::paste, 0x19},
+    OfficeShortcut{OfficeAction::cut, 0x1b},
+    OfficeShortcut{OfficeAction::search, 0x09},
+    OfficeShortcut{OfficeAction::selectAll, 0x04},
+    OfficeShortcut{OfficeAction::undo, 0x1d},
+    OfficeShortcut{OfficeAction::redo, 0x1c},
+    OfficeShortcut{OfficeAction::newFile, 0x11},
+    OfficeShortcut{OfficeAction::openFile, 0x12},
+    OfficeShortcut{OfficeAction::saveFile, 0x16},
+    OfficeShortcut{OfficeAction::print, 0x13},
 };
 constexpr u16 kDeleteKeyUsage = 0x4c;
 
@@ -291,6 +289,11 @@ bool matchesSequence(const std::span<const std::byte> record, const u16 referenc
   return true;
 }
 
+std::string officeLabel(const OfficeAction action) {
+  const auto& actions = bundledButtonCatalog().officeActions();
+  return std::ranges::find(actions, action, &OfficeActionEntry::action)->label;
+}
+
 ButtonActionWords mediaWords(const MediaAction& media) {
   const auto press = media.systemControl ? kSystemControlPress : kConsumerPress;
   const auto release = media.systemControl ? kSystemControlRelease : kConsumerRelease;
@@ -299,7 +302,7 @@ ButtonActionWords mediaWords(const MediaAction& media) {
 
 std::string describeNonKeyboardAction(const std::span<const std::byte> record, const ButtonActionWords& words) {
   const auto [press, release] = words;
-  for (const auto& media : kMediaActions) {
+  for (const auto& media : bundledButtonCatalog().mediaActions()) {
     if (words == mediaWords(media)) {
       return std::string{media.label};
     }
@@ -322,14 +325,14 @@ std::string describeNonKeyboardAction(const std::span<const std::byte> record, c
     for (const auto& shortcut : kOfficeShortcuts) {
       if (matchesSequence(record, press, shortcutPress(shortcut.usage)) &&
           matchesSequence(record, *release, shortcutRelease(shortcut.usage))) {
-        return std::string{shortcut.label};
+        return officeLabel(shortcut.action);
       }
     }
   }
   if (!release || *release == kButtonNoAction) {
     for (const auto& sequence : kPressSequences) {
       if (matchesSequence(record, press, sequence.words)) {
-        return std::string{sequence.label};
+        return officeLabel(sequence.action);
       }
     }
     switch (press) {
@@ -382,7 +385,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
   const auto wheel = isWheel(input);
   switch (action.kind) {
     case ButtonActionKind::keyboard: {
-      if (std::ranges::find(kKeyboardKeys, action.value, &KeyboardKey::usage) == kKeyboardKeys.end()) {
+      if (!bundledButtonCatalog().keyboardKey(action.value)) {
         throw DeviceError("Unrecognized keyboard usage 0x{:02x}.", action.value);
       }
       const bool isModifier = action.value >= kFirstKeyboardModifier && action.value <= kLastKeyboardModifier;
@@ -429,8 +432,9 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       }
       break;
     case ButtonActionKind::media:
-      if (!wheel && input != ButtonInput::right && action.value < kMediaActions.size()) {
-        return mediaWords(kMediaActions[action.value]);
+      if (const auto& media = bundledButtonCatalog().mediaActions();
+          !wheel && input != ButtonInput::right && action.value < media.size()) {
+        return mediaWords(media[action.value]);
       }
       break;
     case ButtonActionKind::sniper:

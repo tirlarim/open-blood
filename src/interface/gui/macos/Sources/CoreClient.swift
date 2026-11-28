@@ -169,6 +169,17 @@ struct CoreInfo: Decodable { let limits: CoreLimits }
 
 struct CoreFirmwareCatalog: Decodable { let images: [RecoveryFirmware] }
 
+struct CoreButtonCatalog: Decodable {
+    struct Action: Decodable {
+        let name: String
+        let label: String
+        let menu: String?
+    }
+
+    let office: [Action]
+    let media: [Action]
+}
+
 struct CoreBootloader: Decodable { let modelId: String? }
 
 struct CoreCpi: Decodable {

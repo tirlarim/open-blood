@@ -7,6 +7,7 @@ export import :core.application.Status;
 export import :core.commons.LittleEndian;
 export import :core.diagnostics.HidTrace;
 export import :core.device.ButtonAssignments;
+export import :core.device.ButtonCatalog;
 export import :core.device.ButtonSlots;
 export import :core.device.ClickProgramming;
 export import :core.device.Config;

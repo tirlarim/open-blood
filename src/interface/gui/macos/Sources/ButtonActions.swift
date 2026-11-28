@@ -41,45 +41,9 @@ enum AssignmentCategory: String, CaseIterable, Identifiable {
                 ButtonCommand(id: "down", label: "CPI Down", category: self, icon: "minus.circle", editorLabel: "Previous CPI preset"),
                 ButtonCommand(id: "cycle", label: "Cycle CPI presets", category: self, icon: "arrow.clockwise")
             ]
-        case .windowsShortcuts:
-            options([
-                ("cut", "Cut (Ctrl+X)", "scissors"),
-                ("copy", "Copy (Ctrl+C)", "doc.on.doc"),
-                ("paste", "Paste (Ctrl+V)", "clipboard"),
-                ("delete", "Delete", "delete.right"),
-                ("search", "Find (Ctrl+F)", "magnifyingglass"),
-                ("select-all", "Select all (Ctrl+A)", "selection.pin.in.out"),
-                ("undo", "Undo (Ctrl+Z)", "arrow.uturn.backward"),
-                ("redo", "Redo (Ctrl+Y)", "arrow.uturn.forward"),
-                ("new-file", "New file (Ctrl+N)", "doc.badge.plus"),
-                ("open-file", "Open file (Ctrl+O)", "folder"),
-                ("save-file", "Save file (Ctrl+S)", "tray.and.arrow.down"),
-                ("print", "Print (Ctrl+P)", "printer"),
-                ("all-minimum", "Minimize all (Win+M)", "rectangle.compress.vertical")
-            ])
-        case .media:
-            options([
-                ("play-pause", "Play / pause", "playpause"),
-                ("previous-track", "Previous track", "backward.end"),
-                ("next-track", "Next track", "forward.end"),
-                ("playback-stop", "Stop playback", "stop"),
-                ("mute", "Mute", "speaker.slash"),
-                ("volume-up", "Volume up", "speaker.wave.3"),
-                ("volume-down", "Volume down", "speaker.wave.1"),
-                ("browser-back", "Browser back", "arrow.backward"),
-                ("browser-forward", "Browser forward", "arrow.forward"),
-                ("browser-stop", "Stop loading", "xmark.circle"),
-                ("browser-refresh", "Refresh page", "arrow.clockwise"),
-                ("browser-search", "Browser search", "magnifyingglass"),
-                ("browser-favorites", "Browser favorites", "star"),
-                ("browser-home", "Browser home", "house"),
-                ("email", "Email", "envelope"),
-                ("media-player", "Media player", "play.rectangle"),
-                ("calculator", "Calculator", "plus.forwardslash.minus"),
-                ("my-computer", "My Computer", "desktopcomputer"),
-                ("sleep", "System sleep", "moon"),
-                ("shutdown", "System power down", "power")
-            ])
+        case .windowsShortcuts, .media:
+            // The service lists these in buttons.catalog. See ButtonCatalog.
+            []
         case .sniper:
             options((1...6).map { (String($0), "Sniper Rifle \($0)", "target") })
         case .keyboard, .unassigned:
@@ -87,15 +51,48 @@ enum AssignmentCategory: String, CaseIterable, Identifiable {
         }
     }
 
-    fileprivate static let mouseClickPresets = Self.mouse.options([
-        ("double-click", "Double click", "2.circle"),
-        ("triple-click", "Triple click", "3.circle"),
-        ("triple-fire", "Triple Fire", "burst")
-    ])
-
     private func options(_ entries: [(id: String, label: String, icon: String)]) -> [ButtonCommand] {
         entries.map { ButtonCommand(id: $0.id, label: $0.label, category: self, icon: $0.icon) }
     }
+}
+
+// The Office Hot Keys and media actions that the service lists in buttons.catalog.
+struct ButtonCatalog: Equatable {
+    var shortcuts: [ButtonCommand] = []
+    var mouseClickPresets: [ButtonCommand] = []
+    var media: [ButtonCommand] = []
+
+    static let empty = Self()
+
+    init() {}
+
+    init(_ catalog: CoreButtonCatalog) {
+        for action in catalog.office {
+            let category: AssignmentCategory = action.menu == "mouse" ? .mouse : .windowsShortcuts
+            let command = ButtonCommand(
+                id: action.name, label: action.label, category: category,
+                icon: Self.icons[action.name] ?? category.icon, isOfficeAction: true
+            )
+            if category == .mouse { mouseClickPresets.append(command) } else { shortcuts.append(command) }
+        }
+        media = catalog.media.map {
+            ButtonCommand(id: $0.name, label: $0.label, category: .media, icon: Self.icons[$0.name] ?? AssignmentCategory.media.icon)
+        }
+    }
+
+    private static let icons = [
+        "cut": "scissors", "copy": "doc.on.doc", "paste": "clipboard", "delete": "delete.right",
+        "search": "magnifyingglass", "select-all": "selection.pin.in.out", "undo": "arrow.uturn.backward",
+        "redo": "arrow.uturn.forward", "new-file": "doc.badge.plus", "open-file": "folder",
+        "save-file": "tray.and.arrow.down", "print": "printer", "all-minimum": "rectangle.compress.vertical",
+        "double-click": "2.circle", "triple-click": "3.circle", "triple-fire": "burst",
+        "play-pause": "playpause", "previous-track": "backward.end", "next-track": "forward.end",
+        "playback-stop": "stop", "mute": "speaker.slash", "volume-up": "speaker.wave.3", "volume-down": "speaker.wave.1",
+        "browser-back": "arrow.backward", "browser-forward": "arrow.forward", "browser-stop": "xmark.circle",
+        "browser-refresh": "arrow.clockwise", "browser-search": "magnifyingglass", "browser-favorites": "star",
+        "browser-home": "house", "email": "envelope", "media-player": "play.rectangle",
+        "calculator": "plus.forwardslash.minus", "my-computer": "desktopcomputer", "sleep": "moon", "shutdown": "power"
+    ]
 }
 
 struct ButtonCommand: Equatable, Identifiable {
@@ -104,13 +101,19 @@ struct ButtonCommand: Equatable, Identifiable {
     let category: AssignmentCategory
     let icon: String
     let editorLabel: String
+    // Office Hot Keys actions include the click macros listed with the mouse actions.
+    let isOfficeAction: Bool
 
-    init(id: String, label: String, category: AssignmentCategory, icon: String, editorLabel: String? = nil) {
+    init(
+        id: String, label: String, category: AssignmentCategory, icon: String,
+        editorLabel: String? = nil, isOfficeAction: Bool = false
+    ) {
         self.id = id
         self.label = label
         self.category = category
         self.icon = icon
         self.editorLabel = editorLabel ?? label
+        self.isOfficeAction = isOfficeAction
     }
 
     static let cycleButtonPresets = Self(
@@ -159,16 +162,15 @@ enum ButtonAssignment: Equatable {
             if command.category == .mouse && command.id.hasPrefix("scroll-") {
                 return ["kind": "scroll", "name": String(command.id.dropFirst(7))]
             }
-            if AssignmentCategory.mouseClickPresets.contains(command) {
+            if command.isOfficeAction {
                 return ["kind": "office", "name": command.id]
             }
             switch command.category {
             case .mouse: return ["kind": "mouse", "name": command.id]
             case .sensitivity: return ["kind": "cpi", "name": command.id]
-            case .windowsShortcuts: return ["kind": "office", "name": command.id]
             case .media: return ["kind": "media", "name": command.id]
             case .sniper: return Int(command.id).map { ["kind": "sniper", "preset": $0] }
-            case .keyboard, .unassigned: return nil
+            case .windowsShortcuts, .keyboard, .unassigned: return nil
             }
         case .presetCycle, .stored:
             return nil
@@ -230,14 +232,21 @@ enum PreviewInput: String, CaseIterable, Identifiable {
         }
     }
 
-    func commands(in category: AssignmentCategory, allowsPresetCycle: Bool = true) -> [ButtonCommand] {
+    func commands(
+        in category: AssignmentCategory, catalog: ButtonCatalog, allowsPresetCycle: Bool = true
+    ) -> [ButtonCommand] {
+        switch category {
+        case .windowsShortcuts: return catalog.shortcuts
+        case .media: return catalog.media
+        default: break
+        }
         var commands = category.commands
         if category == .mouse {
             if allowsPresetCycle && Self.cycleButtonChoices.contains(self) {
                 commands.insert(.cycleButtonPresets, at: 0)
             }
             if categories.contains(.windowsShortcuts) {
-                commands += AssignmentCategory.mouseClickPresets
+                commands += catalog.mouseClickPresets
             }
         }
         return commands
