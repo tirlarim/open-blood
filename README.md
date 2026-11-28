@@ -547,7 +547,9 @@ need the same. Native installs have not shown the problem.
 In the Windows 11 ARM virtual machine in UTM with GPU acceleration, app
 windows sometimes draw entirely black, on screen and in screen captures. The
 OpenBlood window and other WinUI windows are affected. Restarting the app
-brings the content back. Native installs have not shown the problem. For
+brings the content back. While the machine is in this state, the app's own
+snapshots can also lose parts: a white image, or a dash in place of a check
+box's check mark. On 2026-11-28 a restart of the virtual machine fixed both. Native installs have not shown the problem. For
 screenshots in such a machine, `OpenBlood.exe --snapshot` draws the window's
 XAML straight into a PNG without the screen. See the
 [Windows app](src/interface/gui/windows/README.md#build-and-run).
