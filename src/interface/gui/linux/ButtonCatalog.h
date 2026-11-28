@@ -1,6 +1,7 @@
 #pragma once
 
-// The button actions the GUI offers, mirrored from the Full Key Programming encoder,
+// The button actions the GUI offers, mirrored from the Full Key Programming encoder or
+// read from the service,
 // and the keyboard keys a button can send.
 
 #include <QJsonObject>
@@ -61,6 +62,9 @@ std::optional<ButtonInput> buttonInput(const QString& id);
 bool canCyclePresets(const QString& input);
 bool canEditInput(const QString& input, int preset);
 ButtonAssignment defaultAssignment(const QString& input);
+
+// Replaces the Office Hot Keys and media actions with the service's buttons.catalog reply.
+void setButtonCatalog(const QJsonObject& catalog);
 
 QString categoryTitle(const QString& category);
 QStringList inputCategories(const QString& input);

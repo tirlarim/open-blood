@@ -216,6 +216,14 @@ private slots:
   }
 
   void encodesActionsForTheProtocol() {
+    setButtonCatalog(json(R"json({"office":[{"name":"copy","label":"Copy (Ctrl+C)","menu":"shortcuts"},
+        {"name":"double-click","label":"Double click","menu":"mouse"}],"media":[{"name":"mute","label":"Mute"}]})json"));
+    QCOMPARE(categoryCommands(u"back"_s, u"shortcuts"_s, false).size(), 1);
+    const auto copy = ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"shortcuts"_s}, {u"id"_s, u"copy"_s}});
+    QCOMPARE(copy->label(), u"Copy (Ctrl+C)"_s);
+    QCOMPARE(*copy->wireAction(), json(R"({"kind":"office","name":"copy"})"));
+    const auto mute = ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"media"_s}, {u"id"_s, u"mute"_s}});
+    QCOMPARE(*mute->wireAction(), json(R"({"kind":"media","name":"mute"})"));
     const auto scroll = ButtonAssignment::fromVariant({{u"kind"_s, u"command"_s}, {u"category"_s, u"mouse"_s}, {u"id"_s, u"scroll-up"_s}});
     QVERIFY(scroll);
     QCOMPARE(*scroll->wireAction(), json(R"({"kind":"scroll","name":"up"})"));

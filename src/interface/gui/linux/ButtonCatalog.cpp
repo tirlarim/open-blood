@@ -1,5 +1,6 @@
 #include "ButtonCatalog.h"
 #include <QHash>
+#include <QJsonArray>
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -20,6 +21,18 @@ QList<ButtonCommand> commands(const QString& category, std::initializer_list<Ent
   return result;
 }
 
+// The Office Hot Keys and media actions from the service's buttons.catalog.
+struct ServiceCatalog {
+  QList<ButtonCommand> shortcuts;
+  QList<ButtonCommand> mouseClickPresets;
+  QList<ButtonCommand> media;
+};
+
+ServiceCatalog& serviceCatalog() {
+  static ServiceCatalog catalog;
+  return catalog;
+}
+
 const QList<ButtonCommand>& commandsIn(const QString& category) {
   static const QHash<QString, QList<ButtonCommand>> catalog = [] {
     QHash<QString, QList<ButtonCommand>> result;
@@ -35,39 +48,6 @@ const QList<ButtonCommand>& commandsIn(const QString& category) {
         {u"down"_s, u"CPI Down"_s, u"sensitivity"_s, u"Previous CPI preset"_s},
         {u"cycle"_s, u"Cycle CPI presets"_s, u"sensitivity"_s, u"Cycle CPI presets"_s},
     });
-    result.insert(u"shortcuts"_s, commands(u"shortcuts"_s, {{"cut", "Cut (Ctrl+X)"},
-                                                            {"copy", "Copy (Ctrl+C)"},
-                                                            {"paste", "Paste (Ctrl+V)"},
-                                                            {"delete", "Delete"},
-                                                            {"search", "Find (Ctrl+F)"},
-                                                            {"select-all", "Select all (Ctrl+A)"},
-                                                            {"undo", "Undo (Ctrl+Z)"},
-                                                            {"redo", "Redo (Ctrl+Y)"},
-                                                            {"new-file", "New file (Ctrl+N)"},
-                                                            {"open-file", "Open file (Ctrl+O)"},
-                                                            {"save-file", "Save file (Ctrl+S)"},
-                                                            {"print", "Print (Ctrl+P)"},
-                                                            {"all-minimum", "Minimize all (Super+M)"}}));
-    result.insert(u"media"_s, commands(u"media"_s, {{"play-pause", "Play / pause"},
-                                                    {"previous-track", "Previous track"},
-                                                    {"next-track", "Next track"},
-                                                    {"playback-stop", "Stop playback"},
-                                                    {"mute", "Mute"},
-                                                    {"volume-up", "Volume up"},
-                                                    {"volume-down", "Volume down"},
-                                                    {"browser-back", "Browser back"},
-                                                    {"browser-forward", "Browser forward"},
-                                                    {"browser-stop", "Stop loading"},
-                                                    {"browser-refresh", "Refresh page"},
-                                                    {"browser-search", "Browser search"},
-                                                    {"browser-favorites", "Browser favorites"},
-                                                    {"browser-home", "Browser home"},
-                                                    {"email", "Email"},
-                                                    {"media-player", "Media player"},
-                                                    {"calculator", "Calculator"},
-                                                    {"my-computer", "My Computer"},
-                                                    {"sleep", "System sleep"},
-                                                    {"shutdown", "System power down"}}));
     result.insert(u"sniper"_s, commands(u"sniper"_s, {{"1", "Sniper Rifle 1"},
                                                       {"2", "Sniper Rifle 2"},
                                                       {"3", "Sniper Rifle 3"},
@@ -77,16 +57,18 @@ const QList<ButtonCommand>& commandsIn(const QString& category) {
     return result;
   }();
   static const QList<ButtonCommand> none;
+  if (category == u"shortcuts") {
+    return serviceCatalog().shortcuts;
+  }
+  if (category == u"media") {
+    return serviceCatalog().media;
+  }
   const auto found = catalog.find(category);
   return found == catalog.end() ? none : *found;
 }
 
 // Click macros that the firmware stores with the office shortcuts.
-const QList<ButtonCommand>& mouseClickPresets() {
-  static const auto presets =
-      commands(u"mouse"_s, {{"double-click", "Double click"}, {"triple-click", "Triple click"}, {"triple-fire", "Triple Fire"}});
-  return presets;
-}
+const QList<ButtonCommand>& mouseClickPresets() { return serviceCatalog().mouseClickPresets; }
 
 const ButtonCommand& cycleButtonPresets() {
   static const ButtonCommand command{u"cycle-button-presets"_s, u"Next button profile"_s, u"mouse"_s,
@@ -317,6 +299,23 @@ ButtonAssignment defaultAssignment(const QString& input) {
     }
   }
   return ButtonAssignment::unassigned();
+}
+
+void setButtonCatalog(const QJsonObject& catalog) {
+  ServiceCatalog result;
+  for (const auto value : catalog[u"office"].toArray()) {
+    const auto action = value.toObject();
+    const auto mouse = action[u"menu"].toString() == u"mouse";
+    const auto label = action[u"label"].toString();
+    const ButtonCommand command{action[u"name"].toString(), label, mouse ? u"mouse"_s : u"shortcuts"_s, label};
+    (mouse ? result.mouseClickPresets : result.shortcuts).append(command);
+  }
+  for (const auto value : catalog[u"media"].toArray()) {
+    const auto action = value.toObject();
+    const auto label = action[u"label"].toString();
+    result.media.append(ButtonCommand{action[u"name"].toString(), label, u"media"_s, label});
+  }
+  serviceCatalog() = std::move(result);
 }
 
 QString categoryTitle(const QString& category) {

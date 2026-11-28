@@ -460,6 +460,7 @@ DeviceReadback DeviceController::readSettings(const QString& mode) {
   readback.calibration = ServiceClient::request(u"calibration.get"_s);
   readback.lighting = ServiceClient::request(u"lighting.get"_s);
   readback.buttons = ServiceClient::request(u"buttons.get"_s);
+  readback.buttonCatalog = ServiceClient::request(u"buttons.catalog"_s);
   // Left Click Programming has one button table, and 1, N, and 3 select the click mode.
   if (mode == u"click") {
     readback.clicks = ServiceClient::request(u"click.get"_s);

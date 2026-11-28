@@ -224,6 +224,7 @@ QList<Command> ResolutionSettings::edits() const {
 
 DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
     : QObject(parent), limits_(ServiceLimits::parse(readback.info[u"limits"].toObject())) {
+  setButtonCatalog(readback.buttonCatalog);
   // The service limits cover every sensor. This mouse's sensor and rates can stop lower.
   if (const QJsonValue maxCpi = readback.cpi ? readback.cpi->value(u"maxCpi") : QJsonValue(); maxCpi.isDouble()) {
     limits_.cpiMax = std::min(limits_.cpiMax, maxCpi.toInt());

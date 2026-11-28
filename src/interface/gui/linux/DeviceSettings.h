@@ -51,6 +51,7 @@ struct DeviceReadback {
   std::optional<QJsonObject> presets;
   std::optional<QJsonObject> trigger;
   std::optional<QJsonObject> clicks;
+  QJsonObject buttonCatalog;
 };
 
 struct CpiAxes {

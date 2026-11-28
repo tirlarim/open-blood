@@ -16,6 +16,8 @@ ApplicationWindow {
         const settings = controller.settings
         if (dialog.kind === "assign") {
             assignmentDialog.edit(dialog.input, settings.usesButtonPresets ? settings.buttonPreset : 0, settings.assignment(dialog.input))
+            if (dialog.category)
+                assignmentDialog.category = dialog.category
         } else if (dialog.kind === "switch-mode") {
             const image = controller.firmwareImages.find(image => !image.current)
             if (image)
