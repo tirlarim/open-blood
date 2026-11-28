@@ -30,7 +30,9 @@ public sealed class ServiceLimits
     public int[] BrightnessLevels { get; private init; } = [];
     public LightingEffect[] LightingEffects { get; private init; } = [];
 
-    public static ServiceLimits Parse(JsonObject? limits)
+    // The service limits cover every sensor. The mouse's own sensor and rates, maxCpi from
+    // cpi.get and maxHz from reportingRate.get, can stop lower.
+    public static ServiceLimits Parse(JsonObject? limits, int? maxCpi = null, int? maxHz = null)
     {
         static int[] Range(JsonNode? limit) => limit is JsonObject range
             ? Enumerable.Range(range["min"]!.GetValue<int>(), range["max"]!.GetValue<int>() - range["min"]!.GetValue<int>() + 1).ToArray()
@@ -39,9 +41,10 @@ public sealed class ServiceLimits
         return new ServiceLimits
         {
             CpiMin = cpi?["min"]?.GetValue<int>() ?? 0,
-            CpiMax = cpi?["max"]?.GetValue<int>() ?? 0,
+            CpiMax = Math.Min(cpi?["max"]?.GetValue<int>() ?? 0, maxCpi ?? int.MaxValue),
             CpiStep = Math.Max(1, cpi?["step"]?.GetValue<int>() ?? 1),
-            ReportingRates = (limits?["reportingRates"] as JsonArray)?.Select(rate => rate!.GetValue<int>()).ToArray() ?? [],
+            ReportingRates = (limits?["reportingRates"] as JsonArray)?.Select(rate => rate!.GetValue<int>())
+                .Where(rate => rate <= (maxHz ?? int.MaxValue)).ToArray() ?? [],
             ButtonDelays = Enumerable.Reverse(Range(limits?["buttonDelayMs"])).ToArray(),
             CalibrationLevels = Range(limits?["calibrationLevel"]),
             BrightnessLevels = Range(limits?["brightness"]),
@@ -319,7 +322,8 @@ public sealed class DeviceSettings
 
     public DeviceSettings(DeviceReadback readback)
     {
-        Limits = ServiceLimits.Parse(readback.Info["limits"] as JsonObject);
+        Limits = ServiceLimits.Parse(readback.Info["limits"] as JsonObject,
+            readback.Cpi?["maxCpi"]?.GetValue<int>(), readback.Rate?["maxHz"]?.GetValue<int>());
         if (readback.Cpi is { } cpi)
         {
             _resolution = ResolutionSettings.Parse(cpi);
