@@ -167,6 +167,41 @@ restored flash image matched the original byte for byte.
 `bloody lighting` reads the saved effect from flash. A separate HID read
 of the active effect in RAM remains unverified.
 
+### Lighting engine in firmware `0x13`
+
+These notes come from the Click Programming image (variant 2) and from
+tests on the `09da:5575` A70.
+
+The 14-word section holds seven 2-word entries. The firmware reads entry
+`n` as `word0 = effect << 8 | R` and `word1 = G << 8 | B`. The custom
+record on the test mouse stores red, green, yellow, blue, cyan, magenta, and
+white, all with effect `01`. Routine `0ace` copies one entry into bank-0
+RAM: `0x46` gets the effect and `0x47`–`0x49` get the three color bytes.
+The entry index is RAM `0x26c`. It is loaded from the low byte of
+custom-header word 4 and moves with the profile-cycling code at
+`114e`–`1163`. On the tested mouse, switching CPI did not change the
+lighting.
+
+HID command `07 18` (handler `12e3`) copies report bytes 8–11 into
+`0x46`–`0x49` without writing flash. `07 17` reloads the entry from flash.
+
+The effect dispatcher at `1842` uses `0x46 & 3`. Every branch drives only
+P4.7 and P5.6, and it always drives them together. Each branch compares
+counter `0x25` with a level in `0x26` taken from brightness `0xb4`
+(`00`, `40`, `80`, or `ff`). Breathing and Neon Glare step that counter
+over time. Neon Glare also walks a 7-color ROM palette at `0x1937` with
+the same colors as the profile table (`18d4`). That routine stores the
+color in `0x3f`–`0x41`, which code at `09d5` places in an endpoint 3 input
+report. No firmware path writes these color bytes to an LED pin.
+
+A test on macOS confirmed this. Sending `07 18` with effect `02` stopped the
+color animation, and every body LED kept its own color. Color bytes
+`ff 60 00`, `00 00 ff`, and `00 00 00` left the lighting unchanged.
+`07 17` restored Neon Glare. The A70's LEDs pick their colors themselves,
+probably as self-cycling RGB LEDs, and the MCU only switches and dims them.
+The host can therefore change the effect, brightness, and timing, but not
+the color.
+
 ## DPI on firmware `0x13`
 
 A controlled WorkShop test switched from 1000 × 1000 DPI to 3200 × 3200
