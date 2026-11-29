@@ -381,8 +381,9 @@ toward unchecked items.
     `switch-mode` use them unless a local image is passed.
   - [x] Write each mouse's own USB PID. The CLI derives it from the mouse
     ID that the bootloader reports, as WorkShop does, instead of writing
-    the test mouse's `5575` to every A70. Verified the formula and the
-    generated reports in tests; another A70 has not been recovered yet.
+    the test mouse's `5575` to every A70. Verified a Click Programming
+    recovery of the test A70, which returned as `09da:5575` computed from
+    its ID. Another A70 has not been recovered yet.
   - See the [recovery procedure](docs/a70-recovery.md) for the factory images and Windows fallback.
 
 ## Distribution
