@@ -696,11 +696,13 @@ void HidDevice::saveSmoothPaletteRecord(
 }
 
 void HidDevice::saveLightingSpeed(const DeviceProfile& profile, const u8 speed, const std::function<bool()>& cancelled) const {
-  saveSmoothPaletteRecord(profile, [&](const std::span<const std::byte> record) { return makeLightingSpeedRecord(record, speed); }, cancelled);
+  saveSmoothPaletteRecord(
+      profile, [&](const std::span<const std::byte> record) { return makeLightingSpeedRecord(record, speed); }, cancelled);
 }
 
 void HidDevice::saveLightingWave(const DeviceProfile& profile, const LightingWave wave, const std::function<bool()>& cancelled) const {
-  saveSmoothPaletteRecord(profile, [&](const std::span<const std::byte> record) { return makeLightingWaveRecord(record, wave); }, cancelled);
+  saveSmoothPaletteRecord(
+      profile, [&](const std::span<const std::byte> record) { return makeLightingWaveRecord(record, wave); }, cancelled);
 }
 
 void HidDevice::applyLightingColor(const DeviceProfile& profile, const LightingColor color, const std::function<bool()>& cancelled)

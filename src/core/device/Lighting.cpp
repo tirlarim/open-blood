@@ -81,15 +81,17 @@ std::optional<LightingWave> decodeSavedLightingWave(const std::span<const std::b
   if (!decodeSavedLightingEffect(record)) {
     return std::nullopt;
   }
-  return static_cast<LightingWave>(std::to_integer<u8>(record[*lightingSectionOffset(record) + 1]) >> kLightingWaveShift & kLightingWaveMask);
+  return static_cast<LightingWave>(
+      std::to_integer<u8>(record[*lightingSectionOffset(record) + 1]) >> kLightingWaveShift & kLightingWaveMask);
 }
 
 namespace {
 
-std::vector<std::byte> makeEffectByteRecord(
-    const std::span<const std::byte> record, const LightingEffect effect, const LightingWave wave, const u8 speed) {
+std::vector<std::byte>
+makeEffectByteRecord(const std::span<const std::byte> record, const LightingEffect effect, const LightingWave wave, const u8 speed) {
   const auto offset = lightingSectionOffset(record);
-  const auto bits = static_cast<u8>(speed << kLightingSpeedShift | std::to_underlying(wave) << kLightingWaveShift | effectBits(effect) >> 8u);
+  const auto bits =
+      static_cast<u8>(speed << kLightingSpeedShift | std::to_underlying(wave) << kLightingWaveShift | effectBits(effect) >> 8u);
   std::vector<std::byte> updated(record.begin(), record.end());
   for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
     updated[*offset + entry * 2 * kFlashWordSize + 1] = static_cast<std::byte>(bits);

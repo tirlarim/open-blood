@@ -181,7 +181,8 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array speedArgs{"bloody", "lighting-speed-set", "7"};
   EXPECT_EQ(std::get<LightingSpeedSetCommand>(parseCommandLine(static_cast<i32>(speedArgs.size()), speedArgs.data())).speed, 7);
   const std::array waveArgs{"bloody", "lighting-wave-set", "steps"};
-  EXPECT_EQ(std::get<LightingWaveSetCommand>(parseCommandLine(static_cast<i32>(waveArgs.size()), waveArgs.data())).wave, LightingWave::steps);
+  EXPECT_EQ(
+      std::get<LightingWaveSetCommand>(parseCommandLine(static_cast<i32>(waveArgs.size()), waveArgs.data())).wave, LightingWave::steps);
   const std::array unknownWave{"bloody", "lighting-wave-set", "square"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownWave.size()), unknownWave.data())).code, 2);
   const std::array tooFast{"bloody", "lighting-speed-set", "8"};
