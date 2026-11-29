@@ -52,6 +52,15 @@ OpenBlood needs macOS 27 or later on a Mac with Apple silicon.
 
 macOS remembers the choice, so later updates open normally.
 
+For the command-line tool, download `bloody-VERSION-macos-arm64.zip`,
+extract `bloody`, and clear the download flag that makes macOS block it:
+
+```sh
+xattr -d com.apple.quarantine bloody
+```
+
+The terminal app that runs `bloody` needs Input Monitoring too.
+
 ### Windows
 
 OpenBlood runs on Windows 10 version 1809 or later and Windows 11, on x64
