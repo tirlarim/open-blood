@@ -191,8 +191,9 @@ four LED pads marked R, G, B, and −. The main loop runs `18a5`, `18d4`, and
 `18ed` with `RBANK = 1`, and `1912` then writes `256 − value` from bank-1
 RAM `0x13f`–`0x141` into `TC0D`, `TC1D`, and `TC2D`. For a value of 0 it
 disables that channel's PWM output and drives the pin high, which leaves
-the channel dark. Every LED on these lines shows the same colour, because
-the firmware has no per-LED addressing.
+the channel dark. The firmware has no per-LED addressing, so the three
+channels carry one colour at a time. The zones differ because the board
+wires its LEDs to these lines differently (see the test below).
 
 Routine `18ed` takes the colour from one of three sources:
 
@@ -218,11 +219,23 @@ reads it as a button.
 Tests on macOS confirmed the colour path. Without `07 04`, sending `07 18`
 with effect `02` stopped the animation, and colour bytes `ff 60 00`,
 `00 00 ff`, and `00 00 00` left the lighting unchanged. `07 17` restored
-Neon Glare. After `07 04 00 00 00 00 00 00 00 02`, sending
-`07 18 00 00 00 00 00 00 02 ff 00 00` turned the front-left and rear body
-lighting red. The front-right spot turned violet, so that LED may be wired
-or diffused differently. The host can set any static colour this way and can
-animate colours by sending `07 18` repeatedly.
+Neon Glare. After `07 04 00 00 00 00 00 00 00 02`, `07 18` with effect `02`
+and one channel at `ff` lit the test A70's four body LEDs as follows:
+
+| LED | R only | G only | B only |
+| --- | --- | --- | --- |
+| Rear centre | red | green | blue |
+| Right side, rear | violet | blue | off |
+| Right side, front | off | red | off |
+| Left side | off | green | off |
+
+Only the rear-centre LED behaves as a full RGB LED. The right rear LED
+mixes its own colours from R and G, and the right front and left LEDs
+follow only G. One palette colour therefore appears as several colours
+around the body. With Neon Glare's yellow (`ff ff 00`) this gives yellow,
+violet, red, and green, as observed. The host can choose any colour for the
+rear-centre LED. The other zones follow from the same three values and
+cannot be set independently.
 
 ## DPI on firmware `0x13`
 

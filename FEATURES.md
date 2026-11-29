@@ -165,9 +165,10 @@ toward unchecked items.
   leaves the wheel lighting on at nonzero brightness. Verified that writing
   preserves button assignments and macros.
 - [ ] **Set a custom lighting colour.** `07 04` with byte 9 = `02` makes the
-  firmware take the RGB from `07 18`. A macOS test turned the body lighting
-  red. Add a command, decide how to keep the colour across reconnects, and
-  look into host-driven colour animation.
+  firmware take the RGB from `07 18`. A macOS test mapped the A70's four
+  body LEDs to the R, G, and B lines; only the rear-centre LED shows the
+  exact colour. Add a command, decide how to keep the colour across
+  reconnects, and look into host-driven colour animation.
 
 ## Buttons, profiles, and macros
 
