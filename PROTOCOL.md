@@ -229,6 +229,11 @@ and one channel at `ff` lit the test A70's four body LEDs as follows:
 | Right side, front | off | red | off |
 | Left side | off | green | off |
 
+A second pass checked `00 00 00`, `ff ff 00`, `ff 00 ff`, `00 ff ff`,
+`ff ff ff`, `ff 80 00`, and `20 00 00`. Every zone matched the colour
+predicted by adding up its single-channel responses, and lower values dimmed
+the LEDs in proportion.
+
 Only the rear-centre LED behaves as a full RGB LED. The right rear LED
 mixes its own colours from R and G, and the right front and left LEDs
 follow only G. One palette colour therefore appears as several colours
