@@ -1,0 +1,169 @@
+# Lighting
+
+[Protocol contents](../../PROTOCOL.md)
+
+## Brightness changes on firmware `0x13`
+
+On the WorkShop 8 lighting tab, the operator changed the level from maximum
+through the four choices and returned to maximum. The value at offset 8 in
+`07 11 00 00 80 00 00 00 <level>` followed `03 → 02 → 01 → 00 → 03`.
+All five observed brightness requests and their follow-up calls succeeded.
+Every report was 64 bytes. The rest of the brightness report was zero padding.
+
+For each change, WorkShop sent these three reports in order:
+
+| Request prefix | Meaning |
+| --- | --- |
+| `07 11 00 00 80 00 00 00 <level>` | Brightness request with level `0–3`. |
+| `07 0a` | Save the settings record. Also observed at startup. |
+| `07 03 03 0b` | Additional follow-up observed after GUI changes. Its function is unconfirmed. |
+
+WorkShop then exchanged `0x05`, `0x2f`, `0x0e`, `0x0f`, and `0x0c`.
+The capture does not determine which follow-up reports are required to apply
+the brightness or retain it after disconnecting the mouse.
+
+After the last GUI change, the native Windows ARM64 probe sent the zero-padded
+read request `07 11`, validated the reply header, and read level `3` from
+byte 8. The probe also verified configuration usage `0x04ec` and firmware
+version `0x13`.
+
+### Native confirmation on macOS
+
+Sending only `0x11` changed the readback from 3 to 2. Full flash dumps
+before and after the live change matched byte for byte. After the zero-padded
+`07 0a` report, a new dump showed one changed byte at offset `0x7c08`,
+the low byte of word `0x3e04`. Its value went from `03` to `02`.
+Restoring and saving 3 returned this flash byte to `03`. The CLI omits
+`07 03 03 0b` because `07 11` followed by `07 0a` was sufficient for
+readback and storage. The firmware's save routine writes the settings record
+starting at word `0x3e00`. It may commit other live settings in that record.
+
+The [macOS Python driver](https://github.com/azac/bloody-a70-macos/blob/69c5b52/driver.py#L14-L30)
+for USB ID `09da:518b` uses the same `07 11` and `07 0a` sequence for
+all four brightness levels.
+
+## Lighting effects in the button profile
+
+The [Python driver's effect sequences](https://github.com/azac/bloody-a70-macos/blob/69c5b52/driver.py#L32)
+upload a 528-word block starting at `0x2600`. The first button table starts
+at block offset `word[11] + 36`, as on the tested `09da:5575` device.
+Apart from the checksums, the four sequences differ only in the 14 words
+immediately before that table. The entire 14-word section in the verified
+640-word A70 backup matches the driver's `colors_neonglare` section.
+The archived dump contains that section at `0x26bb–0x26c8`.
+
+The two checksums validate the driver's Off, Constant, and Neon Glare
+blocks. For Breathing, the declared sums are `1ad5 f70a` and the
+computed sums are `1ae5 f6ae`.
+
+On `09da:5575`, a controlled WorkShop capture recorded Lights Off, Constant
+Light, Breathing, and Neon Glare System. All four 640-word button blocks
+validated with both checksums. The operator saw the new effect immediately
+after each selection. Word 10 of the custom header points to the 14-word
+section. Its end coincides with the first button table at `word[11] + 36`.
+The effect code occupies the high byte of words 0, 2, 4, 6, 8, 10, and 12
+within the section.
+
+| Code | WorkShop effect |
+| --- | --- |
+| `00` | Lights Off |
+| `01` | Neon Glare System |
+| `02` | Constant Light |
+| `03` | Breathing |
+
+`bloody lighting-effect-set` updates these seven bytes in the device's own
+custom profile, recalculates the two checksums, and verifies the entire
+written block. The remaining bytes, including bindings and macros, are
+preserved. Lights Off disables lighting on the body. Brightness level
+`0` disables the wheel lighting as well.
+
+On macOS, all four effects matched the saved readback. During the first
+Lights Off test, a flash write alone left the previous effect active until
+USB reconnect. Lights Off and brightness level 2 persisted after reconnect.
+Full flash comparisons found changes only in the seven effect bytes, both
+button profile checksums, and the brightness byte.
+
+The CLI sends the zero-padded 64-byte report `07 17` after verifying the
+flash write. The firmware handler at `0x12e0` loads the lighting settings
+for the current button table into RAM. On macOS, Lights Off darkened the
+body immediately and left the wheel lit. Sending the same reload after
+saving Neon Glare System restored the body lighting immediately. The
+restored flash image matched the original byte for byte.
+
+`bloody lighting` reads the saved effect from flash. A separate HID read
+of the active effect in RAM remains unverified.
+
+## Lighting engine in firmware `0x13`
+
+These notes come from the Click Programming image (variant 2) and from
+tests on the `09da:5575` A70.
+
+The 14-word section holds seven 2-word entries. The firmware reads entry
+`n` as `word0 = effect << 8 | R` and `word1 = G << 8 | B`. The custom
+record on the test mouse stores red, green, yellow, blue, cyan, magenta, and
+white, all with effect `01`. Routine `0ace` copies one entry into bank-0
+RAM: `0x46` gets the effect and `0x47`–`0x49` get the three color bytes.
+The entry index is RAM `0x26c`. It is loaded from the low byte of
+custom-header word 4 and moves with the profile-cycling code at
+`114e`–`1163`. On the tested mouse, switching CPI did not change the
+lighting.
+
+HID command `07 18` (handler `12e3`) copies report bytes 8–11 into
+`0x46`–`0x49` without writing flash. `07 17` reloads the entry from flash.
+
+The LED colour comes from three hardware PWM timers: TC0 on P4.1 drives
+red, TC1 on P4.6 drives green, and TC2 on P0.3 drives blue. The board has
+four LED pads marked R, G, B, and −. The main loop runs `18a5`, `18d4`, and
+`18ed` with `RBANK = 1`, and `1912` then writes `256 − value` from bank-1
+RAM `0x13f`–`0x141` into `TC0D`, `TC1D`, and `TC2D`. For a value of 0 it
+disables that channel's PWM output and drives the pin high, which leaves
+the channel dark. The firmware has no per-LED addressing, so the three
+channels carry one colour at a time. The zones differ because the board
+wires its LEDs to these lines differently (see the test below).
+
+Routine `18ed` takes the colour from one of three sources:
+
+| Condition | Colour |
+| --- | --- |
+| Neon Glare (effect `01`) | 7-colour ROM palette at `0x1937`, stepped by `18d4` |
+| Bank-0 flag `0x3f.7` set | Bytes `0x47`–`0x49`, the colour from the profile entry or from `07 18` |
+| Otherwise | Fixed `ff ff 00` |
+
+Command `07 04` in normal mode (dispatch entry `1374`, unrelated to the
+bootloader's `07 04`) sets the flag from report byte 9: bit 1 sets
+`0x3f.7` and bit 0 clears it. Bits 2 and 3 of byte 8 set and clear
+`0x40.7`, whose purpose is not established. The flag lives only in RAM, so
+reconnecting the mouse restores the default.
+
+The effect dispatcher at `1842` uses `0x46 & 3` and drives P4.7 with
+software PWM. Each branch compares counter `0x25` with a level in `0x26`
+taken from brightness `0xb4` (`00`, `40`, `80`, or `ff`). Breathing and
+Neon Glare step that counter over time. The dispatcher also writes P5.6,
+but `P5M` configures that pin as an input with a pull-up. Routine `1a7a`
+reads it as a button.
+
+Tests on macOS confirmed the colour path. Without `07 04`, sending `07 18`
+with effect `02` stopped the animation, and colour bytes `ff 60 00`,
+`00 00 ff`, and `00 00 00` left the lighting unchanged. `07 17` restored
+Neon Glare. After `07 04 00 00 00 00 00 00 00 02`, `07 18` with effect `02`
+and one channel at `ff` lit the test A70's four body LEDs as follows:
+
+| LED | R only | G only | B only |
+| --- | --- | --- | --- |
+| Rear centre | red | green | blue |
+| Right side, rear | violet | blue | off |
+| Right side, front | off | red | off |
+| Left side | off | green | off |
+
+A second pass checked `00 00 00`, `ff ff 00`, `ff 00 ff`, `00 ff ff`,
+`ff ff ff`, `ff 80 00`, and `20 00 00`. Every zone matched the colour
+predicted by adding up its single-channel responses, and lower values dimmed
+the LEDs in proportion.
+
+Only the rear-centre LED behaves as a full RGB LED. The right rear LED
+mixes its own colours from R and G, and the right front and left LEDs
+follow only G. One palette colour therefore appears as several colours
+around the body. With Neon Glare's yellow (`ff ff 00`) this gives yellow,
+violet, red, and green, as observed. The host can choose any colour for the
+rear-centre LED. The other zones follow from the same three values and
+cannot be set independently.

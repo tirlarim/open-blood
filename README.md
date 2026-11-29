@@ -285,7 +285,7 @@ whether each preset is enabled in the saved table. The factory and custom
 rows show nominal X and Y CPI in 100 CPI steps. Presets can have a
 different value for each axis.
 Use `raw cpi-profile` to inspect the stored words.
-See [the query protocol](PROTOCOL.md#requesting-the-active-cpi-preset).
+See [the query protocol](docs/protocol/cpi.md#requesting-the-active-cpi-preset).
 
 ## Select a CPI preset for the current session
 
@@ -415,7 +415,7 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 mouse reconnects or `lighting-color-reset` restores the saved effect. It
 writes nothing to flash. On the A70 only the rear-center LED shows the exact
 color. The other body LEDs mix the same red, green, and blue channels
-differently; see [the LED map](PROTOCOL.md#lighting-engine-in-firmware-0x13).
+differently; see [the LED map](docs/protocol/lighting.md#lighting-engine-in-firmware-0x13).
 
 ## Read and change button assignments
 

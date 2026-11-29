@@ -55,7 +55,8 @@ toward unchecked items.
       active button profile read does. A Windows trace caught a valid report
       with `f0` there.
     - [ ] Find out what the flags in byte 2 of the live status report mean.
-      See the open questions in [PROTOCOL.md](PROTOCOL.md#flags-in-byte-2-of-the-status-report).
+      See the open questions in the
+      [CPI status report notes](docs/protocol/cpi.md#flags-in-byte-2-of-the-status-report).
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
     - [x] Decode the factory CPI values and the linked custom codes used by
@@ -353,7 +354,7 @@ toward unchecked items.
   including storage and execution. Deferred. The public projects reviewed
   cover file handling and simple button sequences. General Oscar import
   still needs a compiler or bytecode specification verified on the A70.
-  See [COMBO and Oscar compatibility](PROTOCOL.md#combo-and-oscar-compatibility).
+  See [COMBO and Oscar compatibility](docs/protocol/left-click-programming.md#combo-and-oscar-compatibility).
 - [ ] **Configure custom macOS button actions.** Track host-side actions
   separately from the assignments stored and executed by the mouse.
 
@@ -372,7 +373,7 @@ toward unchecked items.
   WorkShop's default button record. The apps no longer lock the settings,
   and they show the factory record's lighting effect.
   Verified on the A70 after `bloody reset` with CPI, button, rate, and
-  lighting edits. See [Creating the custom records](PROTOCOL.md#creating-the-custom-records-on-firmware-0x13).
+  lighting edits. See [Creating the custom records](docs/protocol/custom-records.md).
   - [x] Capture WorkShop's default button record in Left Click Programming,
     so button edits there work with factory settings too.
 - [x] **Recover from the bootloader on macOS.**
@@ -520,5 +521,5 @@ toward unchecked items.
 
 For each device setting, record the initial value, change one control, and
 return it to the initial value. Document live behavior and persistence in
-[PROTOCOL.md](PROTOCOL.md). See [WORKSHOP_UI.md](WORKSHOP_UI.md) for the original
-controls.
+the relevant [protocol notes](PROTOCOL.md). See [WORKSHOP_UI.md](WORKSHOP_UI.md)
+for the original controls.

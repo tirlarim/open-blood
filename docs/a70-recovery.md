@@ -141,7 +141,7 @@ Programming** for `ff32:04ec` or **Left Click Programming** for
 If the A70 is already in the loader, `bloody recover --mode key` or
 `--mode click` selects which firmware to install. A fresh WorkShop launch
 with the loader already attached also restored it to the mode WorkShop
-had selected. See the [mode switch capture](../PROTOCOL.md#entering-the-bootloader-from-normal-mode)
+had selected. See the [mode switch capture](protocol/bootloader-recovery.md#entering-the-bootloader-from-normal-mode)
 for the reports sent from normal mode and the USB handoff.
 
 ## Attach the A70 to the VM again after a restart
@@ -157,7 +157,7 @@ On 2026-11-27, the RESET in Full Key Programming sent `07 00`, and the A70
 came back on the Mac as `09da:5575` in normal mode. After attaching it again
 from the Mac, WorkShop found it and uploaded its remembered settings without
 any action in WorkShop. See
-[Creating the custom records](../PROTOCOL.md#creating-the-custom-records-on-firmware-0x13).
+[Creating the custom records](protocol/custom-records.md).
 
 ```sh
 bloody status
