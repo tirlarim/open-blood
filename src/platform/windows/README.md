@@ -6,4 +6,4 @@ stays the same across reconnects and walks from a HIDAPI interface path to
 its USB device. The last arrival time of the device node identifies a
 connection. `DeviceLock` locks `%ProgramData%\OpenBlood\device.lock`
 with `LockFileEx`. HID report transport is shared in
-[`platform/hidapi`](../hidapi/).
+[`platform/hidapi`](../hidapi).

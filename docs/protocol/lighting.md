@@ -1,6 +1,6 @@
 # Lighting
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 ## Brightness changes on firmware `0x13`
 
@@ -204,7 +204,7 @@ so the mouse shows them without a host.
 
 The `smooth-palette` patch includes `profile-palette` and turns effect 3
 (Breathing) into a linear fade through the seven profile colours.
-[a70_lighting_patches.py](../../research/firmware-patches/a70_lighting_patches.py)
+[a70_lighting_patches.py](../internal/research/firmware-patches/a70_lighting_patches.py)
 assembles both patches and generates
 [FirmwarePatches.ixx](../../src/core/device/FirmwarePatches.ixx).
 

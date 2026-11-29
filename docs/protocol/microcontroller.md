@@ -1,6 +1,6 @@
 # Microcontroller
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The A70 uses a Sonix `SN8F22E88B`. These notes collect the parts of the
 Sonix datasheet that explain the firmware analysis. Page numbers refer to the
@@ -10,7 +10,7 @@ series, including the `SN8F22E88B` (LQFP48).
 
 ## Controllers in WorkShop's family table
 
-[workshop-family-table.csv](../../research/workshop/workshop-family-table.csv)
+[workshop-family-table.csv](../internal/research/workshop/workshop-family-table.csv)
 names three Sonix controllers:
 
 | Controller | Flash | Sonix manual |
@@ -89,6 +89,6 @@ Sonix publishes Windows tools only:
   ICE through a 4-wire bus (pp. 170–174).
 
 This project does not need them. The lighting patches are assembled by
-[a70_lighting_patches.py](../../research/firmware-patches/a70_lighting_patches.py)
+[a70_lighting_patches.py](../internal/research/firmware-patches/a70_lighting_patches.py)
 and tested in the SN8 emulator of `bloody-firmware-lab`, which also contains
 the open-source `assn8` assembler and `dissn8` disassembler.

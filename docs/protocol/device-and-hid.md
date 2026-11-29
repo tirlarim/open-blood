@@ -1,6 +1,6 @@
 # Device identities and HID reads
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 ## Verified device identities
 

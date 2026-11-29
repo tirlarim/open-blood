@@ -1,6 +1,6 @@
 # Creating the custom records on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 After a mode switch or a recovery, the custom CPI record at `0x2400` and
 the custom button record at `0x2600` have no `a4a4` marker. After a

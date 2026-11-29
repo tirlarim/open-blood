@@ -1,6 +1,6 @@
 # WorkShop 8 startup on Windows ARM64
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 Captured on 2026-11-23 with the 32-bit WorkShop 8 process and firmware
 `0x13`. Windows used 64-byte buffers with `HidD_SetFeature` and

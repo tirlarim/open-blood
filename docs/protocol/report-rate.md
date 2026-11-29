@@ -1,6 +1,6 @@
 # Reporting Rate on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 A WorkShop 8 capture covered all five slider positions on the A70.
 Each Apply used the same code in byte 13 of the `07 0d` report and in

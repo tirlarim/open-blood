@@ -1,6 +1,6 @@
 # Settings reset in normal mode on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The WorkShop button-page Reset sent the following zero-padded 64-byte
 reports to the normal device. The captured brightness was 3.

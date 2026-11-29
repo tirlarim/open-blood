@@ -1,6 +1,6 @@
 # Memory backup on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The feature reports below are 64 bytes with zero padding. Addresses count
 16-bit words. The reply echoes the eight-byte header, followed by 56 bytes of

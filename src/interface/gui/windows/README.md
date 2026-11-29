@@ -25,14 +25,14 @@ the package's COM server, so Windows starts the service that the package
 carries. A development build carries the service of
 `cmake-build-debug-native-msvc`. The release packages carry the engine
 builds of [package-windows.ps1](../../../../scripts/package-windows.ps1);
-see [Windows packages](../../../../README.md#windows-packages). Remove an
+see [Windows packages](../../../../docs/building.md#windows-packages). Remove an
 installed package before a development run, since both use the same
 package identity.
 
 `OpenBlood.exe --snapshot <file> [seconds]` draws the window into a PNG
 after a few seconds and quits. It does not depend on screen capture, which
 shows black windows in some virtual machines. See
-[Known issues](../../../../README.md#windows-apps-draw-black-windows-in-a-virtual-machine).
+[Known issues](../../../../docs/internal/known-issues.md#windows-apps-draw-black-windows-in-a-virtual-machine).
 
 `OpenBlood.exe --render <screens.json> <directory>` draws every screen of a
 sample file into PNGs at the display scale and quits. The sample service

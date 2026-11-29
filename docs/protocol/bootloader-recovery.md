@@ -1,6 +1,6 @@
 # Bootloader recovery
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 ## Bootloader recovery in Windows
 

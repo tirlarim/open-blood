@@ -1,6 +1,6 @@
 # Full Key Programming on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The high byte of header word 4 is the highest zero-based profile index.
 Header words 7 and 8 point to directories for button pairs and wheel

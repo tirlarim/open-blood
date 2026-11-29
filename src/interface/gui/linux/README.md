@@ -29,7 +29,7 @@ ctest --test-dir cmake-build-gui-linux
 `cmake --install` adds `open-blood`, its desktop entry, and the app icon.
 QML compiles to byte code only, without the generated C++ that calls
 private Qt API, so a packaged app keeps working when the distribution
-updates Qt. [Linux packages](../../../../README.md#linux-packages) describes
+updates Qt. [Linux packages](../../../../docs/building.md#linux-packages) describes
 the .deb and .rpm.
 
 `--screenshot FILE` saves the window after a few seconds and quits. With
@@ -83,11 +83,11 @@ animation presets and **Custom Animation** in place of Breathing, and
 **Edit…** opens graphs of red, green, and blue over time. Without the
 patch, **Install…** in the Lighting card installs it, and the mode switch
 keeps it with **Lighting animations**. See
-[Set lighting](../../../../README.md#set-lighting) for the animation commands.
+[Set lighting](../../../../docs/cli.md#set-lighting) for the animation commands.
 
 In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
 make the mouse ignore slow movement. See
-[Known issues](../../../../README.md#known-issues).
+[Known issues](../../../../docs/internal/known-issues.md#known-issues).
 
 ## Code
 

@@ -1,6 +1,6 @@
 # Side buttons on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 Changing the Back side button to F8 uploaded a 1,504-byte block starting
 at word address `0x2600`, with the same 16-word chunk format as the

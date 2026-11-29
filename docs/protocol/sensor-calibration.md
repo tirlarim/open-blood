@@ -1,6 +1,6 @@
 # Sensor calibration
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 ## Manual sensor calibration on firmware `0x13`
 

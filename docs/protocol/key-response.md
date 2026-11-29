@@ -1,6 +1,6 @@
 # Key Response on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The factory and custom button profile headers start at flash word addresses
 `0x199c` and `0x2600`. Firmware uses the custom header when the low byte of

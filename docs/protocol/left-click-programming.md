@@ -1,6 +1,6 @@
 # Left Click Programming on the A70
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 The tested Click Programming firmware identifies as `ff32:04ef`.
 The physical `1`, `N`, and `3` buttons select what the next physical

@@ -1,6 +1,6 @@
 # DPI on firmware `0x13`
 
-[Protocol contents](../../PROTOCOL.md)
+[Protocol contents](README.md)
 
 A controlled WorkShop test switched from 1000 × 1000 DPI to 3200 × 3200
 and back. The 64-byte feature transactions succeeded. WorkShop sent these
@@ -125,7 +125,7 @@ twice on the physical A70. The new triples were `0005 0040 001b`,
 WorkShop 8 encodes a preset in `sub_45D740`, which selects an encoder by a
 sensor number. `sub_44298C` gives each firmware family its sensor number, a
 CPI limit, the MCU, and the highest report rate.
-[research/workshop/workshop-family-table.csv](../../research/workshop/workshop-family-table.csv)
+[research/workshop/workshop-family-table.csv](../internal/research/workshop/workshop-family-table.csv)
 lists them for every family, from running the function in an emulator. The
 encoders return the X word, the Y word, and the code of a preset:
 
