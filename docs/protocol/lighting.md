@@ -199,3 +199,39 @@ and `bloody restart`, Neon Glare alternated red and blue on the rear-centre
 LED. The right rear LED turned violet on the red steps, and the right front
 and left LEDs, which follow only G, stayed dark. The colours stay in flash,
 so the mouse shows them without a host.
+
+## Smooth palette firmware patch
+
+The `smooth-palette` patch includes `profile-palette` and turns effect 3
+(Breathing) into a linear fade through the seven profile colours.
+[a70_lighting_patches.py](../../research/firmware-patches/a70_lighting_patches.py)
+assembles both patches and generates
+[FirmwarePatches.ixx](../../src/core/device/FirmwarePatches.ixx).
+
+The breathing clock still runs: `186d`–`187f` move the level in bank-1
+`0x136` from 0 to 255 and back, with bank-1 `0x127.7` set while it falls.
+Four stock words change:
+
+| Word | Change | Effect |
+| --- | --- | --- |
+| `187d`, `187e` | `XOR A, #1` → `AND A, #1`, `B0BTS0` → `B0BTS1` | The palette index in bank-1 `0x13b` advances at the low point for effects 1 and 3. |
+| `1880` | `JMP 1e1c` | For effect 3, P4.7 uses the Constant Light brightness path at `184f` instead of the breathing level. |
+| `18ed` | `JMP 1e10` | For effect 3, without the profile indicator (`0x3f.3`) or an effect preview (`0x137.2`), colour comes from the fade routine. |
+
+The fade routine at `1e64` sets `t = level / 2` while the level rises
+and `t = 255 − level / 2` while it falls. It reads entry `i` and entry
+`i + 1` (wrapping after the seventh) from the lighting section and writes
+`a + (b − a) · t / 256` for each channel to bank-1 `0x13f`–`0x141`. The
+chip has no multiply instruction, so an unrolled shift-and-add loop
+computes the product. One fade takes one breath, and the colour at the
+low point is exactly entry `i + 1`, so consecutive fades join without a
+step. The routine keeps its state in bank-3 RAM `0x310`–`0x31a`. The
+firmware touches bank 3 only in its boot RAM clear at `0x0134`.
+
+In the SN8 emulator with an accelerated clock, each channel changed by at
+most 2 per tick, the colour at the high point was the mean of the two
+entries, P4.7 stayed on at brightness 3, and Neon Glare and Constant Light
+behaved as without the fade. On the test A70,
+`bloody switch-mode click --patch smooth-palette --apply`, a rainbow
+palette, and `bloody lighting-effect-set breathing` produced a smooth fade
+on the rear-centre LED. The other zones fade according to the LED map.

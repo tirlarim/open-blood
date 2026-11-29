@@ -14,6 +14,7 @@ export import :core.device.Config;
 export import :core.device.CpiProfile;
 export import :core.device.DeviceCatalog;
 export import :core.device.DeviceProfile;
+export import :core.device.FirmwarePatches;
 export import :core.device.FirmwareRecovery;
 export import :core.device.HidDevice;
 export import :core.device.KeyResponse;

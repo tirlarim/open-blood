@@ -428,6 +428,15 @@ saved in the button profile instead:
 ./cmake-build-debug-native-llvm/bloody lighting-palette-set ff0000 ff8000 ffff00 00ff00 00ffff 0000ff ff00ff
 ```
 
+With `--patch smooth-palette`, Breathing fades smoothly from each
+saved color to the next at constant brightness, and Neon Glare also uses
+the saved colors:
+
+```sh
+./cmake-build-debug-native-llvm/bloody switch-mode click --patch smooth-palette --apply
+./cmake-build-debug-native-llvm/bloody lighting-effect-set breathing
+```
+
 `--patch` modifies the verified WorkShop image before writing it and
 refuses an image whose words differ from the expected originals. Like any
 mode switch, it overwrites saved settings with factory defaults. `recover`

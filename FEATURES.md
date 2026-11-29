@@ -177,8 +177,11 @@ toward unchecked items.
   Glare read its 7 colours from the button profile.
   `bloody lighting-palette-set` saves them. Verified on the A70 in Click
   Programming: a red and blue palette persisted across a restart.
-  - [ ] Write custom effects into the firmware, such as smooth colour
-    transitions.
+  - [x] **Fade smoothly through the custom colours.** The `smooth-palette`
+    patch turns Breathing into a linear fade from each profile colour to
+    the next at constant brightness. Verified on the A70 with a rainbow
+    palette.
+  - [ ] Adjust the fade speed.
 
 ## Buttons, profiles, and macros
 

@@ -5,7 +5,7 @@ import foundation;
 import :core.device.Config;
 import :core.device.DeviceCatalog;
 import :core.device.DeviceProfile;
-import :core.device.Sn8RecoveryConfig;
+import :core.device.FirmwarePatches;
 
 export namespace ob {
 

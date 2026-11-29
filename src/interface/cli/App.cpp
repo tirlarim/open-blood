@@ -319,7 +319,9 @@ i32 runCommand(const LightingColorSetCommand& command) {
 
 i32 runCommand(const LightingPaletteSetCommand& command) {
   withFlashInterrupts([&] { saveLightingPalette(command.palette, isFlashInterrupted); });
-  fmt::println("Saved the lighting colors. Neon Glare cycles through them with the profile-palette firmware patch.");
+  fmt::println(
+      "Saved the lighting colors. With a palette firmware patch, Neon Glare cycles through them; with smooth-palette, "
+      "Breathing fades through them.");
   return 0;
 }
 

@@ -145,6 +145,9 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array patchArgs{"bloody", "switch-mode", "click", "--patch", "profile-palette"};
   const auto patch = parseCommandLine(static_cast<i32>(patchArgs.size()), patchArgs.data());
   EXPECT_EQ(std::get<SwitchModeCommand>(patch).patch, &kFirmwarePatches.front());
+  const std::array smoothArgs{"bloody", "recover", "--mode", "click", "--patch", "smooth-palette"};
+  const auto smooth = parseCommandLine(static_cast<i32>(smoothArgs.size()), smoothArgs.data());
+  EXPECT_EQ(std::get<RecoverCommand>(smooth).patch->argument, "smooth-palette");
   const std::array unknownPatch{"bloody", "recover", "--patch", "rainbow"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownPatch.size()), unknownPatch.data())).code, 2);
   for (const auto& argv :
