@@ -16,7 +16,8 @@ Rectangle {
 
     ColumnLayout {
         id: column
-        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+        // Fills the panel, so a stretched panel can keep content at its bottom edge.
+        anchors { fill: parent; margins: 12 }
         spacing: 9
 
         RowLayout {
@@ -32,6 +33,7 @@ Rectangle {
         ColumnLayout {
             id: body
             Layout.fillWidth: true
+            Layout.fillHeight: true
             spacing: 9
         }
     }

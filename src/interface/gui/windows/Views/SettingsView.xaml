@@ -127,26 +127,33 @@
 
                     <!-- Buttons -->
                     <Border x:Name="ButtonsCard" Grid.Column="1" Style="{StaticResource CardStyle}">
-                        <StackPanel Spacing="10">
-                            <Grid>
-                                <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <FontIcon Glyph="&#xE962;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                    <TextBlock Text="Buttons" Style="{StaticResource CardTitleStyle}" />
-                                </StackPanel>
-                                <ComboBox x:Name="ProfileBox" HorizontalAlignment="Right" MinWidth="128" AutomationProperties.Name="Button profile"
-                                          ToolTipService.ToolTip="Button profile. The 3 button switches to the next enabled profile." />
-                            </Grid>
-                            <!-- In Left Click Programming, 1, N, and 3 select what the left button sends. -->
-                            <Grid x:Name="ButtonRows" ColumnSpacing="10" RowSpacing="4">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" MinWidth="88" />
-                                    <ColumnDefinition />
-                                    <ColumnDefinition Width="Auto" MinWidth="76" />
-                                    <ColumnDefinition />
-                                </Grid.ColumnDefinitions>
-                            </Grid>
+                        <!-- The card matches the row height, and the swap check box stays at its bottom. -->
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Spacing="10">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon Glyph="&#xE962;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="Buttons" Style="{StaticResource CardTitleStyle}" />
+                                    </StackPanel>
+                                    <ComboBox x:Name="ProfileBox" HorizontalAlignment="Right" MinWidth="128" AutomationProperties.Name="Button profile"
+                                              ToolTipService.ToolTip="Button profile. The 3 button switches to the next enabled profile." />
+                                </Grid>
+                                <!-- In Left Click Programming, 1, N, and 3 select what the left button sends. -->
+                                <Grid x:Name="ButtonRows" ColumnSpacing="10" RowSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" MinWidth="88" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" MinWidth="76" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                </Grid>
+                            </StackPanel>
                             <!-- A selected box takes the selected preset tile's tint and red border with a white mark. -->
-                            <CheckBox x:Name="SwapCheck" Content="Swap left and right buttons" Visibility="Collapsed">
+                            <CheckBox x:Name="SwapCheck" Content="Swap left and right buttons" Grid.Row="1" Margin="0,10,0,0" Visibility="Collapsed">
                                 <CheckBox.Resources>
                                     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#29FF0013" />
                                     <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#3DFF0013" />
@@ -159,7 +166,7 @@
                                     <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" Color="White" />
                                 </CheckBox.Resources>
                             </CheckBox>
-                        </StackPanel>
+                        </Grid>
                     </Border>
 
                     <!-- Performance -->

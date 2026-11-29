@@ -144,6 +144,8 @@ struct OnePageLayout: View {
             left.frame(minWidth: 0, maxWidth: .infinity)
             right.frame(minWidth: 0, maxWidth: .infinity)
         }
+        // The tallest panel sets the row height, so a panel that fills its height can match it.
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var deviceHeader: some View {
@@ -256,7 +258,7 @@ struct OnePageLayout: View {
     }
 
     private var fullKeyButtons: some View {
-        DevicePanel("Buttons", icon: "gamecontroller") {
+        DevicePanel("Buttons", icon: "gamecontroller", fillsHeight: true) {
             HStack(spacing: 9) {
                 Text("Profile").font(.system(size: 12, weight: .medium))
                 Picker("Button profile", selection: Binding(
@@ -282,11 +284,13 @@ struct OnePageLayout: View {
     }
 
     private var leftClickButtons: some View {
-        DevicePanel("Buttons", icon: "gamecontroller") {
+        DevicePanel("Buttons", icon: "gamecontroller", fillsHeight: true) {
             HStack(alignment: .top, spacing: 14) {
                 inputColumn([.left, .right, .middle, .forward, .back])
                 inputColumn([.scrollUp, .scrollDown, .one, .n, .three])
             }
+
+            Spacer(minLength: 0)
 
             Toggle("Swap left and right buttons", isOn: $settings.draft.swapsButtons)
                 .font(.system(size: 12))
@@ -718,11 +722,13 @@ private struct SettingSlider: View {
 private struct DevicePanel<Content: View>: View {
     let title: String
     let icon: String
+    let fillsHeight: Bool
     let content: Content
 
-    init(_ title: String, icon: String, @ViewBuilder content: () -> Content) {
+    init(_ title: String, icon: String, fillsHeight: Bool = false, @ViewBuilder content: () -> Content) {
         self.title = title
         self.icon = icon
+        self.fillsHeight = fillsHeight
         self.content = content()
     }
 
@@ -738,7 +744,7 @@ private struct DevicePanel<Content: View>: View {
             .accessibilityAddTraits(.isHeader)
             content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .topLeading)
         .padding(12)
         .modifier(PanelBackground(fill: OnePagePalette.panel, stroke: OnePagePalette.border))
     }

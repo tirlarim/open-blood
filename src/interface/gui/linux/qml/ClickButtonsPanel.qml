@@ -81,6 +81,8 @@ Panel {
             }
         }
     }
+    // Keeps the check box at the bottom when the panel matches the Resolution panel's height.
+    Item { Layout.fillHeight: true }
     CheckField {
         text: "Swap left and right buttons"
         checked: panel.settings.swapsButtons

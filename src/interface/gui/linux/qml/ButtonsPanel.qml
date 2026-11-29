@@ -78,4 +78,6 @@ Panel {
             }
         }
     }
+    // Keeps the rows at the top when the panel stretches to the row height.
+    Item { Layout.fillHeight: true }
 }
