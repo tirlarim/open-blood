@@ -1,0 +1,119 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 4,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "linux-default",
+      "hidden": true,
+      "description": "Base Linux preset: enables vcpkg manifests. No compiler policy.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Linux"
+      },
+      "warnings": {
+        "dev": false
+      },
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${fileDir}/../cmake/vcpkg-triplets",
+        "VCPKG_FEATURE_FLAGS": "manifests",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "linux-llvm-vcpkg-base",
+      "hidden": true,
+      "inherits": "linux-default",
+      "description": "Linux LLVM toolchain base preset (/usr/lib/llvm-<major>, libc++, mold).",
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${fileDir}/../cmake/toolchains/linux-llvm.cmake",
+        "VCPKG_TARGET_TRIPLET": "x64-linux-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/linux-llvm",
+        "PROJECT_CXX_TOOLCHAIN": "llvm-linux",
+        "CMAKE_CXX_STANDARD": "26",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_LINKER_TYPE": "MOLD"
+      }
+    },
+    {
+      "name": "debug-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Debug",
+      "description": "Linux LLVM build, Debug, native CPU tuning.",
+      "inherits": "linux-llvm-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "release-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Release",
+      "description": "Linux LLVM build, Release, native CPU tuning.",
+      "inherits": "linux-llvm-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / RelWithDebInfo",
+      "description": "Linux LLVM build, RelWithDebInfo, native CPU tuning.",
+      "inherits": "linux-llvm-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CPU_MODE": "native"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Debug",
+      "configurePreset": "debug-native-linux-llvm"
+    },
+    {
+      "name": "release-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Release",
+      "configurePreset": "release-native-linux-llvm"
+    },
+    {
+      "name": "relwithdebinfo-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-linux-llvm"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Debug",
+      "configurePreset": "debug-native-linux-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / Release",
+      "configurePreset": "release-native-linux-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-linux-llvm",
+      "displayName": "vcpkg / linux llvm / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-linux-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

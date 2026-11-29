@@ -1,0 +1,23 @@
+{
+  "name": "traitify",
+  "version": "3.1.0",
+  "port-version": 1,
+  "description": "Essential traits for building",
+  "dependencies": [
+    {
+      "name": "stduuid",
+      "features": [
+        "system-gen"
+      ],
+      "version>=": "1.2.3"
+    },
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "random",
+  "version": "1.0.4",
+  "port-version": 1,
+  "description": "Simple random lib",
+  "dependencies": [
+    "types",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

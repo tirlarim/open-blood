@@ -1,0 +1,21 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(types CONFIG REQUIRED)
+find_dependency(traitify CONFIG REQUIRED)
+find_dependency(backtrace CONFIG REQUIRED)
+find_dependency(logger CONFIG REQUIRED)
+find_dependency(random CONFIG REQUIRED)
+find_dependency(hello CONFIG REQUIRED)
+
+include("${CMAKE_CURRENT_LIST_DIR}/tlrTargets.cmake")
+
+if(TLR_ENABLE_UNQUALIFIED_API)
+  set_property(
+    TARGET tlr::tlr
+    APPEND PROPERTY
+      IMPORTED_CXX_MODULES_COMPILE_DEFINITIONS
+      TLR_ENABLE_UNQUALIFIED_API=1
+  )
+endif()

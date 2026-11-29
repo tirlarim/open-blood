@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+# Ensure required dependencies are found by the consumer
+find_dependency(types CONFIG REQUIRED)
+
+include("${CMAKE_CURRENT_LIST_DIR}/randomTargets.cmake")
+

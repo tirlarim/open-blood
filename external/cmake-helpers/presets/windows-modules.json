@@ -1,0 +1,118 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 4,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-default",
+      "hidden": true,
+      "description": "Base Windows preset: enables vcpkg manifests. No compiler policy.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "warnings": {
+        "dev": false
+      },
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${fileDir}/../cmake/vcpkg-triplets",
+        "VCPKG_FEATURE_FLAGS": "manifests",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "windows-msvc-vcpkg-base",
+      "hidden": true,
+      "inherits": "windows-default",
+      "description": "MSVC toolchain base preset with the static CRT. CMake knows no C++26 mode for MSVC, and C++23 selects /std:c++latest. Run from a Visual Studio developer environment; native presets build for its target architecture.",
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${fileDir}/../cmake/toolchains/windows-msvc.cmake",
+        "VCPKG_TARGET_TRIPLET": "x64-windows-msvc",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/windows-msvc",
+        "CMAKE_CXX_STANDARD": "23",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "PROJECT_CXX_TOOLCHAIN": "msvc"
+      }
+    },
+    {
+      "name": "debug-native-msvc",
+      "displayName": "vcpkg / msvc / native / Debug",
+      "description": "MSVC build, Debug, for the developer environment architecture.",
+      "inherits": "windows-msvc-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "release-native-msvc",
+      "displayName": "vcpkg / msvc / native / Release",
+      "description": "MSVC build, Release, for the developer environment architecture.",
+      "inherits": "windows-msvc-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-msvc",
+      "displayName": "vcpkg / msvc / native / RelWithDebInfo",
+      "description": "MSVC build, RelWithDebInfo, for the developer environment architecture.",
+      "inherits": "windows-msvc-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CPU_MODE": "native"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug-native-msvc",
+      "displayName": "vcpkg / msvc / native / Debug",
+      "configurePreset": "debug-native-msvc"
+    },
+    {
+      "name": "release-native-msvc",
+      "displayName": "vcpkg / msvc / native / Release",
+      "configurePreset": "release-native-msvc"
+    },
+    {
+      "name": "relwithdebinfo-native-msvc",
+      "displayName": "vcpkg / msvc / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-msvc"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug-native-msvc",
+      "displayName": "vcpkg / msvc / native / Debug",
+      "configurePreset": "debug-native-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release-native-msvc",
+      "displayName": "vcpkg / msvc / native / Release",
+      "configurePreset": "release-native-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-msvc",
+      "displayName": "vcpkg / msvc / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-msvc",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

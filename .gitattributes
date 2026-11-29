@@ -106,3 +106,5 @@ deps/stb_image.h   linguist-vendored
 deps/glad/**       linguist-generated
 deps/GLFW/**       linguist-generated
 deps/KHR/**        linguist-generated
+# Copies of the TLR libraries and CMake helpers, synced by scripts/sync-external.sh
+external/**        linguist-vendored

@@ -1,0 +1,423 @@
+{
+  "version": 10,
+  "cmakeMinimumRequired": {
+    "major": 4,
+    "minor": 4,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "default",
+      "description": "Base preset: enables vcpkg manifests. No compiler policy.",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/cmake-build-${presetName}",
+      "warnings": {
+        "dev": false
+      },
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_OVERLAY_TRIPLETS": "${fileDir}/../cmake/vcpkg-triplets",
+        "VCPKG_FEATURE_FLAGS": "manifests",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "llvm-stable-vcpkg-base",
+      "description": "Homebrew LLVM stable toolchain base preset.",
+      "inherits": "default",
+      "hidden": true,
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${fileDir}/../cmake/toolchains/brew-llvm-stable.cmake",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm",
+        "BREW_LLVM_CHANNEL": "stable",
+        "PROJECT_CXX_TOOLCHAIN": "llvm-stable",
+        "CMAKE_CXX_STANDARD": "26",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_LINKER_TYPE": "SYSTEM"
+      }
+    },
+    {
+      "name": "llvm-trunk-vcpkg-base",
+      "description": "Homebrew LLVM HEAD/trunk toolchain base preset.",
+      "inherits": "default",
+      "hidden": true,
+      "cacheVariables": {
+        "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "${fileDir}/../cmake/toolchains/brew-llvm-trunk.cmake",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk",
+        "BREW_LLVM_CHANNEL": "head",
+        "PROJECT_CXX_TOOLCHAIN": "llvm-trunk",
+        "CMAKE_CXX_STANDARD": "26",
+        "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+        "CMAKE_LINKER_TYPE": "SYSTEM"
+      }
+    },
+    {
+      "name": "debug-native-llvm",
+      "displayName": "vcpkg / llvm / native / Debug",
+      "description": "LLVM stable build, Debug, native CPU tuning.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "release-native-llvm",
+      "displayName": "vcpkg / llvm / native / Release",
+      "description": "LLVM stable build, Release, native CPU tuning.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-llvm",
+      "displayName": "vcpkg / llvm / native / RelWithDebInfo",
+      "description": "LLVM stable build, RelWithDebInfo, native CPU tuning.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "debug-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / Debug",
+      "description": "LLVM stable build, Debug, arm64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "release-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / Release",
+      "description": "LLVM stable build, Release, arm64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / RelWithDebInfo",
+      "description": "LLVM stable build, RelWithDebInfo, arm64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "debug-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / Debug",
+      "description": "LLVM stable build, Debug, x86_64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-x86_64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "release-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / Release",
+      "description": "LLVM stable build, Release, x86_64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-x86_64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / RelWithDebInfo",
+      "description": "LLVM stable build, RelWithDebInfo, x86_64.",
+      "inherits": "llvm-stable-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-x86_64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "debug-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / Debug",
+      "description": "LLVM trunk build, Debug, native CPU tuning.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "release-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / Release",
+      "description": "LLVM trunk build, Release, native CPU tuning.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / RelWithDebInfo",
+      "description": "LLVM trunk build, RelWithDebInfo, native CPU tuning.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CPU_MODE": "native"
+      }
+    },
+    {
+      "name": "debug-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / Debug",
+      "description": "LLVM trunk build, Debug, arm64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "release-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / Release",
+      "description": "LLVM trunk build, Release, arm64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / RelWithDebInfo",
+      "description": "LLVM trunk build, RelWithDebInfo, arm64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-arm64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "debug-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / Debug",
+      "hidden": true,
+      "description": "LLVM trunk build, Debug, x86_64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-x86_64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "release-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / Release",
+      "hidden": true,
+      "description": "LLVM trunk build, Release, x86_64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-x86_64",
+        "CPU_MODE": "none"
+      }
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / RelWithDebInfo",
+      "hidden": true,
+      "description": "LLVM trunk build, RelWithDebInfo, x86_64.",
+      "inherits": "llvm-trunk-vcpkg-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_OSX_ARCHITECTURES": "x86_64",
+        "VCPKG_TARGET_TRIPLET": "x64-osx-llvm-trunk",
+        "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/llvm-trunk-x86_64",
+        "CPU_MODE": "none"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug-native-llvm",
+      "displayName": "vcpkg / llvm / native / Debug",
+      "configurePreset": "debug-native-llvm"
+    },
+    {
+      "name": "release-native-llvm",
+      "displayName": "vcpkg / llvm / native / Release",
+      "configurePreset": "release-native-llvm"
+    },
+    {
+      "name": "relwithdebinfo-native-llvm",
+      "displayName": "vcpkg / llvm / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-llvm"
+    },
+    {
+      "name": "debug-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / Debug",
+      "configurePreset": "debug-arm64-llvm"
+    },
+    {
+      "name": "release-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / Release",
+      "configurePreset": "release-arm64-llvm"
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-arm64-llvm"
+    },
+    {
+      "name": "debug-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / Debug",
+      "configurePreset": "debug-x86_64-llvm"
+    },
+    {
+      "name": "release-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / Release",
+      "configurePreset": "release-x86_64-llvm"
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-x86_64-llvm"
+    },
+    {
+      "name": "debug-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / Debug",
+      "configurePreset": "debug-native-llvm-trunk"
+    },
+    {
+      "name": "release-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / Release",
+      "configurePreset": "release-native-llvm-trunk"
+    },
+    {
+      "name": "relwithdebinfo-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-llvm-trunk"
+    },
+    {
+      "name": "debug-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / Debug",
+      "configurePreset": "debug-arm64-llvm-trunk"
+    },
+    {
+      "name": "release-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / Release",
+      "configurePreset": "release-arm64-llvm-trunk"
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-arm64-llvm-trunk"
+    },
+    {
+      "name": "debug-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / Debug",
+      "hidden": true,
+      "configurePreset": "debug-x86_64-llvm-trunk"
+    },
+    {
+      "name": "release-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / Release",
+      "hidden": true,
+      "configurePreset": "release-x86_64-llvm-trunk"
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / RelWithDebInfo",
+      "hidden": true,
+      "configurePreset": "relwithdebinfo-x86_64-llvm-trunk"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "relwithdebinfo-native-llvm",
+      "displayName": "vcpkg / llvm / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm",
+      "displayName": "vcpkg / llvm / arm64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-arm64-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm",
+      "displayName": "vcpkg / llvm / x86_64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-x86_64-llvm",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-native-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / native / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-native-llvm-trunk",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-arm64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / arm64 / RelWithDebInfo",
+      "configurePreset": "relwithdebinfo-arm64-llvm-trunk",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "relwithdebinfo-x86_64-llvm-trunk",
+      "displayName": "vcpkg / llvm-trunk / x86_64 / RelWithDebInfo",
+      "hidden": true,
+      "configurePreset": "relwithdebinfo-x86_64-llvm-trunk",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

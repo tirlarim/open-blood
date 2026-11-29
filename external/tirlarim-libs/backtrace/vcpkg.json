@@ -1,0 +1,16 @@
+{
+  "name": "backtrace",
+  "version-string": "2.0.0",
+  "dependencies": [
+    "types",
+    "traitify",
+    {
+      "name": "fmt",
+      "version>=": "12.1.0"
+    },
+    {
+      "name": "boost-stacktrace",
+      "version>=": "1.89.0"
+    }
+  ]
+}

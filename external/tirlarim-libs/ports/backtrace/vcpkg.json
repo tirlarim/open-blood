@@ -1,0 +1,25 @@
+{
+  "name": "backtrace",
+  "version": "2.0.0",
+  "description": "Stacktrace-enabled exception helpers and chain printer",
+  "dependencies": [
+    {
+      "name": "boost-stacktrace",
+      "version>=": "1.89.0"
+    },
+    {
+      "name": "fmt",
+      "version>=": "12.1.0"
+    },
+    "traitify",
+    "types",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ]
+}

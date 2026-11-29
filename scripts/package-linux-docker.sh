@@ -5,9 +5,8 @@
 #
 # Usage: scripts/package-linux-docker.sh [output-directory]
 #
-# Requires Docker with an SSH agent that can read the private tirlarim repositories,
-# which vcpkg fetches. On Apple silicon, x86-64 runs emulated; turn on Rosetta in
-# Docker Desktop to make it faster.
+# Requires Docker. On Apple silicon, x86-64 runs emulated; turn on Rosetta in Docker
+# Desktop to make it faster.
 # Optional environment:
 #   OPEN_BLOOD_DOCKER_ARCHS  architectures, "arm64 amd64" when unset
 #   OPEN_BLOOD_MAINTAINER    "Name <email>"; the project maintainer when unset
@@ -25,12 +24,6 @@ output_dir=$(cd "$output_dir" && pwd)
 archs=${OPEN_BLOOD_DOCKER_ARCHS:-arm64 amd64}
 images="$repo/resources/packaging/linux/docker"
 
-# Docker Desktop shares the host's SSH agent at this path; elsewhere use SSH_AUTH_SOCK.
-agent=/run/host-services/ssh-auth.sock
-if [ "$(uname -s)" != Darwin ]; then
-  agent=${SSH_AUTH_SOCK:?Start an SSH agent with access to the tirlarim repositories.}
-fi
-
 for arch in $archs; do
   printf '%s: building the images\n' "$arch"
   for distro in ubuntu fedora; do
@@ -44,8 +37,6 @@ for arch in $archs; do
     shift
     docker run --rm --platform "linux/$arch" \
       -v "$repo:/src:ro" -v "$output_dir:/out" -v "open-blood-package-$arch:/work" \
-      -v "$agent:/run/ssh-agent.sock" -e SSH_AUTH_SOCK=/run/ssh-agent.sock \
-      -e GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
       -e XDG_CACHE_HOME=/work/cache ${OPEN_BLOOD_MAINTAINER:+-e OPEN_BLOOD_MAINTAINER} "$@" \
       "open-blood-package-$distro:$arch" sh /src/scripts/package-linux.sh /out
   }

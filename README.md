@@ -19,12 +19,12 @@ The project is written as C++26 named modules with `import std`. It uses
 the shared CLion CMake presets for modules, Homebrew LLVM, Ninja, CMake 4.4
 or later, and vcpkg. Apple Clang lacks the dependency scanner that CMake
 needs for modules, so its presets are hidden. Set `VCPKG_ROOT` to your
-vcpkg installation and initialize the pinned helpers submodule after
-cloning.
+vcpkg installation. The TLR libraries and the CMake helpers are copied
+into [external](external/README.md), so the build needs no access to
+other repositories.
 
 ```sh
 brew install cmake ninja llvm
-git submodule update --init --recursive
 cmake --preset debug-native-llvm
 ./scripts/build.sh cmake-build-debug-native-llvm
 ctest --test-dir cmake-build-debug-native-llvm --output-on-failure
@@ -104,8 +104,7 @@ This builds four packages in Docker, for ARM64 and x86-64:
 `open-blood-VERSION-BUILD.fc44.ARCH.rpm` on Fedora 44. Each package installs
 `bloody`, the [Linux app](src/interface/gui/linux/README.md), the D-Bus
 service, and the udev rule, and applies the rule to a connected mouse.
-vcpkg fetches the private tirlarim ports through the host's SSH agent. On
-Apple silicon, select the Apple Virtualization framework in Docker Desktop
+On Apple silicon, select the Apple Virtualization framework in Docker Desktop
 and turn on Rosetta for the x86-64 builds, and give it about 30 GB of disk.
 
 The engine uses generic CPU code and links only glibc 2.38, libudev, and

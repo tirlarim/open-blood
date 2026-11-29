@@ -13,7 +13,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # vcpkg builds libusb for hidapi with autotools. The app builds with GCC and the system
 # Qt; the engine uses LLVM below.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl gnupg git openssh-client file zip unzip tar xz-utils libarchive-tools \
+      ca-certificates curl gnupg git file zip unzip tar xz-utils libarchive-tools \
       pkg-config ninja-build mold make autoconf autoconf-archive automake libtool \
       python3 perl patch dpkg-dev libudev-dev libsystemd-dev \
       g++ qt6-base-dev qt6-declarative-dev qt6-svg-dev libgl-dev \

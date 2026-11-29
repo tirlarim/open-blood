@@ -1,4 +1,0 @@
-[submodule "external/cmake-helpers"]
-	path = external/cmake-helpers
-	url = git@github.com:tirlarim/cmake-helpers.git
-	branch = master

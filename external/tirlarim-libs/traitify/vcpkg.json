@@ -1,0 +1,10 @@
+{
+  "name": "traitify",
+  "version-string": "3.1.0",
+  "dependencies": [
+    {
+      "name": "stduuid",
+      "version>=": "1.2.3"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "logger",
+  "version-string": "3.0.1",
+  "dependencies": [
+    "types",
+    "traitify",
+    {
+      "name": "spdlog",
+      "version>=": "1.15.3"
+    }
+  ]
+}
