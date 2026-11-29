@@ -61,7 +61,7 @@ std::optional<LightingEffect> decodeSavedLightingEffect(const std::span<const st
   }
   const auto bits = std::to_integer<u8>(value);
   const auto effect = static_cast<LightingEffect>(bits & kLightingEffectMask);
-  const auto wave = bits >> kLightingWaveShift & kLightingWaveMask;
+  const auto wave = static_cast<usize>(bits >> kLightingWaveShift & kLightingWaveMask);
   // A wave belongs to Breathing. Lights Off and Constant Light with wave 1 would read as the firmware's
   // internal effect values 4 and 6.
   if (wave >= kLightingWaves.size() || (wave != 0 && effect != LightingEffect::breathing)) {
