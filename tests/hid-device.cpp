@@ -574,5 +574,31 @@ TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
   EXPECT_EQ(checked, 248u);
 }
 
+TEST(RecoveryRetries, KeepsGoingWhileTheUploadAdvances) {
+  // The Linux guest trace: resets at reports 588 and 876, then again at the sector start 873.
+  RecoveryRetries retries;
+  EXPECT_TRUE(retries.allowAfter(0, 584));
+  EXPECT_TRUE(retries.allowAfter(584, 872));
+  EXPECT_TRUE(retries.allowAfter(872, 872));
+  EXPECT_TRUE(retries.allowAfter(872, 872));
+  EXPECT_TRUE(retries.allowAfter(872, 900));
+}
+
+TEST(RecoveryRetries, StopsAfterThreeAttemptsWithoutProgress) {
+  RecoveryRetries retries;
+  EXPECT_TRUE(retries.allowAfter(0, 0));
+  EXPECT_TRUE(retries.allowAfter(0, 0));
+  EXPECT_FALSE(retries.allowAfter(0, 0));
+}
+
+TEST(RecoveryRetries, LimitsTheAttempts) {
+  RecoveryRetries retries;
+  usize allowed = 0;
+  for (usize report = 0; report < 200 && retries.allowAfter(report, report + 1); ++report) {
+    ++allowed;
+  }
+  EXPECT_EQ(allowed, kRecoveryAttemptLimit - 1);
+}
+
 }  // namespace
 }  // namespace ob

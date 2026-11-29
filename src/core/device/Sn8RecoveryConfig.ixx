@@ -83,11 +83,32 @@ inline constexpr std::byte kBootloaderWriteBlock{0x78};
 inline constexpr std::byte kBootloaderWriteMode{0x60};
 inline constexpr std::byte kBootloaderEraseSector{0x80};
 inline constexpr usize kRecoveryRetries = 3;
+// The A70 loader makes the host reset its USB connection every few seconds, so
+// an upload resumes from the interrupted sector as long as it keeps advancing.
+inline constexpr usize kRecoveryStallLimit = 3;
+inline constexpr usize kRecoveryAttemptLimit = 64;
 // Windows installs the HID driver when the loader first appears, and a virtual
 // machine attaches it only after the host releases it. The wait ends as soon as
 // the loader opens.
 inline constexpr auto kBootloaderReconnectTimeout = std::chrono::seconds{10};
 inline constexpr auto kRecoveryReconnectTimeout = std::chrono::seconds{15};
+
+// Decides whether an interrupted recovery upload reopens the loader and goes on.
+class RecoveryRetries {
+public:
+  // Records an interruption of the attempt that started at `firstReport`, which
+  // resumes at `resumeReport`. An attempt that completed a sector restores the
+  // allowance of attempts without progress.
+  [[nodiscard]] bool allowAfter(const usize firstReport, const usize resumeReport) {
+    ++attempts_;
+    stalls_ = resumeReport > firstReport ? 0 : stalls_ + 1;
+    return stalls_ < kRecoveryStallLimit && attempts_ < kRecoveryAttemptLimit;
+  }
+
+private:
+  usize attempts_{};
+  usize stalls_{};
+};
 
 }  // namespace ob
 

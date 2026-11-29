@@ -463,7 +463,8 @@ void recoverSelectedDevice(
 
   usize firstReport = 0;
   bool writeInterrupted = false;
-  for (usize attempt = 0;; ++attempt) {
+  RecoveryRetries retries;
+  for (;;) {
     const auto interruption = [&]() -> std::optional<RecoveryWriteInterruption> {
       const HidDevices hidDevices(profile.vendorId);
       auto target = hidDevices.findBootloader(current);
@@ -484,12 +485,13 @@ void recoverSelectedDevice(
       break;
     }
     const auto reportIndex = interruption->reportIndex;
-    auto fresh = attempt < kRecoveryRetries ? waitForBootloader(profile, current, true) : std::nullopt;
+    // Replay the interrupted sector from its erase report. The final marker can be sent again on its own.
+    const auto resumeReport = reportIndex - reportIndex % kSn8RecoveryBlocksPerSector;
+    auto fresh = retries.allowAfter(firstReport, resumeReport) ? waitForBootloader(profile, current, true) : std::nullopt;
     if (!fresh) {
       throw HidError("Recovery stopped at write report {} of {}: {}", reportIndex + 1, image.reports().size() - 1, interruption->detail);
     }
-    // Replay the interrupted sector from its erase report. The final marker can be sent again on its own.
-    firstReport = reportIndex - reportIndex % kSn8RecoveryBlocksPerSector;
+    firstReport = resumeReport;
     current = std::move(*fresh);
     Logger::info("Bootloader reconnected at report {}. Starting again from report {}.", reportIndex + 1, firstReport + 1);
   }
