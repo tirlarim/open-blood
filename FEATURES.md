@@ -423,6 +423,11 @@ toward unchecked items.
   the A70: the install granted access to the connected mouse without a
   replug, the session bus started the installed service, the app read the
   mouse, and removal deleted the files.
+- [x] **Show source lines in Linux stack traces.** The packages build the
+  engine as RelWithDebInfo. `bloody` keeps its compressed DWARF, also when
+  copied on its own, and the stripped D-Bus service links to its DWARF in
+  `/usr/lib/debug`. In clean Ubuntu 26.04 and Fedora 44 ARM64 containers,
+  the errors of both printed traces with source files and lines.
 - [x] **Build the Linux packages for ARM64 and x86-64 in Docker.**
   `scripts/package-linux-docker.sh` builds the .deb on Ubuntu 26.04 and
   the .rpm on Fedora 44 for both architectures, with one engine build per

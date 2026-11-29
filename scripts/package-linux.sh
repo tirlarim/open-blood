@@ -97,15 +97,36 @@ if [ -z "$engine_stage" ]; then
   # Generic CPU code, so the package runs on any machine of the architecture. libc++
   # is linked statically, so the binaries need no run path into the LLVM installation.
   # vcpkg builds its host tools with the same LLVM toolchain, so no GCC is needed.
+  # RelWithDebInfo gives the engine the DWARF that libbacktrace reads to put source
+  # files and lines in the stack traces of its errors, as the dSYMs do on macOS.
   engine="$build_root/engine"
-  quiet cmake --preset release-native-linux-llvm -B "$engine" \
+  quiet cmake --preset relwithdebinfo-native-linux-llvm -B "$engine" \
     -DCPU_MODE=none -DVCPKG_TARGET_TRIPLET="$triplet" -DVCPKG_HOST_TRIPLET="$triplet" \
     -DVCPKG_INSTALLED_DIR="$build_root/vcpkg_installed" \
     -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_INSTALL_RPATH=ON -DBUILD_TESTING=OFF
-  "$repo/scripts/build.sh" "$engine" bloody
-  "$repo/scripts/build.sh" "$engine" open_blood_service
+  # The build output goes to stderr: stdout lists only the packages, which the Docker
+  # script reads, so a failed build still shows its log there.
+  "$repo/scripts/build.sh" "$engine" bloody >&2
+  "$repo/scripts/build.sh" "$engine" open_blood_service >&2
   engine_stage="$build_root/engine-stage"
-  stage "$engine" "$engine_stage"
+  rm -rf "$engine_stage"
+  DESTDIR="$engine_stage" quiet cmake --install "$engine"
+  objcopy=$(sed -n 's/^CMAKE_OBJCOPY:[A-Z]*=//p' "$engine/CMakeCache.txt")
+  if [ ! -x "$objcopy" ]; then
+    printf 'The engine build in %s names no objcopy.\n' "$engine" >&2
+    exit 1
+  fi
+  # The command-line tool is often copied on its own, so it keeps its DWARF,
+  # compressed. The service moves its DWARF to /usr/lib/debug, where libbacktrace and
+  # gdb follow the debug link to it.
+  quiet "$objcopy" --compress-debug-sections=zlib "$engine_stage/usr/bin/bloody"
+  service=usr/libexec/open-blood/open-blood-service
+  mkdir -p "$engine_stage/usr/lib/debug/${service%/*}"
+  quiet "$objcopy" --only-keep-debug --compress-debug-sections=zlib \
+    "$engine_stage/$service" "$engine_stage/usr/lib/debug/$service.debug"
+  chmod 644 "$engine_stage/usr/lib/debug/$service.debug"
+  quiet "$objcopy" --strip-all \
+    --add-gnu-debuglink="$engine_stage/usr/lib/debug/$service.debug" "$engine_stage/$service"
 fi
 if [ ! -x "$engine_stage/usr/libexec/open-blood/open-blood-service" ]; then
   printf 'No engine files in %s.\n' "$engine_stage" >&2
@@ -116,7 +137,7 @@ fi
 gui="$build_root/gui"
 quiet cmake --fresh -S "$repo/src/interface/gui/linux" -B "$gui" -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DBUILD_TESTING=OFF
-"$repo/scripts/build.sh" "$gui" open_blood_gui
+"$repo/scripts/build.sh" "$gui" open_blood_gui >&2
 stage "$gui" "$build_root/gui-stage"
 
 root="$build_root/package-root"

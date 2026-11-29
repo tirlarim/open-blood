@@ -113,6 +113,14 @@ libsystemd, so each architecture builds it once on Ubuntu and both packages
 use it. The app is built against the Qt of each distribution, 6.8 or later,
 so a package installs on that release and later ones.
 
+The engine is built as RelWithDebInfo, so the stack traces of its errors
+show source files and lines. `bloody` keeps its DWARF, compressed, and
+works on its own when it is copied out of the package. The D-Bus service
+is stripped, and its DWARF goes to
+`/usr/lib/debug/usr/libexec/open-blood/open-blood-service.debug`, which
+libbacktrace and gdb find through the debug link. The app is a stripped
+Release build.
+
 `scripts/package-linux.sh` builds the package for the machine it runs on;
 the Docker script runs it in the containers.
 

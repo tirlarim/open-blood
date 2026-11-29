@@ -54,8 +54,12 @@ set(CPACK_RPM_CHANGELOG_FILE "${OPEN_BLOOD_RPM_CHANGELOG}")
 set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative >= ${qt_minor}")
 set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${scripts}/postinst")
 set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${scripts}/postrm")
+# rpmbuild would strip the binaries; bloody keeps its DWARF for stack traces.
+set(CPACK_RPM_SPEC_INSTALL_POST /bin/true)
 # The filesystem, systemd, dbus, and hicolor packages own these directories.
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    /usr/lib/debug
+    /usr/lib/debug/usr
     /usr/libexec
     /usr/lib/udev
     /usr/lib/udev/rules.d
