@@ -660,7 +660,7 @@ void HidDevice::requireFirmwarePatch(const FlashLayout& layout, const std::strin
 }
 
 bool HidDevice::hasFirmwarePatch(const FlashLayout& layout, const std::string_view name, const std::function<bool()>& cancelled) const {
-  const auto* patch = std::ranges::find(kFirmwarePatches, name, &FirmwarePatch::argument);
+  const auto patch = std::ranges::find(kFirmwarePatches, name, &FirmwarePatch::argument);
   if (patch == kFirmwarePatches.end()) {
     throw DeviceError("Unknown firmware patch {}.", name);
   }
