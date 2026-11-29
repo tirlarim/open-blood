@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/images/icon.png" width="96" height="96" alt="OpenBlood"/>
+</p>
+
 # OpenBlood
 
 OpenBlood configures A4Tech Bloody mice on macOS, Linux, and Windows
@@ -16,6 +20,8 @@ keep working on any computer, with or without OpenBlood.
 Each platform has a native app: SwiftUI on macOS, Qt Quick on Linux, and
 WinUI 3 on Windows. The `bloody` command-line tool does the same from a
 terminal.
+
+![OpenBlood on macOS](.github/images/screenshot-macos.png)
 
 OpenBlood is not affiliated with or endorsed by A4Tech. A4Tech, Bloody,
 and Bloody WorkShop are trademarks of their owners.
@@ -38,8 +44,8 @@ can rewrite the mouse's settings.
 
 OpenBlood needs macOS 27 or later on a Mac with Apple silicon.
 
-1. Open `OpenBlood-VERSION-macos-arm64.dmg` and drag OpenBlood to
-   Applications.
+1. Download [OpenBlood-macOS-arm64.dmg](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-macOS-arm64.dmg),
+   open it, and drag OpenBlood to Applications.
 2. Open OpenBlood. macOS reports that it cannot check the app for
    malicious software, because OpenBlood is not notarized by Apple.
    Click **Done**.
@@ -52,8 +58,8 @@ OpenBlood needs macOS 27 or later on a Mac with Apple silicon.
 
 macOS remembers the choice, so later updates open normally.
 
-For the command-line tool, download `bloody-VERSION-macos-arm64.zip`,
-extract `bloody`, and clear the download flag that makes macOS block it:
+For the command-line tool, download
+[bloody-macOS-arm64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-macOS-arm64.zip), extract `bloody`, and clear the download flag that makes macOS block it:
 
 ```sh
 xattr -d com.apple.quarantine bloody
@@ -69,25 +75,32 @@ and ARM64 PCs.
 The app package is signed with OpenBlood's own certificate instead of one
 bought from a certificate authority, so Windows asks you to trust it once:
 
-1. Download `OpenBlood_VERSION.msixbundle` and `OpenBlood.cer`.
+1. Download [OpenBlood-Windows.msixbundle](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows.msixbundle)
+   and [OpenBlood.cer](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood.cer).
 2. Open `OpenBlood.cer` and click **Install Certificate…**. Select
    **Local Machine**, then **Place all certificates in the following
    store**, and choose **Trusted People**. Finish the wizard.
 3. Open the `.msixbundle` and click **Install**.
 
 Later versions install over the previous one without these steps. For the
-command-line tool alone, download `bloody_VERSION_ARCH.zip` and extract
+command-line tool alone, download
+[bloody-Windows-x64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-x64.zip) or
+[bloody-Windows-arm64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-arm64.zip) and extract
 `bloody.exe`.
 
 ### Linux
 
 The packages are built for Ubuntu 26.04 and Fedora 44, on x86-64 and
-ARM64, and install on later releases too.
+ARM64, and install on later releases too. Download the package for your
+system from the release, `OpenBlood-Ubuntu-x86_64.deb` for example, and
+install it:
 
 ```sh
-sudo apt install ./open-blood_VERSION_ARCH.deb       # Ubuntu
-sudo dnf install ./open-blood-VERSION.fc44.ARCH.rpm   # Fedora
+sudo apt install ./OpenBlood-Ubuntu-x86_64.deb   # Ubuntu
+sudo dnf install ./OpenBlood-Fedora-x86_64.rpm   # Fedora
 ```
+
+On ARM64, take the `arm64` package instead.
 
 The package installs the app, `bloody`, and a udev rule that lets your
 user account open the mouse. If the app does not find the mouse right
