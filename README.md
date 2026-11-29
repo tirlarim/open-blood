@@ -128,4 +128,5 @@ OpenBlood is source-available under the
 and share it for any noncommercial purpose. See [NOTICE](NOTICE) for the
 required attribution. The firmware images in `resources/bin` are
 A4Tech's, as described under [Firmware](#firmware). The third-party
-libraries keep their own licenses.
+libraries keep their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
