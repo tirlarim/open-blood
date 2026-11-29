@@ -682,6 +682,12 @@ void saveLightingWave(const LightingWave wave, const std::function<bool()>& canc
   });
 }
 
+void saveLightingAnimation(const LightingAnimation& animation, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving the lighting animation", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveLightingAnimation(profile, animation, cancelled);
+  });
+}
+
 void saveLightingChannel(const usize channel, const LightingChannelChange& change, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving the lighting channel", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.saveLightingChannel(profile, channel, change, cancelled);

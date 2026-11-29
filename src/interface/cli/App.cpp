@@ -291,6 +291,9 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     fmt::println("Saved brightness: {}/{}", *status.savedBrightness, kMaxBrightness);
   }
   fmt::println("Saved effect: {}", status.savedEffect ? lightingEffectName(*status.savedEffect) : "unknown");
+  if (status.smoothPalettePatch) {
+    fmt::println("Firmware patch: {}", kSmoothPalettePatch);
+  }
   if (status.savedChannels) {
     fmt::println("Saved channels (smooth-palette patch):");
     for (usize channel = 0; channel < status.savedChannels->size(); ++channel) {

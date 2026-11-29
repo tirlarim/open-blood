@@ -31,12 +31,32 @@ TEST(ServiceRequests, ReportsTheProtocolVersionAndLimits) {
   EXPECT_EQ(result.at("protocolVersion"), 1);
   EXPECT_EQ(result.at("limits").at("cpi").at("step"), kCpiStep);
   EXPECT_EQ(result.at("limits").at("reportingRates").size(), kReportingRates.size());
+  const auto& limits = result.at("limits");
+  EXPECT_EQ(limits.at("lightingWaves").back(), "channels");
+  EXPECT_EQ(limits.at("lightingCurves").size(), kLightingCurves.size());
+  EXPECT_EQ(limits.at("lightingSpeed").at("max"), kMaxLightingSpeed);
+  EXPECT_EQ(limits.at("lightingPresets").at(0).at("id"), "breathing");
+  const auto& rainbow = limits.at("lightingPresets").at(2);
+  EXPECT_EQ(rainbow.at("id"), "rainbow-channels");
+  EXPECT_EQ(rainbow.at("animation").at("wave"), "channels");
+  EXPECT_EQ(rainbow.at("animation").at("palette").at(0), "ff0000");
+  EXPECT_EQ(
+      rainbow.at("animation").at("channels").at(1), (Json{{"speed", 128}, {"curve", "sine"}, {"phase", 85}, {"low", 0}, {"high", 255}}));
 }
 
 TEST(ServiceRequests, ListsTheBundledFirmwareImages) {
   const auto images = request(R"({"version":1,"method":"firmware.catalog"})").at("result").at("images");
   ASSERT_FALSE(images.empty());
   EXPECT_EQ(images.front().at("modelId"), "a70");
+  for (const auto& image : images) {
+    if (image.at("modelId") == "a70" && image.at("version") == 0x13) {
+      EXPECT_EQ(image.at("patches"), (Json{"profile-palette", "smooth-palette"})) << image.at("mode");
+    }
+  }
+  EXPECT_EQ(
+      errorMessage(
+          request(R"({"version":1,"method":"firmware.switch","params":{"modelId":"a70","mode":"click","version":19,"patch":"rainbow"}})")),
+      "patch has no option rainbow.");
 }
 
 TEST(ServiceRequests, ListsTheBundledButtonActions) {
@@ -76,6 +96,19 @@ TEST(ServiceRequests, ValidatesSettingsBeforeWriting) {
   EXPECT_EQ(errorMessage(request(R"({"version":1,"method":"lighting.setEffect","params":{"effect":"disco"}})")), "effect has no option disco.");
   EXPECT_EQ(errorMessage(request(R"({"version":1,"method":"buttons.assign","params":{"input":"left","action":{"kind":"laser"}}})")),
             "Unknown button action kind laser.");
+  const auto animation = [](const std::string_view change) {
+    auto params = Json::parse(R"({"wave":"fade","speed":0,"palette":["ff0000","00ff00","0000ff","ffff00","00ffff","ff00ff","ffffff"],
+        "channels":[{"speed":1,"curve":"sine","phase":0,"low":0,"high":255},{"speed":1,"curve":"sine","phase":0,"low":0,"high":255},
+        {"speed":1,"curve":"sine","phase":0,"low":0,"high":255}]})");
+    params.merge_patch(Json::parse(change));
+    return errorMessage(request(Json{{"version", 1}, {"method", "lighting.setAnimation"}, {"params", params}}.dump()));
+  };
+  EXPECT_EQ(animation(R"({"wave":"square"})"), "wave has no option square.");
+  EXPECT_EQ(animation(R"({"speed":8})"), fmt::format("speed must be between 0 and {}.", kMaxLightingSpeed));
+  EXPECT_EQ(animation(R"({"palette":["ff0000"]})"), "palette must hold 7 colors.");
+  EXPECT_EQ(
+      animation(R"({"palette":["red","00ff00","0000ff","ffff00","00ffff","ff00ff","ffffff"]})"), "palette colors must be RRGGBB strings.");
+  EXPECT_EQ(animation(R"({"channels":[]})"), "channels must hold 3 channels.");
 }
 
 TEST(ServiceRequests, ValidatesEveryBatchCommandBeforeWriting) {

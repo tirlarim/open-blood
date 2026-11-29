@@ -268,9 +268,9 @@ does, although the datasheet says `B0ADD PCL, A` carries into `PCH` (see
 [microcontroller](microcontroller.md#instruction-notes)).
 
 The breathing level advances by one when `0x125` overflows, so a level
-step takes `256 / speed` ticks, rounded down because the routine clears
+step takes `256 / speed` ticks, rounded up because the routine clears
 `0x125` on overflow instead of keeping the remainder. Speeds that do not
-divide 256 therefore run slightly faster than their ratio suggests: in the
+divide 256 therefore run slightly slower than their ratio suggests: in the
 emulator, speed 15 stepped 113 times per 2048 ticks instead of 120.
 Finer steps would need a separate phase accumulator with a fractional
 speed.

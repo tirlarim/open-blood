@@ -96,6 +96,95 @@ struct LightingChannelChange {
 };
 inline constexpr std::string_view kSmoothPalettePatch = "smooth-palette";
 
+// A complete smooth-palette Breathing setup. The palette drives fade and the waves; channel mode uses the
+// channels and stores them over the first five palette entries.
+struct LightingAnimation {
+  LightingWave wave;
+  u8 speed;
+  LightingPalette palette;
+  LightingChannels channels;
+
+  bool operator==(const LightingAnimation&) const = default;
+};
+
+struct LightingPreset {
+  std::string_view id;
+  std::string_view label;
+  LightingAnimation animation;
+};
+
+inline constexpr LightingPalette kRainbowPalette{{
+    {0xff, 0x00, 0x00},
+    {0xff, 0x80, 0x00},
+    {0xff, 0xff, 0x00},
+    {0x00, 0xff, 0x00},
+    {0x00, 0xff, 0xff},
+    {0x00, 0x00, 0xff},
+    {0xff, 0x00, 0xff},
+}};
+
+inline constexpr std::array kLightingPresets{
+    // Stock Breathing: the default color ff ff 00, rising and falling linearly once per breath.
+    LightingPreset{
+        "breathing",
+        "Breathing",
+        {LightingWave::channels,
+         0,
+         kRainbowPalette,
+         {{{128, LightingCurve::triangle, 0, 0, 0xff}, {128, LightingCurve::triangle, 0, 0, 0xff}, {0, LightingCurve::constant, 0, 0, 0}}}}},
+    LightingPreset{"rainbow-fade", "Rainbow fade", {LightingWave::fade, 0, kRainbowPalette, {}}},
+    LightingPreset{
+        "rainbow-channels",
+        "Rainbow waves",
+        {LightingWave::channels,
+         0,
+         kRainbowPalette,
+         {{{128, LightingCurve::sine, 0, 0, 0xff}, {128, LightingCurve::sine, 85, 0, 0xff}, {128, LightingCurve::sine, 170, 0, 0xff}}}}},
+    LightingPreset{
+        "ocean",
+        "Ocean",
+        {LightingWave::fade,
+         1,
+         {{{0x00, 0x40, 0xff},
+           {0x00, 0xa0, 0xff},
+           {0x00, 0xff, 0xd0},
+           {0x00, 0x60, 0xff},
+           {0x00, 0x20, 0xa0},
+           {0x00, 0xc0, 0xff},
+           {0x00, 0x80, 0xff}}},
+         {}}},
+    LightingPreset{
+        "fire",
+        "Fire",
+        {LightingWave::channels,
+         0,
+         kRainbowPalette,
+         {{{200, LightingCurve::sine, 0, 0xb4, 0xff}, {77, LightingCurve::sine, 40, 0x00, 0x5a}, {0, LightingCurve::constant, 0, 0, 0}}}}},
+    LightingPreset{
+        "aurora",
+        "Aurora",
+        {LightingWave::channels,
+         0,
+         kRainbowPalette,
+         {{{9, LightingCurve::triangle, 0, 0x00, 0x50},
+           {40, LightingCurve::sine, 0, 0x1e, 0xff},
+           {23, LightingCurve::sine, 100, 0x28, 0xc8}}}}},
+    LightingPreset{
+        "police",
+        "Police",
+        {LightingWave::steps,
+         7,
+         {{{0xff, 0, 0}, {0, 0, 0xff}, {0xff, 0, 0}, {0, 0, 0xff}, {0xff, 0, 0}, {0, 0, 0xff}, {0xff, 0, 0}}},
+         {}}},
+    LightingPreset{
+        "heartbeat",
+        "Heartbeat",
+        {LightingWave::log,
+         5,
+         {{{0xff, 0, 0}, {0xff, 0, 0}, {0xff, 0, 0}, {0xff, 0, 0}, {0xff, 0, 0}, {0xff, 0, 0}, {0xff, 0, 0}}},
+         {}}},
+};
+
 struct LightingStatus {
   u8 activeBrightness;
   std::optional<u8> savedBrightness;
@@ -104,6 +193,8 @@ struct LightingStatus {
   std::optional<u8> savedSpeed;
   std::optional<LightingWave> savedWave;
   std::optional<LightingChannels> savedChannels;
+  // Whether the mouse runs every word of the smooth-palette patch.
+  bool smoothPalettePatch{};
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);
@@ -122,6 +213,8 @@ struct LightingStatus {
 [[nodiscard]] LightingChannels decodeLightingChannels(const LightingPalette& palette);
 [[nodiscard]] LightingPalette encodeLightingChannels(const LightingPalette& palette, const LightingChannels& channels);
 // Selects Breathing in channel mode and changes one channel. Entering channel mode turns the other channels off.
+// Selects Breathing with the animation's wave, speed, and colors or channels.
+[[nodiscard]] std::vector<std::byte> makeLightingAnimationRecord(std::span<const std::byte> record, const LightingAnimation& animation);
 [[nodiscard]] std::vector<std::byte>
 makeLightingChannelRecord(std::span<const std::byte> record, usize channel, const LightingChannelChange& change);
 [[nodiscard]] std::string_view lightingEffectName(LightingEffect effect);
@@ -138,6 +231,8 @@ void saveLightingPalette(const LightingPalette& palette, const std::function<boo
 void saveLightingSpeed(u8 speed, const std::function<bool()>& cancelled = {});
 // Requires the smooth-palette firmware patch and selects Breathing.
 void saveLightingWave(LightingWave wave, const std::function<bool()>& cancelled = {});
+// Requires the smooth-palette firmware patch and writes the button record once.
+void saveLightingAnimation(const LightingAnimation& animation, const std::function<bool()>& cancelled = {});
 // Requires the smooth-palette firmware patch and selects Breathing in channel mode.
 void saveLightingChannel(usize channel, const LightingChannelChange& change, const std::function<bool()>& cancelled = {});
 // Shows a constant host color until the mouse reconnects. Nothing is written to flash.

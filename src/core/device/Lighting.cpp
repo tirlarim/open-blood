@@ -132,6 +132,23 @@ std::vector<std::byte> makeLightingWaveRecord(const std::span<const std::byte> r
   return makeLightingPaletteRecord(updated, encodeLightingChannels(*decodeSavedLightingPalette(updated), {}));
 }
 
+std::vector<std::byte> makeLightingAnimationRecord(const std::span<const std::byte> record, const LightingAnimation& animation) {
+  static_cast<void>(recognizedEffect(record));
+  if (std::to_underlying(animation.wave) >= kLightingWaves.size()) {
+    throw DeviceError("Unrecognized lighting wave code {}.", std::to_underlying(animation.wave));
+  }
+  if (animation.speed > kMaxLightingSpeed) {
+    throw DeviceError("The Breathing speed must be between 0 and {}.", kMaxLightingSpeed);
+  }
+  if (std::ranges::any_of(
+          animation.channels, [](const auto& channel) { return std::to_underlying(channel.curve) >= kLightingCurves.size(); })) {
+    throw DeviceError("Unrecognized lighting curve.");
+  }
+  const auto palette =
+      animation.wave == LightingWave::channels ? encodeLightingChannels(animation.palette, animation.channels) : animation.palette;
+  return makeLightingPaletteRecord(makeEffectByteRecord(record, LightingEffect::breathing, animation.wave, animation.speed), palette);
+}
+
 std::vector<std::byte>
 makeLightingChannelRecord(const std::span<const std::byte> record, const usize channel, const LightingChannelChange& change) {
   if (channel >= kLightingChannelNames.size()) {

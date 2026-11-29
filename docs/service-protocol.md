@@ -47,7 +47,7 @@ return `{}` on success unless specified.
 
 | Method | Parameters | Result |
 | --- | --- | --- |
-| `service.info` | | `protocolVersion`, `limits` with CPI, reporting rates, button delay, calibration levels, brightness and lighting effects for the implemented protocol |
+| `service.info` | | `protocolVersion`, `limits` with CPI, reporting rates, button delay, calibration levels, brightness, lighting effects, and the smooth-palette `lightingWaves`, `lightingCurves`, `lightingSpeed`, and `lightingPresets` for the implemented protocol |
 | `devices.scan` | | `inputMonitoringGranted` and `devices` with USB IDs, location, optional `connectionId`, state (`ready`, `detected`, `bootloader`), detail and optional identity |
 | `bootloader.identify` | | Verified `modelId` or `null` for an unconfirmed bootloader |
 | `cpi.get` | | `factory` and `custom` tables, selected `source`, `activePreset`, temporary `override` flag, and `maxCpi`, the highest CPI that `cpi.set` accepts for this mouse |
@@ -64,9 +64,10 @@ return `{}` on success unless specified.
 | `calibration.setDefault` | | |
 | `calibration.measureStart`, `calibration.measureCancel` | | |
 | `calibration.measureFinish` | | `level` |
-| `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect` |
+| `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect`, `savedWave`, `savedSpeed`, `savedPalette`, `savedChannels` (channel mode only), and `smoothPalettePatch` |
 | `lighting.setBrightness` | `level` | |
 | `lighting.setEffect` | `effect` ID from `service.info` | |
+| `lighting.setAnimation` | `wave`, `speed`, `palette`, `channels` (see below) | |
 | `buttons.get` | Optional `preset`, defaults to active | `preset`, `custom`, `inputs` keyed by button name with `label`, `keyboardUsage`, `cpiAction`, `pressWord`, `releaseWord` |
 | `buttons.presets` | | `active`, `enabledCount`, `storedCount` |
 | `buttons.selectPreset` | `preset` | |
@@ -80,8 +81,19 @@ return `{}` on success unless specified.
 | `click.swap` | `enabled` | |
 | `device.apply` | `connectionId`, nonempty `commands` array of `{ "method": ..., "params": {...} }` settings writes | |
 | `device.restart`, `device.reset` | | Restart returns device status |
-| `firmware.catalog` | | `images` with `modelId`, `modelName`, `mode`, numeric `version`, and `filename` |
-| `firmware.switch`, `firmware.recover` | `modelId`, `mode`, numeric `version` from the catalog, optional `connectionId` | Switch returns `changed` |
+| `firmware.catalog` | | `images` with `modelId`, `modelName`, `mode`, numeric `version`, `filename`, and the `patches` that fit the image |
+| `firmware.switch`, `firmware.recover` | `modelId`, `mode`, numeric `version` from the catalog, optional `patch` from the image's `patches`, optional `connectionId` | Switch returns `changed` |
+
+`lighting.setAnimation` requires the `smooth-palette` firmware patch,
+which `lighting.get` reports as `smoothPalettePatch`. It selects Breathing
+and writes the wave, speed, and colours or channels in one button record
+save. `palette` holds seven `RRGGBB` strings. `channels` holds red, green,
+and blue, each with `speed`, `curve`, `phase`, `low`, and `high`. Channel
+mode (`wave` `channels`) stores the channels over the first five colours
+and keeps the last two; other waves store the palette. Each entry of
+`lightingPresets` has `id`, `label`, and an `animation` in the same shape.
+Reading `smoothPalettePatch` compares every patch word in flash, which
+adds about 0.6 s to `lighting.get` on the test A70.
 
 A ready device's `identity` contains `modelId`, `modelName`,
 `firmwareVersion`, `firmwareFamily`, `configurationPage`,

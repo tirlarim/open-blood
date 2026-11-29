@@ -363,6 +363,8 @@ TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   Session key(FlashFormat::keyProgramming);
   EXPECT_THROW(key.device->saveLightingSpeed(*key.profile, 5, {}), DeviceError);
   EXPECT_THROW(key.device->saveLightingWave(*key.profile, LightingWave::sine, {}), DeviceError);
+  EXPECT_THROW(key.device->saveLightingAnimation(*key.profile, kLightingPresets.front().animation, {}), DeviceError);
+  EXPECT_FALSE(key.device->readLighting(*key.profile, {}).smoothPalettePatch);
   EXPECT_TRUE(key.mouse->profileWrites.empty());
 
   const auto& patch = *std::ranges::find(kFirmwarePatches, kSmoothPalettePatch, &FirmwarePatch::argument);
@@ -377,6 +379,7 @@ TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   EXPECT_EQ(lighting.savedWave, LightingWave::log);
   EXPECT_EQ(lighting.savedEffect, LightingEffect::breathing);
   EXPECT_FALSE(lighting.savedChannels);
+  EXPECT_TRUE(lighting.smoothPalettePatch);
 
   key.device->saveLightingChannel(*key.profile, 1, {.speed = 9, .curve = LightingCurve::steps, .high = 0x80}, {});
   EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
@@ -385,6 +388,18 @@ TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   EXPECT_EQ(channels.savedSpeed, 5);
   ASSERT_TRUE(channels.savedChannels);
   EXPECT_EQ((*channels.savedChannels)[1], (LightingChannel{.speed = 9, .curve = LightingCurve::steps, .phase = 0, .low = 0, .high = 0x80}));
+
+  // The animation takes as many record chunk writes as one speed change.
+  auto writes = key.mouse->profileWrites.size();
+  key.device->saveLightingSpeed(*key.profile, 1, {});
+  const auto speedWrites = key.mouse->profileWrites.size() - writes;
+  writes = key.mouse->profileWrites.size();
+  key.device->saveLightingAnimation(*key.profile, kLightingPresets[3].animation, {});
+  EXPECT_EQ(key.mouse->profileWrites.size() - writes, speedWrites);
+  const auto ocean = key.device->readLighting(*key.profile, {});
+  EXPECT_EQ(ocean.savedWave, LightingWave::fade);
+  EXPECT_EQ(ocean.savedSpeed, 1);
+  EXPECT_EQ(ocean.savedPalette, kLightingPresets[3].animation.palette);
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

@@ -216,6 +216,76 @@ ButtonAction buttonAction(const Json& action) {
   return {ButtonActionKind::media, option("name", name, bundledButtonCatalog().mediaActions(), &MediaAction::name)};
 }
 
+std::string colorText(const LightingColor& color) {
+  return fmt::format("{:02x}{:02x}{:02x}", color.red, color.green, color.blue);
+}
+
+Json channelsJson(const LightingChannels& channels) {
+  auto result = Json::array();
+  for (const auto& channel : channels) {
+    result.push_back({
+        {"speed", channel.speed},
+        {"curve", lightingCurveName(channel.curve)},
+        {"phase", channel.phase},
+        {"low", channel.low},
+        {"high", channel.high},
+    });
+  }
+  return result;
+}
+
+Json paletteJson(const LightingPalette& palette) {
+  auto result = Json::array();
+  for (const auto& color : palette) {
+    result.push_back(colorText(color));
+  }
+  return result;
+}
+
+Json animationJson(const LightingAnimation& animation) {
+  return {
+      {"wave", lightingWaveName(animation.wave)},
+      {"speed", animation.speed},
+      {"palette", paletteJson(animation.palette)},
+      {"channels", channelsJson(animation.channels)},
+  };
+}
+
+LightingAnimation lightingAnimation(const Json& params) {
+  LightingAnimation animation{};
+  animation.wave = kLightingWaves[option("wave", text(params, "wave"), kLightingWaves, &LightingWaveOption::argument)].wave;
+  animation.speed = integer<u8>(params, "speed", 0, kMaxLightingSpeed);
+  const auto& palette = member(params, "palette");
+  if (!palette.is_array() || palette.size() != animation.palette.size()) {
+    throw InvalidRequestError("palette must hold {} colors.", animation.palette.size());
+  }
+  for (usize index = 0; index < animation.palette.size(); ++index) {
+    const auto color = palette[index].is_string() ? parseLightingColor(palette[index].get_ref<const std::string&>()) : std::nullopt;
+    if (!color) {
+      throw InvalidRequestError("palette colors must be RRGGBB strings.");
+    }
+    animation.palette[index] = *color;
+  }
+  const auto& channels = member(params, "channels");
+  if (!channels.is_array() || channels.size() != animation.channels.size()) {
+    throw InvalidRequestError("channels must hold {} channels.", animation.channels.size());
+  }
+  for (usize index = 0; index < animation.channels.size(); ++index) {
+    const auto& channel = channels[index];
+    if (!channel.is_object()) {
+      throw InvalidRequestError("Each channel must be a JSON object.");
+    }
+    animation.channels[index] = {
+        .speed = integer<u8>(channel, "speed", 0, 255),
+        .curve = kLightingCurves[option("curve", text(channel, "curve"), kLightingCurves, &LightingCurveOption::argument)].curve,
+        .phase = integer<u8>(channel, "phase", 0, 255),
+        .low = integer<u8>(channel, "low", 0, 255),
+        .high = integer<u8>(channel, "high", 0, 255),
+    };
+  }
+  return animation;
+}
+
 Json lightingJson(const LightingStatus& status) {
   Json effect;
   if (status.savedEffect) {
@@ -228,6 +298,11 @@ Json lightingJson(const LightingStatus& status) {
       {"activeBrightness", status.activeBrightness},
       {"savedBrightness", nullable(status.savedBrightness)},
       {"savedEffect", std::move(effect)},
+      {"savedWave", status.savedWave ? Json(lightingWaveName(*status.savedWave)) : Json(nullptr)},
+      {"savedSpeed", nullable(status.savedSpeed)},
+      {"savedPalette", status.savedPalette ? paletteJson(*status.savedPalette) : Json(nullptr)},
+      {"savedChannels", status.savedChannels ? channelsJson(*status.savedChannels) : Json(nullptr)},
+      {"smoothPalettePatch", status.smoothPalettePatch},
   };
 }
 
@@ -248,12 +323,28 @@ Json buttonCatalog() {
   return {{"office", std::move(office)}, {"media", std::move(media)}};
 }
 
+// The firmware patches whose original words match the bundled image.
+Json firmwarePatches(const DeviceProfile& profile, const FlashLayout& layout) {
+  auto patches = Json::array();
+  const auto image = bundledRecoveryImage(profile, layout);
+  for (const auto& patch : kFirmwarePatches) {
+    try {
+      static_cast<void>(image.patched(patch));
+      patches.push_back(patch.argument);
+    } catch (const DeviceError&) {
+      // The patch was made for other firmware.
+    }
+  }
+  return patches;
+}
+
 Json firmwareCatalog() {
   auto images = Json::array();
   for (const auto& profile : bundledDeviceCatalog().profiles()) {
     for (const auto& layout : profile.flashLayouts) {
       if (layout.recoveryImage) {
         images.push_back({
+            {"patches", firmwarePatches(profile, layout)},
             {"modelId", profile.id},
             {"modelName", profile.modelName},
             {"mode", modeName(layout.format)},
@@ -276,7 +367,12 @@ RecoveryImage catalogFirmware(const Json& params) {
   if (profile != profiles.end()) {
     for (const auto& layout : profile->flashLayouts) {
       if (modeName(layout.format) == mode && layout.firmwareVersion == version && layout.recoveryImage) {
-        return bundledRecoveryImage(*profile, layout);
+        auto image = bundledRecoveryImage(*profile, layout);
+        if (!params.contains("patch")) {
+          return image;
+        }
+        const auto index = option("patch", text(params, "patch"), kFirmwarePatches, &FirmwarePatch::argument);
+        return image.patched(kFirmwarePatches[index]);
       }
     }
   }
@@ -292,6 +388,18 @@ Json limits() {
   for (const auto& effect : kLightingEffects) {
     effects.push_back({{"id", effect.argument}, {"label", effect.label}});
   }
+  auto waves = Json::array();
+  for (const auto& wave : kLightingWaves) {
+    waves.push_back(wave.argument);
+  }
+  auto curves = Json::array();
+  for (const auto& curve : kLightingCurves) {
+    curves.push_back(curve.argument);
+  }
+  auto presets = Json::array();
+  for (const auto& preset : kLightingPresets) {
+    presets.push_back({{"id", preset.id}, {"label", preset.label}, {"animation", animationJson(preset.animation)}});
+  }
   return {
       {"cpi", {{"min", kCpiStep}, {"max", kMaxSupportedCpi}, {"step", kCpiStep}}},
       {"reportingRates", std::move(rates)},
@@ -299,6 +407,10 @@ Json limits() {
       {"calibrationLevel", {{"min", kMinSensorCalibrationLevel}, {"max", kMaxSensorCalibrationLevel}}},
       {"brightness", {{"min", 0}, {"max", kMaxBrightness}}},
       {"lightingEffects", std::move(effects)},
+      {"lightingWaves", std::move(waves)},
+      {"lightingCurves", std::move(curves)},
+      {"lightingSpeed", {{"min", 0}, {"max", kMaxLightingSpeed}}},
+      {"lightingPresets", std::move(presets)},
   };
 }
 
@@ -462,6 +574,9 @@ std::optional<SettingsWrite> prepareSettingsWrite(const std::string_view method,
   if (method == "lighting.setEffect") {
     const auto index = option("effect", text(params, "effect"), kLightingEffects, &LightingEffectOption::argument);
     return setting(saveLightingEffect, kLightingEffects[index].effect);
+  }
+  if (method == "lighting.setAnimation") {
+    return setting(saveLightingAnimation, lightingAnimation(params));
   }
   if (method == "buttons.selectPreset") {
     return setting(selectButtonProfile, static_cast<u8>(integer<u8>(params, "preset", 1, kButtonPresetCount) - 1));

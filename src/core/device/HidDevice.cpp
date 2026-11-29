@@ -596,6 +596,7 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     status.savedSpeed = decodeSavedLightingSpeed(factory);
     status.savedWave = decodeSavedLightingWave(factory);
   }
+  status.smoothPalettePatch = hasFirmwarePatch(layout, kSmoothPalettePatch, cancelled);
   if (status.savedWave == LightingWave::channels && status.savedPalette) {
     status.savedChannels = decodeLightingChannels(*status.savedPalette);
   }
@@ -653,6 +654,12 @@ void HidDevice::saveLightingPalette(const DeviceProfile& profile, const Lighting
 
 void HidDevice::requireFirmwarePatch(const FlashLayout& layout, const std::string_view name, const std::function<bool()>& cancelled)
     const {
+  if (!hasFirmwarePatch(layout, name, cancelled)) {
+    throw DeviceError("The mouse does not run the {0} firmware patch. Install it with bloody switch-mode MODE --patch {0} --apply.", name);
+  }
+}
+
+bool HidDevice::hasFirmwarePatch(const FlashLayout& layout, const std::string_view name, const std::function<bool()>& cancelled) const {
   const auto* patch = std::ranges::find(kFirmwarePatches, name, &FirmwarePatch::argument);
   if (patch == kFirmwarePatches.end()) {
     throw DeviceError("Unknown firmware patch {}.", name);
@@ -676,10 +683,10 @@ void HidDevice::requireFirmwarePatch(const FlashLayout& layout, const std::strin
       ++run;
     }
     if (std::cmp_not_equal(littleEndianWord(runs[run].second, (word - runs[run].first) * kFlashWordSize), replacement)) {
-      throw DeviceError(
-          "The mouse does not run the {0} firmware patch. Install it with bloody switch-mode MODE --patch {0} --apply.", name);
+      return false;
     }
   }
+  return true;
 }
 
 void HidDevice::saveSmoothPaletteRecord(
@@ -706,6 +713,14 @@ void HidDevice::saveLightingSpeed(const DeviceProfile& profile, const u8 speed, 
 void HidDevice::saveLightingWave(const DeviceProfile& profile, const LightingWave wave, const std::function<bool()>& cancelled) const {
   saveSmoothPaletteRecord(
       profile, [&](const std::span<const std::byte> record) { return makeLightingWaveRecord(record, wave); }, cancelled);
+}
+
+void HidDevice::saveLightingAnimation(
+    const DeviceProfile& profile,
+    const LightingAnimation& animation,
+    const std::function<bool()>& cancelled) const {
+  saveSmoothPaletteRecord(
+      profile, [&](const std::span<const std::byte> record) { return makeLightingAnimationRecord(record, animation); }, cancelled);
 }
 
 void HidDevice::saveLightingChannel(

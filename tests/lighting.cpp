@@ -176,6 +176,26 @@ TEST(Lighting, StoresTheChannelsInTheFirstFiveProfileColors) {
   EXPECT_THROW(std::ignore = makeLightingChannelRecord(original, 0, {.curve = static_cast<LightingCurve>(6)}), DeviceError);
 }
 
+TEST(Lighting, WritesEachPresetInOneRecord) {
+  const auto original = neonGlareProfile();
+  for (const auto& preset : kLightingPresets) {
+    const auto record = makeLightingAnimationRecord(original, preset.animation);
+    EXPECT_EQ(decodeSavedLightingEffect(record), LightingEffect::breathing) << preset.id;
+    EXPECT_EQ(decodeSavedLightingWave(record), preset.animation.wave) << preset.id;
+    EXPECT_EQ(decodeSavedLightingSpeed(record), preset.animation.speed) << preset.id;
+    const auto palette = *decodeSavedLightingPalette(record);
+    if (preset.animation.wave == LightingWave::channels) {
+      EXPECT_EQ(decodeLightingChannels(palette), preset.animation.channels) << preset.id;
+      EXPECT_EQ(palette[6], preset.animation.palette[6]) << preset.id;
+    } else {
+      EXPECT_EQ(palette, preset.animation.palette) << preset.id;
+    }
+  }
+  auto invalid = kLightingPresets.front().animation;
+  invalid.speed = kMaxLightingSpeed + 1;
+  EXPECT_THROW(std::ignore = makeLightingAnimationRecord(original, invalid), DeviceError);
+}
+
 TEST(Lighting, UsesTheTestedHostColorReports) {
   // 07 04 ... 02 and 07 18 ... 02 ff 80 00 turned the test A70's rear-center LED orange.
   HidReport source{std::byte{0x07}, std::byte{0x04}};
