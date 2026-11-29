@@ -20,7 +20,7 @@ toward unchecked items.
 ## Other wired Bloody mice
 
 - [ ] **Support the wired mice that WorkShop 8 supports.** Only the A70 is
-  available for hardware checks. See [research/workshop](research/workshop/README.md).
+  available for hardware checks.
   - [x] Identify mice as WorkShop does: VID `09da`, a configuration
     collection on a vendor page, and one of the 62 wired firmware families
     that WorkShop's family check accepts, emulated over all 16-bit values.
@@ -56,7 +56,7 @@ toward unchecked items.
       with `f0` there.
     - [ ] Find out what the flags in byte 2 of the live status report mean.
       See the open questions in the
-      [CPI status report notes](../protocol/cpi.md#flags-in-byte-2-of-the-status-report).
+      [CPI status report notes](docs/protocol/cpi.md#flags-in-byte-2-of-the-status-report).
     - [x] Display the CPI values of the five verified linked-axis custom
       presets. The active preset's CPI is looked up in the saved table.
     - [x] Decode the factory CPI values and the linked custom codes used by
@@ -103,7 +103,7 @@ toward unchecked items.
         0 ms returned the full flash image to its initial state.
   - [x] **Double-click speed.** Documented as a Windows setting. WorkShop
     maps Slow to 900 ms and Fast to 200 ms in 70 ms steps.
-    See [Double-click speed](WORKSHOP_UI.md#double-click-speed).
+    See Double-click speed.
 - [x] **Reporting Rate tab**
   - [x] **Read.** `bloody report-rate` shows the active rate reported by the
     mouse and the saved startup rate. WorkShop offers 125, 250, 500, 1000,
@@ -221,8 +221,8 @@ toward unchecked items.
     left-click menu in Profiles 2–7. Profile 1 reserves the left click.
     The configured mouse trigger, `3` in the tested setup, remains
     reserved for profile switching.
-  - [x] **Record the captured menus by input.** See the [WorkShop menu
-    matrix](WORKSHOP_UI.md#full-key-programming-assignment-menus) for the
+  - [x] **Record the captured menus by input.** See the WorkShop menu
+    matrix for the
     captured left, middle, and right clicks, scroll directions, side buttons,
     and the top buttons. An unreserved `3` has the same menu as `1` and `N`.
   - [x] **Read assignments.** `bloody buttons` reads the active table.
@@ -282,7 +282,7 @@ toward unchecked items.
       directly.
 - [ ] **Custom keyboard shortcuts in Full Key Programming.** WorkShop
   **Keyboard…** can assign one key with any combination of Windows, Ctrl,
-  Alt, and Shift. See the [Keyboard dialog](WORKSHOP_UI.md#built-in-action-choices).
+  Alt, and Shift. See the Keyboard dialog.
   - [ ] **Read.** Capture a multi-modifier assignment during WorkShop Apply
     and decode it from the saved button table.
   - [ ] **Write.** Encode a selected key and modifiers, then verify the
@@ -331,8 +331,6 @@ toward unchecked items.
     A70 built from the factory records of both images.
   - [ ] Verify CPI, report rate, calibration, and brightness writes on the
     A70 in this mode.
-  - [x] Add step markers to the WorkShop trace and a decoder for the
-    uploaded flash words. See the [capture plan](click-programming-capture.md).
   - [x] Capture WorkShop creating the custom click record, an ordinary
     button assignment, Key Response, and a lighting effect in this mode.
     Every setting used the Full Key reports and record words. The default
@@ -392,7 +390,7 @@ toward unchecked items.
   including storage and execution. Deferred. The public projects reviewed
   cover file handling and simple button sequences. General Oscar import
   still needs a compiler or bytecode specification verified on the A70.
-  See [COMBO and Oscar compatibility](../protocol/left-click-programming.md#combo-and-oscar-compatibility).
+  See [COMBO and Oscar compatibility](docs/protocol/left-click-programming.md#combo-and-oscar-compatibility).
 - [ ] **Configure custom macOS button actions.** Track host-side actions
   separately from the assignments stored and executed by the mouse.
 
@@ -411,7 +409,7 @@ toward unchecked items.
   WorkShop's default button record. The apps no longer lock the settings,
   and they show the factory record's lighting effect.
   Verified on the A70 after `bloody reset` with CPI, button, rate, and
-  lighting edits. See [Creating the custom records](../protocol/custom-records.md).
+  lighting edits. See [Creating the custom records](docs/protocol/custom-records.md).
   - [x] Capture WorkShop's default button record in Left Click Programming,
     so button edits there work with factory settings too.
 - [x] **Recover from the bootloader on macOS.**
@@ -430,7 +428,7 @@ toward unchecked items.
     the test mouse's `5575` to every A70. Verified a Click Programming
     recovery of the test A70, which returned as `09da:5575` computed from
     its ID. Another A70 has not been recovered yet.
-  - See the [recovery procedure](../a70-recovery.md) for the factory images and Windows fallback.
+  - See the [recovery procedure](docs/a70-recovery.md) for the factory images and Windows fallback.
 - [x] **Recover and switch modes from the Linux CLI.** Linux resets the
   loader's USB connection about every 1.5 seconds, so an upload goes on
   while each attempt completes a sector. Verified on Ubuntu 26.04 ARM64
@@ -460,7 +458,7 @@ toward unchecked items.
 - [x] **Build and run the CLI on Linux.** Verified on Ubuntu 26.04 ARM64
   with the A70: status and settings reads, a brightness write, and a flash
   backup identical to the macOS one. The
-  [udev rule](../../resources/packaging/linux/70-open-blood.rules) grants the
+  [udev rule](resources/packaging/linux/70-open-blood.rules) grants the
   session user access to the hidraw device. Recovery and mode switching
   are not yet verified on Linux.
 - [x] **Build and run the CLI on Windows.** Verified on Windows 11 ARM64
@@ -499,9 +497,9 @@ toward unchecked items.
 
 - [x] **Build the SwiftUI app with an embedded XPC service.** The app
   opens the mouse through the same engine as the CLI. The versioned
-  [XPC service](../../src/platform/macos/xpc/README.md) documents how another
+  [XPC service](src/platform/macos/xpc/README.md) documents how another
   macOS client can connect, and the shared
-  [service protocol](../service-protocol.md) lists the methods.
+  [service protocol](docs/service-protocol.md) lists the methods.
 - [x] **Handle the service protocol in the engine.** The JSON requests
   are validated and dispatched in the shared engine, so the XPC service
   and future Linux and Windows services only carry them. Protocol tests
@@ -527,7 +525,7 @@ toward unchecked items.
   exits when idle. Verified on Ubuntu 26.04 with the A70: scan and settings
   reads, and a brightness write through `device.apply`.
 - [x] **Build the Qt Quick app.** The
-  [Linux app](../../src/interface/gui/linux/README.md) follows the macOS design
+  [Linux app](src/interface/gui/linux/README.md) follows the macOS design
   and talks to the D-Bus service. Verified on Ubuntu 26.04 with the A70:
   settings read, button preset switch, and a brightness change applied and
   restored through the app's controller with readback.
@@ -544,7 +542,7 @@ toward unchecked items.
   exits 60 seconds after its last client. Its type library marshals the
   one-method interface. Verified on Windows 11 ARM64 with MSVC: a `--call`
   through COM reached the engine.
-- [x] **Build the WinUI 3 app.** The [Windows app](../../src/interface/gui/windows/README.md)
+- [x] **Build the WinUI 3 app.** The [Windows app](src/interface/gui/windows/README.md)
   follows the chosen Hybrid design: the one-page layout from Fluent cards
   with the Bloody red, sheets that confirm on the right, and fader-style
   slider thumbs. Verified on Windows 11 ARM64 with the A70: settings read,
@@ -565,8 +563,3 @@ toward unchecked items.
   tested on an x64 PC. GitHub releases stay signed with the self-signed
   certificate, which users trust once by hand; a trusted certificate and
   the Microsoft Store are not planned.
-
-For each device setting, record the initial value, change one control, and
-return it to the initial value. Document live behavior and persistence in
-the relevant [protocol notes](../protocol/README.md). See [WORKSHOP_UI.md](WORKSHOP_UI.md)
-for the original controls.

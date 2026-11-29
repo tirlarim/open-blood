@@ -86,8 +86,7 @@ keeps it with **Lighting animations**. See
 [Set lighting](../../../../docs/cli.md#set-lighting) for the animation commands.
 
 In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
-make the mouse ignore slow movement. See
-[Known issues](../../../../docs/internal/known-issues.md#known-issues).
+make the mouse ignore slow movement.
 
 ## Code
 

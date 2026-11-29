@@ -125,8 +125,7 @@ twice on the physical A70. The new triples were `0005 0040 001b`,
 WorkShop 8 encodes a preset in `sub_45D740`, which selects an encoder by a
 sensor number. `sub_44298C` gives each firmware family its sensor number, a
 CPI limit, the MCU, and the highest report rate.
-[research/workshop/workshop-family-table.csv](../internal/research/workshop/workshop-family-table.csv)
-lists them for every family, from running the function in an emulator. The
+Running the function in an emulator gives them for every family. The
 encoders return the X word, the Y word, and the code of a preset:
 
 | Sensor number | Images | Encoding |

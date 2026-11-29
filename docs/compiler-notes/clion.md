@@ -56,5 +56,5 @@ Once a CLion release loads the project with CMake 4.5:
 1. Switch the CLion toolchain back to CMake 4.5 and reload the project.
 2. Raise `cmake_minimum_required` to 4.5 in `CMakeLists.txt`.
 3. Remove the CLion warning next to `cmake_minimum_required`.
-4. Remove this note and its links from `README.md`, `ARCHITECTURE.md`, and
+4. Remove this note and its links from `docs/building.md` and
    the [compiler notes index](README.md).

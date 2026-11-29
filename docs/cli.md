@@ -178,8 +178,9 @@ On the A70 with firmware `0x13`, `report-rate` shows the active device
 setting and the saved startup rate. `report-rate-set` accepts 125, 250,
 500, 1000, or 2000 Hz and requires a valid, enabled custom CPI profile.
 It verifies the saved profile and confirms the active rate without
-changing the selected CPI preset. In a virtual machine, use a low rate;
-see [Known issues](internal/known-issues.md#slow-movement-is-lost-at-2000-hz-in-a-virtual-machine).
+changing the selected CPI preset. With the mouse passed through to a
+virtual machine, use 125 or 250 Hz: at 2000 Hz the guest can lose slow
+movement.
 
 ## Read and set sensor calibration
 
@@ -367,7 +368,7 @@ effects, including sleep and power-down requests.
 Open Blood configures the actions stored and executed by the mouse.
 WorkShop handles Screen Capture, Mouse Gestures, Open a file, Paste
 Text, Minimum, and Maximum in its Windows process. Custom macOS
-actions on mouse input are tracked separately in [FEATURES.md](internal/FEATURES.md).
+actions on mouse input are tracked separately in [FEATURES.md](../FEATURES.md).
 
 ## Left Click Programming
 

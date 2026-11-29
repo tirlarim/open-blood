@@ -31,8 +31,7 @@ package identity.
 
 `OpenBlood.exe --snapshot <file> [seconds]` draws the window into a PNG
 after a few seconds and quits. It does not depend on screen capture, which
-shows black windows in some virtual machines. See
-[Known issues](../../../../docs/internal/known-issues.md#windows-apps-draw-black-windows-in-a-virtual-machine).
+shows black windows in some virtual machines.
 
 `OpenBlood.exe --render <screens.json> <directory>` draws every screen of a
 sample file into PNGs at the display scale and quits. The sample service

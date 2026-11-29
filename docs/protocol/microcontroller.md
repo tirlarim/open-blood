@@ -10,8 +10,7 @@ series, including the `SN8F22E88B` (LQFP48).
 
 ## Controllers in WorkShop's family table
 
-[workshop-family-table.csv](../internal/research/workshop/workshop-family-table.csv)
-names three Sonix controllers:
+WorkShop's family table names three Sonix controllers:
 
 | Controller | Flash | Sonix manual |
 | --- | ---: | --- |
@@ -88,7 +87,5 @@ Sonix publishes Windows tools only:
 - The **Smart Development Adapter** connects M2IDE to the chip's embedded
   ICE through a 4-wire bus (pp. 170–174).
 
-This project does not need them. The lighting patches are assembled by
-[a70_lighting_patches.py](../internal/research/firmware-patches/a70_lighting_patches.py)
-and tested in the SN8 emulator of `bloody-firmware-lab`, which also contains
+This project does not need them. The lighting patches were assembled and tested in the SN8 emulator of `bloody-firmware-lab`, which also contains
 the open-source `assn8` assembler and `dissn8` disassembler.

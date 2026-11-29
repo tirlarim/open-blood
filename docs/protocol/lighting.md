@@ -204,8 +204,7 @@ so the mouse shows them without a host.
 
 The `smooth-palette` patch includes `profile-palette` and turns effect 3
 (Breathing) into a linear fade through the seven profile colours.
-[a70_lighting_patches.py](../internal/research/firmware-patches/a70_lighting_patches.py)
-assembles both patches and generates
+A generator assembles both patches into
 [FirmwarePatches.ixx](../../src/core/device/FirmwarePatches.ixx).
 
 The breathing clock still runs: `186d`–`187f` move the level in bank-1

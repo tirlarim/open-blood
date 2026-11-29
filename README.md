@@ -137,6 +137,7 @@ terms.
 
 ## Documentation
 
+- [Features and their status](FEATURES.md)
 - [Command-line reference](docs/cli.md)
 - [A70 recovery](docs/a70-recovery.md)
 - [Building from source](docs/building.md)

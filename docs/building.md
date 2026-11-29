@@ -42,7 +42,7 @@ second argument to build only that target.
 catalog references into the engine, so the CLI
 can be copied anywhere without other files. The XPC service in the app
 uses the same embedded resources. Rebuild after editing the catalogs.
-See [Adding a model](internal/ARCHITECTURE.md#adding-a-model) for the catalog
+See Adding a model for the catalog
 format.
 
 GoogleTest comes from vcpkg. CTest discovers the GoogleTest cases when
@@ -173,9 +173,6 @@ the package for its architecture.
 
 ## Architecture
 
-See [ARCHITECTURE.md](internal/ARCHITECTURE.md) for the design discussion and the
-proposed roadmap for multiple models, platforms, and frontends.
-
 The `open_blood_core` target handles HID reports through HIDAPI and
 contains the device protocol and codecs. The macOS engine target,
 `open_blood_engine`, uses IOKit and Core Foundation for USB discovery and
@@ -191,8 +188,7 @@ Core Foundation and IOKit ownership utilities live in
 [`src/platform/macos/`](../src/platform/macos).
 
 The CLI links the engine in-process. The macOS and Linux apps call the same
-device operations through their XPC and D-Bus services. See the
-[repository layout](internal/ARCHITECTURE.md#repository-layout) for their locations.
+device operations through their XPC and D-Bus services.
 
 ## Build the macOS app
 
