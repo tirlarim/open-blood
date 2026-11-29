@@ -126,10 +126,20 @@ if [ -z "$engine_stage" ]; then
   # RelWithDebInfo gives the engine the DWARF that libbacktrace reads to put source
   # files and lines in the stack traces of its errors, as the dSYMs do on macOS.
   engine="$build_root/engine"
+  # A newer LLVM build at the same path rejects the std module and the BMIs that the
+  # old one wrote, so a compiler change starts the engine build afresh.
+  if [ -f "$engine/CMakeCache.txt" ]; then
+    compiler=$(sed -n 's/^CMAKE_CXX_COMPILER:[A-Z]*=//p' "$engine/CMakeCache.txt")
+    if [ "$("$compiler" --version 2>/dev/null | head -n 1)" != "$(cat "$engine/compiler-version" 2>/dev/null)" ]; then
+      rm -rf "$engine"
+    fi
+  fi
   quiet cmake --preset relwithdebinfo-native-linux-llvm -B "$engine" \
     -DCPU_MODE=none -DVCPKG_TARGET_TRIPLET="$triplet" -DVCPKG_HOST_TRIPLET="$triplet" \
     -DVCPKG_INSTALLED_DIR="$build_root/vcpkg_installed" \
     -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_SKIP_INSTALL_RPATH=ON -DBUILD_TESTING=OFF
+  compiler=$(sed -n 's/^CMAKE_CXX_COMPILER:[A-Z]*=//p' "$engine/CMakeCache.txt")
+  "$compiler" --version | head -n 1 >"$engine/compiler-version"
   # The build output goes to stderr: stdout lists only the packages, which the Docker
   # script reads, so a failed build still shows its log there.
   "$repo/scripts/build.sh" "$engine" bloody >&2
