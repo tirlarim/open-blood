@@ -435,12 +435,17 @@ the saved colors:
 ```sh
 ./cmake-build-debug-native-llvm/bloody switch-mode click --patch smooth-palette --apply
 ./cmake-build-debug-native-llvm/bloody lighting-effect-set breathing
-./cmake-build-debug-native-llvm/bloody lighting-speed-set 8
+./cmake-build-debug-native-llvm/bloody lighting-wave-set sine
+./cmake-build-debug-native-llvm/bloody lighting-speed-set 5
 ```
 
-`lighting-speed-set` accepts 1 (slowest) to 15 (fastest), and 0 restores
-the stock speed, 2. It requires the `smooth-palette` patch and refuses
-otherwise.
+`lighting-wave-set` selects Breathing with `fade`, the colour fade, or
+with a brightness wave: `sine`, `log`, `steps`, or `sawtooth`. A wave shows
+one saved color per breath and changes color while the LEDs are dark.
+`lighting-speed-set` accepts 1 (slowest) to 7 (fastest), and 0 restores
+the stock speed. Both commands require the `smooth-palette` patch and refuse
+otherwise. The effects run in the mouse's main loop; see
+[processor time](docs/protocol/lighting.md#processor-time).
 
 `--patch` modifies the verified WorkShop image before writing it and
 refuses an image whose words differ from the expected originals. Like any

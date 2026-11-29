@@ -676,6 +676,12 @@ void saveLightingSpeed(const u8 speed, const std::function<bool()>& cancelled) {
   });
 }
 
+void saveLightingWave(const LightingWave wave, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving the Breathing wave", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveLightingWave(profile, wave, cancelled);
+  });
+}
+
 void applyLightingColor(const LightingColor color, const std::function<bool()>& cancelled) {
   withSingleDevice("Setting the lighting color", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.applyLightingColor(profile, color, cancelled);

@@ -103,30 +103,42 @@ TEST(Lighting, ReadsAndWritesTheProfileColors) {
   EXPECT_EQ(decodeSavedLightingPalette(breathing), palette);
 }
 
-TEST(Lighting, KeepsTheBreathingSpeedInTheHighNibble) {
+TEST(Lighting, KeepsTheWaveAndSpeedInTheEffectByte) {
   const auto original = neonGlareProfile();
   EXPECT_EQ(decodeSavedLightingSpeed(original), 0);
-  const auto fast = makeLightingSpeedRecord(original, 15);
-  EXPECT_EQ(decodeSavedLightingSpeed(fast), 15);
+  EXPECT_EQ(decodeSavedLightingWave(original), LightingWave::fade);
+  const auto fast = makeLightingSpeedRecord(original, 7);
+  EXPECT_EQ(decodeSavedLightingSpeed(fast), 7);
   EXPECT_EQ(decodeSavedLightingEffect(fast), LightingEffect::neonGlare);
   for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
-    EXPECT_EQ(fast[kEffectOffset + entry * 4 + 1], std::byte{0xf1});
+    EXPECT_EQ(fast[kEffectOffset + entry * 4 + 1], std::byte{0xe1});
   }
   EXPECT_EQ(decodeSavedLightingPalette(fast), decodeSavedLightingPalette(original));
+  EXPECT_THROW(std::ignore = makeLightingSpeedRecord(original, 8), DeviceError);
 
-  const auto breathing = makeLightingEffectRecord(fast, LightingEffect::breathing);
-  EXPECT_EQ(decodeSavedLightingSpeed(breathing), 15);
-  EXPECT_EQ(decodeSavedLightingEffect(breathing), LightingEffect::breathing);
-  EXPECT_EQ(decodeSavedLightingSpeed(makeLightingSpeedRecord(breathing, 0)), 0);
-  EXPECT_THROW(std::ignore = makeLightingSpeedRecord(original, 16), DeviceError);
+  // A wave selects Breathing and keeps the speed: 7 << 5 | sawtooth (4) << 2 | 3.
+  const auto sawtooth = makeLightingWaveRecord(fast, LightingWave::sawtooth);
+  EXPECT_EQ(sawtooth[kEffectOffset + 1], std::byte{0xf3});
+  EXPECT_EQ(decodeSavedLightingEffect(sawtooth), LightingEffect::breathing);
+  EXPECT_EQ(decodeSavedLightingWave(sawtooth), LightingWave::sawtooth);
+  EXPECT_EQ(decodeSavedLightingSpeed(makeLightingSpeedRecord(sawtooth, 2)), 2);
+  EXPECT_EQ(decodeSavedLightingWave(makeLightingSpeedRecord(sawtooth, 2)), LightingWave::sawtooth);
+  EXPECT_EQ(decodeSavedLightingWave(makeLightingEffectRecord(sawtooth, LightingEffect::breathing)), LightingWave::sawtooth);
 
-  auto reserved = original;
-  for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
-    reserved[kEffectOffset + entry * 4 + 1] = std::byte{0x05};
+  // Other effects drop the wave, so Constant Light never becomes the internal effect value 6.
+  const auto constant = makeLightingEffectRecord(makeLightingWaveRecord(original, LightingWave::sine), LightingEffect::constant);
+  EXPECT_EQ(constant[kEffectOffset + 1], std::byte{0x02});
+  EXPECT_EQ(decodeSavedLightingWave(constant), LightingWave::fade);
+
+  for (const auto bits : {std::byte{0x06}, std::byte{0x05}, std::byte{0x17}}) {
+    auto invalid = original;
+    for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
+      invalid[kEffectOffset + entry * 4 + 1] = bits;
+    }
+    updateProfileChecksums(invalid);
+    EXPECT_FALSE(decodeSavedLightingEffect(invalid)) << std::to_integer<int>(bits);
+    EXPECT_THROW(std::ignore = makeLightingWaveRecord(invalid, LightingWave::sine), DeviceError);
   }
-  updateProfileChecksums(reserved);
-  EXPECT_FALSE(decodeSavedLightingEffect(reserved));
-  EXPECT_FALSE(decodeSavedLightingSpeed(reserved));
 }
 
 TEST(Lighting, UsesTheTestedHostColorReports) {
@@ -166,9 +178,13 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array paletteArgs{"bloody", "lighting-palette-set", "ff0000", "00ff00", "0000ff", "ffff00", "00ffff", "ff00ff", "#ffffff"};
   const auto palette = parseCommandLine(static_cast<i32>(paletteArgs.size()), paletteArgs.data());
   EXPECT_EQ(std::get<LightingPaletteSetCommand>(palette).palette[6], (LightingColor{.red = 0xff, .green = 0xff, .blue = 0xff}));
-  const std::array speedArgs{"bloody", "lighting-speed-set", "15"};
-  EXPECT_EQ(std::get<LightingSpeedSetCommand>(parseCommandLine(static_cast<i32>(speedArgs.size()), speedArgs.data())).speed, 15);
-  const std::array tooFast{"bloody", "lighting-speed-set", "16"};
+  const std::array speedArgs{"bloody", "lighting-speed-set", "7"};
+  EXPECT_EQ(std::get<LightingSpeedSetCommand>(parseCommandLine(static_cast<i32>(speedArgs.size()), speedArgs.data())).speed, 7);
+  const std::array waveArgs{"bloody", "lighting-wave-set", "steps"};
+  EXPECT_EQ(std::get<LightingWaveSetCommand>(parseCommandLine(static_cast<i32>(waveArgs.size()), waveArgs.data())).wave, LightingWave::steps);
+  const std::array unknownWave{"bloody", "lighting-wave-set", "square"};
+  EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownWave.size()), unknownWave.data())).code, 2);
+  const std::array tooFast{"bloody", "lighting-speed-set", "8"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(tooFast.size()), tooFast.data())).code, 2);
   const std::array shortPalette{"bloody", "lighting-palette-set", "ff0000", "00ff00"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(shortPalette.size()), shortPalette.data())).code, 2);

@@ -32,8 +32,24 @@ struct LightingColor {
 // The lighting section holds 7 entries of two words: effect << 8 | red, then green << 8 | blue.
 inline constexpr usize kLightingPaletteSize = kLightingOffWords.size() / 2;
 using LightingPalette = std::array<LightingColor, kLightingPaletteSize>;
-// The smooth-palette patch reads a Breathing speed from the high nibble of the effect byte. 0 keeps the stock speed.
-inline constexpr u8 kMaxLightingSpeed = 15;
+// The smooth-palette speed levels. 0 keeps the stock Breathing speed.
+inline constexpr u8 kMaxLightingSpeed = 7;
+
+// The smooth-palette Breathing variants: a colour fade, or one colour per breath shaped by a brightness wave.
+enum class LightingWave : u8 { fade, sine, log, steps, sawtooth };
+
+struct LightingWaveOption {
+  LightingWave wave;
+  std::string_view argument;
+};
+
+inline constexpr std::array kLightingWaves{
+    LightingWaveOption{LightingWave::fade, "fade"},
+    LightingWaveOption{LightingWave::sine, "sine"},
+    LightingWaveOption{LightingWave::log, "log"},
+    LightingWaveOption{LightingWave::steps, "steps"},
+    LightingWaveOption{LightingWave::sawtooth, "sawtooth"},
+};
 inline constexpr std::string_view kSmoothPalettePatch = "smooth-palette";
 
 struct LightingStatus {
@@ -42,6 +58,7 @@ struct LightingStatus {
   std::optional<LightingEffect> savedEffect;
   std::optional<LightingPalette> savedPalette;
   std::optional<u8> savedSpeed;
+  std::optional<LightingWave> savedWave;
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);
@@ -52,6 +69,10 @@ struct LightingStatus {
 [[nodiscard]] std::vector<std::byte> makeLightingPaletteRecord(std::span<const std::byte> record, const LightingPalette& palette);
 [[nodiscard]] std::optional<u8> decodeSavedLightingSpeed(std::span<const std::byte> record);
 [[nodiscard]] std::vector<std::byte> makeLightingSpeedRecord(std::span<const std::byte> record, u8 speed);
+[[nodiscard]] std::optional<LightingWave> decodeSavedLightingWave(std::span<const std::byte> record);
+// Selects Breathing with the wave.
+[[nodiscard]] std::vector<std::byte> makeLightingWaveRecord(std::span<const std::byte> record, LightingWave wave);
+[[nodiscard]] std::string_view lightingWaveName(LightingWave wave);
 [[nodiscard]] std::string_view lightingEffectName(LightingEffect effect);
 // Accepts RRGGBB with an optional leading #.
 [[nodiscard]] std::optional<LightingColor> parseLightingColor(std::string_view text);
@@ -64,6 +85,8 @@ void saveLightingEffect(LightingEffect effect, const std::function<bool()>& canc
 void saveLightingPalette(const LightingPalette& palette, const std::function<bool()>& cancelled = {});
 // Requires the smooth-palette firmware patch: stock Neon Glare stops stepping when the high nibble is set.
 void saveLightingSpeed(u8 speed, const std::function<bool()>& cancelled = {});
+// Requires the smooth-palette firmware patch and selects Breathing.
+void saveLightingWave(LightingWave wave, const std::function<bool()>& cancelled = {});
 // Shows a constant host color until the mouse reconnects. Nothing is written to flash.
 void applyLightingColor(LightingColor color, const std::function<bool()>& cancelled = {});
 // Returns to the saved effect and colors.

@@ -236,23 +236,77 @@ behaved as without the fade. On the test A70,
 palette, and `bloody lighting-effect-set breathing` produced a smooth fade
 on the rear-centre LED. The other zones fade according to the LED map.
 
+### Effect byte
+
+`smooth-palette` reads three fields from the effect byte of the active
+profile entry, which routine `0ace` loads into bank-0 `0x46`:
+
+| Bits | Field | Values |
+| --- | --- | --- |
+| 0–1 | Effect | The stock effects 0–3 |
+| 2–4 | Breathing wave | 0 fade, 1 sine, 2 log, 3 steps, 4 sawtooth |
+| 5–7 | Breathing speed | 0–7 |
+
+The stock code reads the effect as `0x46 & 3` and compares the whole byte
+only with its internal values 4 and 6. A wave is therefore stored only
+with Breathing: Lights Off or Constant Light with wave 1 would read as 4
+or 6. `bloody lighting-effect-set` clears the wave for other effects, and
+`bloody` rejects a record that combines them. Stock Neon Glare compares
+`0x46` with 1 at `187d` and would stop stepping its palette with any upper
+bit set. `bloody lighting-wave-set` and `lighting-speed-set` therefore read
+every word of the patch from the mouse first and refuse on stock firmware.
+On the test A70 they refused a build without the speed routine.
+
 ### Breathing speed
 
 Stock routine `18a5` sets the breathing speed in bank-1 `0x13d` to 2 when
 effect 3 starts (`18c7`), and `186d` adds it to `0x125` on every timer-0
-tick. `smooth-palette` replaces that constant with a call to `1ec2`, which
-returns the high nibble of the effect byte in bank-0 `0x46`, or 2 when the
-nibble is 0. Routine `0ace` loads `0x46` from the active profile entry, so
-the speed is stored in flash with the effect. The stock code reads the
-effect as `0x46 & 3` and compares the whole byte only with its internal
-values 4 and 6, so the nibble does not change the effect.
+tick. The patch replaces that constant with a call that picks the speed
+from a jump table by bits 5–7: 2 (stock), 1, 3, 4, 6, 8, 11, and 15. The
+table stays within one 256-word page because `B0ADD PCL, A` does not carry
+into `PCH`.
 
-Stock Neon Glare compares `0x46` with 1 at `187d`. With a nonzero nibble
-it would stop stepping its palette, so `bloody lighting-speed-set` first
-reads every word of the patch from the mouse and refuses on stock firmware.
-On the test A70 it refused the build without `1ec2`.
+The breathing level advances by one when `0x125` overflows, so a level
+step takes `256 / speed` ticks, rounded down because the routine clears
+`0x125` on overflow instead of keeping the remainder. Speeds that do not
+divide 256 therefore run slightly faster than their ratio suggests: in the
+emulator, speed 15 stepped 113 times per 2048 ticks instead of 120.
+Finer steps would need a separate phase accumulator with a fractional
+speed.
 
-In the emulator, effect bytes `03`, `13`, `43`, and `f3` set the speed to
-2, 1, 4, and 15, and the breathing level stepped 16, 8, 32, and 113 times
-per 2048 ticks. Neon Glare kept its speed of 4. On the test A70, switching
-between speeds 2, 8, 15, and 1 changed the fade rate visibly.
+In the emulator, all eight speed fields loaded their table values, and
+Neon Glare kept its speed of 4. On the test A70, switching between speeds
+visibly changed the rate.
+
+### Brightness waves
+
+With a nonzero wave, the routine holds palette entry `i` for one breath and
+multiplies each channel by `wave[t] / 256`, using the phase `t` of the
+fade. The waves are 256-byte tables at `0x2000`–`0x21ff`, two bytes per
+word, read with `MOVC`:
+
+| Wave | Brightness over one breath |
+| --- | --- |
+| sine | `(1 − cos(2πt/256)) / 2` |
+| log | `ln(1 + 63·tri(t)) / ln 64`, where `tri` rises from 0 to 1 and falls back |
+| steps | 0, ⅓, ⅔, and full on the way up and down |
+| sawtooth | `t / 255`, then a drop to dark |
+
+Each wave is dark at `t = 0`, where the palette index advances, so the
+colour changes while the LEDs are off. In the emulator, every tick of all
+four waves equalled `colour × wave[t] >> 8`, and every colour change
+happened at `00 00 00`. On the test A70, `lighting-wave-set` showed all
+four waves as expected.
+
+The brightness resolution is the 8-bit PWM of each channel, so the darkest
+part of a wave moves in visible steps. The colour can change at most once
+per lighting tick of the main loop.
+
+### Processor time
+
+The fade and the waves run in the firmware's main loop, which also polls
+the sensor and serves USB. One lighting tick costs a few hundred
+instructions for the fade and about the same again for a wave. The effects
+did not change the behaviour of the test mouse, but no test measured
+whether they delay its reports. The `smooth-palette` patch is optional,
+so users can choose between the stock lighting and these effects.

@@ -43,6 +43,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string colorText;
   std::vector<std::string> paletteTexts;
   i32 lightingSpeed{};
+  std::string lightingWave;
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
@@ -147,9 +148,18 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->expected(static_cast<int>(kLightingPaletteSize))
       ->check(colorValidator);
   auto* speedSet = cli.add_subcommand("lighting-speed-set", "Save the Breathing fade speed (requires the smooth-palette patch)");
-  speedSet->add_option("SPEED", lightingSpeed, "1 is slowest, 15 is fastest, 0 restores the stock speed (2)")
+  speedSet->add_option("SPEED", lightingSpeed, "1 is slowest, 7 is fastest, 0 restores the stock speed")
       ->required()
       ->check(CLI::Range(0, static_cast<i32>(kMaxLightingSpeed)));
+  auto* waveSet = cli.add_subcommand("lighting-wave-set", "Select Breathing with a fade or brightness wave (requires smooth-palette)");
+  constexpr auto waveArguments = [] {
+    std::array<std::string_view, kLightingWaves.size()> names{};
+    std::ranges::transform(kLightingWaves, names.begin(), &LightingWaveOption::argument);
+    return names;
+  }();
+  waveSet->add_option("WAVE", lightingWave, "fade between colors, or one color per breath shaped by sine, log, steps, or sawtooth")
+      ->required()
+      ->check(CLI::IsMember(waveArguments));
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -330,6 +340,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (colorReset->parsed()) {
     return LightingColorResetCommand{};
+  }
+  if (waveSet->parsed()) {
+    return LightingWaveSetCommand{.wave = std::ranges::find(kLightingWaves, lightingWave, &LightingWaveOption::argument)->wave};
   }
   if (speedSet->parsed()) {
     return LightingSpeedSetCommand{.speed = static_cast<u8>(lightingSpeed)};

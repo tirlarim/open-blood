@@ -298,6 +298,9 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     });
     fmt::println("Saved colors: {}", fmt::join(colors, " "));
   }
+  if (status.savedWave && *status.savedWave != LightingWave::fade) {
+    fmt::println("Saved Breathing wave: {} (smooth-palette patch)", lightingWaveName(*status.savedWave));
+  }
   if (status.savedSpeed && *status.savedSpeed != 0) {
     fmt::println("Saved Breathing speed: {} (smooth-palette patch)", *status.savedSpeed);
   }
@@ -333,8 +336,14 @@ i32 runCommand(const LightingSpeedSetCommand& command) {
   if (command.speed == 0) {
     fmt::println("Saved the stock Breathing speed.");
   } else {
-    fmt::println("Saved Breathing speed {}. The stock speed is 2, and each step changes the fade rate in proportion.", command.speed);
+    fmt::println("Saved Breathing speed {} of {}.", command.speed, kMaxLightingSpeed);
   }
+  return 0;
+}
+
+i32 runCommand(const LightingWaveSetCommand& command) {
+  withFlashInterrupts([&] { saveLightingWave(command.wave, isFlashInterrupted); });
+  fmt::println("Saved and applied Breathing with the {} wave.", lightingWaveName(command.wave));
   return 0;
 }
 

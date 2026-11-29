@@ -359,20 +359,23 @@ TEST(HidDevice, ShowsAHostLightingColorWithoutWritingFlash) {
   EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
 }
 
-TEST(HidDevice, SavesTheBreathingSpeedOnlyWithTheSmoothPalettePatch) {
+TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   Session key(FlashFormat::keyProgramming);
-  EXPECT_THROW(key.device->saveLightingSpeed(*key.profile, 8, {}), DeviceError);
+  EXPECT_THROW(key.device->saveLightingSpeed(*key.profile, 5, {}), DeviceError);
+  EXPECT_THROW(key.device->saveLightingWave(*key.profile, LightingWave::sine, {}), DeviceError);
   EXPECT_TRUE(key.mouse->profileWrites.empty());
 
   const auto& patch = *std::ranges::find(kFirmwarePatches, kSmoothPalettePatch, &FirmwarePatch::argument);
   for (const auto& [word, original, replacement] : patch.words) {
     key.mouse->storeWord(word, replacement);
   }
-  key.device->saveLightingSpeed(*key.profile, 8, {});
+  key.device->saveLightingSpeed(*key.profile, 5, {});
   EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
+  key.device->saveLightingWave(*key.profile, LightingWave::log, {});
   const auto lighting = key.device->readLighting(*key.profile, {});
-  EXPECT_EQ(lighting.savedSpeed, 8);
-  EXPECT_EQ(lighting.savedEffect, LightingEffect::neonGlare);
+  EXPECT_EQ(lighting.savedSpeed, 5);
+  EXPECT_EQ(lighting.savedWave, LightingWave::log);
+  EXPECT_EQ(lighting.savedEffect, LightingEffect::breathing);
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

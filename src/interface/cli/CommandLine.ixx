@@ -67,6 +67,10 @@ struct LightingSpeedSetCommand {
   u8 speed;
 };
 
+struct LightingWaveSetCommand {
+  LightingWave wave;
+};
+
 struct ReportingRateCommand {};
 
 struct ReportingRateSetCommand {
@@ -171,6 +175,7 @@ using ParsedCommandLine = std::variant<
     LightingColorResetCommand,
     LightingPaletteSetCommand,
     LightingSpeedSetCommand,
+    LightingWaveSetCommand,
     ReportingRateCommand,
     ReportingRateSetCommand,
     SensorCalibrationCommand,

@@ -586,6 +586,7 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     status.savedEffect = decodeSavedLightingEffect(record);
     status.savedPalette = decodeSavedLightingPalette(record);
     status.savedSpeed = decodeSavedLightingSpeed(record);
+    status.savedWave = decodeSavedLightingWave(record);
   } else {
     // The mouse uses the effect of its factory record.
     std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
@@ -593,6 +594,7 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     status.savedEffect = decodeSavedLightingEffect(factory);
     status.savedPalette = decodeSavedLightingPalette(factory);
     status.savedSpeed = decodeSavedLightingSpeed(factory);
+    status.savedWave = decodeSavedLightingWave(factory);
   }
   return status;
 }
@@ -677,17 +679,28 @@ void HidDevice::requireFirmwarePatch(const FlashLayout& layout, const std::strin
   }
 }
 
-void HidDevice::saveLightingSpeed(const DeviceProfile& profile, const u8 speed, const std::function<bool()>& cancelled) const {
+void HidDevice::saveSmoothPaletteRecord(
+    const DeviceProfile& profile,
+    const std::function<std::vector<std::byte>(std::span<const std::byte>)>& update,
+    const std::function<bool()>& cancelled) const {
   const auto& layout = flashLayout(profile);
   requireFirmwarePatch(layout, kSmoothPalettePatch, cancelled);
   const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
-  const auto updated = makeLightingSpeedRecord(base, speed);
+  const auto updated = update(base);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
     sendFeature({kReportId, kReloadLightingEffect});
   } catch (const DeviceError& error) {
-    throw DeviceError("The Breathing speed is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
+    throw DeviceError("The lighting is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
+}
+
+void HidDevice::saveLightingSpeed(const DeviceProfile& profile, const u8 speed, const std::function<bool()>& cancelled) const {
+  saveSmoothPaletteRecord(profile, [&](const std::span<const std::byte> record) { return makeLightingSpeedRecord(record, speed); }, cancelled);
+}
+
+void HidDevice::saveLightingWave(const DeviceProfile& profile, const LightingWave wave, const std::function<bool()>& cancelled) const {
+  saveSmoothPaletteRecord(profile, [&](const std::span<const std::byte> record) { return makeLightingWaveRecord(record, wave); }, cancelled);
 }
 
 void HidDevice::applyLightingColor(const DeviceProfile& profile, const LightingColor color, const std::function<bool()>& cancelled)

@@ -113,10 +113,12 @@ inline constexpr u8 kMaxKeyResponseMilliseconds = kMaxKeyResponseCode - kMinKeyR
 inline constexpr usize kButtonProfileLastSectionWord = 13;
 inline constexpr usize kButtonProfileHeaderSize = (kButtonProfileLastSectionWord + 1) * kFlashWordSize;
 inline constexpr usize kLightingSectionPointerWord = 10;
-// The firmware reads the effect from the low two bits of each entry's effect byte.
+// The firmware reads the effect from the low two bits of each entry's effect byte. The smooth-palette patch
+// reads a brightness wave from bits 2-4 and a Breathing speed from bits 5-7.
 inline constexpr u8 kLightingEffectMask = 0x03;
-inline constexpr u8 kLightingEffectReservedBits = 0x0c;
-inline constexpr u8 kLightingSpeedShift = 4;
+inline constexpr u8 kLightingWaveShift = 2;
+inline constexpr u8 kLightingWaveMask = 0x07;
+inline constexpr u8 kLightingSpeedShift = 5;
 inline constexpr usize kFirstButtonTablePointerWord = 11;
 inline constexpr usize kFirstButtonTableOffset = 36;
 // Only the high bytes of the even words encode the WorkShop effect preset.

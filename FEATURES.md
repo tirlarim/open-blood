@@ -181,9 +181,14 @@ toward unchecked items.
     patch turns Breathing into a linear fade from each profile colour to
     the next at constant brightness. Verified on the A70 with a rainbow
     palette.
-  - [x] **Adjust the fade speed.** `bloody lighting-speed-set 0-15` stores
-    the speed in the high nibble of the profile's effect bytes. Verified on
-    the A70 by switching between speeds 1, 2, 8, and 15.
+  - [x] **Adjust the fade speed.** `bloody lighting-speed-set 0-7` stores
+    the speed in bits 5–7 of the profile's effect bytes. Verified on the A70
+    by switching between speeds.
+  - [x] **Shape the brightness with waves.** `bloody lighting-wave-set`
+    selects a sine, log, steps, or sawtooth wave for Breathing, stored in
+    bits 2–4 of the effect bytes. Verified on the A70.
+  - [ ] Finer speed steps with a separate phase accumulator.
+  - [ ] A lighting editor in the apps, after the CLI commands are settled.
 
 ## Buttons, profiles, and macros
 
