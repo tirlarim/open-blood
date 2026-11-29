@@ -13,7 +13,9 @@ Item {
     readonly property bool wide: width >= 1000
     readonly property bool fullKey: controller.mode === "key"
     signal editRequested(string input)
-    signal firmwareRequested(int index)
+    // `animations` keeps or adds the lighting animation patch.
+    signal firmwareRequested(int index, bool animations)
+    signal lightingEditRequested()
     signal menuRequested(Item anchor)
     signal autoCalibrationRequested()
 
@@ -35,7 +37,7 @@ Item {
                 Layout.topMargin: 12
                 Layout.bottomMargin: 2
                 controller: page.controller
-                onFirmwareRequested: index => page.firmwareRequested(index)
+                onFirmwareRequested: index => page.firmwareRequested(index, page.settings !== null && page.settings.hasAnimations)
                 onMenuRequested: anchor => page.menuRequested(anchor)
             }
 
@@ -106,6 +108,10 @@ Item {
             }
             LightingPanel {
                 settings: page.settings
+                currentImage: page.controller.firmwareImages.find(image => image.current) ?? null
+                busy: page.controller.busy
+                onEditRequested: page.lightingEditRequested()
+                onInstallRequested: index => page.firmwareRequested(index, true)
                 labelWidth: page.wide ? 100 : 76
                 valueWidth: page.wide ? 70 : 24
                 Layout.row: page.wide ? 1 : 2

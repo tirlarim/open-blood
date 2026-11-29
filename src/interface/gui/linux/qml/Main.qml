@@ -21,7 +21,10 @@ ApplicationWindow {
         } else if (dialog.kind === "switch-mode") {
             const image = controller.firmwareImages.find(image => !image.current)
             if (image)
-                modeDialog.ask(image.index)
+                modeDialog.ask(image.index, true)
+        } else if (dialog.kind === "lighting") {
+            if (settings.hasAnimations)
+                lightingDialog.edit(dialog.preset ? settings.presetAnimation(dialog.preset) : settings.lightingAnimation, dialog.color)
         } else if (dialog.kind === "calibrate") {
             calibrationDialog.begin()
         } else if (dialog.kind === "recover") {
@@ -32,7 +35,7 @@ ApplicationWindow {
     }
 
     function closeSamples() {
-        for (const dialog of [assignmentDialog, modeDialog, recoveryDialog, calibrationDialog, messageDialog, aboutDialog, appMenu])
+        for (const dialog of [assignmentDialog, lightingDialog, modeDialog, recoveryDialog, calibrationDialog, messageDialog, aboutDialog, appMenu])
             dialog.close()
     }
 
@@ -83,7 +86,8 @@ ApplicationWindow {
                 const settings = controller.settings
                 assignmentDialog.edit(input, settings.usesButtonPresets ? settings.buttonPreset : 0, settings.assignment(input))
             }
-            onFirmwareRequested: index => modeDialog.ask(index)
+            onFirmwareRequested: (index, animations) => modeDialog.ask(index, animations)
+            onLightingEditRequested: lightingDialog.edit(controller.settings.lightingAnimation, 0)
             onMenuRequested: anchor => appMenu.toggle(anchor, anchor.width - appMenu.width, anchor.height + 6)
             onAutoCalibrationRequested: calibrationDialog.begin()
         }
@@ -206,7 +210,12 @@ ApplicationWindow {
         id: modeDialog
         model: "Bloody " + controller.modelName
         images: controller.firmwareImages
-        onConfirmed: index => controller.installFirmware(index)
+        onConfirmed: (index, animations) => controller.installFirmware(index, animations)
+    }
+    LightingEditorDialog {
+        id: lightingDialog
+        curves: controller.settings ? controller.settings.lightingCurves : []
+        onSaved: animation => controller.settings.setLightingAnimation(animation)
     }
     FirmwareDialog {
         id: recoveryDialog

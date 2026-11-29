@@ -21,7 +21,11 @@ struct FirmwareImage {
   QString mode;
   QString filename;
   int version = 0;
+  // Firmware patches that fit this image.
+  QStringList patches;
 
+  static inline const QString kAnimationPatch = QStringLiteral("smooth-palette");
+  [[nodiscard]] bool supportsAnimations() const { return patches.contains(kAnimationPatch); }
   [[nodiscard]] QString displayVersion() const;
   [[nodiscard]] QString title() const;
   bool operator==(const FirmwareImage&) const = default;
@@ -92,8 +96,8 @@ public:
   Q_INVOKABLE void apply();
   Q_INVOKABLE void revert();
   Q_INVOKABLE void inspectPreset(int preset);
-  // Index into firmwareImages.
-  Q_INVOKABLE void installFirmware(int index);
+  // Index into firmwareImages. With `animations`, the image gets the lighting animation patch when it fits.
+  Q_INVOKABLE void installFirmware(int index, bool animations = false);
   // Returns true when the app can quit now. Otherwise it quits after the current write.
   Q_INVOKABLE bool requestQuit();
 

@@ -78,6 +78,13 @@ Left Click Programming shows every setting. The button card has no
 profile selector. Button 1 sends a single click, N and 3 offer the click
 series, and a check box swaps the left and right buttons.
 
+With the `smooth-palette` firmware patch, the Effect menu lists the
+animation presets and **Custom Animation** in place of Breathing, and
+**Edit…** opens graphs of red, green, and blue over time. Without the
+patch, **Install…** in the Lighting card installs it, and the mode switch
+keeps it with **Lighting animations**. See
+[Set lighting](../../../../README.md#set-lighting) for the animation commands.
+
 In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
 make the mouse ignore slow movement. See
 [Known issues](../../../../README.md#known-issues).
@@ -90,6 +97,8 @@ make the mouse ignore slow movement. See
 | `DeviceController` | Screens, one operation at a time, apply and firmware flows |
 | `DeviceSettings` | Read settings, the draft, and the `device.apply` commands |
 | `ButtonCatalog`, `Catalog` | Button actions, inputs, and keys, also for QML |
+| `LightingAnimation` | Smooth-palette animations and their channel values over time |
+| `LightingEditor` | The editor's animation and `LightingGraph`, which paints and drags the curves |
 | `AccessRule` | Installs the udev rule with `pkexec` |
 | `qml/` | The window, panels, and dialogs |
 

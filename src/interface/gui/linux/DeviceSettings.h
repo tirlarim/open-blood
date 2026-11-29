@@ -4,6 +4,7 @@
 // draft, and the `device.apply` commands that save the draft.
 
 #include "ButtonCatalog.h"
+#include "LightingAnimation.h"
 #include <QJsonObject>
 #include <QObject>
 #include <QVariant>
@@ -25,6 +26,9 @@ struct ServiceLimits {
   QVariantList calibrationLevels;
   QVariantList brightnessLevels;
   QVariantList lightingEffects;  // {id, label}
+  // Present from the service version with smooth-palette animations.
+  QStringList lightingCurves;
+  std::vector<LightingPreset> lightingPresets;
 
   static ServiceLimits parse(const QJsonObject& limits);
 };
@@ -127,6 +131,8 @@ struct SettingsDraft {
   bool calibrationManual = true;
   std::optional<int> brightness;
   std::optional<QString> lightingEffect;
+  // Only with the smooth-palette firmware patch.
+  std::optional<LightingAnimation> lightingAnimation;
   std::map<QString, QString> clickActions;
   bool swapsButtons = false;
 
@@ -154,6 +160,16 @@ class DeviceSettings : public QObject {
   Q_PROPERTY(QVariant brightness READ brightness WRITE setBrightness NOTIFY changed)
   Q_PROPERTY(QVariant lightingEffect READ lightingEffect WRITE setLightingEffect NOTIFY changed)
   Q_PROPERTY(bool swapsButtons READ swapsButtons WRITE setSwapsButtons NOTIFY changed)
+  // The Effect menu: with the smooth-palette patch, the animation presets and Custom
+  // Animation take the place of Breathing.
+  Q_PROPERTY(QVariantList effectChoices READ effectChoices NOTIFY changed)
+  Q_PROPERTY(QString effectTitle READ effectTitle NOTIFY changed)
+  Q_PROPERTY(bool hasAnimations READ hasAnimations NOTIFY changed)
+  // The curves the Lighting panel shows: the animation, or those of a stock effect.
+  Q_PROPERTY(QVariantMap shownAnimation READ shownAnimation NOTIFY changed)
+  Q_PROPERTY(bool editableAnimation READ editableAnimation NOTIFY changed)
+  Q_PROPERTY(QVariantMap lightingAnimation READ lightingAnimation NOTIFY changed)
+  Q_PROPERTY(QStringList lightingCurves READ lightingCurves CONSTANT)
 
   Q_PROPERTY(QVariantList reportingRates READ reportingRates CONSTANT)
   Q_PROPERTY(QVariantList buttonDelays READ buttonDelays CONSTANT)
@@ -208,6 +224,21 @@ public:
   [[nodiscard]] QVariantList calibrationLevels() const { return limits_.calibrationLevels; }
   [[nodiscard]] QVariantList brightnessLevels() const { return limits_.brightnessLevels; }
   [[nodiscard]] QVariantList lightingEffects() const { return limits_.lightingEffects; }
+  [[nodiscard]] QStringList lightingCurves() const { return limits_.lightingCurves; }
+  [[nodiscard]] QVariantList effectChoices() const;
+  [[nodiscard]] QString effectChoice() const;
+  [[nodiscard]] QString effectTitle() const;
+  [[nodiscard]] bool hasAnimations() const { return draft_.lightingAnimation.has_value(); }
+  [[nodiscard]] QVariantMap shownAnimation() const;
+  [[nodiscard]] bool editableAnimation() const;
+  [[nodiscard]] QVariantMap lightingAnimation() const;
+  // Selects a stock effect, a preset, or Custom Animation. Returns true when the editor
+  // should open.
+  Q_INVOKABLE bool chooseEffect(const QString& choice);
+  // Takes the edited animation and selects it.
+  Q_INVOKABLE void setLightingAnimation(const QVariantMap& animation);
+  // The draft animation with a preset applied, for the sample screens.
+  Q_INVOKABLE QVariantMap presetAnimation(const QString& id) const;
   [[nodiscard]] int cpiMin() const { return limits_.cpiMin; }
   [[nodiscard]] int cpiMax() const { return limits_.cpiMax; }
   [[nodiscard]] int cpiStep() const { return limits_.cpiStep; }
@@ -268,6 +299,8 @@ private:
   bool usesButtonPresets_ = false;
   bool editableButtons_ = false;
   bool customClicks_ = false;
+  // The colors Neon Glare cycles through: the firmware's palette, or the profile colors with a palette patch.
+  QStringList neonPalette_;
   SettingsDraft saved_;
   std::optional<SettingsDraft> submitted_;
   SettingsDraft draft_;

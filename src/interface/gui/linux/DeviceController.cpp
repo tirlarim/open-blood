@@ -124,6 +124,7 @@ QVariantList DeviceController::firmwareImages() const {
         {u"modeTitle"_s, modeTitle(image.mode)},
         {u"filename"_s, image.filename},
         {u"current"_s, image.mode == mode() && image.version == version},
+        {u"supportsAnimations"_s, image.supportsAnimations()},
     });
   }
   return images;
@@ -304,24 +305,27 @@ void DeviceController::revert() {
   }
 }
 
-void DeviceController::installFirmware(const int index) {
+void DeviceController::installFirmware(const int index, const bool animations) {
   if (busy() || index < 0 || index >= screen_.images.size()) {
     return;
   }
   const auto image = screen_.images[index];
   const bool recover = screen_.kind == Screen::Kind::recovery;
   setOperation(Operation::install);
-  inBackground([image, recover, id = connectionId()] {
+  inBackground([image, recover, animations, id = connectionId()] {
     std::optional<ServiceError> installError;
     try {
       if (id.isEmpty()) {
         throw disconnected();
       }
-      ServiceClient::request(recover ? u"firmware.recover"_s : u"firmware.switch"_s,
-                             {{u"modelId"_s, image.modelId},
-                              {u"mode"_s, image.mode},
-                              {u"version"_s, image.version},
-                              {u"connectionId"_s, id}});
+      QJsonObject params{{u"modelId"_s, image.modelId},
+                         {u"mode"_s, image.mode},
+                         {u"version"_s, image.version},
+                         {u"connectionId"_s, id}};
+      if (animations && image.supportsAnimations()) {
+        params[u"patch"_s] = FirmwareImage::kAnimationPatch;
+      }
+      ServiceClient::request(recover ? u"firmware.recover"_s : u"firmware.switch"_s, params);
     } catch (const ServiceFailure& failure) {
       installError = failure.error();
     }
@@ -440,7 +444,7 @@ QList<FirmwareImage> DeviceController::firmwareImages(const QString& modelId) {
     const auto image = value.toObject();
     if (image[u"modelId"].toString() == modelId) {
       images.append({modelId, image[u"modelName"].toString(), image[u"mode"].toString(), image[u"filename"].toString(),
-                     image[u"version"].toInt()});
+                     image[u"version"].toInt(), image[u"patches"].toVariant().toStringList()});
     }
   }
   std::ranges::sort(images, [](const FirmwareImage& left, const FirmwareImage& right) {

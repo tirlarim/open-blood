@@ -32,6 +32,16 @@ QVariantList range(const QJsonObject& limit) {
 
 QString formatted(const int value) { return QLocale().toString(value); }
 
+const QStringList kStockNeonPalette{u"ff0000"_s, u"00ff00"_s, u"ffff00"_s, u"0000ff"_s, u"00ffff"_s, u"ff00ff"_s, u"ffffff"_s};
+// With the animation patch, the Breathing effect plays an animation: a preset or the user's own.
+const QString kAnimationEffect = u"breathing"_s;
+const QString kPresetPrefix = u"preset:"_s;
+const QString kCustomAnimation = u"custom-animation"_s;
+
+LightingAnimation stockAnimation(const QString& wave, const QStringList& palette) {
+  return {.wave = wave, .speed = 0, .palette = palette, .channels = {}};
+}
+
 const QStringList kClickInputs{u"N"_s, u"3"_s};
 const QStringList kEditableClickActions{u"double-hit"_s, u"triple-hit"_s, u"four-combos"_s, u"right-click"_s};
 
@@ -53,6 +63,15 @@ ServiceLimits ServiceLimits::parse(const QJsonObject& limits) {
   for (const auto effect : limits[u"lightingEffects"].toArray()) {
     const auto object = effect.toObject();
     result.lightingEffects.append(QVariantMap{{u"id"_s, object[u"id"].toString()}, {u"label"_s, object[u"label"].toString()}});
+  }
+  for (const auto curve : limits[u"lightingCurves"].toArray()) {
+    result.lightingCurves.append(curve.toString());
+  }
+  for (const auto value : limits[u"lightingPresets"].toArray()) {
+    const auto preset = value.toObject();
+    if (const auto animation = LightingAnimation::fromJson(preset[u"animation"].toObject())) {
+      result.lightingPresets.push_back({preset[u"id"].toString(), preset[u"label"].toString(), *animation});
+    }
   }
   return result;
 }
@@ -278,6 +297,13 @@ DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
     if (lighting[u"savedEffect"].isString()) {
       draft.lightingEffect = lighting[u"savedEffect"].toString();
     }
+    draft.lightingAnimation = savedLightingAnimation(lighting, limits_.lightingPresets);
+    if (lighting[u"smoothPalettePatch"].toBool() && lighting[u"savedPalette"].toArray().size() == 7) {
+      neonPalette_ = lighting[u"savedPalette"].toVariant().toStringList();
+    }
+  }
+  if (neonPalette_.isEmpty()) {
+    neonPalette_ = kStockNeonPalette;
   }
   const auto clickAssignments = customClicks_ ? custom[u"assignments"].toObject() : clicks[u"factory"].toObject();
   for (const auto& input : clickAssignments.keys()) {
@@ -334,6 +360,127 @@ void DeviceSettings::setLightingEffect(const QVariant& value) {
   update([&] {
     draft_.lightingEffect = value.isValid() && !value.isNull() ? std::optional(value.toString()) : std::nullopt;
   });
+}
+
+QVariantList DeviceSettings::effectChoices() const {
+  const auto current = effectChoice();
+  QVariantList choices;
+  const auto add = [&](const QString& title, const QString& value) {
+    choices.append(QVariantMap{{u"title"_s, title}, {u"value"_s, value}, {u"current"_s, value == current}});
+  };
+  const bool known = std::ranges::any_of(limits_.lightingEffects, [&](const QVariant& effect) {
+    return effect.toMap()[u"id"_s].toString() == draft_.lightingEffect;
+  });
+  if (draft_.lightingEffect && !known) {
+    add(*draft_.lightingEffect, *draft_.lightingEffect);
+  }
+  for (const auto& effect : limits_.lightingEffects) {
+    const auto map = effect.toMap();
+    if (!hasAnimations() || map[u"id"_s].toString() != kAnimationEffect) {
+      add(map[u"label"_s].toString(), map[u"id"_s].toString());
+    }
+  }
+  if (hasAnimations()) {
+    choices.append(QVariantMap{});
+    for (const auto& preset : limits_.lightingPresets) {
+      add(preset.label, kPresetPrefix + preset.id);
+    }
+    choices.append(QVariantMap{});
+    add(u"Custom Animation"_s, kCustomAnimation);
+  }
+  return choices;
+}
+
+QString DeviceSettings::effectChoice() const {
+  if (!editableAnimation()) {
+    return draft_.lightingEffect.value_or(QString());
+  }
+  const auto preset = std::ranges::find_if(limits_.lightingPresets, [&](const LightingPreset& preset) {
+    return preset.animation.shows(*draft_.lightingAnimation);
+  });
+  return preset != limits_.lightingPresets.end() ? kPresetPrefix + preset->id : kCustomAnimation;
+}
+
+QString DeviceSettings::effectTitle() const {
+  const auto current = effectChoice();
+  for (const auto& choice : effectChoices()) {
+    if (const auto map = choice.toMap(); map[u"value"_s].toString() == current) {
+      return map[u"title"_s].toString();
+    }
+  }
+  return u"—"_s;
+}
+
+bool DeviceSettings::editableAnimation() const {
+  return draft_.lightingAnimation && draft_.lightingEffect == kAnimationEffect;
+}
+
+QVariantMap DeviceSettings::lightingAnimation() const {
+  return draft_.lightingAnimation ? draft_.lightingAnimation->toVariant() : QVariantMap{};
+}
+
+QVariantMap DeviceSettings::shownAnimation() const {
+  if (editableAnimation()) {
+    return draft_.lightingAnimation->toVariant();
+  }
+  QStringList yellow;
+  for (int color = 0; color < 7; ++color) {
+    yellow.append(u"ffff00"_s);
+  }
+  // Neon Glare steps through its palette and brightens and dims each color once. Without a
+  // host color, Constant Light and Breathing use ff ff 00.
+  if (draft_.lightingEffect == u"neon-glare") {
+    return stockAnimation(u"triangle"_s, neonPalette_).toVariant();
+  }
+  if (draft_.lightingEffect == u"constant") {
+    return stockAnimation(QString(LightingAnimation::kFade), yellow).toVariant();
+  }
+  if (draft_.lightingEffect == kAnimationEffect) {
+    return stockAnimation(u"triangle"_s, yellow).toVariant();
+  }
+  return {};
+}
+
+bool DeviceSettings::chooseEffect(const QString& choice) {
+  if (choice.startsWith(kPresetPrefix)) {
+    const auto id = choice.mid(kPresetPrefix.size());
+    const auto preset = std::ranges::find(limits_.lightingPresets, id, &LightingPreset::id);
+    if (preset == limits_.lightingPresets.end() || !draft_.lightingAnimation) {
+      return false;
+    }
+    update([&] {
+      // A preset replaces the half of the animation it uses and keeps the other.
+      draft_.lightingAnimation->use(preset->animation);
+      draft_.lightingEffect = kAnimationEffect;
+    });
+    return false;
+  }
+  if (choice == kCustomAnimation) {
+    update([&] { draft_.lightingEffect = kAnimationEffect; });
+    return true;
+  }
+  setLightingEffect(choice);
+  return false;
+}
+
+void DeviceSettings::setLightingAnimation(const QVariantMap& animation) {
+  if (const auto parsed = LightingAnimation::fromVariant(animation); parsed && draft_.lightingAnimation) {
+    update([&] {
+      draft_.lightingAnimation = *parsed;
+      draft_.lightingEffect = kAnimationEffect;
+    });
+  }
+}
+
+QVariantMap DeviceSettings::presetAnimation(const QString& id) const {
+  if (!draft_.lightingAnimation) {
+    return {};
+  }
+  auto animation = *draft_.lightingAnimation;
+  if (const auto preset = std::ranges::find(limits_.lightingPresets, id, &LightingPreset::id); preset != limits_.lightingPresets.end()) {
+    animation.use(preset->animation);
+  }
+  return animation.toVariant();
 }
 
 void DeviceSettings::setSwapsButtons(const bool enabled) {
@@ -495,6 +642,10 @@ QList<Command> DeviceSettings::edits() const {
     number(u"calibration.set", u"level", draft_.calibrationLevel, saved_.calibrationLevel);
   }
   number(u"lighting.setBrightness", u"level", draft_.brightness, saved_.brightness);
+  // The animation selects Breathing, so a different effect chosen afterwards comes next.
+  if (draft_.lightingAnimation && saved_.lightingAnimation && !draft_.lightingAnimation->shows(*saved_.lightingAnimation)) {
+    commands.append({u"lighting.setAnimation"_s, draft_.lightingAnimation->toJson()});
+  }
   if (draft_.lightingEffect != saved_.lightingEffect && draft_.lightingEffect) {
     commands.append({u"lighting.setEffect"_s, {{u"effect"_s, *draft_.lightingEffect}}});
   }
@@ -577,6 +728,7 @@ void DeviceSettings::finishApply(const DeviceSettings* readback) {
     keepNewValue(&SettingsDraft::calibrationManual);
     keepNewValue(&SettingsDraft::brightness);
     keepNewValue(&SettingsDraft::lightingEffect);
+    keepNewValue(&SettingsDraft::lightingAnimation);
     keepNewValue(&SettingsDraft::swapsButtons);
     for (const auto& [input, action] : draft_.clickActions) {
       const auto previous = submitted->clickActions.find(input);

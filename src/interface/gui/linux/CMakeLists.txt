@@ -38,6 +38,8 @@ qt_add_qml_module(open_blood_gui
       Catalog.cpp Catalog.h
       DeviceController.cpp DeviceController.h
       DeviceSettings.cpp DeviceSettings.h
+      LightingAnimation.cpp LightingAnimation.h
+      LightingEditor.cpp LightingEditor.h
       ScreenRenderer.cpp ScreenRenderer.h
       ServiceClient.cpp ServiceClient.h
       SvgImageProvider.cpp SvgImageProvider.h
@@ -64,7 +66,7 @@ target_include_directories(open_blood_gui PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/g
 
 include(CTest)
 if(BUILD_TESTING)
-  qt_add_executable(open_blood_gui_tests tests/DeviceSettingsTest.cpp ButtonCatalog.cpp DeviceSettings.cpp)
+  qt_add_executable(open_blood_gui_tests tests/DeviceSettingsTest.cpp ButtonCatalog.cpp DeviceSettings.cpp LightingAnimation.cpp)
   target_include_directories(open_blood_gui_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
   target_compile_options(open_blood_gui_tests PRIVATE ${warnings})
   target_link_libraries(open_blood_gui_tests PRIVATE Qt6::Qml Qt6::Test)

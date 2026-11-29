@@ -2,6 +2,7 @@
 
 #include "ButtonCatalog.h"
 #include "DeviceSettings.h"
+#include "LightingAnimation.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QTest>
@@ -31,6 +32,34 @@ DeviceReadback fullKeyReadback() {
   readback.presets = json(R"({"active":1,"enabledCount":3,"storedCount":7})");
   readback.trigger = json(R"({"input":"3"})");
   return readback;
+}
+
+// The smooth-palette firmware with a saved palette animation and two presets.
+DeviceReadback animationReadback() {
+  auto readback = fullKeyReadback();
+  auto limits = readback.info[u"limits"].toObject();
+  limits[u"lightingCurves"_s] = QJsonArray{u"triangle"_s, u"sine"_s, u"constant"_s};
+  limits[u"lightingPresets"_s] = json(R"({"presets":[
+      {"id":"ocean","label":"Ocean","animation":{"wave":"fade","speed":1,
+        "palette":["0040ff","00a0ff","00ffd0","0060ff","0020a0","00c0ff","0080ff"],
+        "channels":[{"speed":0,"curve":"triangle","phase":0,"low":0,"high":0},{"speed":0,"curve":"triangle","phase":0,"low":0,"high":0},
+                    {"speed":0,"curve":"triangle","phase":0,"low":0,"high":0}]}},
+      {"id":"waves","label":"Rainbow waves","animation":{"wave":"channels","speed":0,
+        "palette":["ff0000","ff8000","ffff00","00ff00","00ffff","0000ff","ff00ff"],
+        "channels":[{"speed":128,"curve":"sine","phase":0,"low":0,"high":255},{"speed":128,"curve":"sine","phase":85,"low":0,"high":255},
+                    {"speed":128,"curve":"sine","phase":170,"low":0,"high":255}]}}]})")[u"presets"];
+  readback.info[u"limits"_s] = limits;
+  readback.lighting = json(R"({"activeBrightness":3,"savedBrightness":3,"savedEffect":"breathing","savedWave":"fade","savedSpeed":0,
+      "savedPalette":["ff0000","ff8000","ffff00","00ff00","00ffff","0000ff","ff00ff"],"savedChannels":null,"smoothPalettePatch":true})");
+  return readback;
+}
+
+QStringList choiceValues(const QVariantList& choices) {
+  QStringList values;
+  for (const auto& choice : choices) {
+    values.append(choice.toMap().value(u"value"_s).toString());
+  }
+  return values;
 }
 
 QStringList methods(const QList<Command>& commands) {
@@ -111,6 +140,60 @@ private slots:
     QCOMPARE(commands[8].params, json(R"({"input":"forward","action":{"kind":"keyboard","usage":44}})"));
     // The selected preset was M1, so the batch returns to it.
     QCOMPARE(commands[9].params, json(R"({"preset":1})"));
+  }
+
+  void showsStockEffectsWithoutTheAnimationPatch() {
+    DeviceSettings settings(fullKeyReadback());
+    QVERIFY(!settings.hasAnimations());
+    QCOMPARE(choiceValues(settings.effectChoices()), (QStringList{u"neon-glare"_s, u"breathing"_s}));
+    // Neon Glare cycles through the firmware palette.
+    QCOMPARE(settings.shownAnimation()[u"wave"_s].toString(), u"triangle"_s);
+    QCOMPARE(settings.shownAnimation()[u"palette"_s].toStringList().first(), u"ff0000"_s);
+    QVERIFY(!settings.editableAnimation());
+  }
+
+  void listsPresetsInPlaceOfBreathing() {
+    DeviceSettings settings(animationReadback());
+    QVERIFY(settings.hasAnimations());
+    QCOMPARE(choiceValues(settings.effectChoices()),
+             (QStringList{u"neon-glare"_s, QString(), u"preset:ocean"_s, u"preset:waves"_s, QString(), u"custom-animation"_s}));
+    QCOMPARE(settings.effectTitle(), u"Custom Animation"_s);
+    QVERIFY(settings.editableAnimation());
+
+    // A channel preset keeps the palette and replaces the channels.
+    QVERIFY(!settings.chooseEffect(u"preset:waves"_s));
+    QCOMPARE(settings.effectTitle(), u"Rainbow waves"_s);
+    QCOMPARE(settings.lightingAnimation()[u"palette"_s].toStringList().first(), u"ff0000"_s);
+    QVERIFY(settings.chooseEffect(u"custom-animation"_s));
+  }
+
+  void writesTheAnimationBeforeTheEffect() {
+    DeviceSettings settings(animationReadback());
+    QVERIFY(!settings.chooseEffect(u"preset:ocean"_s));
+    QCOMPARE(methods(settings.edits()), QStringList{u"lighting.setAnimation"_s});
+    QCOMPARE(settings.edits()[0].params[u"speed"].toInt(), 1);
+
+    settings.setLightingEffect(u"neon-glare"_s);
+    QCOMPARE(methods(settings.edits()), (QStringList{u"lighting.setAnimation"_s, u"lighting.setEffect"_s}));
+  }
+
+  void computesChannelCurves() {
+    const auto animation = *LightingAnimation::fromJson(json(R"({"wave":"channels","speed":0,
+        "palette":["ff0000","ff8000","ffff00","00ff00","00ffff","0000ff","ff00ff"],
+        "channels":[{"speed":64,"curve":"triangle","phase":0,"low":10,"high":210},{"speed":0,"curve":"constant","phase":0,"low":0,"high":40},
+                    {"speed":128,"curve":"sawtooth","phase":128,"low":0,"high":255}]})"));
+    // Red takes two breaths per cycle and peaks halfway.
+    QCOMPARE(animation.span(), 4.0);
+    QCOMPARE(animation.value(0, 0), 10.0);
+    QCOMPARE(animation.value(0, 1), 210.0);
+    QCOMPARE(animation.peak(0), 1.0);
+    QCOMPARE(animation.value(1, 3.3), 40.0);
+    QCOMPARE(animation.value(2, 0), 127.5);
+    QCOMPARE(animation.speedPosition(), 2);
+
+    auto edited = animation;
+    edited.setComponent(1, 1, 0x40);
+    QCOMPARE(edited.palette[1], u"ff4000"_s);
   }
 
   void movesThePresetCycleToAnotherInput() {

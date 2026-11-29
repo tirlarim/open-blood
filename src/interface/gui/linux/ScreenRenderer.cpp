@@ -55,7 +55,11 @@ void ScreenRenderer::showScreen() {
   }
   ServiceClient::setSampleReplies(replies);
   QMetaObject::invokeMethod(window_, "closeSamples");
-  window_->resize(screen[u"layout"].toString() == u"narrow"_s ? kNarrowSize : kWideSize);
+  auto size = screen[u"layout"].toString() == u"narrow"_s ? kNarrowSize : kWideSize;
+  if (const auto height = screen[u"height"]; height.isDouble()) {
+    size.setHeight(height.toInt());
+  }
+  window_->resize(size);
   refreshWhenIdle(100);
 }
 
