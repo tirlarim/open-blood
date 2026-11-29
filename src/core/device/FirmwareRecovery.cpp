@@ -80,6 +80,33 @@ std::vector<HidReport> RecoveryImage::reportsFor(const u16 productId) const {
   return reports;
 }
 
+RecoveryImage RecoveryImage::patched(const FirmwarePatch& patch) const {
+  if (patch_) {
+    throw DeviceError("The firmware image already has the {} patch.", patch_->argument);
+  }
+  auto image = *this;
+  for (const auto& [word, original, replacement] : patch.words) {
+    if (word <= kSn8RecoveryFirstWord || word >= kSn8RecoveryEndWord || word == kSn8RecoveryLowProductIdWord ||
+        word == kSn8RecoveryHighProductIdWord) {
+      throw DeviceError("The {} patch changes flash word 0x{:04x}, which recovery does not write.", patch.argument, word);
+    }
+    const auto [report, byte] = recoveryReportByte(word);
+    const auto words = std::span{image.reports_[report]}.subspan(byte, kFlashWordSize);
+    if (std::cmp_not_equal(littleEndianWord(words, 0), original)) {
+      throw DeviceError(
+          "The {} patch does not fit {} firmware: word 0x{:04x} is 0x{:04x}, not 0x{:04x}.",
+          patch.argument,
+          modeName(),
+          word,
+          littleEndianWord(words, 0),
+          original);
+    }
+    storeLittleEndianWord(words, 0, replacement);
+  }
+  image.patch_ = &patch;
+  return image;
+}
+
 std::vector<std::byte> decodeSn8Image(const std::span<const std::byte> contents, const std::string_view name) {
   if (contents.size() < kSn8RecoveryImageHeaderSize + kWorkShopFirmwareSeedSize ||
       (contents.size() - kWorkShopFirmwareSeedSize) % kAesBlockSize != 0) {

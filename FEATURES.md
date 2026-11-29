@@ -172,6 +172,13 @@ toward unchecked items.
   rear-centre LED shows the exact colour.
   - [ ] Keep the colour across reconnects.
   - [ ] Animate colours from the host.
+- [x] **Cycle Neon Glare through custom colours.** The `profile-palette`
+  firmware patch (`--patch` for `switch-mode` and `recover`) makes Neon
+  Glare read its 7 colours from the button profile.
+  `bloody lighting-palette-set` saves them. Verified on the A70 in Click
+  Programming: a red and blue palette persisted across a restart.
+  - [ ] Write custom effects into the firmware, such as smooth colour
+    transitions.
 
 ## Buttons, profiles, and macros
 

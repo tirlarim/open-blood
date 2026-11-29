@@ -51,19 +51,17 @@ std::optional<LightingEffect> decodeSavedLightingEffect(const std::span<const st
   if (!offset) {
     return std::nullopt;
   }
+  // WorkShop writes one effect into all 7 entries. The colors may differ from its palette.
   const auto code = std::to_integer<u8>(record[*offset + 1]);
   if (code >= kLightingEffects.size()) {
     return std::nullopt;
   }
-  const auto effect = static_cast<LightingEffect>(code);
-  const auto bits = effectBits(effect);
-  for (usize index = 0; index < kLightingOffWords.size(); ++index) {
-    const auto expected = (index % 2 == 0) ? (kLightingOffWords[index] | bits) : kLightingOffWords[index];
-    if (std::cmp_not_equal(littleEndianWord(record, *offset + index * kFlashWordSize), expected)) {
+  for (usize entry = 1; entry < kLightingPaletteSize; ++entry) {
+    if (std::to_integer<u8>(record[*offset + entry * 2 * kFlashWordSize + 1]) != code) {
       return std::nullopt;
     }
   }
-  return effect;
+  return static_cast<LightingEffect>(code);
 }
 
 std::vector<std::byte> makeLightingEffectRecord(const std::span<const std::byte> record, const LightingEffect effect) {
@@ -72,10 +70,43 @@ std::vector<std::byte> makeLightingEffectRecord(const std::span<const std::byte>
   if (!offset || !decodeSavedLightingEffect(record)) {
     throw DeviceError("The current button profile does not use a recognized lighting preset layout.");
   }
-  const auto bits = effectBits(effect);
   std::vector<std::byte> updated(record.begin(), record.end());
-  for (usize index = 0; index < kLightingOffWords.size(); index += 2) {
-    storeLittleEndianWord(updated, *offset + index * kFlashWordSize, static_cast<u16>(kLightingOffWords[index] | bits));
+  for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
+    updated[*offset + entry * 2 * kFlashWordSize + 1] = static_cast<std::byte>(effectBits(effect) >> 8u);
+  }
+  updateProfileChecksums(updated);
+  return updated;
+}
+
+std::optional<LightingPalette> decodeSavedLightingPalette(const std::span<const std::byte> record) {
+  const auto offset = lightingSectionOffset(record);
+  if (!offset || !decodeSavedLightingEffect(record)) {
+    return std::nullopt;
+  }
+  LightingPalette palette{};
+  for (usize entry = 0; entry < palette.size(); ++entry) {
+    const auto first = *offset + entry * 2 * kFlashWordSize;
+    palette[entry] = {
+        .red = std::to_integer<u8>(record[first]),
+        .green = std::to_integer<u8>(record[first + 3]),
+        .blue = std::to_integer<u8>(record[first + 2]),
+    };
+  }
+  return palette;
+}
+
+std::vector<std::byte> makeLightingPaletteRecord(const std::span<const std::byte> record, const LightingPalette& palette) {
+  verifyCustomButtonProfile(record);
+  const auto offset = lightingSectionOffset(record);
+  if (!offset || !decodeSavedLightingEffect(record)) {
+    throw DeviceError("The current button profile does not use a recognized lighting preset layout.");
+  }
+  std::vector<std::byte> updated(record.begin(), record.end());
+  for (usize entry = 0; entry < palette.size(); ++entry) {
+    const auto first = *offset + entry * 2 * kFlashWordSize;
+    updated[first] = static_cast<std::byte>(palette[entry].red);
+    updated[first + 2] = static_cast<std::byte>(palette[entry].blue);
+    updated[first + 3] = static_cast<std::byte>(palette[entry].green);
   }
   updateProfileChecksums(updated);
   return updated;

@@ -78,6 +78,41 @@ inline constexpr std::array kUsbProductIdReplacements{
     UsbProductIdReplacement{0x7513, 0x75a7},
     UsbProductIdReplacement{0x339a, 0x38d5},
 };
+// A change to firmware words. Applying it requires the original value, so it fits only the image it was made for.
+struct FirmwareWordPatch {
+  u16 word;
+  u16 original;
+  u16 replacement;
+};
+
+struct FirmwarePatch {
+  std::string_view argument;
+  std::string_view label;
+  std::span<const FirmwareWordPatch> words;
+};
+
+// A70 firmware 0x13 steps Neon Glare through a 7-color ROM palette at 0x1937 (routine 18d4). These words make it
+// read the same 14-word layout from the active button record's lighting section, which routines 0818 and 0820
+// locate for 0ace. The new subroutine sits in the zero-filled words after the code in both mode images.
+inline constexpr std::array kProfilePaletteWords{
+    FirmwareWordPatch{0x18de, 0x3419, 0xde00},  // B0MOV Y, #0x19 -> CALL 0x1e00
+    FirmwareWordPatch{0x18df, 0x3337, 0x98e5},  // B0MOV Z, #0x37 -> JMP 0x18e5 (MOVC)
+    FirmwareWordPatch{0x18e0, 0x0383, 0x0000},
+    FirmwareWordPatch{0x18e1, 0x7a86, 0x0000},
+    FirmwareWordPatch{0x18e2, 0x98e5, 0x0000},
+    FirmwareWordPatch{0x18e3, 0x2d01, 0x0000},
+    FirmwareWordPatch{0x18e4, 0x0384, 0x0000},
+    FirmwareWordPatch{0x1e00, 0x0000, 0xc818},  // CALL 0x0818: is the custom record present?
+    FirmwareWordPatch{0x1e01, 0x0000, 0x2d0a},  // MOV A, #0x0a: header word of the lighting section pointer
+    FirmwareWordPatch{0x1e02, 0x0000, 0xc820},  // CALL 0x0820: Y:Z = lighting section
+    FirmwareWordPatch{0x1e03, 0x0000, 0x1e3b},  // MOV A, 0x3b: palette word index (RBANK 1)
+    FirmwareWordPatch{0x1e04, 0x0000, 0xc23a},  // CALL 0x023a: Y:Z += A
+    FirmwareWordPatch{0x1e05, 0x0000, 0x0e00},  // RET
+};
+inline constexpr std::array kFirmwarePatches{
+    FirmwarePatch{"profile-palette", "Neon Glare uses the 7 profile colors", kProfilePaletteWords},
+};
+
 inline constexpr std::byte kBootloaderWrite{0x01};
 inline constexpr std::byte kBootloaderWriteBlock{0x78};
 inline constexpr std::byte kBootloaderWriteMode{0x60};

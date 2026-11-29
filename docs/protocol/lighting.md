@@ -167,3 +167,35 @@ around the body. With Neon Glare's yellow (`ff ff 00`) this gives yellow,
 violet, red, and green, as observed. The host can choose any colour for the
 rear-centre LED. The other zones follow from the same three values and
 cannot be set independently.
+
+## Profile palette firmware patch
+
+The stock palette routine `18d4` loads `Y:Z = 0x1937 + index` and reads
+two words with `MOVC`. The profile's lighting section uses the same
+two-word entry layout. The `profile-palette` patch replaces the address
+setup at `18de`–`18e4` with a call to a new subroutine at `0x1e00`,
+in the zero-filled words after the code in both mode images:
+
+| Word | Instruction | Purpose |
+| --- | --- | --- |
+| `1e00` | `CALL 0818` | Set bank-0 flag `0x42.7` when the custom record at `0x2600` is present. |
+| `1e01` | `MOV A, #0x0a` | Select header word 10, the lighting section pointer. |
+| `1e02` | `CALL 0820` | Point `Y:Z` at the lighting section of the custom or factory record, as `0ace` does. |
+| `1e03` | `MOV A, 0x3b` | Load the palette word index from bank-1 RAM `0x13b`. |
+| `1e04` | `CALL 023a` | Add the index to `Y:Z`. |
+| `1e05` | `RET` | Return to the stock `MOVC` at `18e5`. |
+
+`18de` becomes `CALL 1e00`, `18df` becomes `JMP 18e5`, and `18e0`–`18e4`
+become `NOP`. The subroutine also uses bank-0 RAM `0x2c` as scratch, like
+the stock callers of `0820`. Neon Glare keeps its timing and still changes
+colour at the low point of each breath.
+
+In the SN8 emulator, the stock image stepped through the ROM palette and
+the patched image stepped through seven test colours written into the
+custom record. `bloody switch-mode click --patch profile-palette --apply`
+then installed the patched image on the test A70. After
+`bloody lighting-palette-set ff0000 0000ff ff0000 0000ff ff0000 0000ff ff0000`
+and `bloody restart`, Neon Glare alternated red and blue on the rear-centre
+LED. The right rear LED turned violet on the red steps, and the right front
+and left LEDs, which follow only G, stayed dark. The colours stay in flash,
+so the mouse shows them without a host.

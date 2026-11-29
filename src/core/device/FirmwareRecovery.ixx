@@ -5,6 +5,7 @@ import foundation;
 import :core.device.Config;
 import :core.device.DeviceCatalog;
 import :core.device.DeviceProfile;
+import :core.device.Sn8RecoveryConfig;
 
 export namespace ob {
 
@@ -25,6 +26,9 @@ public:
   [[nodiscard]] std::span<const HidReport> reports() const { return reports_; }
   // The same reports with another normal-mode USB PID in the device descriptor.
   [[nodiscard]] std::vector<HidReport> reportsFor(u16 productId) const;
+  // Applies a firmware patch after checking each original word.
+  [[nodiscard]] RecoveryImage patched(const FirmwarePatch& patch) const;
+  [[nodiscard]] const FirmwarePatch* patch() const { return patch_; }
 
   [[nodiscard]] const DeviceProfile& device() const { return device_; }
 
@@ -41,6 +45,7 @@ private:
   std::vector<HidReport> reports_;
   DeviceProfile device_;
   FlashLayout layout_;
+  const FirmwarePatch* patch_ = nullptr;
 };
 
 }  // namespace ob

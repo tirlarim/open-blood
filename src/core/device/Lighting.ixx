@@ -29,16 +29,23 @@ struct LightingColor {
   bool operator==(const LightingColor&) const = default;
 };
 
+// The lighting section holds 7 entries of two words: effect << 8 | red, then green << 8 | blue.
+inline constexpr usize kLightingPaletteSize = kLightingOffWords.size() / 2;
+using LightingPalette = std::array<LightingColor, kLightingPaletteSize>;
+
 struct LightingStatus {
   u8 activeBrightness;
   std::optional<u8> savedBrightness;
   std::optional<LightingEffect> savedEffect;
+  std::optional<LightingPalette> savedPalette;
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);
 [[nodiscard]] HidReport makeBrightnessWriteReport(u8 level);
 [[nodiscard]] std::optional<LightingEffect> decodeSavedLightingEffect(std::span<const std::byte> record);
 [[nodiscard]] std::vector<std::byte> makeLightingEffectRecord(std::span<const std::byte> record, LightingEffect effect);
+[[nodiscard]] std::optional<LightingPalette> decodeSavedLightingPalette(std::span<const std::byte> record);
+[[nodiscard]] std::vector<std::byte> makeLightingPaletteRecord(std::span<const std::byte> record, const LightingPalette& palette);
 [[nodiscard]] std::string_view lightingEffectName(LightingEffect effect);
 // Accepts RRGGBB with an optional leading #.
 [[nodiscard]] std::optional<LightingColor> parseLightingColor(std::string_view text);
@@ -47,6 +54,8 @@ struct LightingStatus {
 [[nodiscard]] LightingStatus readLighting(const std::function<bool()>& cancelled = {});
 void saveBrightness(u8 level, const std::function<bool()>& cancelled = {});
 void saveLightingEffect(LightingEffect effect, const std::function<bool()>& cancelled = {});
+// Neon Glare shows these colors only with the profile-palette firmware patch.
+void saveLightingPalette(const LightingPalette& palette, const std::function<bool()>& cancelled = {});
 // Shows a constant host color until the mouse reconnects. Nothing is written to flash.
 void applyLightingColor(LightingColor color, const std::function<bool()>& cancelled = {});
 // Returns to the saved effect and colors.

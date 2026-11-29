@@ -2,6 +2,7 @@ module;
 
 #include <cstdio>
 #include <fmt/format.h>
+#include <fmt/ranges.h>
 
 module ob.cli;
 
@@ -95,16 +96,24 @@ std::string bundledFirmwareModel(const FlashFormat mode, const Identify& identif
   throw DeviceError("Could not select the bundled firmware. Connect one supported mouse or pass a verified FIRMWARE image.");
 }
 
+RecoveryImage withPatch(RecoveryImage image, const FirmwarePatch* patch) {
+  return patch ? image.patched(*patch) : image;
+}
+
+std::string patchNote(const RecoveryImage& image) {
+  return image.patch() ? fmt::format(" with the {} patch ({})", image.patch()->argument, image.patch()->label) : std::string{};
+}
+
 RecoveryImage recoveryImage(const RecoverCommand& command) {
   if (!command.path.empty()) {
-    return RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+    return withPatch(RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode), command.patch);
   }
-  return bundledRecoveryImage(bundledFirmwareModel(command.mode, identifyRecoveryModel), command.mode);
+  return withPatch(bundledRecoveryImage(bundledFirmwareModel(command.mode, identifyRecoveryModel), command.mode), command.patch);
 }
 
 RecoveryImage recoveryImage(const SwitchModeCommand& command) {
   if (!command.path.empty()) {
-    return RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode);
+    return withPatch(RecoveryImage::load(bundledDeviceCatalog(), command.path, command.mode), command.patch);
   }
   const auto connectedModel = []() -> std::optional<std::string> {
     const auto statuses = scanDevices();
@@ -113,7 +122,7 @@ RecoveryImage recoveryImage(const SwitchModeCommand& command) {
     }
     return statuses.front().identity->modelId;
   };
-  return bundledRecoveryImage(bundledFirmwareModel(command.mode, connectedModel), command.mode);
+  return withPatch(bundledRecoveryImage(bundledFirmwareModel(command.mode, connectedModel), command.mode), command.patch);
 }
 
 i32 runCommand(const RecoverCommand& command) {
@@ -121,16 +130,18 @@ i32 runCommand(const RecoverCommand& command) {
   const auto& model = image.device().modelName;
   if (!command.apply) {
     fmt::println(
-        "Verified {} {} firmware 0x{:02x}. {} flash blocks match the WorkShop capture. Use --apply to recover.",
+        "Verified {} {} firmware 0x{:02x}. {} flash blocks match the WorkShop capture{}. Use --apply to recover.",
         model,
         image.modeName(),
         image.layout().firmwareVersion,
-        image.reports().size() - 2);
+        image.reports().size() - 2,
+        image.patch() ? fmt::format(" before the {} patch", image.patch()->argument) : std::string{});
     return 0;
   }
   fmt::println(stderr, "Keep the {} connected until recovery completes.", model);
   withFlashInterrupts([&] { recoverFirmware(image, isFlashInterrupted); });
-  fmt::println("The {} restarted in normal mode with {} firmware 0x{:02x}.", model, image.modeName(), image.layout().firmwareVersion);
+  fmt::println(
+      "The {} restarted in normal mode with {} firmware 0x{:02x}{}.", model, image.modeName(), image.layout().firmwareVersion, patchNote(image));
   return 0;
 }
 
@@ -138,13 +149,13 @@ i32 runCommand(const SwitchModeCommand& command) {
   const auto image = recoveryImage(command);
   const auto& model = image.device().modelName;
   if (!command.apply) {
-    fmt::println("Verified {} {} firmware. Use --apply to switch modes and load factory settings.", model, image.modeName());
+    fmt::println("Verified {} {} firmware{}. Use --apply to switch modes and load factory settings.", model, image.modeName(), patchNote(image));
     return 0;
   }
   fmt::println(stderr, "Keep the {} connected while it switches programming modes.", model);
   const auto switched = withFlashInterrupts([&] { return switchProgrammingMode(image, isFlashInterrupted); });
   if (switched) {
-    fmt::println("The {} restarted in {} with factory settings.", model, image.modeName());
+    fmt::println("The {} restarted in {}{} with factory settings.", model, image.modeName(), patchNote(image));
   } else {
     fmt::println("The {} is already running {} firmware.", model, image.modeName());
   }
@@ -275,6 +286,13 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     fmt::println("Saved brightness: {}/{}", *status.savedBrightness, kMaxBrightness);
   }
   fmt::println("Saved effect: {}", status.savedEffect ? lightingEffectName(*status.savedEffect) : "unknown");
+  if (status.savedPalette) {
+    std::vector<std::string> colors;
+    std::ranges::transform(*status.savedPalette, std::back_inserter(colors), [](const LightingColor& color) {
+      return fmt::format("{:02x}{:02x}{:02x}", color.red, color.green, color.blue);
+    });
+    fmt::println("Saved colors: {}", fmt::join(colors, " "));
+  }
   return 0;
 }
 
@@ -291,6 +309,12 @@ i32 runCommand(const LightingColorSetCommand& command) {
       command.color.red,
       command.color.green,
       command.color.blue);
+  return 0;
+}
+
+i32 runCommand(const LightingPaletteSetCommand& command) {
+  withFlashInterrupts([&] { saveLightingPalette(command.palette, isFlashInterrupted); });
+  fmt::println("Saved the lighting colors. Neon Glare cycles through them with the profile-palette firmware patch.");
   return 0;
 }
 

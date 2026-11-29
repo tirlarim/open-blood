@@ -76,6 +76,33 @@ TEST(Lighting, RejectsAnUnknownSectionWithoutOverwritingIt) {
   EXPECT_FALSE(decodeSavedLightingEffect(original));
 }
 
+TEST(Lighting, ReadsAndWritesTheProfileColors) {
+  const auto original = neonGlareProfile();
+  const auto stock = decodeSavedLightingPalette(original);
+  ASSERT_TRUE(stock);
+  EXPECT_EQ(stock->front(), (LightingColor{.red = 0xff, .green = 0, .blue = 0}));
+  EXPECT_EQ(stock->back(), (LightingColor{.red = 0xff, .green = 0xff, .blue = 0xff}));
+
+  LightingPalette palette{};
+  for (usize entry = 0; entry < palette.size(); ++entry) {
+    palette[entry] = {.red = static_cast<u8>(entry), .green = static_cast<u8>(0x10 + entry), .blue = static_cast<u8>(0x20 + entry)};
+  }
+  const auto updated = makeLightingPaletteRecord(original, palette);
+  EXPECT_EQ(decodeSavedLightingPalette(updated), palette);
+  EXPECT_EQ(decodeSavedLightingEffect(updated), LightingEffect::neonGlare);
+  // Entry 1: word 0 is effect << 8 | red, word 1 is green << 8 | blue.
+  EXPECT_EQ(littleEndianWord(updated, kEffectOffset + 4), 0x0101);
+  EXPECT_EQ(littleEndianWord(updated, kEffectOffset + 6), 0x1121);
+  auto expected = updated;
+  std::ranges::copy(std::span{original}.subspan(kEffectOffset, 28), expected.begin() + static_cast<std::ptrdiff_t>(kEffectOffset));
+  updateProfileChecksums(expected);
+  EXPECT_TRUE(std::ranges::equal(expected, original));
+
+  const auto breathing = makeLightingEffectRecord(updated, LightingEffect::breathing);
+  EXPECT_EQ(decodeSavedLightingEffect(breathing), LightingEffect::breathing);
+  EXPECT_EQ(decodeSavedLightingPalette(breathing), palette);
+}
+
 TEST(Lighting, UsesTheTestedHostColorReports) {
   // 07 04 ... 02 and 07 18 ... 02 ff 80 00 turned the test A70's rear-center LED orange.
   HidReport source{std::byte{0x07}, std::byte{0x04}};
@@ -110,6 +137,15 @@ TEST(CommandLine, ValidatesLightingArguments) {
   EXPECT_EQ(std::get<LightingColorSetCommand>(color).color, (LightingColor{.red = 0xff, .green = 0, .blue = 0}));
   const std::array resetArgs{"bloody", "lighting-color-reset"};
   EXPECT_TRUE(std::holds_alternative<LightingColorResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
+  const std::array paletteArgs{"bloody", "lighting-palette-set", "ff0000", "00ff00", "0000ff", "ffff00", "00ffff", "ff00ff", "#ffffff"};
+  const auto palette = parseCommandLine(static_cast<i32>(paletteArgs.size()), paletteArgs.data());
+  EXPECT_EQ(std::get<LightingPaletteSetCommand>(palette).palette[6], (LightingColor{.red = 0xff, .green = 0xff, .blue = 0xff}));
+  const std::array shortPalette{"bloody", "lighting-palette-set", "ff0000", "00ff00"};
+  EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(shortPalette.size()), shortPalette.data())).code, 2);
+  const std::array patchArgs{"bloody", "switch-mode", "click", "--patch", "profile-palette"};
+  EXPECT_EQ(std::get<SwitchModeCommand>(parseCommandLine(static_cast<i32>(patchArgs.size()), patchArgs.data())).patch, &kFirmwarePatches.front());
+  const std::array unknownPatch{"bloody", "recover", "--patch", "rainbow"};
+  EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownPatch.size()), unknownPatch.data())).code, 2);
   for (const auto& argv :
        {std::array{"bloody", "lighting-effect-set", "rainbow"},
         std::array{"bloody", "brightness-set", "4"},

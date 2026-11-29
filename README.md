@@ -417,6 +417,24 @@ writes nothing to flash. On the A70 only the rear-center LED shows the exact
 color. The other body LEDs mix the same red, green, and blue channels
 differently; see [the LED map](docs/protocol/lighting.md#lighting-engine-in-firmware-0x13).
 
+### Use your own Neon Glare colors
+
+Stock firmware cycles Neon Glare through a fixed palette. The
+`profile-palette` firmware patch makes it cycle through the seven colors
+saved in the button profile instead:
+
+```sh
+./cmake-build-debug-native-llvm/bloody switch-mode click --patch profile-palette --apply
+./cmake-build-debug-native-llvm/bloody lighting-palette-set ff0000 ff8000 ffff00 00ff00 00ffff 0000ff ff00ff
+```
+
+`--patch` modifies the verified WorkShop image before writing it and
+refuses an image whose words differ from the expected originals. Like any
+mode switch, it overwrites saved settings with factory defaults. `recover`
+accepts the same option. The colors stay in flash and survive restarts.
+Installing stock firmware again, with `switch-mode` or WorkShop, removes the
+patch. `bloody lighting` lists the saved colors.
+
 ## Read and change button assignments
 
 ```sh

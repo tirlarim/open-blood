@@ -170,6 +170,45 @@ TEST(FirmwareRecovery, DerivesTheUsbProductIdFromTheMouseId) {
   EXPECT_EQ(usbProductIdForMouseId(0x8c17), 0x549a);
 }
 
+TEST(FirmwareRecovery, PatchesOnlyTheListedWordsOfBothA70Images) {
+  for (const auto mode : {FlashFormat::keyProgramming, FlashFormat::clickProgramming}) {
+    const auto image = bundledRecoveryImage("a70", mode);
+    const auto& patch = kFirmwarePatches.front();
+    const auto patched = image.patched(patch);
+    EXPECT_EQ(patched.patch(), &patch);
+    const auto before = image.reports();
+    const auto after = patched.reports();
+    ASSERT_EQ(after.size(), before.size());
+    std::map<u16, u16> changed;
+    for (usize report = 0; report + 2 < after.size(); ++report) {
+      for (usize word = 0; word < 16; ++word) {
+        const auto offset = 8 + word * 2;
+        const auto value = littleEndianWord(after[report], offset);
+        if (value != littleEndianWord(before[report], offset)) {
+          changed[static_cast<u16>(0x0100 + report * 16 + word)] = value;
+        }
+      }
+    }
+    std::map<u16, u16> expected;
+    for (const auto& [word, original, replacement] : patch.words) {
+      if (original != replacement) {
+        expected[word] = replacement;
+      }
+    }
+    EXPECT_EQ(changed, expected);
+    EXPECT_TRUE(std::ranges::equal(after.last(2), before.last(2)));
+    EXPECT_THROW(static_cast<void>(patched.patched(patch)), DeviceError);
+  }
+}
+
+TEST(FirmwareRecovery, RefusesAPatchForOtherFirmware) {
+  const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
+  constexpr std::array wrong{FirmwareWordPatch{0x18de, 0x1234, 0x0000}};
+  EXPECT_THROW(static_cast<void>(image.patched(FirmwarePatch{"wrong", "", wrong})), DeviceError);
+  constexpr std::array marker{FirmwareWordPatch{0x0100, 0xffff, 0x0000}};
+  EXPECT_THROW(static_cast<void>(image.patched(FirmwarePatch{"marker", "", marker})), DeviceError);
+}
+
 TEST(FirmwareRecovery, WritesTheConnectedMouseProductIdIntoTheReports) {
   const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
   const auto captured = image.reports();

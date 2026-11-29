@@ -584,11 +584,13 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     const auto record = readCustomButtonProfile(profile, header, cancelled);
     verifyCustomButtonProfile(record);
     status.savedEffect = decodeSavedLightingEffect(record);
+    status.savedPalette = decodeSavedLightingPalette(record);
   } else {
     // The mouse uses the effect of its factory record.
     std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
     readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}}, cancelled);
     status.savedEffect = decodeSavedLightingEffect(factory);
+    status.savedPalette = decodeSavedLightingPalette(factory);
   }
   return status;
 }
@@ -626,6 +628,19 @@ void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingE
     sendFeature({kReportId, kReloadLightingEffect});
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting effect is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
+  }
+}
+
+void HidDevice::saveLightingPalette(const DeviceProfile& profile, const LightingPalette& palette, const std::function<bool()>& cancelled)
+    const {
+  const auto& layout = flashLayout(profile);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeLightingPaletteRecord(base, palette);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
+  try {
+    sendFeature({kReportId, kReloadLightingEffect});
+  } catch (const DeviceError& error) {
+    throw DeviceError("The lighting colors are saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
 }
 

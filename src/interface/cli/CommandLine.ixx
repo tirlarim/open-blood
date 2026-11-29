@@ -59,6 +59,10 @@ struct LightingColorSetCommand {
 
 struct LightingColorResetCommand {};
 
+struct LightingPaletteSetCommand {
+  LightingPalette palette;
+};
+
 struct ReportingRateCommand {};
 
 struct ReportingRateSetCommand {
@@ -114,6 +118,7 @@ struct RecoverCommand {
   std::string path;
   FlashFormat mode;
   bool apply;
+  const FirmwarePatch* patch = nullptr;
 };
 
 struct SwitchModeCommand {
@@ -121,6 +126,7 @@ struct SwitchModeCommand {
   std::string path;
   FlashFormat mode;
   bool apply;
+  const FirmwarePatch* patch = nullptr;
 };
 
 struct CpiPresetAvailabilityCommand {
@@ -159,6 +165,7 @@ using ParsedCommandLine = std::variant<
     LightingEffectSetCommand,
     LightingColorSetCommand,
     LightingColorResetCommand,
+    LightingPaletteSetCommand,
     ReportingRateCommand,
     ReportingRateSetCommand,
     SensorCalibrationCommand,

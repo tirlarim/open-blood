@@ -559,7 +559,9 @@ bool switchProgrammingMode(const RecoveryImage& image, const std::function<bool(
     }
     return match.identity;
   }();
-  if (current.configurationUsage == image.layout().configurationUsage && current.firmwareVersion == image.layout().firmwareVersion) {
+  // A patched image keeps the firmware version, so it is always installed.
+  if (!image.patch() && current.configurationUsage == image.layout().configurationUsage &&
+      current.firmwareVersion == image.layout().firmwareVersion) {
     return false;
   }
   if (!bundledDeviceCatalog().hasUniqueBootloader(profile)) {
@@ -659,6 +661,12 @@ void saveBrightness(const u8 level, const std::function<bool()>& cancelled) {
 void saveLightingEffect(const LightingEffect effect, const std::function<bool()>& cancelled) {
   withSingleDevice("Saving lighting effect", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.saveLightingEffect(profile, effect, cancelled);
+  });
+}
+
+void saveLightingPalette(const LightingPalette& palette, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving lighting colors", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveLightingPalette(profile, palette, cancelled);
   });
 }
 

@@ -30,6 +30,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string clickPreset;
   std::string clickSwap;
   std::string recoveryMode{kProgrammingModes.front()};
+  std::string recoveryPatch;
+  std::string switchPatch;
   i32 presetNumber{};
   i32 keyResponseMilliseconds{};
   u16 xCpi{};
@@ -39,6 +41,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 brightnessLevel{};
   std::string effectName;
   std::string colorText;
+  std::vector<std::string> paletteTexts;
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
@@ -134,6 +137,14 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
               },
               "RRGGBB"));
   const auto* colorReset = cli.add_subcommand("lighting-color-reset", "Return to the saved lighting effect and colors");
+  const auto colorValidator = CLI::Validator(
+      [](const std::string& text) { return parseLightingColor(text) ? std::string{} : std::string{"expected RRGGBB, for example ff0000"}; },
+      "RRGGBB");
+  auto* paletteSet = cli.add_subcommand("lighting-palette-set", "Save the 7 profile colors that patched Neon Glare cycles through");
+  paletteSet->add_option("COLORS", paletteTexts, "Seven colors as RRGGBB")
+      ->required()
+      ->expected(static_cast<int>(kLightingPaletteSize))
+      ->check(colorValidator);
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -181,12 +192,21 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->check(CLI::IsMember(kProgrammingModes))
       ->capture_default_str();
   recover->add_flag("--apply", applyRecovery, "Restore the verified image (overwrites saved settings)");
+  constexpr auto patchArguments = [] {
+    std::array<std::string_view, kFirmwarePatches.size()> names{};
+    std::ranges::transform(kFirmwarePatches, names.begin(), &FirmwarePatch::argument);
+    return names;
+  }();
+  recover->add_option("--patch", recoveryPatch, "Modify the verified image before writing it")->check(CLI::IsMember(patchArguments));
   auto* switchProgrammingMode = cli.add_subcommand("switch-mode", "Switch the mouse between Key and Click Programming");
   switchProgrammingMode->add_option("MODE", switchMode, "Programming mode to install")->required()->check(CLI::IsMember(kProgrammingModes));
   switchProgrammingMode
       ->add_option("FIRMWARE", switchFirmwarePath, "Verified WorkShop .sn8encode5 factory image (default: the bundled image)")
       ->check(CLI::ExistingFile);
   switchProgrammingMode->add_flag("--apply", applySwitchMode, "Switch modes and overwrite saved settings with factory defaults");
+  switchProgrammingMode
+      ->add_option("--patch", switchPatch, "Modify the verified image and install it even if the mode is unchanged")
+      ->check(CLI::IsMember(patchArguments));
   auto* traceShow = cli.add_subcommand("trace-show", "Print a saved HID trace");
   traceShow->add_option("FILE", tracePath, "A .hidtrace file from the log directory")->required()->check(CLI::ExistingFile);
   backup->add_option("PATH", backupPath, "New file in an existing directory")
@@ -220,11 +240,15 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto modeFromArgument = [&](const std::string_view name) {
     return static_cast<FlashFormat>(std::ranges::find(kProgrammingModes, name) - kProgrammingModes.begin());
   };
+  const auto patchFromArgument = [](const std::string_view name) -> const FirmwarePatch* {
+    const auto found = std::ranges::find(kFirmwarePatches, name, &FirmwarePatch::argument);
+    return found == kFirmwarePatches.end() ? nullptr : &*found;
+  };
   if (recover->parsed()) {
-    return RecoverCommand{std::move(firmwarePath), modeFromArgument(recoveryMode), applyRecovery};
+    return RecoverCommand{std::move(firmwarePath), modeFromArgument(recoveryMode), applyRecovery, patchFromArgument(recoveryPatch)};
   }
   if (switchProgrammingMode->parsed()) {
-    return SwitchModeCommand{std::move(switchFirmwarePath), modeFromArgument(switchMode), applySwitchMode};
+    return SwitchModeCommand{std::move(switchFirmwarePath), modeFromArgument(switchMode), applySwitchMode, patchFromArgument(switchPatch)};
   }
   if (buttonSlots->parsed()) {
     return ButtonSlotsCommand{};
@@ -301,6 +325,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (colorReset->parsed()) {
     return LightingColorResetCommand{};
+  }
+  if (paletteSet->parsed()) {
+    LightingPalette palette{};
+    std::ranges::transform(paletteTexts, palette.begin(), [](const std::string& text) { return *parseLightingColor(text); });
+    return LightingPaletteSetCommand{.palette = palette};
   }
   if (reportingRate->parsed()) {
     return ReportingRateCommand{};
