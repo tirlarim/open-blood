@@ -48,7 +48,8 @@ public:
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void restart() const;
   void requestBootloader() const;
-  void verifyBootloader(const BootloaderProfile& profile) const;
+  // Checks the bootloader hardware and returns the first word of the mouse ID that the loader reports.
+  [[nodiscard]] u16 verifyBootloader(const BootloaderProfile& profile) const;
   [[nodiscard]] std::optional<RecoveryWriteInterruption>
   writeRecoveryFirmware(const RecoveryImage& image, usize firstReport, const std::function<bool()>& cancelled) const;
   [[nodiscard]] KeyResponse readSavedKeyResponse(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;

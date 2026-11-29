@@ -161,5 +161,37 @@ TEST(DeviceCatalog, DecodesTheFirmwareBundledInTheExecutable) {
   EXPECT_THROW(static_cast<void>(bundledRecoveryImage("unknown", FlashFormat::keyProgramming)), DeviceError);
 }
 
+TEST(FirmwareRecovery, DerivesTheUsbProductIdFromTheMouseId) {
+  // The tested A70 reports mouse ID f3 8c 6a 50 in its bootloader and enumerates as 09da:5575.
+  EXPECT_EQ(usbProductIdForMouseId(0x8cf3), 0x5575);
+  EXPECT_EQ(usbProductIdForMouseId(0x0000), 0x1882);
+  EXPECT_EQ(usbProductIdForMouseId(0xffff), 0x7881);
+  // 0x8c17 computes 0x5499, which WorkShop's UsbID.txt replaces.
+  EXPECT_EQ(usbProductIdForMouseId(0x8c17), 0x549a);
+}
+
+TEST(FirmwareRecovery, WritesTheConnectedMouseProductIdIntoTheReports) {
+  const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
+  const auto captured = image.reports();
+  const auto same = image.reportsFor(0x5575);
+  EXPECT_TRUE(std::ranges::equal(same, captured));
+
+  const auto other = image.reportsFor(0x1234);
+  ASSERT_EQ(other.size(), captured.size());
+  std::vector<std::pair<usize, usize>> changed;
+  for (usize report = 0; report < other.size(); ++report) {
+    for (usize index = 0; index < other[report].size(); ++index) {
+      if (other[report][index] != captured[report][index]) {
+        changed.emplace_back(report, index);
+      }
+    }
+  }
+  // Words 0x0528 and 0x0529 are words 8 and 9 of the block report for 0x0520.
+  const usize block = (0x0520 - 0x0100) / 16;
+  ASSERT_EQ(changed, (std::vector<std::pair<usize, usize>>{{block, 8 + 16}, {block, 8 + 18}}));
+  EXPECT_EQ(other[block][8 + 16], std::byte{0x34});
+  EXPECT_EQ(other[block][8 + 18], std::byte{0x12});
+}
+
 }  // namespace
 }  // namespace ob

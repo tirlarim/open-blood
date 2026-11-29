@@ -1551,7 +1551,7 @@ feature report calls to `09da:d022`. WorkShop opened
 | Order | Report prefix or reply data | Observed purpose |
 | --- | --- | --- |
 | 1 | `07 06` → payload begins `0f 4a` | Query the bootloader hardware value. |
-| 2–3 | `07 04` → payload begins `f3 8c 6a 50` | Query the loader signature twice. |
+| 2–3 | `07 04` → payload begins `f3 8c 6a 50` | Read the mouse ID at flash word `0x3ff4` twice. |
 | 4–979 | `07 01 78 AA AA FF 00 00` and 32 data bytes | Write 16 words per report, from word `0x0100` through `0x3dff`. The address is big-endian. The flags byte `FF` is `e0` at 128-word sector boundaries and `60` elsewhere. |
 | 980 | `07 01 00 01 00 60 00 00 a4 a4` | Commit the image by writing its validity marker. |
 | 981 | `07 00` | Restart the device. |
@@ -1602,10 +1602,19 @@ it (`sub_453EE8`):
 
 The block at `0x3ff4` lies outside the uploaded range `0x0100`–`0x3dff`,
 so it survives recovery. The bootloader returns its first two words in the
-`07 04` reply that this document calls the loader signature: `f3 8c 6a 50`
-on the test mouse. These two words are a random value that WorkShop
-created for this mouse, not a constant for the model. Two mice of the same
-model can therefore have different PIDs and loader signatures.
+`07 04` reply: `f3 8c 6a 50` on the test mouse. This mouse ID is a random
+value that WorkShop created for this mouse, not a constant for the model.
+Two mice of the same model can therefore have different IDs and PIDs.
+
+`bloody recover` and `bloody switch-mode` work like WorkShop. The CLI
+checks the hardware value and reads the mouse ID twice. Both reads must
+match, and the CLI refuses an erased ID. It then computes the PID with the
+same formula and replacement table. The generated reports are still checked
+against the WorkShop capture, which used `5575`. Only the two descriptor
+bytes are then replaced with the connected mouse's PID. After the restart,
+the CLI accepts any normal-mode profile of the same firmware family. This
+covers a mouse whose PID resolves to the family entry instead of the A70
+entry.
 
 A separate capture of Click Programming recovery recorded 984 successful
 calls. WorkShop opened `A60cir_P3332A_4EC_3_13.sn8encode5` and the
@@ -1630,7 +1639,7 @@ On the test Mac, the bootloader's interrupt endpoint `0x81` returned
 USB transaction errors. macOS reset the device about every 4.3 seconds,
 which interrupted the HID feature upload. The CLI waits for a new
 bootloader registry entry at the same USB location, checks its hardware
-value and signature again, and repeats the interrupted sector from its
+value and mouse ID again, and repeats the interrupted sector from its
 erase report. It sends the validity marker after all flash blocks have
 been accepted.
 

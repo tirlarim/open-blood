@@ -428,28 +428,38 @@ void HidDevice::requestBootloader() const {
   std::this_thread::sleep_for(kEnterBootloaderSettleTime);
 }
 
-void HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
+u16 HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
   const auto hardware = exchange({kReportId, kBootloaderReadHardware});
   if (!std::ranges::equal(std::span{hardware}.subspan(kFlashHeaderSize, profile.hardware.size()), profile.hardware)) {
     throw DeviceError("The connected bootloader hardware does not match the catalog.");
   }
-  for (usize attempt = 0; attempt < kBootloaderSignatureReads; ++attempt) {
-    const auto signature = exchange({kReportId, kBootloaderReadSignature});
-    if (!std::ranges::equal(std::span{signature}.subspan(kFlashHeaderSize, profile.signature.size()), profile.signature)) {
-      throw DeviceError("The connected bootloader signature does not match the catalog.");
+  // WorkShop creates this ID for each mouse and derives the normal-mode USB PID from its first word.
+  std::optional<std::array<std::byte, kBootloaderMouseIdSize>> mouseId;
+  for (usize attempt = 0; attempt < kBootloaderMouseIdReads; ++attempt) {
+    const auto reply = exchange({kReportId, kBootloaderReadMouseId});
+    std::array<std::byte, kBootloaderMouseIdSize> read{};
+    std::ranges::copy(std::span{reply}.subspan(kFlashHeaderSize, read.size()), read.begin());
+    if (mouseId && *mouseId != read) {
+      throw DeviceError("The bootloader reported two different mouse IDs.");
     }
+    mouseId = read;
   }
+  const auto firstWord = littleEndianWord(*mouseId, 0);
+  if (firstWord == kErasedMouseIdWord && littleEndianWord(*mouseId, kFlashWordSize) == kErasedMouseIdWord) {
+    throw DeviceError("The bootloader has no mouse ID, so the normal-mode USB PID is unknown.");
+  }
+  return firstWord;
 }
 
 std::optional<RecoveryWriteInterruption>
 HidDevice::writeRecoveryFirmware(const RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
-  verifyBootloader(*image.device().bootloader);
+  const auto productId = usbProductIdForMouseId(verifyBootloader(*image.device().bootloader));
   if (cancelled && cancelled()) {
     throw DeviceError("Recovery cancelled before the first flash write.");
   }
 
   // Complete the update once an erase has started. Never commit after a failed block.
-  const auto reports = image.reports();
+  const auto reports = image.reportsFor(productId);
   for (usize index = firstReport; index + 1 < reports.size(); ++index) {
     try {
       sendFeature(reports[index]);

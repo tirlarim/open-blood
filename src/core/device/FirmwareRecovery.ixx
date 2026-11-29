@@ -11,6 +11,9 @@ export namespace ob {
 // Decodes a WorkShop .sn8encode5 container of any flash size into the image's flash bytes.
 [[nodiscard]] std::vector<std::byte> decodeSn8Image(std::span<const std::byte> contents, std::string_view name);
 
+// Returns the normal-mode USB PID that WorkShop derives from the first word of the mouse ID at 0x3ff4.
+[[nodiscard]] u16 usbProductIdForMouseId(u16 mouseId);
+
 class RecoveryImage {
 public:
   [[nodiscard]] static RecoveryImage load(const DeviceCatalog& catalog, const std::filesystem::path& path, FlashFormat mode);
@@ -18,7 +21,10 @@ public:
   [[nodiscard]] static RecoveryImage
   decode(const DeviceCatalog& catalog, std::span<const std::byte> contents, FlashFormat mode, std::string_view name);
 
+  // The reports as WorkShop sent them to the captured mouse, whose PID the catalog lists.
   [[nodiscard]] std::span<const HidReport> reports() const { return reports_; }
+  // The same reports with another normal-mode USB PID in the device descriptor.
+  [[nodiscard]] std::vector<HidReport> reportsFor(u16 productId) const;
 
   [[nodiscard]] const DeviceProfile& device() const { return device_; }
 

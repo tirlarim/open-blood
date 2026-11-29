@@ -54,7 +54,6 @@ struct FlashLayout {
 struct BootloaderProfile {
   u16 productId;
   std::array<std::byte, 2> hardware;
-  std::array<std::byte, 4> signature;
 
   bool operator==(const BootloaderProfile&) const = default;
 };

@@ -190,6 +190,11 @@ DeviceStatus singleNormalDevice(const std::string_view description) {
   return std::move(statuses.front());
 }
 
+// The USB PID differs from mouse to mouse, so another mouse of a catalog model can resolve to its family entry.
+[[nodiscard]] bool sameFirmwareFamily(const DeviceProfile& connected, const DeviceProfile& expected) {
+  return connected.vendorId == expected.vendorId && connected.firmwareFamily == expected.firmwareFamily;
+}
+
 std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, const DeviceStatus& previous) {
   auto statuses = catalogUsbDevices();
   const auto fresh = std::ranges::find(statuses, previous.locationId, &DeviceStatus::locationId);
@@ -200,7 +205,7 @@ std::optional<DeviceStatus> reconnectedDevice(const DeviceProfile& profile, cons
     if (!profile.matchesBootloaderUsb(fresh->vendorId, fresh->productId)) {
       return std::nullopt;
     }
-  } else if (const auto* resolved = identifyDevice(*fresh); !resolved || resolved->id != profile.id) {
+  } else if (const auto* resolved = identifyDevice(*fresh); !resolved || !sameFirmwareFamily(*resolved, profile)) {
     return std::nullopt;
   }
   return std::move(*fresh);
@@ -310,7 +315,7 @@ std::optional<std::string> identifyRecoveryModel() {
   }
   try {
     const HidDevice bootloader(std::move(match->connection), 0);
-    bootloader.verifyBootloader(*profile->bootloader);
+    static_cast<void>(bootloader.verifyBootloader(*profile->bootloader));
     return profile->id;
   } catch (const DeviceError& error) {
     Logger::debug("{}", getExceptionChain(error));
@@ -384,7 +389,7 @@ DeviceStatus restartSelectedDevice(
               "The bootloader HID interface is unavailable to {}. Check USB passthrough in UTM.{}", kOperatingSystem, kHidAccessHint);
         }
         const HidDevice device(std::move(match->connection), 0);
-        device.verifyBootloader(*profile->bootloader);
+        static_cast<void>(device.verifyBootloader(*profile->bootloader));
         device.restart();
         break;
       } catch (const HidError&) {
@@ -400,10 +405,12 @@ DeviceStatus restartSelectedDevice(
     }
   } else {
     const auto match = requireConnectedDevice(before);
-    if (profile && match.profile->id != profile->id) {
+    if (profile && !sameFirmwareFamily(*match.profile, *profile)) {
       throw DeviceError("The connected device changed before restart.");
     }
-    profile = match.profile;
+    if (!profile) {
+      profile = match.profile;
+    }
     const auto& identity = match.identity;
     if (enterBootloader) {
       const auto verified = std::ranges::any_of(profile->flashLayouts, [&](const FlashLayout& layout) {
@@ -547,7 +554,7 @@ bool switchProgrammingMode(const RecoveryImage& image, const std::function<bool(
   const auto& profile = image.device();
   const auto current = [&] {
     const auto match = requireConnectedDevice(before);
-    if (match.profile->id != profile.id) {
+    if (!sameFirmwareFamily(*match.profile, profile)) {
       throw DeviceError("The recovery image is for {}, but the connected mouse is {}.", profile.modelName, match.profile->modelName);
     }
     return match.identity;

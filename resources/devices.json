@@ -51,8 +51,7 @@
       "bootloader": {
         "format": "sn8encode5",
         "productId": "d022",
-        "hardware": "0f4a",
-        "signature": "f38c6a50"
+        "hardware": "0f4a"
       },
       "sensor": {
         "workshop": 3327,

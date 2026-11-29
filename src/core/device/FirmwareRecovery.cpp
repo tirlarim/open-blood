@@ -51,7 +51,33 @@ inline constexpr usize kAesBlockSize = 16;
   };
 }
 
+// Returns the block report and its byte that carry a flash word's low byte.
+[[nodiscard]] std::pair<usize, usize> recoveryReportByte(const usize word) {
+  const auto offset = word - kSn8RecoveryFirstWord;
+  return {offset / kSn8RecoveryBlockWords, kFlashHeaderSize + offset % kSn8RecoveryBlockWords * kFlashWordSize};
+}
+
 }  // namespace
+
+u16 usbProductIdForMouseId(const u16 mouseId) {
+  // WorkShop 8 sub_44157C: the top two bits select 1, 3, 5, or 7 as the first digit.
+  auto productId = static_cast<u16>((0x1000u + ((mouseId >> 14u) << 13u)) | ((mouseId - 0x777eu) & 0x0fffu));
+  for (const auto& [computed, replacement] : kUsbProductIdReplacements) {
+    if (productId == computed) {
+      productId = replacement;
+    }
+  }
+  return productId;
+}
+
+std::vector<HidReport> RecoveryImage::reportsFor(const u16 productId) const {
+  std::vector reports(reports_.begin(), reports_.end());
+  const auto [lowReport, lowByte] = recoveryReportByte(kSn8RecoveryLowProductIdWord);
+  const auto [highReport, highByte] = recoveryReportByte(kSn8RecoveryHighProductIdWord);
+  reports[lowReport][lowByte] = static_cast<std::byte>(productId & 0xffu);
+  reports[highReport][highByte] = static_cast<std::byte>(productId >> 8u);
+  return reports;
+}
 
 std::vector<std::byte> decodeSn8Image(const std::span<const std::byte> contents, const std::string_view name) {
   if (contents.size() < kSn8RecoveryImageHeaderSize + kWorkShopFirmwareSeedSize ||
@@ -115,7 +141,8 @@ RecoveryImage RecoveryImage::decode(
 
   auto image = decodeSn8Image(encoded, name);
   const std::span flash{image};
-  // WorkShop stages the image with an erased validity marker and the normal USB PID.
+  // WorkShop stages the image with an erased validity marker and the normal USB PID. The reports are
+  // checked against its capture with the captured mouse's PID; writeRecoveryFirmware uses the connected mouse's.
   storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
   flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId & 0xffu);
   flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId >> 8u);

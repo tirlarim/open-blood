@@ -120,7 +120,6 @@ BootloaderProfile readBootloader(const Json& entry) {
   return {
       .productId = parseHex<u16>(stringField(entry, "productId")),
       .hardware = parseHexBytes<std::byte, 2>(stringField(entry, "hardware")),
-      .signature = parseHexBytes<std::byte, 4>(stringField(entry, "signature")),
   };
 }
 

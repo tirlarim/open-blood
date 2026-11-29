@@ -53,8 +53,31 @@ inline constexpr usize kSn8RecoveryLowProductIdWord = 0x0528;
 inline constexpr usize kSn8RecoveryHighProductIdWord = 0x0529;
 inline constexpr u16 kSn8RecoveryCommitMarker = 0xa4a4;
 inline constexpr std::byte kBootloaderReadHardware{0x06};
-inline constexpr std::byte kBootloaderReadSignature{0x04};
-inline constexpr usize kBootloaderSignatureReads = 2;
+// Reads the mouse ID that WorkShop keeps at flash word 0x3ff4, outside the uploaded range.
+inline constexpr std::byte kBootloaderReadMouseId{0x04};
+inline constexpr usize kBootloaderMouseIdReads = 2;
+inline constexpr usize kBootloaderMouseIdSize = 4;
+inline constexpr u16 kErasedMouseIdWord = 0xffff;
+
+// WorkShop replaces these computed PIDs, in order, with the PIDs that follow them. The pairs come from
+// [StrictControl] in WorkShop's encrypted ini/UsbID.txt. WorkShop applies only the pairs whose replacement
+// starts with 1, 3, 4, 5, or 7, so 09da:f6e3 and 09da:131b are not listed.
+struct UsbProductIdReplacement {
+  u16 computed;
+  u16 replacement;
+};
+inline constexpr std::array kUsbProductIdReplacements{
+    UsbProductIdReplacement{0x5499, 0x549a},
+    UsbProductIdReplacement{0x3e74, 0x3e75},
+    UsbProductIdReplacement{0x737c, 0x737d},
+    UsbProductIdReplacement{0x52e6, 0x52e7},
+    UsbProductIdReplacement{0x3495, 0x3496},
+    UsbProductIdReplacement{0x13d8, 0x13d9},
+    UsbProductIdReplacement{0x71a4, 0x72a5},
+    UsbProductIdReplacement{0x3697, 0x36b8},
+    UsbProductIdReplacement{0x7513, 0x75a7},
+    UsbProductIdReplacement{0x339a, 0x38d5},
+};
 inline constexpr std::byte kBootloaderWrite{0x01};
 inline constexpr std::byte kBootloaderWriteBlock{0x78};
 inline constexpr std::byte kBootloaderWriteMode{0x60};
