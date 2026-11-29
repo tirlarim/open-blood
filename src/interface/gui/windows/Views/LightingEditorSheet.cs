@@ -214,16 +214,20 @@ public sealed partial class LightingEditorSheet : Sheet
         }
     }
 
-    private static NumberBox Number(string name, double small = 1, bool spin = true) => new()
+    // The accessible name says the channel, since every card has the same fields.
+    private static NumberBox Number(string name, double small = 1, bool spin = true)
     {
-        Width = spin ? 116 : 64,
-        SmallChange = small,
-        LargeChange = small * 10,
-        SpinButtonPlacementMode = spin ? NumberBoxSpinButtonPlacementMode.Inline : NumberBoxSpinButtonPlacementMode.Hidden,
-        ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
-        Header = null,
-        Tag = name,
-    };
+        var box = new NumberBox
+        {
+            Width = spin ? 116 : 64,
+            SmallChange = small,
+            LargeChange = small * 10,
+            SpinButtonPlacementMode = spin ? NumberBoxSpinButtonPlacementMode.Inline : NumberBoxSpinButtonPlacementMode.Hidden,
+            ValidationMode = NumberBoxValidationMode.InvalidInputOverwritten,
+        };
+        AutomationProperties.SetName(box, name);
+        return box;
+    }
 
     private static StackPanel Field(string label, FrameworkElement box, TextBlock? unit = null, TextBlock? labelBlock = null)
     {
@@ -233,7 +237,6 @@ public sealed partial class LightingEditorSheet : Sheet
         title.VerticalAlignment = VerticalAlignment.Center;
         title.Style = Resource<Style>("CaptionTextBlockStyle");
         title.Foreground = Resource<Brush>("TextFillColorSecondaryBrush");
-        AutomationProperties.SetName(box, label);
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { title, box } };
         if (unit is not null)
         {
