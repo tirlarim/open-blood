@@ -143,7 +143,8 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array shortPalette{"bloody", "lighting-palette-set", "ff0000", "00ff00"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(shortPalette.size()), shortPalette.data())).code, 2);
   const std::array patchArgs{"bloody", "switch-mode", "click", "--patch", "profile-palette"};
-  EXPECT_EQ(std::get<SwitchModeCommand>(parseCommandLine(static_cast<i32>(patchArgs.size()), patchArgs.data())).patch, &kFirmwarePatches.front());
+  const auto patch = parseCommandLine(static_cast<i32>(patchArgs.size()), patchArgs.data());
+  EXPECT_EQ(std::get<SwitchModeCommand>(patch).patch, &kFirmwarePatches.front());
   const std::array unknownPatch{"bloody", "recover", "--patch", "rainbow"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownPatch.size()), unknownPatch.data())).code, 2);
   for (const auto& argv :

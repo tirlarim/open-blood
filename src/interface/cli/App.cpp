@@ -141,7 +141,11 @@ i32 runCommand(const RecoverCommand& command) {
   fmt::println(stderr, "Keep the {} connected until recovery completes.", model);
   withFlashInterrupts([&] { recoverFirmware(image, isFlashInterrupted); });
   fmt::println(
-      "The {} restarted in normal mode with {} firmware 0x{:02x}{}.", model, image.modeName(), image.layout().firmwareVersion, patchNote(image));
+      "The {} restarted in normal mode with {} firmware 0x{:02x}{}.",
+      model,
+      image.modeName(),
+      image.layout().firmwareVersion,
+      patchNote(image));
   return 0;
 }
 
@@ -149,7 +153,8 @@ i32 runCommand(const SwitchModeCommand& command) {
   const auto image = recoveryImage(command);
   const auto& model = image.device().modelName;
   if (!command.apply) {
-    fmt::println("Verified {} {} firmware{}. Use --apply to switch modes and load factory settings.", model, image.modeName(), patchNote(image));
+    fmt::println(
+        "Verified {} {} firmware{}. Use --apply to switch modes and load factory settings.", model, image.modeName(), patchNote(image));
     return 0;
   }
   fmt::println(stderr, "Keep the {} connected while it switches programming modes.", model);
