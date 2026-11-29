@@ -23,6 +23,8 @@ add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/DeviceSettings.swift
     Sources/KeyboardAssignmentPane.swift
     Sources/KeyboardInput.swift
+    Sources/LightingAnimation.swift
+    Sources/LightingEditor.swift
     Sources/OnePageLayout.swift
     Sources/RecoveryPreview.swift
     Sources/ResolutionControls.swift

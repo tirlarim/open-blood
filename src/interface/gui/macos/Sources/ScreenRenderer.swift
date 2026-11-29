@@ -53,13 +53,14 @@ enum ScreenRenderer {
             await controller.refresh()
 
             let view: AnyView
-            let size: CGSize
+            var size: CGSize
             if dialog?["kind"] as? String == "about" {
                 view = AnyView(AboutView().preferredColorScheme(.dark))
                 size = AboutView.size
             } else {
                 view = AnyView(ScreenSnapshot(controller: controller, dialog: dialog))
                 size = screen["layout"] as? String == "narrow" ? narrowSize : wideSize
+                if let height = screen["height"] as? Double { size.height = height }
             }
             let image = try await draw(view, size: size)
             try image.write(to: directory.appending(path: "\(id).png"))
@@ -135,7 +136,21 @@ private struct ScreenSnapshot: View {
             ))
         case let ("switch-mode", .connected(_, identity, mode, _, images)):
             guard let image = images.first(where: { $0.mode != mode }) else { return nil }
-            return AnyView(RecoveryConfirmation(model: identity.modelName, image: image, purpose: .modeSwitch) {})
+            return AnyView(RecoveryConfirmation(model: identity.modelName, image: image, purpose: .modeSwitch,
+                                                animations: .constant(true)) {})
+        case let ("lighting", .connected(_, _, _, settings, _)):
+            guard let animation = settings.draft.lightingAnimation else { return nil }
+            var edited = animation
+            if let presetID = dialog["preset"] as? String,
+               let preset = settings.limits.lightingPresets?.first(where: { $0.id == presetID }) {
+                edited.wave = preset.animation.wave
+                edited.speed = preset.animation.speed
+                if preset.animation.usesChannels { edited.channels = preset.animation.channels }
+            }
+            return AnyView(LightingEditorSheet(
+                animation: edited, curves: settings.limits.lightingCurves ?? [], selectedColor: dialog["color"] as? Int ?? 0,
+                onSave: { _ in }
+            ))
         case ("calibrate", .connected):
             return AnyView(AutoCalibrationSheet(
                 actions: CalibrationActions(start: {}, finish: { 0 }, cancel: {}), onUseLevel: { _ in }

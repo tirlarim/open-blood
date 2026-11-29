@@ -23,7 +23,7 @@ struct OnePageLayout: View {
     let mode: ProgrammingMode
     let availableFirmware: [RecoveryFirmware]
     let isBusy: Bool
-    let onSwitchFirmware: (RecoveryFirmware) -> Void
+    let onSwitchFirmware: (RecoveryFirmware, Bool) -> Void
     let onInspectPreset: (Int) -> Void
     let onRevert: () -> Void
     let onApply: () -> Void
@@ -36,8 +36,10 @@ struct OnePageLayout: View {
     }
 
     @State private var pendingFirmware: RecoveryFirmware?
+    @State private var installsAnimations = false
     @State private var showsAutoCalibration = false
     @State private var editingInput: AssignmentEditor?
+    @State private var editsLighting = false
     @State private var keyboardLayout = KeyboardLayout.current
     private let accent = OnePagePalette.accent
     private let horizontalPadding: CGFloat = 24
@@ -82,6 +84,14 @@ struct OnePageLayout: View {
                 settings.assign(assignment, to: editor.input, in: editor.preset ?? 1)
             }
         }
+        .sheet(isPresented: $editsLighting) {
+            if let animation = settings.draft.lightingAnimation {
+                LightingEditorSheet(animation: animation, curves: settings.limits.lightingCurves ?? []) { edited in
+                    settings.draft.lightingAnimation = edited
+                    settings.draft.lightingEffect = Self.animationEffect
+                }
+            }
+        }
         .sheet(isPresented: $showsAutoCalibration) {
             AutoCalibrationSheet(actions: calibration) { level in
                 settings.draft.calibrationLevel = level
@@ -89,9 +99,12 @@ struct OnePageLayout: View {
             }
         }
         .sheet(item: $pendingFirmware) { image in
-            RecoveryConfirmation(model: identity.modelName, image: image, purpose: .modeSwitch) {
+            RecoveryConfirmation(
+                model: identity.modelName, image: image, purpose: image == currentFirmware ? .animations : .modeSwitch,
+                animations: $installsAnimations
+            ) {
                 pendingFirmware = nil
-                onSwitchFirmware(image)
+                onSwitchFirmware(image, installsAnimations)
             }
         }
     }
@@ -157,7 +170,7 @@ struct OnePageLayout: View {
                             if image.mode == mode && image.version == identity.firmwareVersion {
                                 Label(image.mode.title, systemImage: "checkmark")
                             } else {
-                                Button(image.mode.title) { pendingFirmware = image }
+                                Button(image.mode.title) { switchFirmware(to: image, animations: settings.draft.lightingAnimation != nil) }
                                     .disabled(isBusy)
                             }
                         }
@@ -477,7 +490,7 @@ struct OnePageLayout: View {
                     .foregroundStyle(OnePagePalette.secondaryText)
                     .frame(width: labelWidth, alignment: .leading)
 
-                Picker("Effect", selection: $settings.draft.lightingEffect) {
+                Picker("Effect", selection: effectChoice) {
                     if let current = settings.draft.lightingEffect {
                         if !settings.limits.lightingEffects.contains(where: { $0.id == current }) {
                             Text(current).tag(Optional(current))
@@ -485,14 +498,65 @@ struct OnePageLayout: View {
                     } else {
                         Text("—").tag(Optional<String>.none)
                     }
-                    ForEach(settings.limits.lightingEffects) { effect in
-                        Text(effect.label).tag(Optional(effect.id))
+                    if settings.draft.lightingAnimation == nil {
+                        ForEach(settings.limits.lightingEffects) { effect in
+                            Text(effect.label).tag(Optional(effect.id))
+                        }
+                    } else {
+                        // With the animation patch, the Breathing effect plays an animation: a preset or the user's own.
+                        ForEach(settings.limits.lightingEffects.filter { $0.id != Self.animationEffect }) { effect in
+                            Text(effect.label).tag(Optional(effect.id))
+                        }
+                        Divider()
+                        ForEach(settings.limits.lightingPresets ?? []) { preset in
+                            Text(preset.label).tag(Optional(Self.presetTag + preset.id))
+                        }
+                        Divider()
+                        Text("Custom Animation").tag(Optional(Self.customTag))
                     }
                 }
                 .labelsHidden()
                 .controlSize(.small)
                 .disabled(!settings.editableButtons)
                 Spacer()
+            }
+
+            if let animation = shownAnimation {
+                HStack(spacing: 12) {
+                    Text("Animation")
+                        .font(.system(size: 12))
+                        .foregroundStyle(OnePagePalette.secondaryText)
+                        .frame(width: labelWidth, alignment: .leading)
+                    VStack(spacing: 4) {
+                        LightingSparkline(animation: animation)
+                            .frame(height: 26)
+                        LightingColorStrip(animation: animation)
+                            .frame(height: 6)
+                    }
+                    .frame(maxWidth: .infinity)
+                    if editableAnimation {
+                        Button("Edit…") { editsLighting = true }
+                            .controlSize(.small)
+                            .disabled(!settings.editableButtons)
+                    }
+                }
+            }
+
+            if settings.draft.lightingAnimation == nil, let current = currentFirmware, current.supportsAnimations {
+                HStack(spacing: 12) {
+                    Text("Animations")
+                        .font(.system(size: 12))
+                        .foregroundStyle(OnePagePalette.secondaryText)
+                        .frame(width: labelWidth, alignment: .leading)
+                    Text("Presets and the animation editor need a firmware update, which resets the mouse settings.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(OnePagePalette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button("Install…") { switchFirmware(to: current, animations: true) }
+                        .controlSize(.small)
+                        .disabled(isBusy)
+                }
             }
 
             Divider()
@@ -504,6 +568,72 @@ struct OnePageLayout: View {
                 labelWidth: labelWidth,
                 valueWidth: compact ? 22 : 64
             )
+        }
+    }
+
+    private static let animationEffect = "breathing"
+
+    private var editableAnimation: Bool {
+        settings.draft.lightingAnimation != nil && settings.draft.lightingEffect == Self.animationEffect
+    }
+
+    // The saved animation, or the curves of a stock effect, which the panel shows without an editor.
+    private var shownAnimation: LightingAnimation? {
+        if editableAnimation { return settings.draft.lightingAnimation }
+        let colors = { (hex: String) in Array(repeating: hex, count: 7) }
+        switch settings.draft.lightingEffect {
+        // Neon Glare steps through its palette and brightens and dims each color once.
+        case "neon-glare": return LightingAnimation(wave: "triangle", speed: 0, palette: settings.neonPalette, channels: [])
+        // Without a host color, Constant Light and Breathing use ff ff 00.
+        case "constant": return LightingAnimation(wave: LightingAnimation.fade, speed: 0, palette: colors("ffff00"), channels: [])
+        case Self.animationEffect: return LightingAnimation(wave: "triangle", speed: 0, palette: colors("ffff00"), channels: [])
+        default: return nil
+        }
+    }
+
+    // A mode switch keeps the animations by default when the mouse has them.
+    private func switchFirmware(to image: RecoveryFirmware, animations: Bool) {
+        installsAnimations = animations
+        pendingFirmware = image
+    }
+
+    private var currentFirmware: RecoveryFirmware? {
+        availableFirmware.first { $0.mode == mode && $0.version == identity.firmwareVersion }
+    }
+    private static let presetTag = "preset:"
+    private static let customTag = "custom-animation"
+
+    // The Effect menu lists the animation presets and a custom animation in place of Breathing.
+    private var effectChoice: Binding<String?> {
+        Binding {
+            guard settings.draft.lightingEffect == Self.animationEffect, let animation = settings.draft.lightingAnimation else {
+                return settings.draft.lightingEffect
+            }
+            if let preset = settings.limits.lightingPresets?.first(where: { $0.animation.shows(animation) }) {
+                return Self.presetTag + preset.id
+            }
+            return Self.customTag
+        } set: { choice in
+            guard let choice else { return }
+            if choice.hasPrefix(Self.presetTag),
+               let preset = settings.limits.lightingPresets?.first(where: { Self.presetTag + $0.id == choice }),
+               var animation = settings.draft.lightingAnimation {
+                // A preset replaces the half of the animation it uses and keeps the other.
+                animation.wave = preset.animation.wave
+                animation.speed = preset.animation.speed
+                if preset.animation.usesChannels {
+                    animation.channels = preset.animation.channels
+                } else {
+                    animation.palette = preset.animation.palette
+                }
+                settings.draft.lightingAnimation = animation
+                settings.draft.lightingEffect = Self.animationEffect
+            } else if choice == Self.customTag {
+                settings.draft.lightingEffect = Self.animationEffect
+                editsLighting = true
+            } else {
+                settings.draft.lightingEffect = choice
+            }
         }
     }
 

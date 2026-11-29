@@ -18,6 +18,11 @@ struct RecoveryFirmware: Decodable, Hashable, Identifiable {
     let version: Int
     let mode: ProgrammingMode
     let filename: String
+    // Firmware patches that fit this image.
+    let patches: [String]?
+
+    static let animationPatch = "smooth-palette"
+    var supportsAnimations: Bool { patches?.contains(Self.animationPatch) == true }
 
     var id: Self { self }
     var displayVersion: String { String(format: "V%03X", version) }
@@ -108,27 +113,63 @@ private struct RecoveryTargetDetails<FirmwareValue: View>: View {
 
 struct RecoveryConfirmation: View {
     enum Purpose {
-        case recovery, modeSwitch
+        case recovery, modeSwitch, animations
     }
 
     let model: String
     let image: RecoveryFirmware
     var purpose: Purpose = .recovery
+    // Whether to install the lighting animation patch, when the image takes it.
+    var animations: Binding<Bool>?
     let onConfirm: () -> Void
 
     @Environment(\.dismiss) private var dismiss
 
+    private var title: String {
+        switch purpose {
+        case .recovery: "Restore factory firmware?"
+        case .modeSwitch: "Switch programming mode?"
+        case .animations: "Install lighting animations?"
+        }
+    }
+
+    private var message: String {
+        switch purpose {
+        case .recovery: "Recovery resets the mouse to factory settings. Keep it connected until it restarts."
+        case .modeSwitch:
+            "Switching modes installs factory firmware and resets mouse settings. Keep the mouse connected until it restarts."
+        case .animations:
+            "This installs the same firmware with lighting animations and resets mouse settings. Keep the mouse connected until it restarts."
+        }
+    }
+
+    private var confirmation: String {
+        switch purpose {
+        case .recovery: "Restore Firmware"
+        case .modeSwitch: "Switch Mode"
+        case .animations: "Install"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(purpose == .recovery ? "Restore factory firmware?" : "Switch programming mode?")
+            Text(title)
                 .font(.system(size: 20, weight: .semibold))
                 .accessibilityAddTraits(.isHeader)
 
             RecoveryTargetDetails(model: model, image: image) { Text(image.title) }
 
-            Text(purpose == .recovery
-                 ? "Recovery resets the mouse to factory settings. Keep it connected until it restarts."
-                 : "Switching modes installs factory firmware and resets mouse settings. Keep the mouse connected until it restarts.")
+            if let animations, image.supportsAnimations, purpose == .modeSwitch {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Lighting animations", isOn: animations)
+                    Text("Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(OnePagePalette.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Text(message)
                 .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(OnePagePalette.secondaryText)
 
@@ -136,7 +177,7 @@ struct RecoveryConfirmation: View {
                 Spacer()
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(purpose == .recovery ? "Restore Firmware" : "Switch Mode", role: .destructive, action: onConfirm)
+                Button(confirmation, role: .destructive, action: onConfirm)
                     .buttonStyle(.borderedProminent)
             }
         }

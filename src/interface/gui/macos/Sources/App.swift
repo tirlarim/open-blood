@@ -250,13 +250,14 @@ final class DeviceController {
         settings.revert()
     }
 
-    func install(_ image: RecoveryFirmware, on device: CoreDevice, recover: Bool) async {
+    func install(_ image: RecoveryFirmware, on device: CoreDevice, recover: Bool, animations: Bool = false) async {
         guard !isBusy else { return }
         operation = .install
         defer { finishWrite() }
         do {
-            try await send(.init(recover ? "firmware.recover" : "firmware.switch",
-                                 ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version]), to: device)
+            var params: [String: Any] = ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version]
+            if animations && image.supportsAnimations { params["patch"] = RecoveryFirmware.animationPatch }
+            try await send(.init(recover ? "firmware.recover" : "firmware.switch", params), to: device)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -414,7 +415,9 @@ struct DeviceWindow: View {
             OnePageLayout(
                 settings: settings, identity: identity, mode: mode, availableFirmware: images,
                 isBusy: controller.isBusy,
-                onSwitchFirmware: { image in Task { await controller.install(image, on: device, recover: false) } },
+                onSwitchFirmware: { image, animations in
+                    Task { await controller.install(image, on: device, recover: false, animations: animations) }
+                },
                 onInspectPreset: { preset in Task { await controller.inspectPreset(preset, device: device, settings: settings) } },
                 onRevert: controller.revert,
                 onApply: { Task { await controller.apply() } },

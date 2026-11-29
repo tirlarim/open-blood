@@ -164,6 +164,8 @@ struct SettingsDraft: Equatable {
     var usesDefaultCalibration = false
     var brightness: Int?
     var lightingEffect: String?
+    // Only with the smooth-palette firmware patch.
+    var lightingAnimation: LightingAnimation?
     var clickActions: [String: ClickAction] = [:]
     var swapsButtons = false
 }
@@ -187,6 +189,9 @@ final class DeviceSettings {
     var draft: SettingsDraft
     var buttonTables: [Int: CoreButtons]
     let buttonCatalog: ButtonCatalog
+    // The colors Neon Glare cycles through: the firmware's palette, or the profile colors with a palette patch.
+    let neonPalette: [String]
+    static let stockNeonPalette = ["ff0000", "00ff00", "ffff00", "0000ff", "00ffff", "ff00ff", "ffffff"]
 
     init(
         limits: CoreLimits,
@@ -203,6 +208,7 @@ final class DeviceSettings {
     ) {
         self.limits = limits
         self.buttonCatalog = buttonCatalog.map(ButtonCatalog.init) ?? .empty
+        neonPalette = lighting?.smoothPalettePatch == true ? lighting?.savedPalette ?? Self.stockNeonPalette : Self.stockNeonPalette
         reportingRates = limits.reportingRates.filter { $0 <= (rate?.maxHz ?? Int.max) }
         self.resolution = resolution
         enabledButtonPresets = buttonPresets?.enabledCount ?? 0
@@ -220,6 +226,7 @@ final class DeviceSettings {
             usesDefaultCalibration: (calibration?.saved ?? calibration?.active)?.manual == false,
             brightness: lighting?.savedBrightness ?? lighting?.activeBrightness,
             lightingEffect: lighting?.savedEffect,
+            lightingAnimation: lighting.flatMap { LightingAnimation($0, presets: limits.lightingPresets ?? []) },
             clickActions: customClicks ? clicks?.custom?.assignments ?? [:] : clicks?.factory ?? [:],
             swapsButtons: customClicks && clicks?.custom?.swapped == true
         )
@@ -292,6 +299,7 @@ final class DeviceSettings {
         keepNewValue(\.usesDefaultCalibration)
         keepNewValue(\.brightness)
         keepNewValue(\.lightingEffect)
+        keepNewValue(\.lightingAnimation)
         keepNewValue(\.swapsButtons)
         for (input, action) in draft.clickActions where action != submitted.clickActions[input] {
             updated.clickActions[input] = action
@@ -326,6 +334,10 @@ final class DeviceSettings {
                    saved.usesDefaultCalibration ? nil : saved.calibrationLevel)
         }
         number("lighting.setBrightness", "level", draft.brightness, saved.brightness)
+        // The animation selects Breathing, so a different effect chosen afterwards comes next.
+        if let animation = draft.lightingAnimation, let previous = saved.lightingAnimation, !animation.shows(previous) {
+            requests.append(.init("lighting.setAnimation", animation.params))
+        }
         if draft.lightingEffect != saved.lightingEffect, let effect = draft.lightingEffect {
             requests.append(.init("lighting.setEffect", ["effect": effect]))
         }

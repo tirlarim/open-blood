@@ -46,6 +46,348 @@
             500,
             1000,
             2000
+          ],
+          "lightingWaves": [
+            "fade",
+            "sine",
+            "log",
+            "steps",
+            "sawtooth",
+            "channels"
+          ],
+          "lightingCurves": [
+            "triangle",
+            "sine",
+            "log",
+            "steps",
+            "sawtooth",
+            "constant"
+          ],
+          "lightingSpeed": {
+            "min": 0,
+            "max": 7
+          },
+          "lightingPresets": [
+            {
+              "id": "breathing",
+              "label": "Breathing",
+              "animation": {
+                "wave": "channels",
+                "speed": 0,
+                "palette": [
+                  "ff0000",
+                  "ff8000",
+                  "ffff00",
+                  "00ff00",
+                  "00ffff",
+                  "0000ff",
+                  "ff00ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 128,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 255
+                  },
+                  {
+                    "speed": 128,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 255
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "constant",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "rainbow-fade",
+              "label": "Rainbow fade",
+              "animation": {
+                "wave": "fade",
+                "speed": 0,
+                "palette": [
+                  "ff0000",
+                  "ff8000",
+                  "ffff00",
+                  "00ff00",
+                  "00ffff",
+                  "0000ff",
+                  "ff00ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "rainbow-channels",
+              "label": "Rainbow waves",
+              "animation": {
+                "wave": "channels",
+                "speed": 0,
+                "palette": [
+                  "ff0000",
+                  "ff8000",
+                  "ffff00",
+                  "00ff00",
+                  "00ffff",
+                  "0000ff",
+                  "ff00ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 128,
+                    "curve": "sine",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 255
+                  },
+                  {
+                    "speed": 128,
+                    "curve": "sine",
+                    "phase": 85,
+                    "low": 0,
+                    "high": 255
+                  },
+                  {
+                    "speed": 128,
+                    "curve": "sine",
+                    "phase": 170,
+                    "low": 0,
+                    "high": 255
+                  }
+                ]
+              }
+            },
+            {
+              "id": "ocean",
+              "label": "Ocean",
+              "animation": {
+                "wave": "fade",
+                "speed": 1,
+                "palette": [
+                  "0040ff",
+                  "00a0ff",
+                  "00ffd0",
+                  "0060ff",
+                  "0020a0",
+                  "00c0ff",
+                  "0080ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fire",
+              "label": "Fire",
+              "animation": {
+                "wave": "channels",
+                "speed": 0,
+                "palette": [
+                  "ff0000",
+                  "ff8000",
+                  "ffff00",
+                  "00ff00",
+                  "00ffff",
+                  "0000ff",
+                  "ff00ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 200,
+                    "curve": "sine",
+                    "phase": 0,
+                    "low": 180,
+                    "high": 255
+                  },
+                  {
+                    "speed": 77,
+                    "curve": "sine",
+                    "phase": 40,
+                    "low": 0,
+                    "high": 90
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "constant",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "aurora",
+              "label": "Aurora",
+              "animation": {
+                "wave": "channels",
+                "speed": 0,
+                "palette": [
+                  "ff0000",
+                  "ff8000",
+                  "ffff00",
+                  "00ff00",
+                  "00ffff",
+                  "0000ff",
+                  "ff00ff"
+                ],
+                "channels": [
+                  {
+                    "speed": 9,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 80
+                  },
+                  {
+                    "speed": 40,
+                    "curve": "sine",
+                    "phase": 0,
+                    "low": 30,
+                    "high": 255
+                  },
+                  {
+                    "speed": 23,
+                    "curve": "sine",
+                    "phase": 100,
+                    "low": 40,
+                    "high": 200
+                  }
+                ]
+              }
+            },
+            {
+              "id": "police",
+              "label": "Police",
+              "animation": {
+                "wave": "steps",
+                "speed": 7,
+                "palette": [
+                  "ff0000",
+                  "0000ff",
+                  "ff0000",
+                  "0000ff",
+                  "ff0000",
+                  "0000ff",
+                  "ff0000"
+                ],
+                "channels": [
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "heartbeat",
+              "label": "Heartbeat",
+              "animation": {
+                "wave": "log",
+                "speed": 5,
+                "palette": [
+                  "ff0000",
+                  "ff0000",
+                  "ff0000",
+                  "ff0000",
+                  "ff0000",
+                  "ff0000",
+                  "ff0000"
+                ],
+                "channels": [
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  },
+                  {
+                    "speed": 0,
+                    "curve": "triangle",
+                    "phase": 0,
+                    "low": 0,
+                    "high": 0
+                  }
+                ]
+              }
+            }
           ]
         },
         "protocolVersion": 1
@@ -211,7 +553,12 @@
       "result": {
         "activeBrightness": 3,
         "savedBrightness": 3,
-        "savedEffect": "neon-glare"
+        "savedEffect": "neon-glare",
+        "savedWave": null,
+        "savedSpeed": null,
+        "savedPalette": null,
+        "savedChannels": null,
+        "smoothPalettePatch": false
       }
     },
     "buttons.get": {
@@ -465,14 +812,22 @@
             "mode": "key",
             "modelId": "a70",
             "modelName": "A70",
-            "version": 19
+            "version": 19,
+            "patches": [
+              "profile-palette",
+              "smooth-palette"
+            ]
           },
           {
             "filename": "A60cir_P3332A_4EC_3_13.sn8encode5",
             "mode": "click",
             "modelId": "a70",
             "modelName": "A70",
-            "version": 19
+            "version": 19,
+            "patches": [
+              "profile-palette",
+              "smooth-palette"
+            ]
           }
         ]
       }
@@ -613,8 +968,93 @@
             "code": "device-error",
             "message": "Button profile is not supported in Left Click Programming."
           }
+        },
+        "lighting.get": {
+          "version": 1,
+          "result": {
+            "activeBrightness": 3,
+            "savedBrightness": 3,
+            "savedEffect": "breathing",
+            "savedWave": "fade",
+            "savedSpeed": 0,
+            "savedPalette": [
+              "ff0000",
+              "ff8000",
+              "ffff00",
+              "00ff00",
+              "00ffff",
+              "0000ff",
+              "ff00ff"
+            ],
+            "savedChannels": null,
+            "smoothPalettePatch": true
+          }
         }
       }
+    },
+    {
+      "id": "lighting-palette",
+      "description": "The lighting animation editor with a palette fade",
+      "replies": {
+        "lighting.get": {
+          "version": 1,
+          "result": {
+            "activeBrightness": 3,
+            "savedBrightness": 3,
+            "savedEffect": "breathing",
+            "savedWave": "fade",
+            "savedSpeed": 0,
+            "savedPalette": [
+              "ff0000",
+              "ff8000",
+              "ffff00",
+              "00ff00",
+              "00ffff",
+              "0000ff",
+              "ff00ff"
+            ],
+            "savedChannels": null,
+            "smoothPalettePatch": true
+          }
+        }
+      },
+      "dialog": {
+        "kind": "lighting",
+        "color": 2
+      },
+      "height": 760
+    },
+    {
+      "id": "lighting-channels",
+      "description": "The lighting animation editor with separate channel curves",
+      "replies": {
+        "lighting.get": {
+          "version": 1,
+          "result": {
+            "activeBrightness": 3,
+            "savedBrightness": 3,
+            "savedEffect": "breathing",
+            "savedWave": "fade",
+            "savedSpeed": 0,
+            "savedPalette": [
+              "ff0000",
+              "ff8000",
+              "ffff00",
+              "00ff00",
+              "00ffff",
+              "0000ff",
+              "ff00ff"
+            ],
+            "savedChannels": null,
+            "smoothPalettePatch": true
+          }
+        }
+      },
+      "dialog": {
+        "kind": "lighting",
+        "preset": "rainbow-channels"
+      },
+      "height": 720
     },
     {
       "id": "assign-button",

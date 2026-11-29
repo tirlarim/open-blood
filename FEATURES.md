@@ -194,7 +194,19 @@ toward unchecked items.
     SN8 emulator and on the A70.
   - [ ] Finer speed steps with a separate phase accumulator for the fade and
     waves.
-  - [ ] A lighting editor in the apps, after the CLI commands are settled.
+  - [x] **Edit the animation in the macOS app.** The Lighting panel shows
+    the red, green, and blue curves of every effect. With the
+    `smooth-palette` patch, the Effect menu lists the animation presets and
+    Custom Animation instead of Breathing. The editor draws red, green, and blue
+    over time: palette mode edits the seven colours as points, and channel
+    mode edits each curve with range, cycle, and shift handles. The presets
+    sit in the Effect menu next to the stock effects and Custom Animation.
+    Apply saves the animation in one button record write
+    (`lighting.setAnimation`). The app installs the patch from the Lighting
+    panel and keeps it when it switches programming modes.
+  - [ ] The same editor in the Linux and Windows apps.
+  - [ ] Measure the Breathing period in seconds so the preview runs at the
+    mouse's speed.
 
 ## Buttons, profiles, and macros
 

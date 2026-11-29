@@ -161,8 +161,18 @@ struct CoreLimits: Decodable {
     let buttonDelayMs: Range
     let calibrationLevel: Range
     let brightness: Range
+    struct LightingPreset: Decodable, Identifiable {
+        let id: String
+        let label: String
+        let animation: LightingAnimation
+    }
+
     let reportingRates: [Int]
     let lightingEffects: [Effect]
+    // Present from the service version with smooth-palette animations.
+    let lightingCurves: [String]?
+    let lightingSpeed: Range?
+    let lightingPresets: [LightingPreset]?
 }
 
 struct CoreInfo: Decodable { let limits: CoreLimits }
@@ -233,6 +243,11 @@ struct CoreLighting: Decodable {
     let activeBrightness: Int
     let savedBrightness: Int?
     let savedEffect: String?
+    let savedWave: String?
+    let savedSpeed: Int?
+    let savedPalette: [String]?
+    let savedChannels: [LightingAnimation.Channel]?
+    let smoothPalettePatch: Bool?
 }
 
 struct CoreButtons: Decodable {
