@@ -87,6 +87,11 @@ TEST(App, ShowsHelp) {
   EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
 }
 
+TEST(App, ShowsVersion) {
+  const std::array argv{"bloody", "--version"};
+  EXPECT_EQ(App{}.run(static_cast<i32>(argv.size()), argv.data()), 0);
+}
+
 TEST(App, PreviewsBundledRecoveryFirmwareWithoutADevice) {
   // The catalog bundles one model, so the preview selects it without opening a device.
   const std::array argv{"bloody", "recover", "--mode", "click"};

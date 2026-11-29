@@ -36,7 +36,7 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "27.0")
 endif()
 
-project(open_blood LANGUAGES CXX)
+project(open_blood VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)
@@ -146,6 +146,7 @@ target_sources(open_blood_cli
     PRIVATE ${cli_sources}
 )
 target_link_libraries(open_blood_cli PUBLIC open_blood_core PRIVATE CLI11::CLI11)
+target_compile_definitions(open_blood_cli PRIVATE OPEN_BLOOD_VERSION="${PROJECT_VERSION}")
 apply_target_flags_for_stacktrace(open_blood_cli)
 enable_clang_time_trace(open_blood_cli)
 
