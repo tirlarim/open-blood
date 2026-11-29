@@ -465,12 +465,12 @@ other channels off. The channel settings replace the saved colors, so
 The effects run in the mouse's main loop; see
 [processor time](docs/protocol/lighting.md#processor-time).
 
-In the macOS app, a mouse with `smooth-palette` lists the animation
-presets and **Custom Animation** in the Effect menu instead of Breathing.
-Without the patch, **Install…** in the Lighting panel installs it, and the
-mode switch dialog keeps it with **Lighting animations**.
-**Edit…** in the Lighting panel opens graphs of red, green,
-and blue over time: drag the points to change the palette colours, or the
+In the macOS, Linux, and Windows apps, a mouse with `smooth-palette` lists
+the animation presets and **Custom Animation** in the Effect menu instead of
+Breathing. Without the patch, **Install…** in the Lighting panel installs
+it, and the mode switch dialog keeps it with **Lighting animations**.
+**Edit…** in the Lighting panel opens graphs of red, green, and blue over
+time: drag the points to change the palette colours, or the
 handles to change each channel's range, cycle, and shift. **Apply
 changes** saves the animation.
 

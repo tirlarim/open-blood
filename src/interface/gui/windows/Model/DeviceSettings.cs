@@ -29,6 +29,9 @@ public sealed class ServiceLimits
     public int[] CalibrationLevels { get; private init; } = [];
     public int[] BrightnessLevels { get; private init; } = [];
     public LightingEffect[] LightingEffects { get; private init; } = [];
+    // Present from the service version with smooth-palette animations.
+    public string[] LightingCurves { get; private init; } = [];
+    public LightingPreset[] LightingPresets { get; private init; } = [];
 
     // The service limits cover every sensor. The mouse's own sensor and rates, maxCpi from
     // cpi.get and maxHz from reportingRate.get, can stop lower.
@@ -50,6 +53,12 @@ public sealed class ServiceLimits
             BrightnessLevels = Range(limits?["brightness"]),
             LightingEffects = (limits?["lightingEffects"] as JsonArray)?
                 .Select(effect => new LightingEffect(effect!["id"]!.GetValue<string>(), effect["label"]!.GetValue<string>())).ToArray() ?? [],
+            LightingCurves = (limits?["lightingCurves"] as JsonArray)?.Select(curve => curve!.GetValue<string>()).ToArray() ?? [],
+            LightingPresets = (limits?["lightingPresets"] as JsonArray)?.OfType<JsonObject>()
+                .Select(preset => LightingAnimation.FromJson(preset["animation"]) is { } animation
+                    ? new LightingPreset(preset["id"]!.GetValue<string>(), preset["label"]!.GetValue<string>(), animation)
+                    : null)
+                .OfType<LightingPreset>().ToArray() ?? [],
         };
     }
 }
@@ -277,6 +286,8 @@ public sealed class SettingsDraft
     public bool CalibrationManual = true;
     public int? Brightness;
     public string? LightingEffect;
+    // Only with the smooth-palette firmware patch.
+    public LightingAnimation? LightingAnimation;
     public Dictionary<string, string> ClickActions = [];
     public bool SwapsButtons;
 
@@ -285,13 +296,15 @@ public sealed class SettingsDraft
         var copy = (SettingsDraft)MemberwiseClone();
         copy.Assignments = Assignments.ToDictionary(entry => entry.Key, entry => new Dictionary<string, ButtonAssignment>(entry.Value));
         copy.ClickActions = new Dictionary<string, string>(ClickActions);
+        copy.LightingAnimation = LightingAnimation?.Clone();
         return copy;
     }
 
     public bool SameAs(SettingsDraft other) =>
         ButtonProfile == other.ButtonProfile && CycleButton == other.CycleButton && ReportingRate == other.ReportingRate &&
         KeyResponse == other.KeyResponse && CalibrationLevel == other.CalibrationLevel && CalibrationManual == other.CalibrationManual &&
-        Brightness == other.Brightness && LightingEffect == other.LightingEffect && SwapsButtons == other.SwapsButtons &&
+        Brightness == other.Brightness && LightingEffect == other.LightingEffect && Equals(LightingAnimation, other.LightingAnimation) &&
+        SwapsButtons == other.SwapsButtons &&
         ClickActions.Count == other.ClickActions.Count && !ClickActions.Except(other.ClickActions).Any() &&
         Assignments.Count == other.Assignments.Count && Assignments.All(entry =>
             other.Assignments.TryGetValue(entry.Key, out var bindings) && bindings.Count == entry.Value.Count &&
@@ -302,6 +315,14 @@ public sealed class DeviceSettings
 {
     private static readonly string[] ClickInputs = ["N", "3"];
     public static readonly string[] EditableClickActions = ["double-hit", "triple-hit", "four-combos", "right-click"];
+    private static readonly string[] StockNeonPalette = ["ff0000", "00ff00", "ffff00", "0000ff", "00ffff", "ff00ff", "ffffff"];
+    // With the animation patch, the Breathing effect plays an animation: a preset or the user's own.
+    private const string AnimationEffect = "breathing";
+    private const string PresetPrefix = "preset:";
+    public const string CustomAnimation = "custom-animation";
+
+    // The colors Neon Glare cycles through: the firmware's palette, or the profile colors with a palette patch.
+    private readonly string[] _neonPalette = StockNeonPalette;
 
     private ResolutionSettings? _resolution;
     private SettingsDraft _saved;
@@ -366,6 +387,11 @@ public sealed class DeviceSettings
         {
             draft.Brightness = Number(lighting["savedBrightness"]) ?? Number(lighting["activeBrightness"]);
             draft.LightingEffect = lighting["savedEffect"]?.GetValue<string>();
+            draft.LightingAnimation = LightingAnimation.Saved(lighting, Limits.LightingPresets);
+            if (lighting["smoothPalettePatch"]?.GetValue<bool>() == true && lighting["savedPalette"] is JsonArray { Count: 7 } palette)
+            {
+                _neonPalette = palette.Select(color => color!.GetValue<string>()).ToArray();
+            }
         }
         var assignments = CustomClicks ? custom["assignments"] as JsonObject : clicks["factory"] as JsonObject;
         foreach (var (input, action) in assignments ?? new JsonObject())
@@ -429,6 +455,115 @@ public sealed class DeviceSettings
     {
         get => _draft.LightingEffect;
         set => Update(() => _draft.LightingEffect = value);
+    }
+
+    public bool HasAnimations => _draft.LightingAnimation is not null;
+    public LightingAnimation? Animation => _draft.LightingAnimation;
+    public bool EditableAnimation => _draft.LightingAnimation is not null && _draft.LightingEffect == AnimationEffect;
+
+    // The Effect menu: with the smooth-palette patch, the animation presets and Custom Animation
+    // take the place of Breathing. A null value is a separator.
+    public List<(string Title, string? Value)> EffectChoices()
+    {
+        var choices = new List<(string, string?)>();
+        if (_draft.LightingEffect is { } current && Limits.LightingEffects.All(effect => effect.Id != current))
+        {
+            choices.Add((current, current));
+        }
+        foreach (var effect in Limits.LightingEffects.Where(effect => !HasAnimations || effect.Id != AnimationEffect))
+        {
+            choices.Add((effect.Label, effect.Id));
+        }
+        if (HasAnimations)
+        {
+            choices.Add(("", null));
+            choices.AddRange(Limits.LightingPresets.Select(preset => (preset.Label, (string?)(PresetPrefix + preset.Id))));
+            choices.Add(("", null));
+            choices.Add(("Custom Animation", CustomAnimation));
+        }
+        return choices;
+    }
+
+    public string? EffectChoice
+    {
+        get
+        {
+            if (!EditableAnimation)
+            {
+                return _draft.LightingEffect;
+            }
+            var preset = Limits.LightingPresets.FirstOrDefault(preset => preset.Animation.Shows(_draft.LightingAnimation!));
+            return preset is null ? CustomAnimation : PresetPrefix + preset.Id;
+        }
+    }
+
+    // Selects a stock effect, a preset, or Custom Animation. Returns true when the editor should open.
+    public bool ChooseEffect(string choice)
+    {
+        if (choice.StartsWith(PresetPrefix, StringComparison.Ordinal))
+        {
+            var preset = Limits.LightingPresets.FirstOrDefault(preset => PresetPrefix + preset.Id == choice);
+            if (preset is not null && _draft.LightingAnimation is { } animation)
+            {
+                // A preset replaces the half of the animation it uses and keeps the other.
+                Update(() =>
+                {
+                    animation.Use(preset.Animation);
+                    _draft.LightingEffect = AnimationEffect;
+                });
+            }
+            return false;
+        }
+        if (choice == CustomAnimation)
+        {
+            Update(() => _draft.LightingEffect = AnimationEffect);
+            return true;
+        }
+        LightingEffect = choice;
+        return false;
+    }
+
+    // Takes the edited animation and selects it.
+    public void SetAnimation(LightingAnimation animation)
+    {
+        if (HasAnimations)
+        {
+            Update(() =>
+            {
+                _draft.LightingAnimation = animation.Clone();
+                _draft.LightingEffect = AnimationEffect;
+            });
+        }
+    }
+
+    // The draft animation with a preset applied, for the sample screens.
+    public LightingAnimation? PresetAnimation(string id)
+    {
+        var animation = _draft.LightingAnimation?.Clone();
+        if (animation is not null && Limits.LightingPresets.FirstOrDefault(preset => preset.Id == id) is { } preset)
+        {
+            animation.Use(preset.Animation);
+        }
+        return animation;
+    }
+
+    // The curves the Lighting panel shows: the animation, or those of a stock effect.
+    public LightingAnimation? ShownAnimation()
+    {
+        if (EditableAnimation)
+        {
+            return _draft.LightingAnimation;
+        }
+        var yellow = Enumerable.Repeat("ffff00", 7).ToArray();
+        // Neon Glare steps through its palette and brightens and dims each color once. Without a
+        // host color, Constant Light and Breathing use ff ff 00.
+        return _draft.LightingEffect switch
+        {
+            "neon-glare" => new LightingAnimation { Wave = "triangle", Palette = _neonPalette },
+            "constant" => new LightingAnimation { Wave = LightingAnimation.Fade, Palette = yellow },
+            AnimationEffect => new LightingAnimation { Wave = "triangle", Palette = yellow },
+            _ => null,
+        };
     }
 
     public bool SwapsButtons
@@ -556,6 +691,11 @@ public sealed class DeviceSettings
             NumberEdit("calibration.set", "level", _draft.CalibrationLevel, _saved.CalibrationManual ? _saved.CalibrationLevel : null);
         }
         NumberEdit("lighting.setBrightness", "level", _draft.Brightness, _saved.Brightness);
+        // The animation selects Breathing, so a different effect chosen afterwards comes next.
+        if (_draft.LightingAnimation is { } animation && _saved.LightingAnimation is { } savedAnimation && !animation.Shows(savedAnimation))
+        {
+            commands.Add(new("lighting.setAnimation", animation.ToJson()));
+        }
         if (_draft.LightingEffect != _saved.LightingEffect && _draft.LightingEffect is { } effect)
         {
             commands.Add(new("lighting.setEffect", new() { ["effect"] = effect }));
@@ -634,6 +774,7 @@ public sealed class DeviceSettings
         if (_draft.CalibrationManual != submitted.CalibrationManual) updated.CalibrationManual = _draft.CalibrationManual;
         if (_draft.Brightness != submitted.Brightness) updated.Brightness = _draft.Brightness;
         if (_draft.LightingEffect != submitted.LightingEffect) updated.LightingEffect = _draft.LightingEffect;
+        if (!Equals(_draft.LightingAnimation, submitted.LightingAnimation)) updated.LightingAnimation = _draft.LightingAnimation?.Clone();
         if (_draft.SwapsButtons != submitted.SwapsButtons) updated.SwapsButtons = _draft.SwapsButtons;
         foreach (var (input, action) in _draft.ClickActions)
         {

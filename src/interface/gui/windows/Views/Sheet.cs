@@ -12,7 +12,7 @@ namespace OpenBlood.Views;
 // uses its own gray surface; the macOS and Linux apps confirm on the right.
 public partial class Sheet : Grid
 {
-    public Sheet(string? title, UIElement content, IEnumerable<Button> leading, IEnumerable<Button> trailing, bool centerButtons = false)
+    public Sheet(string? title, UIElement content, IEnumerable<FrameworkElement> leading, IEnumerable<Button> trailing, bool centerButtons = false, double maxWidth = 760)
     {
         Background = Resource<Brush>("SmokeBrush");
         IsTabStop = true;
@@ -37,9 +37,9 @@ public partial class Sheet : Grid
         footer.ColumnDefinitions.Add(new ColumnDefinition());
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        foreach (var button in leading)
+        foreach (var element in leading)
         {
-            left.Children.Add(button);
+            left.Children.Add(element);
         }
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         foreach (var button in trailing)
@@ -67,11 +67,13 @@ public partial class Sheet : Grid
             Background = Resource<Brush>("SheetBrush"),
             BorderBrush = Resource<Brush>("SheetBorderBrush"),
             BorderThickness = new Thickness(1),
-            MaxWidth = 760,
+            MaxWidth = maxWidth,
         };
+        // A sheet taller than the window scrolls its body and keeps the buttons in view.
+        card.RowDefinitions.Add(new RowDefinition());
         card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        card.Children.Add(body);
+        card.Children.Add(new ScrollViewer { Content = body, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        SizeChanged += (_, _) => card.MaxHeight = Math.Max(0, ActualHeight - 24);
         SetRow(footer, 1);
         card.Children.Add(footer);
         Children.Add(card);
@@ -152,11 +154,15 @@ public static class Sheets
         return sheet;
     }
 
-    // Asks before a firmware install, which resets the mouse settings.
-    public static Sheet Firmware(DeviceController controller, bool recovery, FirmwareImage? preselected = null)
+    // Asks before a firmware install, which resets the mouse settings. `animations` turns on the
+    // lighting animation patch; for the current image, the sheet installs only the patch.
+    public static Sheet Firmware(DeviceController controller, bool recovery, FirmwareImage? preselected = null, bool animations = false)
     {
         var images = controller.Screen.FirmwareImages;
-        var choices = recovery ? images : images.Where(image => !controller.IsCurrentImage(image)).ToList();
+        var addsAnimations = !recovery && preselected is not null && controller.IsCurrentImage(preselected);
+        var choices = recovery ? images
+            : addsAnimations ? [preselected!]
+            : images.Where(image => !controller.IsCurrentImage(image)).ToList();
         var picker = new ComboBox { MinWidth = 240 };
         foreach (var image in choices)
         {
@@ -196,9 +202,20 @@ public static class Sheets
         Row(1, "Firmware", picker);
         Row(2, "Image", filename);
 
-        var confirm = Sheet.Accent(recovery ? "Restore firmware" : "Switch mode");
+        // A mode switch keeps the animations by default when the mouse has them.
+        var toggle = new ToggleSwitch { Header = "Lighting animations", IsOn = animations };
+        var toggleNote = Sheet.Text("Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.",
+            "CaptionTextBlockStyle", secondary: true);
+        var animationOption = new StackPanel { Spacing = 2, Children = { toggle, toggleNote } };
+        void ShowAnimationOption() => animationOption.Visibility =
+            !recovery && !addsAnimations && picker.SelectedIndex >= 0 && choices[picker.SelectedIndex].SupportsAnimations
+                ? Visibility.Visible : Visibility.Collapsed;
+        picker.SelectionChanged += (_, _) => ShowAnimationOption();
+        ShowAnimationOption();
+
+        var confirm = Sheet.Accent(recovery ? "Restore firmware" : addsAnimations ? "Install" : "Switch mode");
         var cancel = Sheet.Plain("Cancel");
-        var sheet = new Sheet(recovery ? "Restore factory firmware?" : "Switch programming mode?", new StackPanel
+        var sheet = new Sheet(recovery ? "Restore factory firmware?" : addsAnimations ? "Install lighting animations?" : "Switch programming mode?", new StackPanel
         {
             Spacing = 16,
             Width = 460,
@@ -206,8 +223,11 @@ public static class Sheets
             {
                 Sheet.Text(recovery
                     ? "Recovery resets the mouse to factory settings. Keep it connected until it restarts."
+                    : addsAnimations
+                    ? "This installs the same firmware with lighting animations and resets the mouse settings. Keep the mouse connected until it restarts."
                     : "Switching modes installs factory firmware and resets the mouse settings. Keep the mouse connected until it restarts."),
                 details,
+                animationOption,
             },
         }, [], [cancel, confirm]);
         cancel.Click += (_, _) => sheet.Close();
@@ -216,7 +236,7 @@ public static class Sheets
             sheet.Close();
             if (picker.SelectedIndex >= 0)
             {
-                controller.InstallFirmware(choices[picker.SelectedIndex]);
+                controller.InstallFirmware(choices[picker.SelectedIndex], !recovery && (addsAnimations || toggle.IsOn));
             }
         };
         return sheet;

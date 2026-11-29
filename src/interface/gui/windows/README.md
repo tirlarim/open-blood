@@ -38,8 +38,9 @@ shows black windows in some virtual machines. See
 sample file into PNGs at the display scale and quits. The sample service
 replies in [`resources/screens`](../../../../resources/screens/a70.json)
 stand in for the service, so no mouse is needed. The images show the
-content below the title bar, with dialogs open over it. Run it in the
-desktop session, like `--snapshot`.
+content below the title bar, with dialogs open over it. A screen's
+`windowsHeight` overrides its `height`, since Windows controls are taller.
+Run it in the desktop session, like `--snapshot`.
 
 ## Structure
 
@@ -55,6 +56,9 @@ desktop session, like `--snapshot`.
 | `Views/Sheet.cs` | Sheets with the confirmation on the right, and the firmware and About sheets |
 | `Views/AssignmentSheet.cs` | Button assignment with key recording |
 | `Views/CalibrationSheet.cs` | Automatic calibration |
+| `Model/LightingAnimation.cs` | Smooth-palette animations and their channel values over time |
+| `Views/LightingEditorSheet.cs` | The lighting animation editor |
+| `Views/LightingGraph.cs` | Channel graphs, the panel's curves, and the mixed color strip, drawn with shapes |
 
 Recording a key reads the scan code, so the mouse sends the same physical
 key whatever the keyboard layout. Keys that Windows intercepts are in

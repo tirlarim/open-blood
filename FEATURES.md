@@ -204,7 +204,10 @@ toward unchecked items.
     Apply saves the animation in one button record write
     (`lighting.setAnimation`). The app installs the patch from the Lighting
     panel and keeps it when it switches programming modes.
-  - [ ] The same editor in the Linux and Windows apps.
+  - [x] **Edit the animation in the Linux and Windows apps.** The Qt and
+    WinUI apps have the same Lighting panel curves, Effect menu, editor, and
+    patch install as the macOS app. The Qt app draws the graphs with
+    `QPainter`, and the WinUI app with XAML shapes, so it needs no Win2D.
   - [ ] Measure the Breathing period in seconds so the preview runs at the
     mouse's speed.
 

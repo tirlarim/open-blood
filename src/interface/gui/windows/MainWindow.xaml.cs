@@ -106,6 +106,11 @@ public sealed partial class MainWindow : Window
             var scale = Root.XamlRoot.RasterizationScale;
             var narrow = screen["layout"]?.GetValue<string>() == "narrow";
             var (width, height) = narrow ? (760, 1150) : (DefaultWidth, 700);
+            // Windows controls are taller, so a screen can set a height of its own for Windows.
+            if ((screen["windowsHeight"] ?? screen["height"]) is JsonValue screenHeight)
+            {
+                height = screenHeight.GetValue<int>();
+            }
             AppWindow.ResizeClient(new SizeInt32((int)(width * scale), (int)((height + AppTitleBar.ActualHeight) * scale)));
             // Windows keeps a window within the screen, which can be shorter than the narrow
             // page. The page takes its size anyway, and the render draws all of it.
@@ -136,7 +141,11 @@ public sealed partial class MainWindow : Window
                 new AssignmentSheet(settings, dialog["input"]?.GetValue<string>() ?? "left", dialog["category"]?.GetValue<string>()).Show();
                 break;
             case "switch-mode" when otherImage is not null:
-                Sheets.Firmware(_controller, recovery: false, otherImage).Show();
+                Sheets.Firmware(_controller, recovery: false, otherImage, animations: true).Show();
+                break;
+            case "lighting" when _controller.Settings is { HasAnimations: true } settings:
+                var animation = dialog["preset"]?.GetValue<string>() is { } preset ? settings.PresetAnimation(preset) : settings.Animation;
+                new LightingEditorSheet(animation!, settings.Limits.LightingCurves, dialog["color"]?.GetValue<int>() ?? 0, _ => { }).Show();
                 break;
             case "calibrate":
                 new CalibrationSheet(_controller).Show();

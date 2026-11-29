@@ -15,6 +15,10 @@ public sealed partial class SettingsView : UserControl
     private const double WideLayout = 1000;
 
     private readonly DeviceController _controller;
+    private readonly LightingGraph _sparkline = new(LightingGraph.GraphKind.Sparkline) { Height = 26 };
+    private readonly LightingGraph _strip = new(LightingGraph.GraphKind.Strip) { Height = 6 };
+    // The Effect menu's values by item; null marks a separator.
+    private List<string?> _effectValues = [];
     private bool _syncing;
 
     public SettingsView(DeviceController controller)
@@ -57,11 +61,21 @@ public sealed partial class SettingsView : UserControl
         AutoCalibrateButton.Click += (_, _) => new CalibrationSheet(_controller).Show();
         EffectBox.SelectionChanged += (_, _) => Edit(settings =>
         {
-            if (EffectBox.SelectedIndex >= 0)
+            if (EffectBox.SelectedIndex >= 0 && _effectValues[EffectBox.SelectedIndex] is { } choice && settings.ChooseEffect(choice))
             {
-                settings.LightingEffect = settings.Limits.LightingEffects[EffectBox.SelectedIndex].Id;
+                EditAnimation(settings);
             }
         });
+        AnimationPreview.Children.Add(_sparkline);
+        AnimationPreview.Children.Add(_strip);
+        EditAnimationButton.Click += (_, _) => Edit(EditAnimation);
+        InstallAnimationsButton.Click += (_, _) =>
+        {
+            if (_controller.Screen.FirmwareImages.FirstOrDefault(_controller.IsCurrentImage) is { } current)
+            {
+                Sheets.Firmware(_controller, recovery: false, current, animations: true).Show();
+            }
+        };
         SwapCheck.Click += (_, _) => Edit(settings => settings.SwapsButtons = SwapCheck.IsChecked == true);
         RevertButton.Click += (_, _) => _controller.Revert();
         ApplyButton.Click += (_, _) => _controller.Apply();
@@ -147,7 +161,7 @@ public sealed partial class SettingsView : UserControl
                 IsChecked = _controller.IsCurrentImage(image),
                 IsEnabled = !_controller.IsCurrentImage(image),
             };
-            item.Click += (_, _) => Sheets.Firmware(_controller, recovery: false, image).Show();
+            item.Click += (_, _) => Sheets.Firmware(_controller, recovery: false, image, animations: _controller.Settings?.HasAnimations == true).Show();
             ModeMenu.Items.Add(item);
         }
         RefreshItem.IsEnabled = _controller.CanRefresh;
@@ -339,18 +353,44 @@ public sealed partial class SettingsView : UserControl
 
     private void UpdateLighting(DeviceSettings settings)
     {
-        var effects = settings.Limits.LightingEffects;
-        if (EffectBox.Items.Count != effects.Length)
+        var choices = settings.EffectChoices();
+        if (!choices.Select(choice => choice.Value).SequenceEqual(_effectValues))
         {
             EffectBox.Items.Clear();
-            foreach (var effect in effects)
+            foreach (var (title, value) in choices)
             {
-                EffectBox.Items.Add(effect.Label);
+                EffectBox.Items.Add(value is null
+                    ? new ComboBoxItem { IsEnabled = false, Height = 9, MinHeight = 9, Padding = new Thickness(0), Content = new Microsoft.UI.Xaml.Shapes.Rectangle { Height = 1, Width = 400, Fill = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"] } }
+                    : new ComboBoxItem { Content = title });
             }
+            _effectValues = choices.Select(choice => choice.Value).ToList();
         }
-        EffectBox.SelectedIndex = Array.FindIndex(effects, effect => effect.Id == settings.LightingEffect);
+        EffectBox.SelectedIndex = settings.EffectChoice is { } effect ? _effectValues.IndexOf(effect) : -1;
+
+        var shown = settings.ShownAnimation();
+        var hasCurves = shown is not null ? Visibility.Visible : Visibility.Collapsed;
+        AnimationLabel.Visibility = hasCurves;
+        AnimationPreview.Visibility = hasCurves;
+        _sparkline.Animation = shown;
+        _strip.Animation = shown;
+        EditAnimationButton.Visibility = settings.EditableAnimation ? Visibility.Visible : Visibility.Collapsed;
+        EditAnimationButton.IsEnabled = settings.EditableButtons;
+        var current = _controller.Screen.FirmwareImages.FirstOrDefault(_controller.IsCurrentImage);
+        var offersAnimations = !settings.HasAnimations && current?.SupportsAnimations == true ? Visibility.Visible : Visibility.Collapsed;
+        InstallLabel.Visibility = offersAnimations;
+        InstallNote.Visibility = offersAnimations;
+        InstallAnimationsButton.Visibility = offersAnimations;
+        InstallAnimationsButton.IsEnabled = !_controller.Busy;
         SetSlider(BrightnessSlider, settings.Limits.BrightnessLevels, settings.Brightness);
         BrightnessValue.Text = settings.Brightness?.ToString(CultureInfo.CurrentCulture) ?? "—";
+    }
+
+    private void EditAnimation(DeviceSettings settings)
+    {
+        if (settings.Animation is { } animation)
+        {
+            new LightingEditorSheet(animation, settings.Limits.LightingCurves, 0, edited => _controller.Settings?.SetAnimation(edited)).Show();
+        }
     }
 
     // 1 always sends a single click. N and 3 send the click series chosen here.

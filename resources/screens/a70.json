@@ -1022,7 +1022,8 @@
         "kind": "lighting",
         "color": 2
       },
-      "height": 760
+      "height": 760,
+      "windowsHeight": 820
     },
     {
       "id": "lighting-channels",
@@ -1054,7 +1055,8 @@
         "kind": "lighting",
         "preset": "rainbow-channels"
       },
-      "height": 720
+      "height": 720,
+      "windowsHeight": 820
     },
     {
       "id": "assign-button",

@@ -27,8 +27,11 @@ public enum Operation
     Calibrate,
 }
 
-public sealed record FirmwareImage(string ModelId, string ModelName, string Mode, string Filename, int Version)
+public sealed record FirmwareImage(string ModelId, string ModelName, string Mode, string Filename, int Version, string[] Patches)
 {
+    public const string AnimationPatch = "smooth-palette";
+    // Whether the lighting animation patch fits this image.
+    public bool SupportsAnimations => Patches.Contains(AnimationPatch);
     public string DisplayVersion => $"V{Version:X3}";
     public string Title => $"{DisplayVersion} · {DeviceController.ModeTitle(Mode)}";
 }
@@ -297,7 +300,8 @@ public sealed class DeviceController
         Settings?.Revert();
     }
 
-    public async void InstallFirmware(FirmwareImage image)
+    // With `animations`, the image gets the lighting animation patch when it fits.
+    public async void InstallFirmware(FirmwareImage image, bool animations = false)
     {
         if (Busy)
         {
@@ -315,13 +319,18 @@ public sealed class DeviceController
                 {
                     throw Disconnected();
                 }
-                ServiceClient.Request(recover ? "firmware.recover" : "firmware.switch", new()
+                var parameters = new JsonObject
                 {
                     ["modelId"] = image.ModelId,
                     ["mode"] = image.Mode,
                     ["version"] = image.Version,
                     ["connectionId"] = id,
-                });
+                };
+                if (animations && image.SupportsAnimations)
+                {
+                    parameters["patch"] = FirmwareImage.AnimationPatch;
+                }
+                ServiceClient.Request(recover ? "firmware.recover" : "firmware.switch", parameters);
             }
             catch (ServiceFailure failure)
             {
@@ -475,7 +484,8 @@ public sealed class DeviceController
             if (value is JsonObject image && image["modelId"]?.GetValue<string>() == modelId)
             {
                 images.Add(new(modelId, image["modelName"]!.GetValue<string>(), image["mode"]!.GetValue<string>(),
-                    image["filename"]!.GetValue<string>(), image["version"]!.GetValue<int>()));
+                    image["filename"]!.GetValue<string>(), image["version"]!.GetValue<int>(),
+                    (image["patches"] as JsonArray)?.Select(patch => patch!.GetValue<string>()).ToArray() ?? []));
             }
         }
         return images.OrderBy(image => image.Mode == "key" ? 0 : 1).ThenByDescending(image => image.Version).ToList();
