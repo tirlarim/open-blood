@@ -185,22 +185,44 @@ lighting.
 HID command `07 18` (handler `12e3`) copies report bytes 8–11 into
 `0x46`–`0x49` without writing flash. `07 17` reloads the entry from flash.
 
-The effect dispatcher at `1842` uses `0x46 & 3`. Every branch drives only
-P4.7 and P5.6, and it always drives them together. Each branch compares
-counter `0x25` with a level in `0x26` taken from brightness `0xb4`
-(`00`, `40`, `80`, or `ff`). Breathing and Neon Glare step that counter
-over time. Neon Glare also walks a 7-color ROM palette at `0x1937` with
-the same colors as the profile table (`18d4`). That routine stores the
-color in `0x3f`–`0x41`, which code at `09d5` places in an endpoint 3 input
-report. No firmware path writes these color bytes to an LED pin.
+The LED colour comes from three hardware PWM timers: TC0 on P4.1 drives
+red, TC1 on P4.6 drives green, and TC2 on P0.3 drives blue. The board has
+four LED pads marked R, G, B, and −. The main loop runs `18a5`, `18d4`, and
+`18ed` with `RBANK = 1`, and `1912` then writes `256 − value` from bank-1
+RAM `0x13f`–`0x141` into `TC0D`, `TC1D`, and `TC2D`. For a value of 0 it
+disables that channel's PWM output and drives the pin high, which leaves
+the channel dark. Every LED on these lines shows the same colour, because
+the firmware has no per-LED addressing.
 
-A test on macOS confirmed this. Sending `07 18` with effect `02` stopped the
-color animation, and every body LED kept its own color. Color bytes
-`ff 60 00`, `00 00 ff`, and `00 00 00` left the lighting unchanged.
-`07 17` restored Neon Glare. The A70's LEDs pick their colors themselves,
-probably as self-cycling RGB LEDs, and the MCU only switches and dims them.
-The host can therefore change the effect, brightness, and timing, but not
-the color.
+Routine `18ed` takes the colour from one of three sources:
+
+| Condition | Colour |
+| --- | --- |
+| Neon Glare (effect `01`) | 7-colour ROM palette at `0x1937`, stepped by `18d4` |
+| Bank-0 flag `0x3f.7` set | Bytes `0x47`–`0x49`, the colour from the profile entry or from `07 18` |
+| Otherwise | Fixed `ff ff 00` |
+
+Command `07 04` in normal mode (dispatch entry `1374`, unrelated to the
+bootloader's `07 04`) sets the flag from report byte 9: bit 1 sets
+`0x3f.7` and bit 0 clears it. Bits 2 and 3 of byte 8 set and clear
+`0x40.7`, whose purpose is not established. The flag lives only in RAM, so
+reconnecting the mouse restores the default.
+
+The effect dispatcher at `1842` uses `0x46 & 3` and drives P4.7 with
+software PWM. Each branch compares counter `0x25` with a level in `0x26`
+taken from brightness `0xb4` (`00`, `40`, `80`, or `ff`). Breathing and
+Neon Glare step that counter over time. The dispatcher also writes P5.6,
+but `P5M` configures that pin as an input with a pull-up. Routine `1a7a`
+reads it as a button.
+
+Tests on macOS confirmed the colour path. Without `07 04`, sending `07 18`
+with effect `02` stopped the animation, and colour bytes `ff 60 00`,
+`00 00 ff`, and `00 00 00` left the lighting unchanged. `07 17` restored
+Neon Glare. After `07 04 00 00 00 00 00 00 00 02`, sending
+`07 18 00 00 00 00 00 00 02 ff 00 00` turned the front-left and rear body
+lighting red. The front-right spot turned violet, so that LED may be wired
+or diffused differently. The host can set any static colour this way and can
+animate colours by sending `07 18` repeatedly.
 
 ## DPI on firmware `0x13`
 

@@ -164,6 +164,10 @@ toward unchecked items.
   immediate changes between Lights Off and Neon Glare System. Lights Off
   leaves the wheel lighting on at nonzero brightness. Verified that writing
   preserves button assignments and macros.
+- [ ] **Set a custom lighting colour.** `07 04` with byte 9 = `02` makes the
+  firmware take the RGB from `07 18`. A macOS test turned the body lighting
+  red. Add a command, decide how to keep the colour across reconnects, and
+  look into host-driven colour animation.
 
 ## Buttons, profiles, and macros
 
