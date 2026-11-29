@@ -157,6 +157,8 @@ inline constexpr u16 kButtonPointerMask = 0x3fff;
 inline constexpr u16 kButtonSequenceFlag = 0xc000;
 inline constexpr u16 kButtonNoAction = 0x262e;
 inline constexpr u16 kButtonSequenceEnd = 0x262f;
+// Lets the movement words of a sequence run without the firmware's movement lock, until 262d or 262f.
+inline constexpr u16 kSequenceMovementAllowed = 0x260c;
 inline constexpr u16 kWheelKeyDelay = 0x2810;
 inline constexpr u16 kMousePress = 0x2500;
 inline constexpr u16 kMouseRelease = 0x2400;

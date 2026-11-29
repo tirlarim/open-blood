@@ -203,9 +203,16 @@ constexpr std::array kTripleClickWords{
     kRepeatedClickDelay,
     static_cast<u16>(kMouseRelease | 1),
     kButtonSequenceEnd};
-constexpr std::array<u16, 17> kTripleFireWords{
+// WorkShop's Triple Fire pulls the pointer down between the shots. Without 260c the firmware
+// skips every later movement and key press after the first pull until it restarts.
+constexpr std::array<u16, 17> kWorkShopTripleFireWords{
     0x2501, 0x2814, 0x2401, 0x2850, 0x408f, 0x2802, 0x2501, 0x2814, 0x2401,
     0x2850, 0x7f8f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, kButtonSequenceEnd};
+constexpr auto kTripleFireWords = [] {
+  std::array<u16, kWorkShopTripleFireWords.size() + 1> words{kSequenceMovementAllowed};
+  std::ranges::copy(kWorkShopTripleFireWords, words.begin() + 1);
+  return words;
+}();
 constexpr std::array<u16, 8> kAllMinimumWords{0x2308, 0x280a, 0x2110, 0x2896, 0x2010, 0x280a, 0x2208, kButtonSequenceEnd};
 
 struct PressSequence {
@@ -218,6 +225,8 @@ constexpr std::array kPressSequences{
     PressSequence{OfficeAction::tripleClick, kTripleClickWords},
     PressSequence{OfficeAction::tripleFire, kTripleFireWords},
     PressSequence{OfficeAction::allMinimum, kAllMinimumWords},
+    // Read only: writing an action uses its first entry.
+    PressSequence{OfficeAction::tripleFire, kWorkShopTripleFireWords},
 };
 
 constexpr u16 kRightPress = kMousePress | 2;

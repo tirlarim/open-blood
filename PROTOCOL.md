@@ -912,7 +912,7 @@ release entry means that release has no separate action.
 | Office keyboard shortcuts | Press sequence `2301 21xx 262f`. Release sequence `20xx 2201 262f`. The modifier is left Control. See the usage table below. |
 | Delete | Keyboard press `214c`, release `204c`. |
 | Double Click and Triple Click | Two or three left-button press/release pairs (`2501` and `2401`) in a press sequence, with `2840` between events. |
-| Triple Fire | Press sequence `2501 2814 2401 2850 408f 2802 2501 2814 2401 2850 7f8f 2802 2501 2814 2401 2850 262f`, then `262e` on release. Contains three left-click pairs, delays, and two movement words. |
+| Triple Fire | Press sequence `2501 2814 2401 2850 408f 2802 2501 2814 2401 2850 7f8f 2802 2501 2814 2401 2850 262f`, then `262e` on release. Contains three left-click pairs, delays, and two movement words. OpenBlood adds `260c` in front, see [Movement lock in sequences](#movement-lock-in-sequences). |
 | Open Web | A press sequence beginning with the GUI modifier and R, followed by keyboard usages for `https://hub.bloody.com` and Enter. It uses keypad slash and decimal for the URL separators. WorkShop did not prompt for a URL. The observed effect in Windows was the Run shortcut. |
 | All Minimum | Press sequence `2308 280a 2110 2896 2010 280a 2208 262f`, then `262e` on release. Sends the left GUI modifier and M, the Windows Minimize All shortcut. |
 | Screen Capture, Mouse Gestures, Open a file, Paste Text, Minimum, Maximum | Each saved `262e 262e` in its tested button entries. The on-device table alone cannot distinguish them from No Setting. |
@@ -1314,9 +1314,16 @@ or `3` also rewrites a WorkShop preset on the other selector.
 presets that lock keyboard assignments. The swap change leaves the
 sequences as they are, so its edits still reproduce the WorkShop uploads.
 WorkShop's fourth reference, which no click mode selector uses, keeps its
-four combos. Triple Fire in the Office menu still moves the pointer and
-still sets the lock. After the fix, Back on the A70 sent Tab after a double
+four combos. After the fix, Back on the A70 sent Tab after a double
 hit, a triple hit, and 33 rapid clicks with a held press in mode `3`.
+
+Triple Fire moves the pointer by X +1 and Y +15 after the first shot and by
+X −1 and Y +15 after the second, so it pulls the pointer down between shots.
+With WorkShop's sequence, the first Triple Fire after a restart applied only
+the first pull, and later ones applied none. OpenBlood writes Triple Fire
+with `260c` before WorkShop's sequence and reads both forms. On 2026-11-29
+on the A70, each of two Triple Fires sent both pulls, and Back sent Tab
+before, between, and after them.
 
 ### Rebuilding the button record
 

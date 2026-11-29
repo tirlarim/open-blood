@@ -460,8 +460,10 @@ app controls how it handles that shortcut. The command protects the
 reserved profile switch and the first profile's left click. Use
 `button-set --help` for supported inputs and actions.
 `--office all-minimum` reproduces WorkShop's GUI+M sequence. On macOS
-this is Command+M. `--office triple-fire` reproduces WorkShop's timed
-left-click and pointer movement sequence.
+this is Command+M. `--office triple-fire` writes WorkShop's timed
+left-click and pointer movement sequence with `260c` in front. Without that
+word, the mouse applies only the first pull and then ignores keyboard
+assignments until it restarts.
 Multi-Media bindings emit standard HID usages. The host controls their
 effects, including sleep and power-down requests.
 

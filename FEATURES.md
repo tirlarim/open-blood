@@ -271,6 +271,9 @@ toward unchecked items.
       Saving a preset rewrites WorkShop presets on `N` and `3`, and
       `bloody click-programming` marks them. Verified on the A70: Back on
       Tab kept working after double and triple hits and rapid clicks.
+    - [x] Write Triple Fire with `260c` before WorkShop's sequence, so both
+      pointer pulls run and keyboard assignments keep working. Verified on
+      the A70 with two Triple Fires and Back on Tab.
 - [ ] **Other Left Click Programming settings.** Verify inherited
   assignments and wheel LED controls.
   - [x] Read the record addresses for each programming mode from the

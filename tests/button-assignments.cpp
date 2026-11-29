@@ -497,7 +497,17 @@ TEST(ButtonAssignments, ReadsAndWritesCapturedOfficePressSequences) {
       EXPECT_EQ(littleEndianWord(written, (offset + index) * kFlashWordSize), expected[index]);
     }
   };
-  checkWrite("triple-fire", tripleFireWords);
+  // OpenBlood prefixes WorkShop's Triple Fire with 260c and reads both forms.
+  std::array<u16, tripleFireWords.size() + 1> unlockedTripleFireWords{0x260c};
+  std::ranges::copy(tripleFireWords, unlockedTripleFireWords.begin() + 1);
+  checkWrite("triple-fire", unlockedTripleFireWords);
+  constexpr usize unlockedTripleFire = allMinimum + allMinimumWords.size();
+  for (usize index = 0; index < unlockedTripleFireWords.size(); ++index) {
+    setWord(unlockedTripleFire + index, unlockedTripleFireWords[index]);
+  }
+  setWord(middlePress, 0xc000 | unlockedTripleFire);
+  EXPECT_EQ(describeMiddle(), "Triple Fire");
+  setWord(middlePress, 0xc000 | allMinimum);
   checkWrite("all-minimum", allMinimumWords);
 
   setWord(allMinimum + 2, 0x2111);
