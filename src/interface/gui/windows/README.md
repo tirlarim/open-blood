@@ -60,8 +60,9 @@ Run it in the desktop session, like `--snapshot`.
 | `Views/LightingGraph.cs` | Channel graphs, the panel's curves, and the mixed color strip, drawn with shapes |
 
 Recording a key reads the scan code, so the mouse sends the same physical
-key whatever the keyboard layout. Keys that Windows intercepts are in
-**Special keys**.
+key whatever the keyboard layout. Ctrl, Alt, Shift, and Windows held with
+the key are recorded with it, and the **Modifiers** toggles add or remove
+them afterwards. Keys that Windows intercepts are in **Special keys**.
 
 The button profiles that WorkShop calls M1–M7 are **Profile 1–7** in all
 OpenBlood apps. The firmware's profile cycle is **Next profile**.

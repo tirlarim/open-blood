@@ -617,6 +617,11 @@ public sealed class DeviceSettings
         {
             return ButtonAssignment.Keyboard(usage);
         }
+        if (binding["keyboardShortcut"] is JsonObject shortcut && Number(shortcut["usage"]) is { } shortcutUsage)
+        {
+            var names = (shortcut["modifiers"] as JsonArray ?? []).OfType<JsonValue>().Select(name => name.GetValue<string>());
+            return ButtonAssignment.Keyboard(shortcutUsage, KeyCodes.Modifiers(names));
+        }
         if (ButtonCatalog.SensitivityCommand(binding["cpiAction"]?.GetValue<string>()) is { } command)
         {
             return ButtonAssignment.FromCommand(command);

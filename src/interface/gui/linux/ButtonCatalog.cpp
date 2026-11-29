@@ -76,6 +76,16 @@ const ButtonCommand& cycleButtonPresets() {
   return command;
 }
 
+constexpr int kAllModifiers = 0x0F;
+
+// Modifier names and titles in the order labels show them, as in Ctrl+Alt+Shift+Super+U.
+constexpr std::array<std::pair<QStringView, QStringView>, 4> kModifierTitles{{
+    {u"ctrl", u"Ctrl"},
+    {u"alt", u"Alt"},
+    {u"shift", u"Shift"},
+    {u"gui", u"Super"},
+}};
+
 const QStringList kAllCategories{u"keyboard"_s, u"mouse"_s,  u"sensitivity"_s, u"shortcuts"_s,
                                  u"media"_s,    u"sniper"_s, u"none"_s};
 
@@ -117,10 +127,11 @@ constexpr std::array kKeys{
 
 }  // namespace
 
-ButtonAssignment ButtonAssignment::keyboard(const int usage) {
+ButtonAssignment ButtonAssignment::keyboard(const int usage, const int modifiers) {
   ButtonAssignment assignment;
   assignment.kind_ = Kind::keyboard;
   assignment.usage_ = usage;
+  assignment.modifiers_ = modifiers & kAllModifiers;
   return assignment;
 }
 
@@ -153,7 +164,8 @@ std::optional<ButtonAssignment> ButtonAssignment::fromVariant(const QVariantMap&
   const auto kind = value.value(u"kind"_s).toString();
   if (kind == u"keyboard") {
     const int usage = value.value(u"usage"_s).toInt();
-    return usage > 0 && usage <= 0xFF ? std::optional(keyboard(usage)) : std::nullopt;
+    const int modifiers = keyboardModifiers(value.value(u"modifiers"_s).toStringList());
+    return usage > 0 && usage <= 0xFF ? std::optional(keyboard(usage, modifiers)) : std::nullopt;
   }
   if (kind == u"none") {
     return unassigned();
@@ -181,7 +193,10 @@ std::optional<ButtonAssignment> ButtonAssignment::fromVariant(const QVariantMap&
 QVariantMap ButtonAssignment::toVariant() const {
   switch (kind_) {
     case Kind::keyboard:
-      return {{u"kind"_s, u"keyboard"_s}, {u"usage"_s, usage_}, {u"category"_s, category()}};
+      return {{u"kind"_s, u"keyboard"_s},
+              {u"usage"_s, usage_},
+              {u"modifiers"_s, keyboardModifierList(modifiers_)},
+              {u"category"_s, category()}};
     case Kind::command:
       return {{u"kind"_s, u"command"_s}, {u"category"_s, command_.category}, {u"id"_s, command_.id}};
     case Kind::presetCycle:
@@ -211,8 +226,16 @@ QString ButtonAssignment::category() const {
 
 QString ButtonAssignment::label() const {
   switch (kind_) {
-    case Kind::keyboard:
-      return keyLabel(usage_);
+    case Kind::keyboard: {
+      QStringList parts;
+      for (const auto& [name, title] : kModifierTitles) {
+        if ((modifiers_ & keyboardModifiers(QStringList{name.toString()})) != 0) {
+          parts.append(title.toString());
+        }
+      }
+      parts.append(keyLabel(usage_));
+      return parts.join(u'+');
+    }
     case Kind::command:
       return command_.label;
     case Kind::presetCycle:
@@ -229,8 +252,18 @@ std::optional<QJsonObject> ButtonAssignment::wireAction() const {
   switch (kind_) {
     case Kind::unassigned:
       return QJsonObject{{u"kind"_s, u"none"_s}};
-    case Kind::keyboard:
-      return QJsonObject{{u"kind"_s, u"keyboard"_s}, {u"usage"_s, usage_}};
+    case Kind::keyboard: {
+      if (modifiers_ == 0) {
+        return QJsonObject{{u"kind"_s, u"keyboard"_s}, {u"usage"_s, usage_}};
+      }
+      // A modifier key is assigned alone; the firmware has no combination of modifiers only.
+      if (isModifierUsage(usage_)) {
+        return std::nullopt;
+      }
+      return QJsonObject{{u"kind"_s, u"keyboard"_s},
+                         {u"usage"_s, usage_},
+                         {u"modifiers"_s, QJsonArray::fromStringList(keyboardModifierList(modifiers_))}};
+    }
     case Kind::command: {
       const auto& category = command_.category;
       if (category == u"mouse" && command_.id.startsWith(u"scroll-")) {
@@ -381,6 +414,57 @@ int usageForEvdevKey(const int code) {
 }
 
 bool isModifierUsage(const int usage) { return usage >= 0xE0 && usage <= 0xE7; }
+
+const QStringList& keyboardModifierNames() {
+  static const QStringList names{u"ctrl"_s, u"shift"_s, u"alt"_s, u"gui"_s};
+  return names;
+}
+
+int keyboardModifiers(const QStringList& names) {
+  int modifiers = 0;
+  for (qsizetype bit = 0; bit < keyboardModifierNames().size(); ++bit) {
+    if (names.contains(keyboardModifierNames().at(bit))) {
+      modifiers |= 1 << bit;
+    }
+  }
+  return modifiers;
+}
+
+QStringList keyboardModifierList(const int modifiers) {
+  QStringList names;
+  for (qsizetype bit = 0; bit < keyboardModifierNames().size(); ++bit) {
+    if ((modifiers & (1 << bit)) != 0) {
+      names.append(keyboardModifierNames().at(bit));
+    }
+  }
+  return names;
+}
+
+int keyboardModifiers(const Qt::KeyboardModifiers modifiers) {
+  QStringList names;
+  if (modifiers.testFlag(Qt::ControlModifier)) {
+    names.append(u"ctrl"_s);
+  }
+  if (modifiers.testFlag(Qt::ShiftModifier)) {
+    names.append(u"shift"_s);
+  }
+  if (modifiers.testFlag(Qt::AltModifier)) {
+    names.append(u"alt"_s);
+  }
+  // Qt reports Super as Meta on Linux.
+  if (modifiers.testFlag(Qt::MetaModifier)) {
+    names.append(u"gui"_s);
+  }
+  return keyboardModifiers(names);
+}
+
+QVariantList keyboardModifierChoices() {
+  QVariantList choices;
+  for (const auto& [name, title] : kModifierTitles) {
+    choices.append(QVariantMap{{u"name"_s, name.toString()}, {u"title"_s, title.toString()}});
+  }
+  return choices;
+}
 
 QVariantList specialKeys() {
   QVariantList keys;

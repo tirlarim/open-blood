@@ -52,6 +52,26 @@ public static class KeyCodes
 
     public static bool IsModifier(int usage) => usage is >= 0xE0 and <= 0xE7;
 
+    // The service protocol's modifier names in bit order. HID orders the left and right modifier
+    // keys the same way, so a modifier key's bit follows from its usage.
+    public static readonly string[] ModifierNames = ["ctrl", "shift", "alt", "gui"];
+
+    // The modifier toggles in the order labels show them, as in Ctrl+Alt+Shift+Win+U.
+    public static readonly (int Bit, string Title)[] ModifierChoices = [(1, "Ctrl"), (4, "Alt"), (2, "Shift"), (8, "Win")];
+
+    public const int AllModifiers = 0x0F;
+
+    public static int ModifierBit(int usage) => IsModifier(usage) ? 1 << ((usage - 0xE0) % 4) : 0;
+
+    public static int Modifiers(IEnumerable<string> names) =>
+        names.Select(name => Array.IndexOf(ModifierNames, name)).Where(bit => bit >= 0).Aggregate(0, (bits, bit) => bits | (1 << bit));
+
+    public static string[] ModifierList(int modifiers) =>
+        ModifierNames.Where((_, bit) => (modifiers & (1 << bit)) != 0).ToArray();
+
+    public static string ShortcutLabel(int usage, int modifiers) =>
+        string.Join("+", ModifierChoices.Where(choice => (modifiers & choice.Bit) != 0).Select(choice => choice.Title).Append(Label(usage)));
+
     // Keys that Windows usually handles before the app sees them.
     public static readonly int[] SpecialKeys = [0x46, 0x47, 0x48, 0x49, 0x65, 0xE3, 0xE7];
 }

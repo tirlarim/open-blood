@@ -282,8 +282,8 @@ toward unchecked items.
       directly.
 - [x] **Custom keyboard shortcuts in Full Key Programming.** WorkShop
   **Keyboard…** can assign one key with any combination of Windows, Ctrl,
-  Alt, and Shift. The CLI and the macOS app assign them; the Linux and
-  Windows apps assign one key without modifiers.
+  Alt, and Shift. The CLI and the macOS, Linux, and Windows apps assign
+  them.
   - [x] **Read.** Decoded WorkShop's Ctrl+Shift+U, Win+Ctrl+Alt+Shift+Keypad 5,
     and wheel Alt+A from the saved button table.
   - [x] **Write.** The CLI wrote the same format for side buttons and the

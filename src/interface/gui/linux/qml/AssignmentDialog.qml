@@ -52,9 +52,19 @@ SheetDialog {
         dialog.heldModifier = 0
     }
 
-    function record(usage) {
-        dialog.pending = Catalog.keyboardAssignment(usage)
+    function record(usage, modifiers) {
+        dialog.pending = Catalog.keyboardAssignment(usage, modifiers ?? [])
         stopRecording()
+    }
+
+    // The toggles change the modifiers of the recorded key. A modifier key is assigned alone.
+    readonly property bool modifiersEditable: !recording && pending.kind === "keyboard" && !Catalog.isModifier(pending.usage)
+
+    function toggleModifier(name, enabled) {
+        const modifiers = (dialog.pending.modifiers ?? []).filter(modifier => modifier !== name)
+        if (enabled)
+            modifiers.push(name)
+        dialog.pending = Catalog.keyboardAssignment(dialog.pending.usage, modifiers)
     }
 
     readonly property var defaultAssignment: Catalog.defaultAssignment(input)
@@ -123,7 +133,7 @@ SheetDialog {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                // Keyboard: records one key.
+                // Keyboard: records a key with the modifiers held.
                 ColumnLayout {
                     visible: dialog.category === "keyboard"
                     anchors { fill: parent; margins: 15 }
@@ -138,7 +148,7 @@ SheetDialog {
                         border.color: dialog.recording ? Theme.accent : Theme.border
                         activeFocusOnTab: true
                         Accessible.role: Accessible.Button
-                        Accessible.name: dialog.recording ? "Press a key" : "Record a key"
+                        Accessible.name: dialog.recording ? "Press a key or shortcut" : "Record a key or shortcut"
                         Accessible.description: dialog.pending.kind === "keyboard" ? Catalog.label(dialog.pending) : ""
 
                         RowLayout {
@@ -147,8 +157,8 @@ SheetDialog {
                             Icon { name: "keyboard"; color: Theme.accent; implicitWidth: 18; implicitHeight: 18 }
                             Text {
                                 Layout.fillWidth: true
-                                text: dialog.recording ? "Press a key…"
-                                    : dialog.pending.kind === "keyboard" ? Catalog.label(dialog.pending) : "Record a key"
+                                text: dialog.recording ? "Press a key or shortcut…"
+                                    : dialog.pending.kind === "keyboard" ? Catalog.label(dialog.pending) : "Record a key or shortcut"
                                 color: Theme.text
                                 elide: Text.ElideRight
                                 font { pixelSize: 16; weight: Font.DemiBold }
@@ -181,15 +191,11 @@ SheetDialog {
                                 return
                             }
                             dialog.heldModifier = -1
-                            if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) {
-                                dialog.feedback = "This app assigns one key without modifiers. Release them and press the key alone."
-                                return
-                            }
                             if (usage === 0) {
                                 dialog.feedback = "The mouse cannot send this key. Try another key or choose Special keys."
                                 return
                             }
-                            dialog.record(usage)
+                            dialog.record(usage, Catalog.eventModifiers(event.modifiers))
                         }
                         Keys.onReleased: event => {
                             if (!dialog.recording)
@@ -209,9 +215,51 @@ SheetDialog {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: dialog.feedback !== "" ? dialog.feedback
-                            : "This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands."
+                            : "Record a key with its modifiers, or adjust them below."
                         color: dialog.feedback !== "" ? Theme.accent : Theme.secondaryText
                         font.pixelSize: 12
+                    }
+                    ColumnLayout {
+                        spacing: 5
+                        Text { text: "Modifiers"; color: Theme.secondaryText; font.pixelSize: 12 }
+                        Row {
+                            spacing: 5
+                            Repeater {
+                                model: Catalog.modifierChoices()
+                                delegate: AbstractButton {
+                                    id: modifierToggle
+                                    required property var modelData
+                                    // Not checkable: a click would replace this binding with its own state.
+                                    readonly property bool on: dialog.pending.kind === "keyboard"
+                                                               && (dialog.pending.modifiers ?? []).includes(modelData.name)
+                                    width: modifierLabel.implicitWidth + 22
+                                    height: 26
+                                    enabled: dialog.modifiersEditable
+                                    opacity: enabled ? 1 : 0.45
+                                    hoverEnabled: true
+                                    focusPolicy: Qt.StrongFocus
+                                    Accessible.role: Accessible.CheckBox
+                                    Accessible.name: modelData.title
+                                    Accessible.checkable: true
+                                    Accessible.checked: on
+                                    onClicked: dialog.toggleModifier(modelData.name, !on)
+                                    contentItem: Text {
+                                        id: modifierLabel
+                                        text: modifierToggle.modelData.title
+                                        color: modifierToggle.on ? Theme.accent : Theme.text
+                                        font { pixelSize: 12; weight: Font.DemiBold }
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
+                                    }
+                                    background: Rectangle {
+                                        radius: 6
+                                        color: modifierToggle.on ? Theme.accentTint
+                                             : modifierToggle.hovered ? "#46464a" : Theme.button
+                                        border.color: modifierToggle.on || modifierToggle.visualFocus ? Theme.accent : "transparent"
+                                    }
+                                }
+                            }
+                        }
                     }
                     DropDown {
                         text: "Special keys"
@@ -219,7 +267,9 @@ SheetDialog {
                         implicitWidth: 130
                         enabled: !dialog.recording
                         choices: Catalog.specialKeys().map(key => ({ title: key.title, value: key.usage }))
-                        onChosen: value => dialog.pending = Catalog.keyboardAssignment(value)
+                        // A special key keeps the chosen modifiers unless it is a modifier itself.
+                        onChosen: value => dialog.pending = Catalog.keyboardAssignment(value,
+                            dialog.pending.kind === "keyboard" && !Catalog.isModifier(value) ? dialog.pending.modifiers ?? [] : [])
                     }
                     Item { Layout.fillHeight: true }
                 }

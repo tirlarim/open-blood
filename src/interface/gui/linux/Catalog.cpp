@@ -59,7 +59,9 @@ QVariantList Catalog::commands(const QString& input, const QString& category, co
 
 QVariantMap Catalog::defaultAssignment(const QString& input) { return ob::gui::defaultAssignment(input).toVariant(); }
 
-QVariantMap Catalog::keyboardAssignment(const int usage) { return ButtonAssignment::keyboard(usage).toVariant(); }
+QVariantMap Catalog::keyboardAssignment(const int usage, const QStringList& modifiers) {
+  return ButtonAssignment::keyboard(usage, keyboardModifiers(modifiers)).toVariant();
+}
 
 QVariantMap Catalog::noAction() { return ButtonAssignment::unassigned().toVariant(); }
 
@@ -82,6 +84,12 @@ bool Catalog::writable(const QVariantMap& assignment) {
 int Catalog::usageForScanCode(const int scanCode) { return usageForEvdevKey(scanCode - 8); }
 
 bool Catalog::isModifier(const int usage) { return isModifierUsage(usage); }
+
+QStringList Catalog::eventModifiers(const int modifiers) {
+  return keyboardModifierList(keyboardModifiers(Qt::KeyboardModifiers::fromInt(modifiers)));
+}
+
+QVariantList Catalog::modifierChoices() { return keyboardModifierChoices(); }
 
 QVariantList Catalog::specialKeys() { return ob::gui::specialKeys(); }
 

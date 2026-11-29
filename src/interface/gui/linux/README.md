@@ -61,11 +61,11 @@ the menu at the top right. Closing the window during a write waits for it
 to finish.
 
 To assign a key, open a button, choose **Keyboard**, click the field, and
-press the key. The app assigns one key without modifiers; press a
-modifier alone to assign it. The `bloody` command line assigns keys with
-modifiers. Keys that the desktop intercepts, such as
-Print Screen or Super, are in **Special keys**. Key names follow the US
-layout.
+press the key with any of Ctrl, Alt, Shift, and Super held, or press a
+modifier alone to assign it. The **Modifiers** toggles add or remove them
+afterwards, for combinations that the desktop would handle itself. Keys
+that the desktop intercepts, such as Print Screen or Super, are in
+**Special keys**. Key names follow the US layout.
 
 **Calibration** chooses between **Sensor default** and **Manual**. The
 sensor default (WorkShop's Preset mode) is the sensor's built-in

@@ -565,6 +565,10 @@ ButtonAssignment DeviceSettings::action(const QString& input, const int preset) 
   if (const auto usage = binding[u"keyboardUsage"]; usage.isDouble()) {
     return ButtonAssignment::keyboard(usage.toInt());
   }
+  if (const auto shortcut = binding[u"keyboardShortcut"]; shortcut.isObject()) {
+    return ButtonAssignment::keyboard(shortcut[u"usage"].toInt(),
+                                      keyboardModifiers(shortcut[u"modifiers"].toVariant().toStringList()));
+  }
   if (const auto command = sensitivityCommand(binding[u"cpiAction"].toString())) {
     return ButtonAssignment::command(*command);
   }

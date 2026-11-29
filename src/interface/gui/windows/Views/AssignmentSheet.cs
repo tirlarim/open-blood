@@ -2,6 +2,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
@@ -27,6 +28,8 @@ public sealed partial class AssignmentSheet : Sheet
     private TextBlock? _keyText;
     private TextBlock? _feedback;
     private Border? _recorder;
+    private readonly List<ToggleButton> _modifierToggles = [];
+    private const string DefaultFeedback = "Record a key with its modifiers, or adjust them below.";
 
     public AssignmentSheet(DeviceSettings settings, string input, string? initialCategory = null)
         : this(settings, input, initialCategory, new Grid())
@@ -116,7 +119,14 @@ public sealed partial class AssignmentSheet : Sheet
         CanCancel = !_recording;
         if (_keyText is not null)
         {
-            _keyText.Text = _recording ? "Press a key…" : _pending?.Kind == AssignmentKind.Keyboard ? _pending.Label : "Record a key";
+            _keyText.Text = _recording ? "Press a key or shortcut…" : _pending?.Kind == AssignmentKind.Keyboard ? _pending.Label : "Record a key or shortcut";
+        }
+        // The toggles change the modifiers of the recorded key. A modifier key is assigned alone.
+        var keyboard = _pending?.Kind == AssignmentKind.Keyboard ? _pending : null;
+        foreach (var toggle in _modifierToggles)
+        {
+            toggle.IsChecked = keyboard is not null && (keyboard.Modifiers & (int)toggle.Tag) != 0;
+            toggle.IsEnabled = !_recording && keyboard is not null && !KeyCodes.IsModifier(keyboard.Usage);
         }
     }
 
@@ -203,7 +213,7 @@ public sealed partial class AssignmentSheet : Sheet
             Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             BorderThickness = new Thickness(0),
         };
-        AutomationProperties.SetName(recorder, "Record a key");
+        AutomationProperties.SetName(recorder, "Record a key or shortcut");
         recorder.Click += (_, _) =>
         {
             if (_recording)
@@ -220,7 +230,25 @@ public sealed partial class AssignmentSheet : Sheet
         recorder.PreviewKeyUp += OnKeyUp;
         recorder.LostFocus += (_, _) => StopRecording();
 
-        _feedback = Text("This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands.", secondary: true);
+        _feedback = Text(DefaultFeedback, secondary: true);
+        _modifierToggles.Clear();
+        var modifiers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var (bit, title) in KeyCodes.ModifierChoices)
+        {
+            var toggle = new ToggleButton { Content = title, Tag = bit, MinWidth = 56 };
+            // Click, unlike Checked, fires only for the user, not when UpdateButtons sets the state.
+            toggle.Click += (_, _) =>
+            {
+                if (_pending is { Kind: AssignmentKind.Keyboard } pending)
+                {
+                    var bits = toggle.IsChecked == true ? pending.Modifiers | bit : pending.Modifiers & ~bit;
+                    _pending = ButtonAssignment.Keyboard(pending.Usage, bits);
+                }
+                UpdateButtons();
+            };
+            _modifierToggles.Add(toggle);
+            modifiers.Children.Add(toggle);
+        }
         var special = new DropDownButton { Content = "Special keys" };
         var menu = new MenuFlyout();
         foreach (var usage in KeyCodes.SpecialKeys)
@@ -228,13 +256,20 @@ public sealed partial class AssignmentSheet : Sheet
             var item = new MenuFlyoutItem { Text = KeyCodes.Label(usage) };
             item.Click += (_, _) =>
             {
-                _pending = ButtonAssignment.Keyboard(usage);
+                // A special key keeps the chosen modifiers unless it is a modifier itself.
+                var kept = _pending?.Kind == AssignmentKind.Keyboard && !KeyCodes.IsModifier(usage) ? _pending.Modifiers : 0;
+                _pending = ButtonAssignment.Keyboard(usage, kept);
                 UpdateButtons();
             };
             menu.Items.Add(item);
         }
         special.Flyout = menu;
-        return new StackPanel { Spacing = 12, Children = { Text("Keyboard", "BodyStrongTextBlockStyle"), recorder, _feedback, special } };
+        var modifierGroup = new StackPanel { Spacing = 6, Children = { Text("Modifiers", "CaptionTextBlockStyle", secondary: true), modifiers } };
+        return new StackPanel
+        {
+            Spacing = 12,
+            Children = { Text("Keyboard", "BodyStrongTextBlockStyle"), recorder, _feedback, modifierGroup, special },
+        };
     }
 
     private void StartRecording()
@@ -259,9 +294,9 @@ public sealed partial class AssignmentSheet : Sheet
         UpdateButtons();
     }
 
-    private void Record(int usage)
+    private void Record(int usage, int modifiers = 0)
     {
-        _pending = ButtonAssignment.Keyboard(usage);
+        _pending = ButtonAssignment.Keyboard(usage, modifiers);
         StopRecording();
         SetFeedback(null);
     }
@@ -272,7 +307,7 @@ public sealed partial class AssignmentSheet : Sheet
         {
             return;
         }
-        _feedback.Text = message ?? "This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands.";
+        _feedback.Text = message ?? DefaultFeedback;
         _feedback.Foreground = Resource<Brush>(message is null ? "TextFillColorSecondaryBrush" : "AccentTextFillColorPrimaryBrush");
     }
 
@@ -297,17 +332,12 @@ public sealed partial class AssignmentSheet : Sheet
             return;
         }
         _heldModifier = -1;
-        if (_modifiersDown.Count > 0)
-        {
-            SetFeedback("This app assigns one key without modifiers. Release them and press the key alone.");
-            return;
-        }
         if (usage == 0)
         {
             SetFeedback("The mouse cannot send this key. Try another key or choose Special keys.");
             return;
         }
-        Record(usage);
+        Record(usage, _modifiersDown.Aggregate(0, (bits, modifier) => bits | KeyCodes.ModifierBit(modifier)));
     }
 
     private void OnKeyUp(object sender, KeyRoutedEventArgs args)

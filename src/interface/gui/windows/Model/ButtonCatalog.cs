@@ -18,9 +18,11 @@ public enum AssignmentKind
     Stored,
 }
 
-public sealed record ButtonAssignment(AssignmentKind Kind, int Usage = 0, ButtonCommand? Command = null, string Stored = "")
+// Modifiers holds KeyCodes.ModifierNames bits: Ctrl, Shift, Alt, and Windows.
+public sealed record ButtonAssignment(AssignmentKind Kind, int Usage = 0, ButtonCommand? Command = null, string Stored = "", int Modifiers = 0)
 {
-    public static ButtonAssignment Keyboard(int usage) => new(AssignmentKind.Keyboard, usage);
+    public static ButtonAssignment Keyboard(int usage, int modifiers = 0) =>
+        new(AssignmentKind.Keyboard, usage, Modifiers: modifiers & KeyCodes.AllModifiers);
 
     public static ButtonAssignment FromCommand(ButtonCommand command) =>
         command == ButtonCatalog.NextProfile ? ProfileCycle : new(AssignmentKind.Command, Command: command);
@@ -40,7 +42,7 @@ public sealed record ButtonAssignment(AssignmentKind Kind, int Usage = 0, Button
 
     public string Label => Kind switch
     {
-        AssignmentKind.Keyboard => KeyCodes.Label(Usage),
+        AssignmentKind.Keyboard => KeyCodes.ShortcutLabel(Usage, Modifiers),
         AssignmentKind.Command => Command!.Label,
         AssignmentKind.ProfileCycle => "Next profile",
         AssignmentKind.Unassigned => "No action",
@@ -54,8 +56,20 @@ public sealed record ButtonAssignment(AssignmentKind Kind, int Usage = 0, Button
         {
             case AssignmentKind.Unassigned:
                 return new() { ["kind"] = "none" };
-            case AssignmentKind.Keyboard:
+            case AssignmentKind.Keyboard when Modifiers == 0:
                 return new() { ["kind"] = "keyboard", ["usage"] = Usage };
+            case AssignmentKind.Keyboard:
+                // A modifier key is assigned alone; the firmware has no combination of modifiers only.
+                if (KeyCodes.IsModifier(Usage))
+                {
+                    return null;
+                }
+                return new()
+                {
+                    ["kind"] = "keyboard",
+                    ["usage"] = Usage,
+                    ["modifiers"] = new JsonArray(KeyCodes.ModifierList(Modifiers).Select(name => (JsonNode?)name).ToArray()),
+                };
             case AssignmentKind.Command:
                 var command = Command!;
                 if (command.Category == "mouse" && command.Id.StartsWith("scroll-", StringComparison.Ordinal))

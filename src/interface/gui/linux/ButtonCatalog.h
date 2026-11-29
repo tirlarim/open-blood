@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
 #include <optional>
 
@@ -30,17 +31,20 @@ class ButtonAssignment {
 public:
   enum class Kind { keyboard, command, presetCycle, unassigned, stored };
 
-  static ButtonAssignment keyboard(int usage);
+  // `modifiers` holds keyboardModifierNames() bits: Ctrl, Shift, Alt, and Super.
+  static ButtonAssignment keyboard(int usage, int modifiers = 0);
   static ButtonAssignment command(const ButtonCommand& command);
   static ButtonAssignment presetCycle();
   static ButtonAssignment unassigned();
   static ButtonAssignment stored(const QString& label);
 
-  // QML passes assignments as maps: {kind, usage} or {kind, category, id}.
+  // QML passes assignments as maps: {kind, usage, modifiers} or {kind, category, id}, where
+  // modifiers lists keyboardModifierNames().
   static std::optional<ButtonAssignment> fromVariant(const QVariantMap& value);
   [[nodiscard]] QVariantMap toVariant() const;
 
   [[nodiscard]] Kind kind() const { return kind_; }
+  [[nodiscard]] int modifiers() const { return modifiers_; }
   [[nodiscard]] QString category() const;
   [[nodiscard]] QString label() const;
   // The `buttons.assign` action, or nothing for assignments the protocol cannot write.
@@ -51,6 +55,7 @@ public:
 private:
   Kind kind_ = Kind::unassigned;
   int usage_ = 0;
+  int modifiers_ = 0;
   ButtonCommand command_;
   QString stored_;
 };
@@ -76,6 +81,14 @@ QString keyLabel(int usage);
 // The usage for a Linux evdev key code, or 0 for keys the mouse cannot send.
 int usageForEvdevKey(int code);
 bool isModifierUsage(int usage);
+// The service protocol's modifier names in bit order: ctrl, shift, alt, gui.
+const QStringList& keyboardModifierNames();
+int keyboardModifiers(const QStringList& names);
+QStringList keyboardModifierList(int modifiers);
+// The modifiers of a Qt key event, as keyboardModifierNames() bits.
+int keyboardModifiers(Qt::KeyboardModifiers modifiers);
+// {name, title} for each modifier, in the order labels show them.
+QVariantList keyboardModifierChoices();
 // Keys that the desktop usually intercepts before the app sees them.
 QVariantList specialKeys();
 

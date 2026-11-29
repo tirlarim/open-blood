@@ -298,6 +298,44 @@ private slots:
     QCOMPARE(keyLabel(0xA5), u"Key 0xA5"_s);
   }
 
+  void readsAndWritesKeyboardShortcuts() {
+    auto readback = fullKeyReadback();
+    readback.buttons = json(R"({"preset":1,"custom":true,"inputs":{
+      "back":{"label":"Keyboard","keyboardUsage":null,"keyboardShortcut":{"usage":24,"modifiers":["ctrl","shift"]},"cpiAction":null},
+      "forward":{"label":"Mouse forward","keyboardUsage":null,"keyboardShortcut":null,"cpiAction":null}}})");
+    DeviceSettings settings(readback);
+    QCOMPARE(settings.assignmentLabel(u"back"_s), u"Ctrl+Shift+U"_s);
+    const auto shown = settings.assignment(u"back"_s);
+    QCOMPARE(shown.value(u"usage"_s).toInt(), 0x18);
+    QCOMPARE(shown.value(u"modifiers"_s).toStringList(), (QStringList{u"ctrl"_s, u"shift"_s}));
+    QCOMPARE(settings.action(u"back"_s, 1), ButtonAssignment::keyboard(0x18, 0b0011));
+
+    // The dialog adds Alt and Super with the toggles; the order of the names does not matter.
+    const auto edited = ButtonAssignment::fromVariant(
+        {{u"kind"_s, u"keyboard"_s}, {u"usage"_s, 0x18}, {u"modifiers"_s, QStringList{u"gui"_s, u"alt"_s, u"shift"_s, u"ctrl"_s}}});
+    QVERIFY(edited);
+    QCOMPARE(edited->label(), u"Ctrl+Alt+Shift+Super+U"_s);
+    QVERIFY(settings.assign(u"forward"_s, edited->toVariant()));
+    QCOMPARE(settings.edits().last().params,
+             json(R"({"input":"forward","action":{"kind":"keyboard","usage":24,"modifiers":["ctrl","shift","alt","gui"]}})"));
+  }
+
+  void recordsModifiersFromKeyEvents() {
+    QCOMPARE(keyboardModifierList(keyboardModifiers(Qt::ControlModifier | Qt::ShiftModifier)),
+             (QStringList{u"ctrl"_s, u"shift"_s}));
+    // Qt reports Super as Meta on Linux; the keypad flag is not a modifier key.
+    QCOMPARE(keyboardModifierList(keyboardModifiers(Qt::MetaModifier | Qt::AltModifier | Qt::KeypadModifier)),
+             (QStringList{u"alt"_s, u"gui"_s}));
+    QCOMPARE(keyboardModifiers(Qt::NoModifier), 0);
+  }
+
+  void assignsModifierKeysAlone() {
+    QCOMPARE(*ButtonAssignment::keyboard(0xE3).wireAction(), json(R"({"kind":"keyboard","usage":227})"));
+    QCOMPARE(ButtonAssignment::keyboard(0xE3).label(), u"Left Super"_s);
+    QVERIFY(!ButtonAssignment::keyboard(0xE0, 0b0010).wireAction());
+    QCOMPARE(ButtonAssignment::keyboard(0x04).toVariant().value(u"modifiers"_s).toStringList(), QStringList{});
+  }
+
   void encodesActionsForTheProtocol() {
     setButtonCatalog(json(R"json({"office":[{"name":"copy","label":"Copy (Ctrl+C)","menu":"shortcuts"},
         {"name":"double-click","label":"Double click","menu":"mouse"}],"media":[{"name":"mute","label":"Mute"}]})json"));
