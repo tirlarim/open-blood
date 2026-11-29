@@ -1241,6 +1241,15 @@ mouse loaded its factory records. `click-programming-swap on`,
 that WorkShop had left, byte for byte. The physical button events were not
 checked.
 
+On 2026-11-29 on macOS, with WorkShop closed, Back on Tab was recorded in
+both modes on firmware `0x13`. Both firmware variants have the same three
+HID report descriptors, apart from the configuration usage. In both modes
+the A70 sent Tab (`07:2b`) on the boot keyboard interface. It held Tab
+while Back was held, and released it with the button: for 3.26 s in Full Key
+Programming and 2.99 s in Left Click Programming. Short presses lasted
+129–160 ms in Full Key Programming and 132–169 ms in Left Click Programming.
+Neither mode sent the key as a fixed-length tap.
+
 ### Rebuilding the button record
 
 WorkShop writes the custom button record in one order in both programming
