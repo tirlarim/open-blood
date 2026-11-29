@@ -7,11 +7,14 @@
 # Usage: scripts/package-linux.sh [output-directory]
 #
 # Requires Qt 6.8 or later with its development files and dpkg-deb or rpmbuild. The
-# engine build also needs VCPKG_ROOT and the LLVM toolchain of the engine presets.
+# engine build also needs vcpkg and the LLVM toolchain of the engine presets.
 # Optional environment:
 #   OPEN_BLOOD_PACKAGE_FORMATS  CPack generators, "DEB", "RPM", or "DEB;RPM"; the host's
 #                               format when unset
-#   OPEN_BLOOD_MAINTAINER       "Name <email>"; the Git user when unset
+#   OPEN_BLOOD_MAINTAINER       "Name <email>"; the project maintainer when unset
+#   VCPKG_ROOT                  vcpkg checkout; when unset, the first one found in
+#                               ~/vcpkg, /opt/vcpkg, /usr/local/vcpkg,
+#                               /usr/local/share/vcpkg, or next to vcpkg on the PATH
 #   OPEN_BLOOD_BUILD_DIR        build directory; cmake-build-package-linux when unset
 #   OPEN_BLOOD_ENGINE_STAGE     engine files installed by an earlier run, used instead of
 #                               building the engine; it links only glibc, libudev, and
@@ -51,16 +54,14 @@ for tool in cmake cpack git $tools; do
   fi
 done
 
-maintainer=${OPEN_BLOOD_MAINTAINER:-}
-if [ -z "$maintainer" ]; then
-  name=$(git -C "$repo" config user.name || true)
-  email=$(git -C "$repo" config user.email || true)
-  if [ -z "$name" ] || [ -z "$email" ]; then
-    printf 'Set OPEN_BLOOD_MAINTAINER to "Name <email>".\n' >&2
+maintainer=${OPEN_BLOOD_MAINTAINER:-"Stanislav Romanov <openblood20k@gmail.com>"}
+case $maintainer in
+  ?*" <"?*@?*">") ;;
+  *)
+    printf 'Set OPEN_BLOOD_MAINTAINER to "Name <email>", not "%s".\n' "$maintainer" >&2
     exit 1
-  fi
-  maintainer="$name <$email>"
-fi
+    ;;
+esac
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/open-blood-package.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
@@ -90,9 +91,34 @@ if [ -z "$engine_stage" ]; then
       exit 1
       ;;
   esac
-  if [ -z "${VCPKG_ROOT:-}" ]; then
-    printf 'Set VCPKG_ROOT to the vcpkg checkout.\n' >&2
-    exit 1
+  # The presets take the vcpkg toolchain from VCPKG_ROOT. A value that is set must
+  # name a checkout; otherwise the usual places and the vcpkg on the PATH are tried.
+  is_vcpkg() {
+    [ -n "$1" ] && [ -f "$1/scripts/buildsystems/vcpkg.cmake" ]
+  }
+  if [ -n "${VCPKG_ROOT:-}" ]; then
+    if ! is_vcpkg "$VCPKG_ROOT"; then
+      printf 'VCPKG_ROOT=%s is not a vcpkg checkout.\n' "$VCPKG_ROOT" >&2
+      exit 1
+    fi
+  else
+    vcpkg_tool=$(command -v vcpkg 2>/dev/null || true)
+    if [ -n "$vcpkg_tool" ]; then
+      vcpkg_tool=$(dirname "$(readlink -f "$vcpkg_tool")")
+    fi
+    for candidate in "${HOME:+$HOME/vcpkg}" /opt/vcpkg /usr/local/vcpkg \
+      /usr/local/share/vcpkg "$vcpkg_tool"; do
+      if is_vcpkg "$candidate"; then
+        VCPKG_ROOT=$candidate
+        break
+      fi
+    done
+    if [ -z "${VCPKG_ROOT:-}" ]; then
+      printf 'No vcpkg checkout in ~/vcpkg, /opt/vcpkg, /usr/local/vcpkg,\n' >&2
+      printf '/usr/local/share/vcpkg, or next to vcpkg on the PATH; set VCPKG_ROOT.\n' >&2
+      exit 1
+    fi
+    export VCPKG_ROOT
   fi
   # Generic CPU code, so the package runs on any machine of the architecture. libc++
   # is linked statically, so the binaries need no run path into the LLVM installation.

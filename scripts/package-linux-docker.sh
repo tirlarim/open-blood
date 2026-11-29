@@ -10,7 +10,7 @@
 # Docker Desktop to make it faster.
 # Optional environment:
 #   OPEN_BLOOD_DOCKER_ARCHS  architectures, "arm64 amd64" when unset
-#   OPEN_BLOOD_MAINTAINER    "Name <email>"; the Git user when unset
+#   OPEN_BLOOD_MAINTAINER    "Name <email>"; the project maintainer when unset
 set -eu
 
 if [ "$#" -gt 1 ]; then
@@ -24,11 +24,6 @@ mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd)
 archs=${OPEN_BLOOD_DOCKER_ARCHS:-arm64 amd64}
 images="$repo/resources/packaging/linux/docker"
-
-maintainer=${OPEN_BLOOD_MAINTAINER:-}
-if [ -z "$maintainer" ]; then
-  maintainer="$(git -C "$repo" config user.name) <$(git -C "$repo" config user.email)>"
-fi
 
 # Docker Desktop shares the host's SSH agent at this path; elsewhere use SSH_AUTH_SOCK.
 agent=/run/host-services/ssh-auth.sock
@@ -51,7 +46,7 @@ for arch in $archs; do
       -v "$repo:/src:ro" -v "$output_dir:/out" -v "open-blood-package-$arch:/work" \
       -v "$agent:/run/ssh-agent.sock" -e SSH_AUTH_SOCK=/run/ssh-agent.sock \
       -e GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new" \
-      -e XDG_CACHE_HOME=/work/cache -e OPEN_BLOOD_MAINTAINER="$maintainer" "$@" \
+      -e XDG_CACHE_HOME=/work/cache ${OPEN_BLOOD_MAINTAINER:+-e OPEN_BLOOD_MAINTAINER} "$@" \
       "open-blood-package-$distro:$arch" sh /src/scripts/package-linux.sh /out
   }
   printf '%s: building the engine and the .deb on Ubuntu\n' "$arch"
