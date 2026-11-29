@@ -431,6 +431,15 @@ toward unchecked items.
     recovery of the test A70, which returned as `09da:5575` computed from
     its ID. Another A70 has not been recovered yet.
   - See the [recovery procedure](../a70-recovery.md) for the factory images and Windows fallback.
+- [x] **Recover and switch modes from the Linux CLI.** Linux resets the
+  loader's USB connection about every 1.5 seconds, so an upload goes on
+  while each attempt completes a sector. Verified on Ubuntu 26.04 ARM64
+  in UTM with the A70: recovery from `09da:d022` into Click Programming,
+  `switch-mode` into both modes, and a switch with the `smooth-palette`
+  patch, each with two to four USB resets.
+- [x] **Recover and switch modes from the Windows CLI.** Verified on
+  Windows 11 ARM64 in UTM with the A70: `switch-mode click`,
+  `enter-bootloader`, and recovery from `09da:d022` into Key Programming.
 
 ## Distribution
 
