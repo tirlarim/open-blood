@@ -130,7 +130,8 @@ TEST(Lighting, KeepsTheWaveAndSpeedInTheEffectByte) {
   EXPECT_EQ(constant[kEffectOffset + 1], std::byte{0x02});
   EXPECT_EQ(decodeSavedLightingWave(constant), LightingWave::fade);
 
-  for (const auto bits : {std::byte{0x06}, std::byte{0x05}, std::byte{0x17}}) {
+  // Wave 6 does not exist, and channel mode (wave 5) belongs to Breathing.
+  for (const auto bits : {std::byte{0x06}, std::byte{0x05}, std::byte{0x1b}, std::byte{0x16}}) {
     auto invalid = original;
     for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
       invalid[kEffectOffset + entry * 4 + 1] = bits;
@@ -139,6 +140,40 @@ TEST(Lighting, KeepsTheWaveAndSpeedInTheEffectByte) {
     EXPECT_FALSE(decodeSavedLightingEffect(invalid)) << std::to_integer<int>(bits);
     EXPECT_THROW(std::ignore = makeLightingWaveRecord(invalid, LightingWave::sine), DeviceError);
   }
+}
+
+TEST(Lighting, StoresTheChannelsInTheFirstFiveProfileColors) {
+  const auto original = makeLightingSpeedRecord(neonGlareProfile(), 3);
+  // Entering channel mode turns every channel off instead of reading the Neon Glare colors as settings.
+  const auto red = makeLightingChannelRecord(original, 0, {.speed = 40, .curve = LightingCurve::sine, .high = 0xff});
+  EXPECT_EQ(red[kEffectOffset + 1], std::byte{3 << 5 | 5 << 2 | 3});
+  EXPECT_EQ(decodeSavedLightingWave(red), LightingWave::channels);
+  EXPECT_EQ(decodeSavedLightingSpeed(red), 3);
+  const auto channels = decodeLightingChannels(*decodeSavedLightingPalette(red));
+  EXPECT_EQ(channels[0], (LightingChannel{.speed = 40, .curve = LightingCurve::sine, .phase = 0, .low = 0, .high = 0xff}));
+  EXPECT_EQ(channels[1], LightingChannel{});
+  EXPECT_EQ(channels[2], LightingChannel{});
+
+  // Later changes keep the other fields and channels. Entry n holds field n as red, green, and blue.
+  const auto blue = makeLightingChannelRecord(red, 2, {.curve = LightingCurve::constant, .phase = 170, .low = 0x20, .high = 0x80});
+  const auto palette = *decodeSavedLightingPalette(blue);
+  EXPECT_EQ(palette[0], (LightingColor{.red = 40, .green = 0, .blue = 0}));
+  EXPECT_EQ(palette[1], (LightingColor{.red = 1, .green = 0, .blue = 5}));
+  EXPECT_EQ(palette[2], (LightingColor{.red = 0, .green = 0, .blue = 170}));
+  EXPECT_EQ(palette[3], (LightingColor{.red = 0, .green = 0, .blue = 0x20}));
+  EXPECT_EQ(palette[4], (LightingColor{.red = 0xff, .green = 0, .blue = 0x80}));
+  EXPECT_EQ(palette[5], decodeSavedLightingPalette(original)->at(5));
+  EXPECT_EQ(decodeLightingChannels(palette)[0], channels[0]);
+  EXPECT_EQ(decodeSavedLightingWave(makeLightingWaveRecord(blue, LightingWave::channels)), LightingWave::channels);
+  EXPECT_EQ(decodeSavedLightingPalette(makeLightingWaveRecord(blue, LightingWave::channels)), palette);
+
+  // The firmware shows curve values past constant as constant.
+  auto custom = palette;
+  custom[1].green = 9;
+  EXPECT_EQ(decodeLightingChannels(custom)[1].curve, LightingCurve::constant);
+  EXPECT_EQ(encodeLightingChannels(palette, decodeLightingChannels(palette)), palette);
+  EXPECT_THROW(std::ignore = makeLightingChannelRecord(original, 3, {}), DeviceError);
+  EXPECT_THROW(std::ignore = makeLightingChannelRecord(original, 0, {.curve = static_cast<LightingCurve>(6)}), DeviceError);
 }
 
 TEST(Lighting, UsesTheTestedHostColorReports) {
@@ -183,6 +218,20 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array waveArgs{"bloody", "lighting-wave-set", "steps"};
   EXPECT_EQ(
       std::get<LightingWaveSetCommand>(parseCommandLine(static_cast<i32>(waveArgs.size()), waveArgs.data())).wave, LightingWave::steps);
+  const std::array channelArgs{"bloody", "lighting-channel-set", "green", "--curve", "log", "--phase", "85", "--high", "200"};
+  const auto channel = std::get<LightingChannelSetCommand>(parseCommandLine(static_cast<i32>(channelArgs.size()), channelArgs.data()));
+  EXPECT_EQ(channel.channel, 1);
+  EXPECT_EQ(channel.change.curve, LightingCurve::log);
+  EXPECT_EQ(channel.change.phase, 85);
+  EXPECT_EQ(channel.change.high, 200);
+  EXPECT_FALSE(channel.change.speed);
+  EXPECT_FALSE(channel.change.low);
+  for (const auto& argv :
+       {std::array{"bloody", "lighting-channel-set", "alpha", "--speed", "1"},
+        std::array{"bloody", "lighting-channel-set", "red", "--speed", "256"},
+        std::array{"bloody", "lighting-channel-set", "red", "--curve", "square"}}) {
+    EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(argv.size()), argv.data())).code, 2);
+  }
   const std::array unknownWave{"bloody", "lighting-wave-set", "square"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(unknownWave.size()), unknownWave.data())).code, 2);
   const std::array tooFast{"bloody", "lighting-speed-set", "8"};

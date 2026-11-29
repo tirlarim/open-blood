@@ -124,7 +124,83 @@ std::vector<std::byte> makeLightingWaveRecord(const std::span<const std::byte> r
   if (std::to_underlying(wave) >= kLightingWaves.size()) {
     throw DeviceError("Unrecognized lighting wave code {}.", std::to_underlying(wave));
   }
-  return makeEffectByteRecord(record, LightingEffect::breathing, wave, *decodeSavedLightingSpeed(record));
+  const auto updated = makeEffectByteRecord(record, LightingEffect::breathing, wave, *decodeSavedLightingSpeed(record));
+  if (wave != LightingWave::channels || decodeSavedLightingWave(record) == LightingWave::channels) {
+    return updated;
+  }
+  // The palette colors would read as channel settings, so channel mode starts with every channel off.
+  return makeLightingPaletteRecord(updated, encodeLightingChannels(*decodeSavedLightingPalette(updated), {}));
+}
+
+std::vector<std::byte>
+makeLightingChannelRecord(const std::span<const std::byte> record, const usize channel, const LightingChannelChange& change) {
+  if (channel >= kLightingChannelNames.size()) {
+    throw DeviceError("Unrecognized lighting channel {}.", channel);
+  }
+  if (change.curve && std::to_underlying(*change.curve) >= kLightingCurves.size()) {
+    throw DeviceError("Unrecognized lighting curve code {}.", std::to_underlying(*change.curve));
+  }
+  const auto base = makeLightingWaveRecord(record, LightingWave::channels);
+  const auto palette = *decodeSavedLightingPalette(base);
+  auto channels = decodeLightingChannels(palette);
+  auto& target = channels[channel];
+  target.speed = change.speed.value_or(target.speed);
+  target.curve = change.curve.value_or(target.curve);
+  target.phase = change.phase.value_or(target.phase);
+  target.low = change.low.value_or(target.low);
+  target.high = change.high.value_or(target.high);
+  return makeLightingPaletteRecord(base, encodeLightingChannels(palette, channels));
+}
+
+namespace {
+
+// Entry n holds field n of the three channels as its red, green, and blue bytes.
+enum ChannelField : u8 { speedField, curveField, phaseField, lowField, highField };
+
+u8 channelByte(const LightingColor& color, const usize channel) {
+  return std::array{color.red, color.green, color.blue}[channel];
+}
+
+void setChannelByte(LightingColor& color, const usize channel, const u8 value) {
+  (channel == 0 ? color.red : channel == 1 ? color.green : color.blue) = value;
+}
+
+}  // namespace
+
+LightingChannels decodeLightingChannels(const LightingPalette& palette) {
+  LightingChannels channels{};
+  for (usize channel = 0; channel < channels.size(); ++channel) {
+    channels[channel] = {
+        .speed = channelByte(palette[speedField], channel),
+        .curve = static_cast<LightingCurve>(
+            std::min<u8>(channelByte(palette[curveField], channel), std::to_underlying(LightingCurve::constant))),
+        .phase = channelByte(palette[phaseField], channel),
+        .low = channelByte(palette[lowField], channel),
+        .high = channelByte(palette[highField], channel),
+    };
+  }
+  return channels;
+}
+
+LightingPalette encodeLightingChannels(const LightingPalette& palette, const LightingChannels& channels) {
+  auto updated = palette;
+  for (usize channel = 0; channel < channels.size(); ++channel) {
+    const auto& settings = channels[channel];
+    setChannelByte(updated[speedField], channel, settings.speed);
+    setChannelByte(updated[curveField], channel, std::to_underlying(settings.curve));
+    setChannelByte(updated[phaseField], channel, settings.phase);
+    setChannelByte(updated[lowField], channel, settings.low);
+    setChannelByte(updated[highField], channel, settings.high);
+  }
+  return updated;
+}
+
+std::string_view lightingCurveName(const LightingCurve curve) {
+  const auto code = std::to_underlying(curve);
+  if (code >= kLightingCurves.size()) {
+    throw DeviceError("Unrecognized lighting curve code {}.", code);
+  }
+  return kLightingCurves[code].argument;
 }
 
 std::vector<std::byte> makeLightingEffectRecord(const std::span<const std::byte> record, const LightingEffect effect) {

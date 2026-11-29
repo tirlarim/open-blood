@@ -376,6 +376,15 @@ TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   EXPECT_EQ(lighting.savedSpeed, 5);
   EXPECT_EQ(lighting.savedWave, LightingWave::log);
   EXPECT_EQ(lighting.savedEffect, LightingEffect::breathing);
+  EXPECT_FALSE(lighting.savedChannels);
+
+  key.device->saveLightingChannel(*key.profile, 1, {.speed = 9, .curve = LightingCurve::steps, .high = 0x80}, {});
+  EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
+  const auto channels = key.device->readLighting(*key.profile, {});
+  EXPECT_EQ(channels.savedWave, LightingWave::channels);
+  EXPECT_EQ(channels.savedSpeed, 5);
+  ASSERT_TRUE(channels.savedChannels);
+  EXPECT_EQ((*channels.savedChannels)[1], (LightingChannel{.speed = 9, .curve = LightingCurve::steps, .phase = 0, .low = 0, .high = 0x80}));
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

@@ -44,6 +44,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::vector<std::string> paletteTexts;
   i32 lightingSpeed{};
   std::string lightingWave;
+  std::string channelName;
+  std::string channelCurve;
+  std::array<i32, 4> channelValues{};
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
@@ -160,6 +163,28 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   waveSet->add_option("WAVE", lightingWave, "fade between colors, or one color per breath shaped by sine, log, steps, or sawtooth")
       ->required()
       ->check(CLI::IsMember(waveArguments));
+  auto* channelSet =
+      cli.add_subcommand("lighting-channel-set", "Select Breathing with separate red, green, and blue curves (requires smooth-palette)");
+  channelSet->add_option("CHANNEL", channelName, "red, green, or blue")->required()->check(CLI::IsMember(kLightingChannelNames));
+  constexpr auto curveArguments = [] {
+    std::array<std::string_view, kLightingCurves.size()> names{};
+    std::ranges::transform(kLightingCurves, names.begin(), &LightingCurveOption::argument);
+    return names;
+  }();
+  const auto* curveOption = channelSet->add_option("--curve", channelCurve, "triangle, sine, log, steps, sawtooth, or constant")
+                                ->check(CLI::IsMember(curveArguments));
+  constexpr std::array<std::pair<std::string_view, std::string_view>, 4> channelFields{{
+      {"--speed", "phase added per Breathing level step; one cycle takes 128/SPEED breaths, 0 holds the phase"},
+      {"--phase", "phase offset, 256 is one cycle"},
+      {"--low", "channel value at the bottom of the curve"},
+      {"--high", "channel value at the top of the curve"},
+  }};
+  std::array<const CLI::Option*, 4> channelOptions{};
+  for (usize index = 0; index < channelFields.size(); ++index) {
+    channelOptions[index] =
+        channelSet->add_option(std::string{channelFields[index].first}, channelValues[index], std::string{channelFields[index].second})
+            ->check(CLI::Range(0, 255));
+  }
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -346,6 +371,19 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (speedSet->parsed()) {
     return LightingSpeedSetCommand{.speed = static_cast<u8>(lightingSpeed)};
+  }
+  if (channelSet->parsed()) {
+    const auto value = [&](const usize index) {
+      return channelOptions[index]->count() != 0 ? std::optional{static_cast<u8>(channelValues[index])} : std::nullopt;
+    };
+    LightingChannelSetCommand command{
+        .channel = static_cast<usize>(std::ranges::find(kLightingChannelNames, channelName) - kLightingChannelNames.begin()),
+        .change = {.speed = value(0), .curve = std::nullopt, .phase = value(1), .low = value(2), .high = value(3)},
+    };
+    if (curveOption->count() != 0) {
+      command.change.curve = std::ranges::find(kLightingCurves, channelCurve, &LightingCurveOption::argument)->curve;
+    }
+    return command;
   }
   if (paletteSet->parsed()) {
     LightingPalette palette{};

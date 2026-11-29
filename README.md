@@ -444,7 +444,25 @@ with a brightness wave: `sine`, `log`, `steps`, or `sawtooth`. A wave shows
 one saved color per breath and changes color while the LEDs are dark.
 `lighting-speed-set` accepts 1 (slowest) to 7 (fastest), and 0 restores
 the stock speed. Both commands require the `smooth-palette` patch and refuse
-otherwise. The effects run in the mouse's main loop; see
+otherwise.
+
+`lighting-channel-set` gives red, green, and blue their own curves instead
+of a palette. Each option changes one field and keeps the others:
+
+```sh
+./cmake-build-debug-native-llvm/bloody lighting-channel-set red --curve sine --speed 128 --phase 0 --high 255
+./cmake-build-debug-native-llvm/bloody lighting-channel-set green --curve sine --speed 128 --phase 85 --high 255
+./cmake-build-debug-native-llvm/bloody lighting-channel-set blue --curve sine --speed 128 --phase 170 --high 255
+```
+
+Curves are `triangle`, `sine`, `log`, `steps`, `sawtooth`, and `constant`.
+`--speed` (0–255) sets how far the channel moves per Breathing step: 128 is
+one cycle per breath at the stock speed, and `lighting-speed-set` scales
+all three channels. `--phase` (0–255) shifts the channel along its curve,
+and `--low` and `--high` set its range. The first channel command turns the
+other channels off. The channel settings replace the saved colors, so
+`lighting-palette-set` is needed again for Neon Glare or the colour fade.
+The effects run in the mouse's main loop; see
 [processor time](docs/protocol/lighting.md#processor-time).
 
 `--patch` modifies the verified WorkShop image before writing it and

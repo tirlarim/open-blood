@@ -291,7 +291,20 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     fmt::println("Saved brightness: {}/{}", *status.savedBrightness, kMaxBrightness);
   }
   fmt::println("Saved effect: {}", status.savedEffect ? lightingEffectName(*status.savedEffect) : "unknown");
-  if (status.savedPalette) {
+  if (status.savedChannels) {
+    fmt::println("Saved channels (smooth-palette patch):");
+    for (usize channel = 0; channel < status.savedChannels->size(); ++channel) {
+      const auto& settings = (*status.savedChannels)[channel];
+      fmt::println(
+          "  {:<5} {:<8} speed {:>3}  phase {:>3}  range {:>3}-{:<3}",
+          kLightingChannelNames[channel],
+          lightingCurveName(settings.curve),
+          settings.speed,
+          settings.phase,
+          settings.low,
+          settings.high);
+    }
+  } else if (status.savedPalette) {
     std::vector<std::string> colors;
     std::ranges::transform(*status.savedPalette, std::back_inserter(colors), [](const LightingColor& color) {
       return fmt::format("{:02x}{:02x}{:02x}", color.red, color.green, color.blue);
@@ -344,6 +357,12 @@ i32 runCommand(const LightingSpeedSetCommand& command) {
 i32 runCommand(const LightingWaveSetCommand& command) {
   withFlashInterrupts([&] { saveLightingWave(command.wave, isFlashInterrupted); });
   fmt::println("Saved and applied Breathing with the {} wave.", lightingWaveName(command.wave));
+  return 0;
+}
+
+i32 runCommand(const LightingChannelSetCommand& command) {
+  withFlashInterrupts([&] { saveLightingChannel(command.channel, command.change, isFlashInterrupted); });
+  fmt::println("Saved and applied Breathing with separate channels; changed {}.", kLightingChannelNames[command.channel]);
   return 0;
 }
 

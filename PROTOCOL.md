@@ -7,6 +7,7 @@ Research notes on the A70's USB HID interface, firmware records, and WorkShop 8 
 ### Device and WorkShop
 
 - [Device identities and HID reads](docs/protocol/device-and-hid.md)
+- [Microcontroller](docs/protocol/microcontroller.md)
 - [Memory backup](docs/protocol/memory-backup.md)
 - [WorkShop 8 startup](docs/protocol/workshop-startup.md)
 

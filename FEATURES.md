@@ -187,7 +187,13 @@ toward unchecked items.
   - [x] **Shape the brightness with waves.** `bloody lighting-wave-set`
     selects a sine, log, steps, or sawtooth wave for Breathing, stored in
     bits 2–4 of the effect bytes. Verified on the A70.
-  - [ ] Finer speed steps with a separate phase accumulator.
+  - [x] **Give each colour channel its own curve.** `bloody lighting-channel-set`
+    selects channel mode (wave 5) and stores speed, curve, phase, and range
+    for red, green, and blue in the first five profile colours. Each
+    channel has a 16-bit phase, so its speed has 255 steps. Verified in the
+    SN8 emulator and on the A70.
+  - [ ] Finer speed steps with a separate phase accumulator for the fade and
+    waves.
   - [ ] A lighting editor in the apps, after the CLI commands are settled.
 
 ## Buttons, profiles, and macros

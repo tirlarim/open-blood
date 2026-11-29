@@ -244,7 +244,7 @@ profile entry, which routine `0ace` loads into bank-0 `0x46`:
 | Bits | Field | Values |
 | --- | --- | --- |
 | 0–1 | Effect | The stock effects 0–3 |
-| 2–4 | Breathing wave | 0 fade, 1 sine, 2 log, 3 steps, 4 sawtooth |
+| 2–4 | Breathing wave | 0 fade, 1 sine, 2 log, 3 steps, 4 sawtooth, 5 channel mode |
 | 5–7 | Breathing speed | 0–7 |
 
 The stock code reads the effect as `0x46 & 3` and compares the whole byte
@@ -263,8 +263,9 @@ Stock routine `18a5` sets the breathing speed in bank-1 `0x13d` to 2 when
 effect 3 starts (`18c7`), and `186d` adds it to `0x125` on every timer-0
 tick. The patch replaces that constant with a call that picks the speed
 from a jump table by bits 5–7: 2 (stock), 1, 3, 4, 6, 8, 11, and 15. The
-table stays within one 256-word page because `B0ADD PCL, A` does not carry
-into `PCH`.
+table stays within one 256-word page, as Sonix's own jump-table macro
+does, although the datasheet says `B0ADD PCL, A` carries into `PCH` (see
+[microcontroller](microcontroller.md#instruction-notes)).
 
 The breathing level advances by one when `0x125` overflows, so a level
 step takes `256 / speed` ticks, rounded down because the routine clears
@@ -302,11 +303,58 @@ The brightness resolution is the 8-bit PWM of each channel, so the darkest
 part of a wave moves in visible steps. The colour can change at most once
 per lighting tick of the main loop.
 
+### Channel mode
+
+Wave 5 drives red, green, and blue with separate curves instead of a
+palette. The first five profile entries then hold the channel settings,
+one field per entry, with the red, green, and blue bytes for the three
+channels:
+
+| Entry | Field | Meaning |
+| --- | --- | --- |
+| 0 | Speed | Added to the channel's 16-bit phase at every Breathing level step |
+| 1 | Curve | 0 triangle, 1 sine, 2 log, 3 steps, 4 sawtooth, 5 or higher constant |
+| 2 | Phase | Offset added to the high byte of the phase |
+| 3 | Low | Channel value at the bottom of the curve |
+| 4 | High | Channel value at the top of the curve |
+
+Entries 5 and 6 are unused. The hook at `1880` adds each speed to its
+phase whenever the breathing level steps, so the effect byte's Breathing
+speed (bits 5–7) scales all three channels. At the stock speed, a channel
+with speed 128 completes one cycle per breath, and speed 1 takes 128
+breaths. The routine that sets the Breathing speed clears the phases, so
+the channels start together whenever the effect starts. After a change of
+the channel speeds alone, the phases keep running, so channels with the same
+speed can keep a different offset than their phase fields.
+
+For each channel, the colour routine computes `p = (phase >> 8) + offset`
+and writes `low + (high − low) · curve(p) / 256`, or `high` when the curve
+is at 255, to bank-1 `0x13f`–`0x141`. `low` may exceed `high` to invert a
+curve. Sine, log, steps, and sawtooth reuse the wave tables. Triangle is
+computed and reaches 255 at `p = 127` and `p = 128`. The settings are cached in
+bank-3 `0x31c`–`0x32a`, the phases are in `0x32b`–`0x330`, and `0x331` is
+scratch.
+
+`bloody lighting-channel-set` changes one channel and selects Breathing
+in channel mode. Entering channel mode, by that command or by
+`lighting-wave-set channels`, turns all channels off instead of reading the
+palette colours as settings.
+
+In the SN8 emulator, with a three-channel sine at speeds 37, 128, and 200
+and with log, steps, constant, and inverted ranges, all 3000 ticks of each
+run matched the formula, and each phase advanced by its speed per level
+step. Fade, the waves, and Constant Light behaved as before. On the test
+A70, five scenes matched the LED map: a three-phase sine rainbow, red
+triangle only, green steps only, red and blue at speeds 128 and 32, and
+steady dim red with a blue sawtooth.
+
 ### Processor time
 
 The fade and the waves run in the firmware's main loop, which also polls
 the sensor and serves USB. One lighting tick costs a few hundred
-instructions for the fade and about the same again for a wave. The effects
+instructions for the fade and about the same again for a wave. Channel
+mode reads five entries and runs three multiplications, about twice the
+work of a wave. The effects
 did not change the behaviour of the test mouse, but no test measured
 whether they delay its reports. The `smooth-palette` patch is optional,
 so users can choose between the stock lighting and these effects.

@@ -60,6 +60,8 @@ public:
   void saveLightingPalette(const DeviceProfile& profile, const LightingPalette& palette, const std::function<bool()>& cancelled) const;
   void saveLightingSpeed(const DeviceProfile& profile, u8 speed, const std::function<bool()>& cancelled) const;
   void saveLightingWave(const DeviceProfile& profile, LightingWave wave, const std::function<bool()>& cancelled) const;
+  void saveLightingChannel(
+      const DeviceProfile& profile, usize channel, const LightingChannelChange& change, const std::function<bool()>& cancelled) const;
   void applyLightingColor(const DeviceProfile& profile, LightingColor color, const std::function<bool()>& cancelled) const;
   void resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
