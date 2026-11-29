@@ -83,7 +83,10 @@ inline constexpr std::byte kBootloaderWriteBlock{0x78};
 inline constexpr std::byte kBootloaderWriteMode{0x60};
 inline constexpr std::byte kBootloaderEraseSector{0x80};
 inline constexpr usize kRecoveryRetries = 3;
-inline constexpr auto kBootloaderReconnectTimeout = std::chrono::seconds{2};
+// Windows installs the HID driver when the loader first appears, and a virtual
+// machine attaches it only after the host releases it. The wait ends as soon as
+// the loader opens.
+inline constexpr auto kBootloaderReconnectTimeout = std::chrono::seconds{10};
 inline constexpr auto kRecoveryReconnectTimeout = std::chrono::seconds{15};
 
 }  // namespace ob
