@@ -7,17 +7,20 @@ RowLayout {
     id: field
 
     property string title
+    // Says the channel, since every card has the same fields.
+    property string accessibleName: title
     property real value
     property string unit
     property int fieldWidth: 52
     property bool steppers: true
     signal edited(real value)
-    // −1 or +1. By default a step changes the value by `step`.
+    // −1 or +1, after the value has changed by `step`, unless `stepsValue` is false.
     signal stepped(int direction)
     property real step: 1
+    // Off for a field whose `stepped` handler makes its own change.
+    property bool stepsValue: true
 
     spacing: 6
-    onStepped: direction => field.edited(field.value + direction * field.step)
 
     Text {
         Layout.preferredWidth: 40
@@ -28,7 +31,7 @@ RowLayout {
     TextBox {
         implicitWidth: field.fieldWidth
         display: Number(field.value).toLocaleString(Qt.locale("C"), "g", 4)
-        Accessible.name: field.title
+        Accessible.name: field.accessibleName
         onCommitted: text => {
             const number = Number(text.trim().replace(",", "."))
             if (text.trim() !== "" && !isNaN(number))
@@ -52,8 +55,12 @@ RowLayout {
                 required property int modelData
                 width: 20; height: 20
                 hoverEnabled: true
-                Accessible.name: (modelData < 0 ? "Decrease " : "Increase ") + field.title
-                onClicked: field.stepped(modelData)
+                Accessible.name: (modelData < 0 ? "Decrease " : "Increase ") + field.accessibleName
+                onClicked: {
+                    if (field.stepsValue)
+                        field.edited(field.value + stepButton.modelData * field.step)
+                    field.stepped(stepButton.modelData)
+                }
                 contentItem: Text {
                     text: stepButton.modelData < 0 ? "−" : "+"
                     color: Theme.text

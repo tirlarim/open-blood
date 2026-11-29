@@ -179,12 +179,14 @@ SheetDialog {
                     NumberField {
                         visible: !animationEditor.usesChannels
                         title: "Color " + (animationEditor.selectedColor + 1)
+                        accessibleName: dialog.channelNames[card.index] + " value"
                         value: card.settings.component
                         onEdited: value => animationEditor.setComponent(card.index, Math.round(value))
                     }
                     NumberField {
                         visible: animationEditor.usesChannels && card.settings.constant
                         title: "Level"
+                        accessibleName: dialog.channelNames[card.index] + " level"
                         value: card.settings.high
                         onEdited: value => animationEditor.setLevel(card.index, Math.round(value))
                     }
@@ -197,15 +199,18 @@ SheetDialog {
                     NumberField {
                         visible: animationEditor.usesChannels && !card.settings.constant
                         title: "Cycle"
+                        accessibleName: dialog.channelNames[card.index] + " cycle"
                         value: card.settings.cycle
                         unit: card.settings.cycle === 0 ? "still" : "breaths"
                         onEdited: value => animationEditor.setCycle(card.index, value)
-                        // A longer cycle is a smaller speed.
+                        // A longer cycle is a smaller speed, one step at a time.
+                        stepsValue: false
                         onStepped: direction => animationEditor.stepCycle(card.index, direction)
                     }
                     NumberField {
                         visible: animationEditor.usesChannels && !card.settings.constant
                         title: "Shift"
+                        accessibleName: dialog.channelNames[card.index] + " shift"
                         value: card.settings.shift
                         unit: "°"
                         step: 15
