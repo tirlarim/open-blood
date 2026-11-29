@@ -1569,6 +1569,44 @@ In the decoded image, flash word `w` starts at file offset
 low and high bytes of USB PID `5575` in the low bytes of words
 `0x0528` and `0x0529`. The commit restores `a4a4` at word `0x0100`.
 
+#### Where the USB PID comes from
+
+The factory images contain no real PID. In 248 of the 252 images in
+`resources/bin`, the device descriptor holds a placeholder. Its low byte
+is the family plus the variant, and its high byte is `f6`, `fa`, or `fe`.
+The A70 images, for example, return `feec`–`feef` in the SN8 emulator. The
+emulator returned `5575` only after words `0x0528`–`0x0529` were copied
+from the mouse's flash dump.
+
+WorkShop 8 `V2026.1111` writes the PID into the image before uploading
+it (`sub_453EE8`):
+
+1. It finds the descriptor by scanning from word `0x0100` for
+   `12 01 10 01`, one byte per word.
+2. `sub_6096D0` reads four words at `0x3ff4` (`0x2ef4` on 12K-word chips,
+   `0x27f4` on 10K-word chips) with `07 02`. If they are erased, it creates
+   a new value with `sub_60A5A8` and writes it. The first word comes from
+   `QueryPerformanceCounter`, the second from `rand()`, and the third and
+   fourth are based on `0x20190001`.
+3. `sub_44157C` computes the PID from the first word `id`:
+
+   ```text
+   PID = (0x1000 + ((id >> 14) << 13)) | ((id - 0x777e) & 0x0fff)
+   ```
+
+   On the test A70, `id = 0x8cf3` gives `0x5575`. A table that matches the
+   `VidPid` entries of `[StrictControl]` in the encrypted `ini/UsbID.txt`
+   can replace the computed VID/PID pair. The table keeps only entries whose
+   replacement PID has a high nibble of `1`, `3`, `4`, `5`, or `7`.
+4. It stores VID `09da` and the PID in the descriptor's VID and PID bytes.
+
+The block at `0x3ff4` lies outside the uploaded range `0x0100`–`0x3dff`,
+so it survives recovery. The bootloader returns its first two words in the
+`07 04` reply that this document calls the loader signature: `f3 8c 6a 50`
+on the test mouse. These two words are a random value that WorkShop
+created for this mouse, not a constant for the model. Two mice of the same
+model can therefore have different PIDs and loader signatures.
+
 A separate capture of Click Programming recovery recorded 984 successful
 calls. WorkShop opened `A60cir_P3332A_4EC_3_13.sn8encode5` and the
 mouse returned as `09da:5575` with firmware `0x13` and usage
