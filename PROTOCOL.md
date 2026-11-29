@@ -1261,8 +1261,44 @@ right click from `3` left Tab working, and the double hit from `N` that
 followed broke it again. The WorkShop presets add `2608` after each
 press and before each gap, and `2609 4000` after each gap, so a triple hit
 has five `2608` words and two `2609` words. M-Right key has neither word.
-What `2608` and `2609` do, and whether the factory sequences
-(`2501 2819 2401`, `2855`) cause the same loss, remains open.
+
+#### Movement lock in sequences
+
+The cause is the movement word `4000` in each WorkShop gap, not `2608` or
+`2609`. The disassembly below is from the decrypted
+`A60cir_P3332A_4EC_2_13` image. Variant 0, for Full Key Programming, has the
+same handlers at the same addresses.
+
+The interpreter at `0df1` dispatches on the high nibble of the word and,
+for `2x` words, on the low nibble of the high byte. `26xx` words go through
+a 48-entry table at `0e2e` indexed by the low byte.
+
+| Word | Handler | Effect |
+| --- | --- | --- |
+| `21xx` key press | `0fec` | Skipped when RAM bit `0x44.6` is set. Otherwise sets the usage bit. |
+| `20xx` key release | `0fc8` | Clears the usage bit. Does not check `0x44.6`. |
+| `24xx`, `25xx` mouse buttons | `1025`, `102d` | Do not check `0x44.6`. |
+| `4xxx`–`7xxx` movement | `0eb2` | Skipped when `0x44.6` is set. If the low byte of flash word `0x3ff3` has bit 0 set and `0x44.7` is clear, it sets `0x44.6` and still moves this once. |
+| `2608` | `0f42` | When the selected click mode's bit is set in `0x3a`, waits for half of the mode's byte at `0x35 + mode`. Otherwise does nothing. |
+| `2609` | `0f5c` | Sets a context flag that makes the next movement word take its X offset from `0x31 + mode`. |
+| `260c` | `0f22` | Sets `0x44.7`, which exempts later movement words from the lock. |
+| `262d`, `262f` | `1175`, `117d` | Clear `0x44.7`. |
+
+`0x44.6` is in bank 0. The interpreter runs with `RBANK` 2, and its clear
+routines (`0c8e`, `0ca2`, `0cb6`) clear bank 2 only. Nothing else clears the bit,
+so it stays set until the mouse restarts. Then every key press from the
+button table or a sequence is skipped, while releases still send reports.
+On the test A70, flash word `0x3ff3` read `ffff`, and the update images leave
+`0x3ff0`–`0x3fff` zero. Whether WorkShop or an activation writes this block
+remains open.
+
+The WorkShop presets contain `2609 4000` and no `260c`, so the first gap of
+a double or triple hit sets the lock. Triple Fire contains `408f` and
+`7f8f` and no `260c`. On 2026-11-29, with Triple Fire on the middle button
+in Left Click Programming, Back sent Tab before one Triple Fire and only
+empty reports after it. The factory click sequences (`2501 2819 2401`,
+`2855`) contain no movement words. Whether `260c` before a sequence prevents
+the lock has not been tested on the mouse.
 
 ### Rebuilding the button record
 
