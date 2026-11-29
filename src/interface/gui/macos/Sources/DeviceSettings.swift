@@ -242,6 +242,11 @@ final class DeviceSettings {
         if let usage = binding.keyboardUsage {
             return .keyboard(KeyboardBinding(key: KeyboardKey(usage: usage)))
         }
+        if let shortcut = binding.keyboardShortcut {
+            return .keyboard(KeyboardBinding(
+                key: KeyboardKey(usage: shortcut.usage), modifiers: KeyboardModifiers(wireNames: shortcut.modifiers)
+            ))
+        }
         if let cpiAction = binding.cpiAction,
            let command = AssignmentCategory.sensitivity.commands.first(where: { $0.id == cpiAction }) {
             return command.assignment

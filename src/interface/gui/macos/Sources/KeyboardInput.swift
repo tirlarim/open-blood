@@ -28,6 +28,22 @@ struct KeyboardModifiers: OptionSet {
         self.rawValue = rawValue
     }
 
+    /// Names in the service protocol, which stores Option as Alt and Command as the GUI key.
+    private static let wireNames: [(KeyboardModifiers, String)] = [
+        (.control, "ctrl"), (.shift, "shift"), (.option, "alt"), (.command, "gui")
+    ]
+
+    init(wireNames: [String]) {
+        self = []
+        for (modifier, name) in Self.wireNames where wireNames.contains(name) {
+            insert(modifier)
+        }
+    }
+
+    var wireNames: [String] {
+        Self.wireNames.filter { contains($0.0) }.map(\.1)
+    }
+
     init(flags: NSEvent.ModifierFlags) {
         self = []
         if flags.contains(.control) { insert(.control) }

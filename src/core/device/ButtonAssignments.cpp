@@ -149,6 +149,110 @@ std::optional<u8> decodeKeyboardUsage(const std::span<const std::byte> record, c
   return std::nullopt;
 }
 
+struct KeyboardShortcut {
+  u8 usage;
+  u8 modifiers;
+};
+
+bool isModifierUsage(const u8 usage) {
+  return usage >= kFirstKeyboardModifier && usage <= kLastKeyboardModifier;
+}
+
+std::string keyboardShortcutName(const KeyboardShortcut& shortcut) {
+  std::string name = "Keyboard ";
+  for (usize bit = 0; bit < kKeyboardModifierNames.size(); ++bit) {
+    if ((shortcut.modifiers & (1u << bit)) != 0) {
+      name += fmt::format("{}+", kKeyboardModifierNames[bit]);
+    }
+  }
+  const auto* key = bundledButtonCatalog().keyboardKey(shortcut.usage);
+  return key ? name + std::string{key->name} : fmt::format("{}usage 0x{:02x}", name, shortcut.usage);
+}
+
+// WorkShop presses each modifier in bit order, then the key; it releases the key, then the
+// modifiers in reverse order. A wheel direction stores the press, a delay, and the release
+// in one sequence.
+std::vector<u16> keyboardShortcutPress(const KeyboardShortcut& shortcut) {
+  std::vector<u16> words;
+  for (u8 bit = 0; bit < 8; ++bit) {
+    if ((shortcut.modifiers & (1u << bit)) != 0) {
+      words.push_back(static_cast<u16>(kKeyboardModifierPress | (1u << bit)));
+    }
+  }
+  words.push_back(static_cast<u16>(kKeyboardPress | shortcut.usage));
+  return words;
+}
+
+std::vector<u16> keyboardShortcutRelease(const KeyboardShortcut& shortcut) {
+  std::vector<u16> words{static_cast<u16>(kKeyboardRelease | shortcut.usage)};
+  for (u8 bit = 8; bit-- > 0;) {
+    if ((shortcut.modifiers & (1u << bit)) != 0) {
+      words.push_back(static_cast<u16>(kKeyboardModifierRelease | (1u << bit)));
+    }
+  }
+  return words;
+}
+
+// Reads the words of a stored sequence up to, but excluding, its end marker.
+std::optional<std::vector<u16>> readSequence(const std::span<const std::byte> record, const u16 reference) {
+  constexpr usize kLongestShortcut = 2 * (kKeyboardModifierNames.size() + 1) + 1;
+  if ((reference & kButtonSequenceFlag) != kButtonSequenceFlag) {
+    return std::nullopt;
+  }
+  const usize start = reference & kButtonPointerMask;
+  const auto total = record.size() / kFlashWordSize;
+  std::vector<u16> words;
+  for (auto index = start; index < total && words.size() <= kLongestShortcut; ++index) {
+    const auto value = word(record, index);
+    if (value == kButtonSequenceEnd) {
+      return words;
+    }
+    words.push_back(value);
+  }
+  return std::nullopt;
+}
+
+std::optional<KeyboardShortcut> decodeKeyboardShortcut(const std::span<const std::byte> record, const ButtonActionWords& words) {
+  const auto press = readSequence(record, words.press);
+  if (!press || press->empty()) {
+    return std::nullopt;
+  }
+  std::vector<u16> release;
+  std::vector<u16> pressed;
+  if (words.release) {
+    const auto stored = readSequence(record, *words.release);
+    if (!stored) {
+      return std::nullopt;
+    }
+    release = *stored;
+    pressed = *press;
+  } else {
+    const auto delay = std::ranges::find(*press, kWheelKeyDelay);
+    if (delay == press->end()) {
+      return std::nullopt;
+    }
+    pressed.assign(press->begin(), delay);
+    release.assign(delay + 1, press->end());
+  }
+  const auto key = pressed.empty() ? u16{} : pressed.back();
+  if ((key & 0xff00u) != kKeyboardPress || isModifierUsage(static_cast<u8>(key & 0xffu))) {
+    return std::nullopt;
+  }
+  u8 modifiers = 0;
+  for (const auto modifier : std::span{pressed}.first(pressed.size() - 1)) {
+    const auto bit = static_cast<u8>(modifier & 0xffu);
+    if ((modifier & 0xff00u) != kKeyboardModifierPress || !std::has_single_bit(bit) || bit <= modifiers) {
+      return std::nullopt;
+    }
+    modifiers |= bit;
+  }
+  const KeyboardShortcut shortcut{static_cast<u8>(key & 0xffu), modifiers};
+  if (modifiers == 0 || release != keyboardShortcutRelease(shortcut)) {
+    return std::nullopt;
+  }
+  return shortcut;
+}
+
 struct CpiPresetAction {
   u16 word;
   std::string_view label;
@@ -397,7 +501,28 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
       if (!bundledButtonCatalog().keyboardKey(action.value)) {
         throw DeviceError("Unrecognized keyboard usage 0x{:02x}.", action.value);
       }
-      const bool isModifier = action.value >= kFirstKeyboardModifier && action.value <= kLastKeyboardModifier;
+      const bool isModifier = isModifierUsage(action.value);
+      if (action.modifiers != 0) {
+        if ((action.modifiers & ~kKeyboardModifierMask) != 0) {
+          throw DeviceError("Unrecognized keyboard modifiers 0x{:02x}.", action.modifiers);
+        }
+        if (isModifier) {
+          throw DeviceError("Combine the modifiers with a key that is not a modifier.");
+        }
+        const KeyboardShortcut shortcut{action.value, action.modifiers};
+        auto press = keyboardShortcutPress(shortcut);
+        const auto release = keyboardShortcutRelease(shortcut);
+        if (wheel) {
+          press.push_back(kWheelKeyDelay);
+          press.append_range(release);
+          press.push_back(kButtonSequenceEnd);
+          return {storeButtonProfileSequence(record, press), std::nullopt};
+        }
+        press.push_back(kButtonSequenceEnd);
+        auto releaseWords = release;
+        releaseWords.push_back(kButtonSequenceEnd);
+        return {storeButtonProfileSequence(record, press), storeButtonProfileSequence(record, releaseWords)};
+      }
       const auto value = isModifier ? (1u << (action.value - kFirstKeyboardModifier)) : action.value;
       const auto press = static_cast<u16>((isModifier ? kKeyboardModifierPress : kKeyboardPress) | value);
       const auto release = static_cast<u16>((isModifier ? kKeyboardModifierRelease : kKeyboardRelease) | value);
@@ -508,9 +633,16 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
     const auto words = readAction(record, isWheel(input) ? wheel : buttons, input);
     const auto usage = decodeKeyboardUsage(record, words);
     const auto cpiAction = decodeCpiPresetAction(words);
+    auto shortcut = usage || cpiAction ? std::nullopt : decodeKeyboardShortcut(record, words);
+    // Office Hot Keys store the same sequences as a key with Ctrl; keep their names.
+    if (shortcut && shortcut->modifiers == 1 && std::ranges::contains(kOfficeShortcuts, shortcut->usage, &OfficeShortcut::usage)) {
+      shortcut.reset();
+    }
     std::string label;
     if (usage) {
       label = keyboardName(*usage);
+    } else if (shortcut) {
+      label = keyboardShortcutName(*shortcut);
     } else if (cpiAction) {
       label = kCpiPresetActions[std::to_underlying(*cpiAction)].label;
     } else {
@@ -519,8 +651,9 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
     result.inputs[index] = {
         .words = words,
         .action = std::move(label),
-        .keyboardUsage = usage,
+        .keyboardUsage = shortcut ? std::optional{shortcut->usage} : usage,
         .cpiAction = cpiAction,
+        .keyboardModifiers = shortcut ? shortcut->modifiers : u8{},
     };
   }
   return result;

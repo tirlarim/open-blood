@@ -182,7 +182,7 @@ SheetDialog {
                             }
                             dialog.heldModifier = -1
                             if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.ShiftModifier | Qt.MetaModifier)) {
-                                dialog.feedback = "The mouse sends one key without modifiers. Release them and press the key alone."
+                                dialog.feedback = "This app assigns one key without modifiers. Release them and press the key alone."
                                 return
                             }
                             if (usage === 0) {
@@ -209,7 +209,7 @@ SheetDialog {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: dialog.feedback !== "" ? dialog.feedback
-                            : "The mouse sends one key without modifiers. Use Shortcuts for copy, paste, and similar commands."
+                            : "This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands."
                         color: dialog.feedback !== "" ? Theme.accent : Theme.secondaryText
                         font.pixelSize: 12
                     }

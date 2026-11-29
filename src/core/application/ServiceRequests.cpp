@@ -179,6 +179,16 @@ Json clickAssignmentsJson(const ClickAssignments& assignments) {
   return result;
 }
 
+Json keyboardShortcutJson(const u8 usage, const u8 modifiers) {
+  auto names = Json::array();
+  for (usize bit = 0; bit < kKeyboardModifierNames.size(); ++bit) {
+    if ((modifiers & (1u << bit)) != 0) {
+      names.push_back(kKeyboardModifierNames[bit]);
+    }
+  }
+  return Json{{"usage", usage}, {"modifiers", std::move(names)}};
+}
+
 ButtonAction buttonAction(const Json& action) {
   if (!action.is_object()) {
     throw InvalidRequestError("action must be a JSON object.");
@@ -188,10 +198,20 @@ ButtonAction buttonAction(const Json& action) {
     return {ButtonActionKind::unassigned};
   }
   if (kind == "keyboard") {
+    u8 modifiers = 0;
     if (action.contains("modifiers")) {
-      throw InvalidRequestError("Combined keyboard modifiers are unavailable.");
+      const auto& names = action.at("modifiers");
+      if (!names.is_array()) {
+        throw InvalidRequestError("modifiers must be an array of modifier names.");
+      }
+      for (const auto& name : names) {
+        if (!name.is_string()) {
+          throw InvalidRequestError("modifiers must be an array of modifier names.");
+        }
+        modifiers |= static_cast<u8>(1u << option("modifiers", name.get<std::string>(), kKeyboardModifierNames));
+      }
     }
-    return {ButtonActionKind::keyboard, integer<u8>(action, "usage", 0, 255)};
+    return {ButtonActionKind::keyboard, integer<u8>(action, "usage", 0, 255), modifiers};
   }
   if (kind == "sniper") {
     return {ButtonActionKind::sniper, integer<u8>(action, "preset", 1, kSniperPresetCount)};
@@ -494,7 +514,11 @@ std::optional<Json> read(const std::string_view method, const Json& params, cons
       const auto& input = assignments.inputs[index];
       inputs[kButtonInputNames[index]] = {
           {"label", input.action},
-          {"keyboardUsage", nullable(input.keyboardUsage)},
+          // Clients that predate modifiers read keyboardUsage, so it stays null for a combination.
+          {"keyboardUsage", input.keyboardModifiers == 0 ? nullable(input.keyboardUsage) : Json(nullptr)},
+          {"keyboardShortcut",
+           input.keyboardModifiers == 0 || !input.keyboardUsage ? Json(nullptr)
+                                                                : keyboardShortcutJson(*input.keyboardUsage, input.keyboardModifiers)},
           {"cpiAction", input.cpiAction ? Json(kButtonCpiActionNames[std::to_underlying(*input.cpiAction)]) : Json(nullptr)},
           {"pressWord", input.words.press},
           {"releaseWord", nullable(input.words.release)},

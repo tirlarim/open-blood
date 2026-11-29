@@ -96,6 +96,10 @@ TEST(ServiceRequests, ValidatesSettingsBeforeWriting) {
   EXPECT_EQ(errorMessage(request(R"({"version":1,"method":"lighting.setEffect","params":{"effect":"disco"}})")), "effect has no option disco.");
   EXPECT_EQ(errorMessage(request(R"({"version":1,"method":"buttons.assign","params":{"input":"left","action":{"kind":"laser"}}})")),
             "Unknown button action kind laser.");
+  EXPECT_EQ(
+      errorMessage(request(
+          R"({"version":1,"method":"buttons.assign","params":{"input":"back","action":{"kind":"keyboard","usage":24,"modifiers":["meta"]}}})")),
+      "modifiers has no option meta.");
   const auto animation = [](const std::string_view change) {
     auto params = Json::parse(R"({"wave":"fade","speed":0,"palette":["ff0000","00ff00","0000ff","ffff00","00ffff","ff00ff","ffffff"],
         "channels":[{"speed":1,"curve":"sine","phase":0,"low":0,"high":255},{"speed":1,"curve":"sine","phase":0,"low":0,"high":255},

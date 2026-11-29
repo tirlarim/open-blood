@@ -120,13 +120,24 @@ In Full Key Programming, pass an input from `left`, `right`, `middle`,
 `forward`, `back`, `scroll-up`, `scroll-down`, `1`, `n`, or `3`.
 For a saved single-key assignment, `buttons.get` includes its numeric
 HID `keyboardUsage`. Other actions return `null` in that field. Use the
-usage to display the key in the current keyboard layout.
+usage to display the key in the current keyboard layout. A key with
+modifiers returns `null` in `keyboardUsage` and an object in
+`keyboardShortcut` with `usage` and `modifiers`, a list of `ctrl`,
+`shift`, `alt`, and `gui`. Other actions return `null` in
+`keyboardShortcut`.
 For a CPI preset action, `cpiAction` contains the action ID (`up`, `down`,
 or `cycle`). Other actions return `null` in that field.
 Example for Back → Tab.
 
 ```json
 {"version":1,"method":"buttons.assign","params":{"input":"back","action":{"kind":"keyboard","usage":43}}}
+```
+
+Add `modifiers` to hold modifiers with the key. Example for
+Back → Ctrl+Shift+U:
+
+```json
+{"version":1,"method":"buttons.assign","params":{"input":"back","action":{"kind":"keyboard","usage":24,"modifiers":["ctrl","shift"]}}}
 ```
 
 Other action kinds are `none`, `mouse`, `cpi`, `scroll`, `office`,

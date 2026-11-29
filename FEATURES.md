@@ -280,14 +280,16 @@ toward unchecked items.
       click sequence for preset 5, and the click and key sequence for
       preset 6. WorkShop's assignment menu selects a stock preset
       directly.
-- [ ] **Custom keyboard shortcuts in Full Key Programming.** WorkShop
+- [x] **Custom keyboard shortcuts in Full Key Programming.** WorkShop
   **Keyboard…** can assign one key with any combination of Windows, Ctrl,
-  Alt, and Shift. See the Keyboard dialog.
-  - [ ] **Read.** Capture a multi-modifier assignment during WorkShop Apply
-    and decode it from the saved button table.
-  - [ ] **Write.** Encode a selected key and modifiers, then verify the
-    emitted key and modifier press and release reports after reconnecting
-    with WorkShop closed.
+  Alt, and Shift. The CLI and the macOS app assign them; the Linux and
+  Windows apps assign one key without modifiers.
+  - [x] **Read.** Decoded WorkShop's Ctrl+Shift+U, Win+Ctrl+Alt+Shift+Keypad 5,
+    and wheel Alt+A from the saved button table.
+  - [x] **Write.** The CLI wrote the same format for side buttons and the
+    wheel. After a reconnect on macOS, the mouse emitted the modifiers,
+    then the key, and released them all. The macOS app saved Ctrl+Shift+U
+    and showed it again after a restart.
 - [x] **Basic Click Programming.** Support the bundled WorkShop presets
   for `N` and `3`: **A-Left key double hit**, **A-Left key triple hit**,
   **A-Left key four combos**, and **M-Right key**. The physical `1`

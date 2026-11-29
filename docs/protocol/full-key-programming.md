@@ -40,6 +40,31 @@ in the low byte of `2300` on press and `2200` on release.
 The captured wheel assignment of Left Shift was
 `2302 2810 2202 262f`. It uses the same tap delay as ordinary keys.
 
+### Keys with modifiers
+
+WorkShop's **Keyboard…** dialog combines one key with any of the left
+Ctrl, Shift, Alt, and Windows (GUI) modifiers. The button table then
+points to two sequences. The press sequence presses each modifier with
+its own `23xx` word in bit order (Ctrl `01`, Shift `02`, Alt `04`, GUI
+`08`), then the key. The release sequence releases the key, then the
+modifiers in reverse order. WorkShop wrote these assignments:
+
+| Assignment | Press sequence | Release sequence |
+| --- | --- | --- |
+| Back → Ctrl+Shift+U | `2301 2302 2118 262f` | `2018 2202 2201 262f` |
+| Forward → Win+Ctrl+Alt+Shift+Keypad 5 | `2301 2302 2304 2308 215d 262f` | `205d 2208 2204 2202 2201 262f` |
+
+A wheel direction stores one sequence with the tap delay between the
+press and the release. WorkShop wrote Scroll Down → Alt+A as
+`2304 2104 2810 2004 2204 262f`. The Office shortcuts use the same
+format with Ctrl alone, so a key with Ctrl alone that matches an Office
+shortcut reads back as that shortcut.
+
+On macOS, a side button with Ctrl+Shift emitted keyboard reports with
+modifier bytes `01`, `03`, and then `03` with the key. On release, the
+A70 sent reports with no keys and no modifiers. Each notch of the wheel
+emitted Alt, Alt with the key, Alt, and an empty report.
+
 Wheel assignments have one table word per direction. One WorkShop
 upload assigned Middle Button to Up using the sequence
 `2504 2404 262f` and Back to Down using `2508 2408 262f`.

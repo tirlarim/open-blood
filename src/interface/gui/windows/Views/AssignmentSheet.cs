@@ -220,7 +220,7 @@ public sealed partial class AssignmentSheet : Sheet
         recorder.PreviewKeyUp += OnKeyUp;
         recorder.LostFocus += (_, _) => StopRecording();
 
-        _feedback = Text("The mouse sends one key without modifiers. Use Shortcuts for copy, paste, and similar commands.", secondary: true);
+        _feedback = Text("This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands.", secondary: true);
         var special = new DropDownButton { Content = "Special keys" };
         var menu = new MenuFlyout();
         foreach (var usage in KeyCodes.SpecialKeys)
@@ -272,7 +272,7 @@ public sealed partial class AssignmentSheet : Sheet
         {
             return;
         }
-        _feedback.Text = message ?? "The mouse sends one key without modifiers. Use Shortcuts for copy, paste, and similar commands.";
+        _feedback.Text = message ?? "This app assigns one key without modifiers. Use Shortcuts for copy, paste, and similar commands.";
         _feedback.Foreground = Resource<Brush>(message is null ? "TextFillColorSecondaryBrush" : "AccentTextFillColorPrimaryBrush");
     }
 
@@ -299,7 +299,7 @@ public sealed partial class AssignmentSheet : Sheet
         _heldModifier = -1;
         if (_modifiersDown.Count > 0)
         {
-            SetFeedback("The mouse sends one key without modifiers. Release them and press the key alone.");
+            SetFeedback("This app assigns one key without modifiers. Release them and press the key alone.");
             return;
         }
         if (usage == 0)

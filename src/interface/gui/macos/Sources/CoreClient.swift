@@ -252,8 +252,14 @@ struct CoreLighting: Decodable {
 
 struct CoreButtons: Decodable {
     struct Input: Decodable {
+        struct Shortcut: Decodable {
+            let usage: UInt8
+            let modifiers: [String]
+        }
+
         let label: String
         let keyboardUsage: UInt8?
+        let keyboardShortcut: Shortcut?
         let cpiAction: String?
     }
 

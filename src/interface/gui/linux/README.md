@@ -61,8 +61,9 @@ the menu at the top right. Closing the window during a write waits for it
 to finish.
 
 To assign a key, open a button, choose **Keyboard**, click the field, and
-press the key. The firmware sends one key without modifiers; press a
-modifier alone to assign it. Keys that the desktop intercepts, such as
+press the key. The app assigns one key without modifiers; press a
+modifier alone to assign it. The `bloody` command line assigns keys with
+modifiers. Keys that the desktop intercepts, such as
 Print Screen or Super, are in **Special keys**. Key names follow the US
 layout.
 

@@ -156,8 +156,11 @@ enum ButtonAssignment: Equatable {
         case .unassigned:
             return ["kind": "none"]
         case let .keyboard(binding):
-            guard binding.modifiers.isEmpty else { return nil }
-            return ["kind": "keyboard", "usage": Int(binding.key.usage)]
+            guard !binding.modifiers.isEmpty else {
+                return ["kind": "keyboard", "usage": Int(binding.key.usage)]
+            }
+            guard !binding.key.isModifier else { return nil }
+            return ["kind": "keyboard", "usage": Int(binding.key.usage), "modifiers": binding.modifiers.wireNames]
         case let .command(command):
             if command.category == .mouse && command.id.hasPrefix("scroll-") {
                 return ["kind": "scroll", "name": String(command.id.dropFirst(7))]

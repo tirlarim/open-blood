@@ -113,15 +113,8 @@ struct ButtonAssignmentSheet: View {
     private var detail: some View {
         switch category {
         case .keyboard:
-            VStack(alignment: .leading, spacing: 8) {
-                KeyboardAssignmentPane(layout: layout, selection: keyboardSelection) { binding in
-                    pending = .keyboard(binding)
-                }
-                if let keyboardSelection, !keyboardSelection.modifiers.isEmpty {
-                    Text("This firmware interface supports one key at a time.")
-                        .font(.caption)
-                        .foregroundStyle(OnePagePalette.secondaryText)
-                }
+            KeyboardAssignmentPane(layout: layout, selection: keyboardSelection) { binding in
+                pending = .keyboard(binding)
             }
         case .unassigned:
             VStack(alignment: .leading, spacing: 6) {

@@ -344,9 +344,14 @@ The active profile stays selected.
 
 `button-set` saves and applies one binding
 in the active custom profile. It supports individual
-keyboard keys (including keypad keys and modifiers), button and wheel
+keyboard keys (including keypad keys and modifiers), keys with
+modifiers, button and wheel
 click assignments, vertical scrolling, CPI up/down/cycling,
 No Setting, and built-in Office and Multi-Media bindings.
+Add `--modifier ctrl`, `shift`, `alt`, or `gui` to `--key` once for
+each modifier to hold with the key; for example,
+`button-set back --key u --modifier ctrl --modifier shift` assigns
+Ctrl+Shift+U. On macOS, `alt` is Option and `gui` is Command.
 Use `--sniper 1` through `--sniper 6` on the right or either side button
 for the captured WorkShop Sniper Rifle presets. Preset 1 is also
 available as `--cpi hold`. The mouse uses its temporary CPI override

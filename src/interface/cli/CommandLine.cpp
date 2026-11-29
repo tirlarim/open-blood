@@ -50,6 +50,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
+  std::vector<std::string> buttonModifiers;
   std::string mouseAction;
   std::string scrollDirection;
   std::string cpiDirection;
@@ -108,7 +109,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   const auto& buttonCatalog = bundledButtonCatalog();
   std::vector<std::string> keyNames;
   std::ranges::transform(buttonCatalog.keyboardKeys(), std::back_inserter(keyNames), &KeyboardKey::name);
-  actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
+  auto* keyOption = actionOptions->add_option("--key", buttonKey, "Keyboard key")->check(CLI::IsMember(keyNames));
+  buttonSet->add_option("--modifier", buttonModifiers, "Modifier held with --key: ctrl, shift, alt, or gui; repeat for more")
+      ->check(CLI::IsMember(kKeyboardModifierNames))
+      ->needs(keyOption);
   actionOptions->add_option("--mouse", mouseAction, "Mouse button action")->check(CLI::IsMember(kMouseActionNames));
   actionOptions->add_option("--scroll", scrollDirection, "Vertical scroll action")->check(CLI::IsMember(kButtonDirectionNames));
   actionOptions->add_option("--cpi", cpiDirection, "Change CPI preset or hold the temporary override (Sniper Rifle 1)")
@@ -330,7 +334,11 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     };
     ButtonAction action{.kind = ButtonActionKind::unassigned};
     if (!buttonKey.empty()) {
-      action = {ButtonActionKind::keyboard, buttonCatalog.keyboardKey(buttonKey)->usage};
+      u8 modifiers = 0;
+      for (const auto& modifier : buttonModifiers) {
+        modifiers |= static_cast<u8>(1u << indexOf(kKeyboardModifierNames, modifier));
+      }
+      action = {ButtonActionKind::keyboard, buttonCatalog.keyboardKey(buttonKey)->usage, modifiers};
     } else if (!mouseAction.empty()) {
       action = {ButtonActionKind::mouse, indexOf(kMouseActionNames, mouseAction)};
     } else if (!scrollDirection.empty()) {

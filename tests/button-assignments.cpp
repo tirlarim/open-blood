@@ -255,6 +255,91 @@ TEST(ButtonAssignments, EncodesTheCapturedModifierTapForTheWheel) {
   }
 }
 
+std::vector<u16> storedSequence(const std::span<const std::byte> record, const u16 reference) {
+  EXPECT_EQ(reference & 0xc000, 0xc000);
+  std::vector<u16> words;
+  for (usize index = reference & 0x3fffu; index * kFlashWordSize < record.size(); ++index) {
+    words.push_back(littleEndianWord(record, index * kFlashWordSize));
+    if (words.back() == 0x262f) {
+      break;
+    }
+  }
+  return words;
+}
+
+TEST(ButtonAssignments, EncodesTheCapturedKeyboardShortcuts) {
+  struct Sample {
+    std::vector<const char*> arguments;
+    std::string_view label;
+    u8 usage;
+    u8 modifiers;
+    std::vector<u16> press;
+    std::vector<u16> release;
+  };
+
+  // WorkShop saved these for Ctrl+Shift+U, Windows+Ctrl+Alt+Shift+NumPad 5, and Alt+A.
+  const std::array samples{
+      Sample{
+          {"back", "--key", "u", "--modifier", "shift", "--modifier", "ctrl"},
+          "Keyboard ctrl+shift+u",
+          0x18,
+          0x03,
+          {0x2301, 0x2302, 0x2118, 0x262f},
+          {0x2018, 0x2202, 0x2201, 0x262f}},
+      Sample{
+          {"forward", "--key", "keypad-5", "--modifier", "gui", "--modifier", "ctrl", "--modifier", "alt", "--modifier", "shift"},
+          "Keyboard ctrl+shift+alt+gui+keypad-5",
+          0x5d,
+          0x0f,
+          {0x2301, 0x2302, 0x2304, 0x2308, 0x215d, 0x262f},
+          {0x205d, 0x2208, 0x2204, 0x2202, 0x2201, 0x262f}},
+      Sample{
+          {"scroll-down", "--key", "a", "--modifier", "alt"},
+          "Keyboard alt+a",
+          0x04,
+          0x04,
+          {0x2304, 0x2104, 0x2810, 0x2004, 0x2204, 0x262f},
+          {}},
+  };
+  for (const auto& sample : samples) {
+    SCOPED_TRACE(sample.label);
+    std::vector<const char*> argv{"bloody", "button-set"};
+    argv.append_range(sample.arguments);
+    const auto command = std::get<ButtonSetCommand>(parseCommandLine(static_cast<i32>(argv.size()), argv.data()));
+    EXPECT_EQ(command.action.modifiers, sample.modifiers);
+    const auto record = makeButtonAssignmentRecord(makeButtonProfile(), 0, command.input, command.action);
+    const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(command.input)];
+    EXPECT_EQ(binding.action, sample.label);
+    EXPECT_EQ(binding.keyboardUsage, sample.usage);
+    EXPECT_EQ(binding.keyboardModifiers, sample.modifiers);
+    EXPECT_EQ(storedSequence(record, binding.words.press), sample.press);
+    if (sample.release.empty()) {
+      EXPECT_FALSE(binding.words.release);
+    } else {
+      ASSERT_TRUE(binding.words.release);
+      EXPECT_EQ(storedSequence(record, *binding.words.release), sample.release);
+    }
+  }
+}
+
+TEST(ButtonAssignments, NamesCtrlShortcutsThatMatchOfficeHotKeysAsOffice) {
+  const auto record = makeButtonAssignmentRecord(makeButtonProfile(), 0, ButtonInput::back, {ButtonActionKind::keyboard, 0x06, 0x01});
+  const auto binding = decodeButtonAssignments(record, true, 0).inputs[std::to_underlying(ButtonInput::back)];
+  EXPECT_EQ(binding.action, "Copy (Ctrl+C)");
+  EXPECT_FALSE(binding.keyboardUsage);
+  EXPECT_EQ(binding.keyboardModifiers, 0);
+}
+
+TEST(ButtonAssignments, RejectsModifiersOnAModifierKey) {
+  EXPECT_THROW(
+      static_cast<void>(makeButtonAssignmentRecord(makeButtonProfile(), 0, ButtonInput::back, {ButtonActionKind::keyboard, 0xe1, 0x01})),
+      DeviceError);
+  const std::array argv{"bloody", "button-set", "back", "--mouse", "left", "--modifier", "ctrl"};
+  const auto parsed = parseCommandLine(static_cast<i32>(argv.size()), argv.data());
+  ASSERT_TRUE(std::holds_alternative<CommandLineExit>(parsed));
+  EXPECT_EQ(std::get<CommandLineExit>(parsed).code, 2);
+}
+
 TEST(ButtonAssignments, EncodesCapturedMouseClicksForBothWheelDirections) {
   const auto original = makeButtonProfile();
   const auto up = makeButtonAssignmentRecord(original, 0, ButtonInput::scrollUp, {ButtonActionKind::mouse, 2});

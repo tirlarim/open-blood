@@ -32,9 +32,16 @@ inline constexpr std::array<std::string_view, 16> kOfficeActionNames{
     "copy", "paste", "delete", "double-click", "triple-click", "cut", "search", "select-all", "undo", "redo", "new-file", "open-file",
     "save-file", "print", "triple-fire", "all-minimum"};
 
+// WorkShop's Keyboard dialog offers the left Ctrl, Shift, Alt, and Windows (GUI) modifiers,
+// stored as the bits of the HID modifier byte.
+inline constexpr std::array<std::string_view, 4> kKeyboardModifierNames{"ctrl", "shift", "alt", "gui"};
+inline constexpr u8 kKeyboardModifierMask = 0x0f;
+
 struct ButtonAction {
   ButtonActionKind kind;
   u8 value{};
+  // Keyboard actions only: modifiers held around the key, in kKeyboardModifierNames bit order.
+  u8 modifiers{};
 };
 
 struct ButtonActionWords {
@@ -49,6 +56,8 @@ struct ButtonAssignment {
   std::string action;
   std::optional<u8> keyboardUsage;
   std::optional<ButtonCpiAction> cpiAction;
+  // Modifiers that keyboardUsage is combined with.
+  u8 keyboardModifiers{};
 };
 
 struct ButtonAssignments {
