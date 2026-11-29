@@ -94,7 +94,7 @@ private:
   if (bytes[1] == kReadConfiguration && bytes.size() > 5 && bytes[5] == kFlashWindowMode) {
     return "read flash";
   }
-  static constexpr std::array<std::pair<std::byte, std::string_view>, 15> names{{
+  static constexpr std::array<std::pair<std::byte, std::string_view>, 17> names{{
       {kRestartDevice, "restart"},
       {kReadConfiguration, "read configuration"},
       {kRequestLiveStatus, "request live status"},
@@ -106,6 +106,8 @@ private:
       {kSensorCalibrationMeasurement, "calibration measurement"},
       {kSensorCalibration, "sensor calibration"},
       {kReloadLightingEffect, "reload lighting effect"},
+      {kSetLightingColorSource, "lighting color source"},
+      {kSetLiveLighting, "live lighting"},
       {kReadDeviceInfo, "read device info"},
       {kProfileWriteMode, "profile write mode"},
       {kFlashAccessRequest[1], "flash access"},

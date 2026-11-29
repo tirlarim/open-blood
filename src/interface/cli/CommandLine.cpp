@@ -38,6 +38,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 sensorCalibrationLevel{};
   i32 brightnessLevel{};
   std::string effectName;
+  std::string colorText;
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
@@ -123,6 +124,16 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
     return names;
   }();
   effectSet->add_option("EFFECT", effectName, "Lighting effect preset")->required()->check(CLI::IsMember(effectArguments));
+  auto* colorSet = cli.add_subcommand("lighting-color-set", "Show a constant body color until the mouse reconnects");
+  colorSet->add_option("COLOR", colorText, "Color as RRGGBB, for example ff0000")
+      ->required()
+      ->check(
+          CLI::Validator(
+              [](const std::string& text) {
+                return parseLightingColor(text) ? std::string{} : std::string{"expected RRGGBB, for example ff0000"};
+              },
+              "RRGGBB"));
+  const auto* colorReset = cli.add_subcommand("lighting-color-reset", "Return to the saved lighting effect and colors");
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -284,6 +295,12 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (effectSet->parsed()) {
     return LightingEffectSetCommand{.effect = std::ranges::find(kLightingEffects, effectName, &LightingEffectOption::argument)->effect};
+  }
+  if (colorSet->parsed()) {
+    return LightingColorSetCommand{.color = *parseLightingColor(colorText)};
+  }
+  if (colorReset->parsed()) {
+    return LightingColorResetCommand{};
   }
   if (reportingRate->parsed()) {
     return ReportingRateCommand{};

@@ -81,6 +81,37 @@ std::vector<std::byte> makeLightingEffectRecord(const std::span<const std::byte>
   return updated;
 }
 
+std::optional<LightingColor> parseLightingColor(std::string_view text) {
+  if (text.starts_with('#')) {
+    text.remove_prefix(1);
+  }
+  constexpr usize kDigits = 6;
+  if (text.size() != kDigits ||
+      !std::ranges::all_of(text, [](const char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; })) {
+    return std::nullopt;
+  }
+  std::array<u8, 3> channels{};
+  for (usize index = 0; index < channels.size(); ++index) {
+    std::from_chars(text.data() + 2 * index, text.data() + 2 * index + 2, channels[index], 16);
+  }
+  return LightingColor{.red = channels[0], .green = channels[1], .blue = channels[2]};
+}
+
+HidReport makeLightingColorSourceReport(const bool hostColor) {
+  HidReport report{kReportId, kSetLightingColorSource};
+  report[kLightingColorSourceOffset] = hostColor ? kHostLightingColor : kSavedLightingColor;
+  return report;
+}
+
+HidReport makeLiveLightingReport(const LightingEffect effect, const LightingColor color) {
+  HidReport report{kReportId, kSetLiveLighting};
+  report[kLiveLightingEffectOffset] = static_cast<std::byte>(effectBits(effect) >> 8u);
+  report[kLiveLightingEffectOffset + 1] = static_cast<std::byte>(color.red);
+  report[kLiveLightingEffectOffset + 2] = static_cast<std::byte>(color.green);
+  report[kLiveLightingEffectOffset + 3] = static_cast<std::byte>(color.blue);
+  return report;
+}
+
 std::string_view lightingEffectName(const LightingEffect effect) {
   const auto code = std::to_underlying(effect);
   if (code >= kLightingEffects.size()) {

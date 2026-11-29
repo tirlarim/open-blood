@@ -284,6 +284,22 @@ i32 runCommand(const LightingEffectSetCommand& command) {
   return 0;
 }
 
+i32 runCommand(const LightingColorSetCommand& command) {
+  withFlashInterrupts([&] { applyLightingColor(command.color, isFlashInterrupted); });
+  fmt::println(
+      "Lighting color: {:02x}{:02x}{:02x} (until the mouse reconnects or lighting-color-reset)",
+      command.color.red,
+      command.color.green,
+      command.color.blue);
+  return 0;
+}
+
+i32 runCommand(const LightingColorResetCommand& /*unused*/) {
+  withFlashInterrupts([] { resetLightingColor(isFlashInterrupted); });
+  fmt::println("Restored the saved lighting effect and colors.");
+  return 0;
+}
+
 i32 runCommand(const ReportingRateCommand& /*unused*/) {
   const auto rates = withFlashInterrupts([] { return readReportingRateStatus(isFlashInterrupted); });
   const auto printRate = [](const std::string_view label, const std::optional<u16> code) {

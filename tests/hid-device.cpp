@@ -107,6 +107,9 @@ public:
       applies.emplace_back();
       std::ranges::copy(report, applies.back().begin());
     } else if (opcode == kReloadLightingEffect) {
+    } else if (opcode == kSetLightingColorSource || opcode == kSetLiveLighting) {
+      lighting.emplace_back();
+      std::ranges::copy(report, lighting.back().begin());
     } else if (opcode == kRestartDevice) {
       restarted = true;
     } else {
@@ -137,6 +140,7 @@ public:
   mutable std::vector<u16> flashReads;
   mutable std::vector<u16> profileWrites;
   mutable std::vector<HidReport> applies;
+  mutable std::vector<HidReport> lighting;
   mutable HidReport selection{};
   mutable bool restarted = false;
 
@@ -338,6 +342,21 @@ TEST(HidDevice, CreatesTheDefaultButtonRecordForALightingEffect) {
   EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::neonGlare);
   key.device->saveLightingEffect(*key.profile, LightingEffect::breathing, {});
   EXPECT_EQ(key.device->readLighting(*key.profile, {}).savedEffect, LightingEffect::breathing);
+}
+
+TEST(HidDevice, ShowsAHostLightingColorWithoutWritingFlash) {
+  Session key(FlashFormat::keyProgramming);
+  key.device->applyLightingColor(*key.profile, {.red = 0xff, .green = 0x80, .blue = 0x00}, {});
+  ASSERT_EQ(key.mouse->lighting.size(), 2u);
+  EXPECT_EQ(key.mouse->lighting[0], makeLightingColorSourceReport(true));
+  EXPECT_EQ(key.mouse->lighting[1], makeLiveLightingReport(LightingEffect::constant, {.red = 0xff, .green = 0x80, .blue = 0x00}));
+  EXPECT_TRUE(key.mouse->profileWrites.empty());
+
+  key.mouse->lighting.clear();
+  key.device->resetLightingColor(*key.profile, {});
+  ASSERT_EQ(key.mouse->lighting.size(), 1u);
+  EXPECT_EQ(key.mouse->lighting[0], makeLightingColorSourceReport(false));
+  EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

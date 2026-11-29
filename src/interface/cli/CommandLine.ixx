@@ -53,6 +53,12 @@ struct LightingEffectSetCommand {
   LightingEffect effect;
 };
 
+struct LightingColorSetCommand {
+  LightingColor color;
+};
+
+struct LightingColorResetCommand {};
+
 struct ReportingRateCommand {};
 
 struct ReportingRateSetCommand {
@@ -151,6 +157,8 @@ using ParsedCommandLine = std::variant<
     BrightnessSetCommand,
     LightingCommand,
     LightingEffectSetCommand,
+    LightingColorSetCommand,
+    LightingColorResetCommand,
     ReportingRateCommand,
     ReportingRateSetCommand,
     SensorCalibrationCommand,

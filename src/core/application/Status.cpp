@@ -662,6 +662,18 @@ void saveLightingEffect(const LightingEffect effect, const std::function<bool()>
   });
 }
 
+void applyLightingColor(const LightingColor color, const std::function<bool()>& cancelled) {
+  withSingleDevice("Setting the lighting color", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.applyLightingColor(profile, color, cancelled);
+  });
+}
+
+void resetLightingColor(const std::function<bool()>& cancelled) {
+  withSingleDevice("Restoring the saved lighting", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.resetLightingColor(profile, cancelled);
+  });
+}
+
 SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readSavedCpiProfile(profile, cancelled);

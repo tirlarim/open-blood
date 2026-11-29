@@ -401,6 +401,8 @@ measurement. The device can report level 16 when lifted.
 ./cmake-build-debug-native-llvm/bloody lighting
 ./cmake-build-debug-native-llvm/bloody brightness-set 2
 ./cmake-build-debug-native-llvm/bloody lighting-effect-set neon-glare
+./cmake-build-debug-native-llvm/bloody lighting-color-set ff8000
+./cmake-build-debug-native-llvm/bloody lighting-color-reset
 ```
 
 `brightness-set` applies and saves a level from 0 to 3. Level 0 turns off
@@ -408,6 +410,12 @@ the body and wheel lighting. `lighting-effect-set` accepts `lights-off`,
 `neon-glare`, `constant`, and `breathing`. It saves the effect in an enabled
 custom button profile and applies it immediately. `bloody lighting` reports
 the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
+
+`lighting-color-set` shows a constant color given as `RRGGBB` until the
+mouse reconnects or `lighting-color-reset` restores the saved effect. It
+writes nothing to flash. On the A70 only the rear-center LED shows the exact
+color. The other body LEDs mix the same red, green, and blue channels
+differently; see [the LED map](PROTOCOL.md#lighting-engine-in-firmware-0x13).
 
 ## Read and change button assignments
 

@@ -20,6 +20,14 @@ inline constexpr std::byte kSaveSettings{0x0a};
 inline constexpr std::byte kSetLiveCpiPreset{0x0d};
 inline constexpr std::byte kBrightness{0x11};
 inline constexpr std::byte kReloadLightingEffect{0x17};
+// 07 04 byte 9 picks where firmware 0x13 takes the body color from: 02 the host's 07 18 bytes, 01 the saved entries.
+inline constexpr std::byte kSetLightingColorSource{0x04};
+inline constexpr usize kLightingColorSourceOffset = 9;
+inline constexpr std::byte kHostLightingColor{0x02};
+inline constexpr std::byte kSavedLightingColor{0x01};
+// 07 18 sets the live effect (byte 8) and color (bytes 9-11) without writing flash.
+inline constexpr std::byte kSetLiveLighting{0x18};
+inline constexpr usize kLiveLightingEffectOffset = 8;
 inline constexpr usize kBrightnessWriteFlagOffset = 4;
 inline constexpr std::byte kBrightnessWriteFlag{0x80};
 inline constexpr usize kBrightnessLevelOffset = 8;

@@ -76,6 +76,28 @@ TEST(Lighting, RejectsAnUnknownSectionWithoutOverwritingIt) {
   EXPECT_FALSE(decodeSavedLightingEffect(original));
 }
 
+TEST(Lighting, UsesTheTestedHostColorReports) {
+  // 07 04 ... 02 and 07 18 ... 02 ff 80 00 turned the test A70's rear-center LED orange.
+  HidReport source{std::byte{0x07}, std::byte{0x04}};
+  source[9] = std::byte{0x02};
+  EXPECT_EQ(makeLightingColorSourceReport(true), source);
+  source[9] = std::byte{0x01};
+  EXPECT_EQ(makeLightingColorSourceReport(false), source);
+  HidReport live{std::byte{0x07}, std::byte{0x18}};
+  live[8] = std::byte{0x02};
+  live[9] = std::byte{0xff};
+  live[10] = std::byte{0x80};
+  EXPECT_EQ(makeLiveLightingReport(LightingEffect::constant, {.red = 0xff, .green = 0x80, .blue = 0x00}), live);
+}
+
+TEST(Lighting, ParsesHexColors) {
+  EXPECT_EQ(parseLightingColor("ff8000"), (LightingColor{.red = 0xff, .green = 0x80, .blue = 0x00}));
+  EXPECT_EQ(parseLightingColor("#00Ff10"), (LightingColor{.red = 0x00, .green = 0xff, .blue = 0x10}));
+  for (const auto* text : {"", "#", "fff", "ff80001", "gg0000", "#ff 000", "+f8000"}) {
+    EXPECT_FALSE(parseLightingColor(text)) << text;
+  }
+}
+
 TEST(CommandLine, ValidatesLightingArguments) {
   const std::array effectArgs{"bloody", "lighting-effect-set", "lights-off"};
   const auto effect = parseCommandLine(static_cast<i32>(effectArgs.size()), effectArgs.data());
@@ -83,7 +105,15 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array brightnessArgs{"bloody", "brightness-set", "0"};
   const auto brightness = parseCommandLine(static_cast<i32>(brightnessArgs.size()), brightnessArgs.data());
   EXPECT_EQ(std::get<BrightnessSetCommand>(brightness).level, 0);
-  for (const auto& argv : {std::array{"bloody", "lighting-effect-set", "rainbow"}, std::array{"bloody", "brightness-set", "4"}}) {
+  const std::array colorArgs{"bloody", "lighting-color-set", "#ff0000"};
+  const auto color = parseCommandLine(static_cast<i32>(colorArgs.size()), colorArgs.data());
+  EXPECT_EQ(std::get<LightingColorSetCommand>(color).color, (LightingColor{.red = 0xff, .green = 0, .blue = 0}));
+  const std::array resetArgs{"bloody", "lighting-color-reset"};
+  EXPECT_TRUE(std::holds_alternative<LightingColorResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
+  for (const auto& argv :
+       {std::array{"bloody", "lighting-effect-set", "rainbow"},
+        std::array{"bloody", "brightness-set", "4"},
+        std::array{"bloody", "lighting-color-set", "red"}}) {
     EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(argv.size()), argv.data())).code, 2);
   }
 }

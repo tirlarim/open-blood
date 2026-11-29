@@ -57,6 +57,8 @@ public:
   [[nodiscard]] LightingStatus readLighting(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveBrightness(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
   void saveLightingEffect(const DeviceProfile& profile, LightingEffect effect, const std::function<bool()>& cancelled) const;
+  void applyLightingColor(const DeviceProfile& profile, LightingColor color, const std::function<bool()>& cancelled) const;
+  void resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;

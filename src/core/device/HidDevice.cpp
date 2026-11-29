@@ -629,6 +629,23 @@ void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingE
   }
 }
 
+void HidDevice::applyLightingColor(const DeviceProfile& profile, const LightingColor color, const std::function<bool()>& cancelled)
+    const {
+  // 07 04 has another meaning on other firmware, so send it only to a mouse with a verified layout.
+  static_cast<void>(flashLayout(profile));
+  checkCancellation(cancelled);
+  sendFeature(makeLightingColorSourceReport(true));
+  // Neon Glare keeps its palette, so the host color uses Constant Light.
+  sendFeature(makeLiveLightingReport(LightingEffect::constant, color));
+}
+
+void HidDevice::resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  static_cast<void>(flashLayout(profile));
+  checkCancellation(cancelled);
+  sendFeature(makeLightingColorSourceReport(false));
+  sendFeature({kReportId, kReloadLightingEffect});
+}
+
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   std::array<std::byte, kFlashWordSize> signature{};
   CpiRecords records{};

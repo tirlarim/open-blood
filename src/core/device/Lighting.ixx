@@ -21,6 +21,14 @@ inline constexpr std::array kLightingEffects{
     LightingEffectOption{LightingEffect::breathing, "breathing", "Breathing"},
 };
 
+struct LightingColor {
+  u8 red;
+  u8 green;
+  u8 blue;
+
+  bool operator==(const LightingColor&) const = default;
+};
+
 struct LightingStatus {
   u8 activeBrightness;
   std::optional<u8> savedBrightness;
@@ -32,8 +40,16 @@ struct LightingStatus {
 [[nodiscard]] std::optional<LightingEffect> decodeSavedLightingEffect(std::span<const std::byte> record);
 [[nodiscard]] std::vector<std::byte> makeLightingEffectRecord(std::span<const std::byte> record, LightingEffect effect);
 [[nodiscard]] std::string_view lightingEffectName(LightingEffect effect);
+// Accepts RRGGBB with an optional leading #.
+[[nodiscard]] std::optional<LightingColor> parseLightingColor(std::string_view text);
+[[nodiscard]] HidReport makeLightingColorSourceReport(bool hostColor);
+[[nodiscard]] HidReport makeLiveLightingReport(LightingEffect effect, LightingColor color);
 [[nodiscard]] LightingStatus readLighting(const std::function<bool()>& cancelled = {});
 void saveBrightness(u8 level, const std::function<bool()>& cancelled = {});
 void saveLightingEffect(LightingEffect effect, const std::function<bool()>& cancelled = {});
+// Shows a constant host color until the mouse reconnects. Nothing is written to flash.
+void applyLightingColor(LightingColor color, const std::function<bool()>& cancelled = {});
+// Returns to the saved effect and colors.
+void resetLightingColor(const std::function<bool()>& cancelled = {});
 
 }  // namespace ob
