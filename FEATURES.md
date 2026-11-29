@@ -265,6 +265,12 @@ toward unchecked items.
       four-combos worked immediately. Both assignments remained saved after
       restart, and four-combos worked from the physical right button with
       the swap enabled.
+    - [x] Write the double hit, triple hit, and four combos without
+      WorkShop's `2609 4000` movement word. After one of WorkShop's
+      presets runs, the firmware skips key presses until it restarts.
+      Saving a preset rewrites WorkShop presets on `N` and `3`, and
+      `bloody click-programming` marks them. Verified on the A70: Back on
+      Tab kept working after double and triple hits and rapid clicks.
 - [ ] **Other Left Click Programming settings.** Verify inherited
   assignments and wheel LED controls.
   - [x] Read the record addresses for each programming mode from the

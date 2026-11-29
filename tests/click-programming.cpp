@@ -55,6 +55,7 @@ TEST(ClickProgramming, RecognizesTheCapturedFourCombosSequence) {
   EXPECT_TRUE(result.custom->enabled);
   EXPECT_FALSE(result.custom->swappedButtons);
   EXPECT_EQ(result.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::fourCombos}));
+  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{true, true}));
 }
 
 TEST(ClickProgramming, ReadsTheSwapFlagWithoutChangingPresetDecoding) {
@@ -107,6 +108,45 @@ TEST(ClickProgramming, WritesEachBundledPresetToEitherSelector) {
       EXPECT_EQ(result.custom->assignments, expected);
     }
   }
+}
+
+std::vector<u16> sequenceWords(const std::span<const std::byte> record, const usize modeIndex) {
+  const auto directory = littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask;
+  usize offset = littleEndianWord(record, (directory + 1 + modeIndex) * kFlashWordSize) & kButtonPointerMask;
+  std::vector<u16> words;
+  for (u16 word = 0; word != kButtonSequenceEnd; ++offset) {
+    word = littleEndianWord(record, offset * kFlashWordSize);
+    words.push_back(word);
+  }
+  return words;
+}
+
+TEST(ClickProgramming, WritesPresetsWithoutAMovementWord) {
+  // 2609 4000 in WorkShop's gaps makes the firmware skip key presses until it restarts.
+  const auto original = customProfile(std::array<u16, 3>{0x2502, 0x2840, 0x262f});
+  const auto record = makeClickProgrammingRecord(original, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::tripleHit});
+  EXPECT_EQ(
+      sequenceWords(record, 1),
+      (std::vector<u16>{
+          0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}));
+  // The WorkShop double hit on N is rewritten in the same save.
+  EXPECT_EQ(sequenceWords(record, 0), (std::vector<u16>{0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}));
+  const auto result = decodeClickProgramming(factoryProfile(), record);
+  ASSERT_TRUE(result.custom);
+  EXPECT_EQ(result.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
+  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{false, false}));
+  // Saving the same preset again leaves the record as it is.
+  EXPECT_TRUE(std::ranges::equal(makeClickProgrammingRecord(record, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit}), record));
+}
+
+TEST(ClickProgramming, SavingAWorkShopPresetAgainRewritesIt) {
+  const auto original = customProfile(std::array<u16, 3>{0x2502, 0x2840, 0x262f});
+  const auto record = makeClickProgrammingRecord(original, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit});
+  EXPECT_FALSE(std::ranges::equal(record, original));
+  const auto result = decodeClickProgramming(factoryProfile(), record);
+  ASSERT_TRUE(result.custom);
+  EXPECT_EQ(result.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::rightClick}));
+  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{false, false}));
 }
 
 TEST(ClickProgramming, SwapOnlyChangesTheFlagAndChecksums) {

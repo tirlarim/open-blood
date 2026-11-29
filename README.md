@@ -487,6 +487,11 @@ swap setting.
 
 `click-programming-set` accepts `double-hit`, `triple-hit`,
 `four-combos`, and `right-click` for either `N` or `3`.
+WorkShop saves its click presets with a movement word. After one of them
+runs, the mouse ignores keyboard assignments until it restarts.
+OpenBlood writes the presets without that word. Saving any preset also
+rewrites a WorkShop preset on the other selector, and `click-programming`
+marks the WorkShop presets that still need to be saved again.
 Both write commands save the requested change to flash and apply it in the
 same USB session.
 

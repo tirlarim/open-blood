@@ -163,17 +163,21 @@ i32 runCommand(const ButtonSlotsCommand& /*unused*/) {
 
 i32 runCommand(const ClickProgrammingCommand& /*unused*/) {
   const auto programming = withFlashInterrupts([] { return readClickProgramming(isFlashInterrupted); });
-  const auto printAssignments = [](const ClickAssignments& assignments) {
+  const auto printAssignments = [](const ClickAssignments& assignments, const ClickKeyLocks& keyLocks) {
     for (usize index = 0; index < assignments.size(); ++index) {
-      fmt::println("  {}: {}", kProgrammableClickModes[index], clickPresetName(assignments[index]));
+      fmt::println(
+          "  {}: {}{}",
+          kProgrammableClickModes[index],
+          clickPresetName(assignments[index]),
+          keyLocks[index] ? " (WorkShop sequence: stops keyboard assignments until restart; save it again to fix)" : "");
     }
   };
   fmt::println("1: Default click mode (fixed)");
   fmt::println("Factory click assignments{}", programming.custom && programming.custom->enabled ? "" : " (in use)");
-  printAssignments(programming.factory);
+  printAssignments(programming.factory, {});
   if (programming.custom) {
     fmt::println("Custom click assignments ({})", programming.custom->enabled ? "in use" : "disabled");
-    printAssignments(programming.custom->assignments);
+    printAssignments(programming.custom->assignments, programming.custom->keyLocks);
     fmt::println("  Left/right button swap: {}", programming.custom->swappedButtons ? "enabled" : "disabled");
   }
   return 0;

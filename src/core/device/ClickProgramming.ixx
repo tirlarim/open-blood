@@ -24,10 +24,15 @@ inline constexpr std::array kWritableClickPresets{
     ClickPreset::fourCombos,
     ClickPreset::rightClick};
 
+// Marks the presets that WorkShop saved with a movement word in each gap. After one of them runs,
+// the firmware skips key presses until the mouse restarts. Saving a preset rewrites them.
+using ClickKeyLocks = std::array<bool, kProgrammableClickModes.size()>;
+
 struct SavedClickAssignments {
   ClickAssignments assignments;
   bool enabled;
   bool swappedButtons;
+  ClickKeyLocks keyLocks;
 };
 
 struct ClickProgramming {

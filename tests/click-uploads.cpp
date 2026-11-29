@@ -93,15 +93,31 @@ TEST(ClickUploads, DropsSequencesThatNothingReferences) {
     EXPECT_EQ(after.inputs[index].action, before.inputs[index].action) << kButtonInputNames[index];
   }
 
-  // Returning to the double hit restores WorkShop's default record word for word.
-  const auto back = makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit});
-  EXPECT_EQ(normalizeButtonProfile(back), defaults);
+  // Returning to the double hit gives N and 3 OpenBlood's sequences, without WorkShop's movement words.
+  const auto back = normalizeButtonProfile(makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit}));
+  EXPECT_NO_THROW(verifyCustomButtonProfile(back));
+  EXPECT_LT(wordAt(back, kLightingSectionPointerWord), wordAt(defaults, kLightingSectionPointerWord));
+  const usize directory = wordAt(back, kFirstButtonTablePointerWord) & kButtonPointerMask;
+  for (usize mode = 1; mode <= kProgrammableClickModes.size(); ++mode) {
+    for (usize index = wordAt(back, directory + mode) & kButtonPointerMask; wordAt(back, index) != kButtonSequenceEnd; ++index) {
+      EXPECT_NE(wordAt(back, index), 0x2609) << mode << " " << index;
+    }
+  }
+  EXPECT_EQ(makeClickProgrammingRecord(back, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::tripleHit}), back);
 }
 
 TEST(ClickUploads, StoresSequencesInWorkShopOrder) {
   // WorkShop's own upload after N -> four combos: the same sequences and reference section.
-  const auto four = normalizeButtonProfile(
-      makeClickProgrammingRecord(bundled("profiles/a70-click-buttons.bin"), ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::fourCombos}));
+  // The edit stores WorkShop's four combos directly, because OpenBlood's presets omit its movement words.
+  constexpr std::array<u16, 29> workshopFourCombos{
+      0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2609, 0x4000, 0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2609,
+      0x4000, 0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2609, 0x4000, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f,
+  };
+  auto edited = bundled("profiles/a70-click-buttons.bin");
+  const auto reference = storeButtonProfileSequence(edited, workshopFourCombos);
+  storeLittleEndianWord(edited, ((wordAt(edited, kFirstButtonTablePointerWord) & kButtonPointerMask) + 1) * kFlashWordSize, reference);
+  updateProfileChecksums(edited);
+  const auto four = normalizeButtonProfile(edited);
   const auto workshop = upload("n-four");
   const usize lighting = wordAt(workshop, kLightingSectionPointerWord);
   ASSERT_EQ(wordAt(four, kLightingSectionPointerWord), lighting);

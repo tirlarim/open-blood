@@ -140,7 +140,10 @@ inline constexpr usize kClickModeCount = 1 + kProgrammableClickModes.size();
 inline constexpr std::array<u16, 3> kFactoryClickPressRelease{0x2501, 0x2819, 0x2401};
 inline constexpr std::array<u16, 1> kFactoryClickGap{0x2855};
 inline constexpr std::array<u16, 3> kCustomClickPress{0x2501, 0x2608, 0x2814};
-inline constexpr std::array<u16, 5> kCustomClickGap{0x2401, 0x2608, 0x2850, 0x2609, 0x4000};
+// WorkShop ends each gap with 2609 4000, a movement word. Without 260c the firmware then skips
+// every key press until it restarts, so OpenBlood writes the gap without that word.
+inline constexpr std::array<u16, 3> kCustomClickGap{0x2401, 0x2608, 0x2850};
+inline constexpr std::array<u16, 5> kWorkShopClickGap{0x2401, 0x2608, 0x2850, 0x2609, 0x4000};
 inline constexpr std::array<u16, 2> kCustomClickLastRelease{0x2401, 0x262f};
 inline constexpr std::array<u16, 3> kClickRightSequence{0x2502, 0x2840, 0x262f};
 inline constexpr usize kButtonDirectoryWord = 7;

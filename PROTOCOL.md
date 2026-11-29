@@ -1137,8 +1137,9 @@ firmware `0x13`. It checks the custom record size and checksums, then
 shows the saved assignments and the profile in use. It reads the
 saved swap flag from the custom header.
 
-`bloody click-programming-set` reuses the requested sequence when it
-already exists. Otherwise it appends the sequence and copies the footer
+`bloody click-programming-set` writes the presets without WorkShop's
+movement words, as described in [Movement lock in sequences](#movement-lock-in-sequences).
+It reuses the requested sequence when it already exists. Otherwise it appends the sequence and copies the footer
 to the new end of the record. It updates the footer reference, the
 selected directory entry, and both checksums. The same sequence can be
 selected from either `N` or `3`. Before writing, every button record edit
@@ -1297,8 +1298,25 @@ a double or triple hit sets the lock. Triple Fire contains `408f` and
 `7f8f` and no `260c`. On 2026-11-29, with Triple Fire on the middle button
 in Left Click Programming, Back sent Tab before one Triple Fire and only
 empty reports after it. The factory click sequences (`2501 2819 2401`,
-`2855`) contain no movement words. Whether `260c` before a sequence prevents
-the lock has not been tested on the mouse.
+`2855`) contain no movement words.
+
+On the same day, two experimental sequences kept Tab working after each
+click. One was the double hit without `2609 4000`, and the other was
+WorkShop's triple hit with `260c` in front. The double hit without those
+words took 126 ms from the first press to the last release, the same as
+WorkShop's double hit.
+
+OpenBlood writes the bundled double hit, triple hit, and four combos with
+the gap `2401 2608 2850`, without `2609 4000`. It keeps WorkShop's
+adjustable `2608` delay and does not use `260c`. Saving any preset to `N`
+or `3` also rewrites a WorkShop preset on the other selector.
+`bloody click-programming` reads both encodings and marks the WorkShop
+presets that lock keyboard assignments. The swap change leaves the
+sequences as they are, so its edits still reproduce the WorkShop uploads.
+WorkShop's fourth reference, which no click mode selector uses, keeps its
+four combos. Triple Fire in the Office menu still moves the pointer and
+still sets the lock. After the fix, Back on the A70 sent Tab after a double
+hit, a triple hit, and 33 rapid clicks with a held press in mode `3`.
 
 ### Rebuilding the button record
 

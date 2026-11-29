@@ -20,30 +20,47 @@ bool consumeWords(std::span<const std::byte>& sequence, const std::span<const u1
   return true;
 }
 
-ClickPreset decodeSequence(std::span<const std::byte> sequence, const bool factory) {
+struct DecodedSequence {
+  ClickPreset preset;
+  bool locksKeys;
+};
+
+struct DecodedAssignments {
+  ClickAssignments presets;
+  ClickKeyLocks keyLocks;
+};
+
+DecodedSequence decodeSequence(std::span<const std::byte> sequence, const bool factory) {
   if (consumeWords(sequence, kClickRightSequence)) {
-    return ClickPreset::rightClick;
+    return {ClickPreset::rightClick, false};
   }
   const std::span<const u16> hit = factory ? std::span<const u16>{kFactoryClickPressRelease} : std::span<const u16>{kCustomClickPress};
-  const std::span<const u16> gap = factory ? std::span<const u16>{kFactoryClickGap} : std::span<const u16>{kCustomClickGap};
   constexpr std::array factoryEnd{kButtonSequenceEnd};
   const std::span<const u16> end = factory ? std::span<const u16>{factoryEnd} : std::span<const u16>{kCustomClickLastRelease};
   constexpr std::array presets{ClickPreset::unknown, ClickPreset::doubleHit, ClickPreset::tripleHit, ClickPreset::fourCombos};
+  bool locksKeys = false;
   for (const auto preset : presets) {
     if (!consumeWords(sequence, hit)) {
       break;
     }
     if (consumeWords(sequence, end)) {
-      return preset;
+      return {preset, preset != ClickPreset::unknown && locksKeys};
     }
-    if (!consumeWords(sequence, gap)) {
+    if (factory) {
+      if (!consumeWords(sequence, kFactoryClickGap)) {
+        break;
+      }
+    } else if (consumeWords(sequence, kWorkShopClickGap)) {
+      // The WorkShop gap begins with OpenBlood's gap, so it is tried first.
+      locksKeys = true;
+    } else if (!consumeWords(sequence, kCustomClickGap)) {
       break;
     }
   }
-  return ClickPreset::unknown;
+  return {ClickPreset::unknown, false};
 }
 
-ClickAssignments decodeAssignments(const std::span<const std::byte> record, const bool factory) {
+DecodedAssignments decodeAssignments(const std::span<const std::byte> record, const bool factory) {
   constexpr auto headerWords = kButtonProfileHeaderSize / kFlashWordSize;
   const auto expectedMode = factory ? kFactoryClickProfileMode : kCustomClickProfileMode;
   const u16 modeMask = factory ? 0xffff : static_cast<u16>(~kClickSwapButtonsFlag);
@@ -58,24 +75,26 @@ ClickAssignments decodeAssignments(const std::span<const std::byte> record, cons
     throw DeviceError("Invalid Click Programming directory at word 0x{:04x}.", reference);
   }
 
-  ClickAssignments assignments{};
-  for (usize index = 0; index < assignments.size(); ++index) {
+  DecodedAssignments decoded{};
+  for (usize index = 0; index < decoded.presets.size(); ++index) {
     const auto entry = wordAt(record, directory + 1 + index);
     if (entry == kButtonNoAction) {
-      assignments[index] = ClickPreset::noSequence;
+      decoded.presets[index] = ClickPreset::noSequence;
       continue;
     }
     const usize offset = entry & kButtonPointerMask;
     if ((entry & kButtonSequenceFlag) != kButtonSequenceFlag) {
-      assignments[index] = ClickPreset::unknown;
+      decoded.presets[index] = ClickPreset::unknown;
     } else if (offset < headerWords || offset >= size || (offset >= directory && offset < directory + kClickModeCount)) {
       throw DeviceError("Invalid Click Programming sequence at word 0x{:04x}.", offset);
     } else {
       const auto end = offset < directory ? directory : size;
-      assignments[index] = decodeSequence(record.subspan(offset * kFlashWordSize, (end - offset) * kFlashWordSize), factory);
+      const auto sequence = decodeSequence(record.subspan(offset * kFlashWordSize, (end - offset) * kFlashWordSize), factory);
+      decoded.presets[index] = sequence.preset;
+      decoded.keyLocks[index] = sequence.locksKeys;
     }
   }
-  return assignments;
+  return decoded;
 }
 
 std::vector<u16> clickSequence(const ClickPreset preset) {
@@ -104,7 +123,7 @@ ClickProgramming decodeClickProgramming(const std::span<const std::byte> factory
   if (factory.size() < kButtonProfileHeaderSize || wordAt(factory, 0) != kFlashProfileMarker || wordAt(factory, 1) != kFlashProfileMarker) {
     throw DeviceError("The factory Click Programming profile has invalid markers.");
   }
-  ClickProgramming result{.factory = decodeAssignments(factory, true), .custom = std::nullopt};
+  ClickProgramming result{.factory = decodeAssignments(factory, true).presets, .custom = std::nullopt};
   if (custom.size() < kButtonProfileHeaderSize) {
     throw DeviceError("The custom Click Programming header is incomplete.");
   }
@@ -116,10 +135,12 @@ ClickProgramming decodeClickProgramming(const std::span<const std::byte> factory
     }
     const auto record = custom.first(length);
     verifyCustomButtonProfile(record, true);
+    const auto decoded = decodeAssignments(record, false);
     result.custom = SavedClickAssignments{
-        .assignments = decodeAssignments(record, false),
+        .assignments = decoded.presets,
         .enabled = marker == kFlashProfileMarker,
         .swappedButtons = (wordAt(record, kButtonProfileModeWord) & kClickSwapButtonsFlag) != 0,
+        .keyLocks = decoded.keyLocks,
     };
   }
   return result;
@@ -127,19 +148,28 @@ ClickProgramming decodeClickProgramming(const std::span<const std::byte> factory
 
 std::vector<std::byte> makeClickProgrammingRecord(const std::span<const std::byte> record, const ClickProgrammingChange& change) {
   verifyCustomButtonProfile(record);
-  const auto originalAssignments = decodeAssignments(record, false);
+  const auto original = decodeAssignments(record, false);
   std::vector<std::byte> updated(record.begin(), record.end());
   if (const auto* assignment = std::get_if<ClickPresetChange>(&change)) {
-    if (assignment->modeIndex >= originalAssignments.size()) {
+    if (assignment->modeIndex >= original.presets.size()) {
       throw DeviceError("Click Programming presets can be assigned to N or 3.");
     }
-    const auto sequence = clickSequence(assignment->preset);
-    if (originalAssignments[assignment->modeIndex] == assignment->preset) {
+    const auto requested = clickSequence(assignment->preset);
+    // The requested preset, and any WorkShop preset that would stop key presses, get OpenBlood's sequence.
+    const auto directory = wordAt(record, kFirstButtonTablePointerWord);
+    bool changed = false;
+    for (usize index = 0; index < original.presets.size(); ++index) {
+      const bool selected = index == assignment->modeIndex;
+      if (!original.keyLocks[index] && (!selected || original.presets[index] == assignment->preset)) {
+        continue;
+      }
+      const auto reference = storeButtonProfileSequence(updated, selected ? requested : clickSequence(original.presets[index]));
+      storeLittleEndianWord(updated, (directory + 1 + index) * kFlashWordSize, reference);
+      changed = true;
+    }
+    if (!changed) {
       return updated;
     }
-    const auto directory = wordAt(record, kFirstButtonTablePointerWord);
-    const auto reference = storeButtonProfileSequence(updated, sequence);
-    storeLittleEndianWord(updated, (directory + 1 + assignment->modeIndex) * kFlashWordSize, reference);
   } else {
     const auto mode = wordAt(record, kButtonProfileModeWord);
     const auto flag = std::get<ClickSwapChange>(change).enabled ? kClickSwapButtonsFlag : u16{};
