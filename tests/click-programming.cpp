@@ -111,7 +111,7 @@ TEST(ClickProgramming, WritesEachBundledPresetToEitherSelector) {
 }
 
 std::vector<u16> sequenceWords(const std::span<const std::byte> record, const usize modeIndex) {
-  const auto directory = littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask;
+  const usize directory = littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask;
   usize offset = littleEndianWord(record, (directory + 1 + modeIndex) * kFlashWordSize) & kButtonPointerMask;
   std::vector<u16> words;
   for (u16 word = 0; word != kButtonSequenceEnd; ++offset) {

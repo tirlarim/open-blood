@@ -61,7 +61,8 @@ inline constexpr usize kAesBlockSize = 16;
 
 u16 usbProductIdForMouseId(const u16 mouseId) {
   // WorkShop 8 sub_44157C: the top two bits select 1, 3, 5, or 7 as the first digit.
-  auto productId = static_cast<u16>((0x1000u + ((mouseId >> 14u) << 13u)) | ((mouseId - 0x777eu) & 0x0fffu));
+  const u32 id = mouseId;
+  auto productId = static_cast<u16>((0x1000u + ((id >> 14u) << 13u)) | ((id - 0x777eu) & 0x0fffu));
   for (const auto& [computed, replacement] : kUsbProductIdReplacements) {
     if (productId == computed) {
       productId = replacement;
