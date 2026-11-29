@@ -1250,6 +1250,20 @@ Programming and 2.99 s in Left Click Programming. Short presses lasted
 129–160 ms in Full Key Programming and 132–169 ms in Left Click Programming.
 Neither mode sent the key as a fixed-length tap.
 
+In Left Click Programming, one double or triple hit stopped every keyboard
+assignment until the mouse restarted. Afterwards, each press of Back sent
+one empty boot keyboard report and Forward on U sent none. Mouse buttons,
+motion, and later click sequences still worked. Selecting `1`, applying the
+table again with `07 0c`, or saving the assignment again did not help. The
+flash still held `212b 202b`. `bloody restart` or unplugging the USB cable
+restored Tab. On the same day, with M-Right key (`2502 2840 262f`) on `3`, a
+right click from `3` left Tab working, and the double hit from `N` that
+followed broke it again. The WorkShop presets add `2608` after each
+press and before each gap, and `2609 4000` after each gap, so a triple hit
+has five `2608` words and two `2609` words. M-Right key has neither word.
+What `2608` and `2609` do, and whether the factory sequences
+(`2501 2819 2401`, `2855`) cause the same loss, remains open.
+
 ### Rebuilding the button record
 
 WorkShop writes the custom button record in one order in both programming
