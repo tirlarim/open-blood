@@ -58,6 +58,7 @@ public:
   void saveBrightness(const DeviceProfile& profile, u8 level, const std::function<bool()>& cancelled) const;
   void saveLightingEffect(const DeviceProfile& profile, LightingEffect effect, const std::function<bool()>& cancelled) const;
   void saveLightingPalette(const DeviceProfile& profile, const LightingPalette& palette, const std::function<bool()>& cancelled) const;
+  void saveLightingSpeed(const DeviceProfile& profile, u8 speed, const std::function<bool()>& cancelled) const;
   void applyLightingColor(const DeviceProfile& profile, LightingColor color, const std::function<bool()>& cancelled) const;
   void resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
@@ -123,6 +124,8 @@ private:
   void confirmRecordAddresses(const DeviceProfile& profile) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  // Throws unless every word of the named firmware patch holds its replacement.
+  void requireFirmwarePatch(const FlashLayout& layout, std::string_view name, const std::function<bool()>& cancelled) const;
   [[nodiscard]] ButtonProfileRecord readButtonProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::vector<std::byte> readCustomButtonProfile(
       const DeviceProfile& profile,

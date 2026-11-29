@@ -59,6 +59,8 @@ public:
 
   [[nodiscard]] u16 word(const u16 address) const { return littleEndianWord(flash_, address * kFlashWordSize); }
 
+  void storeWord(const u16 address, const u16 value) { storeLittleEndianWord(flash_, address * kFlashWordSize, value); }
+
   void sendFeature(const std::span<const std::byte> report) const override {
     ASSERT_EQ(report.size(), kReportSize);
     ASSERT_EQ(report[0], kReportId);
@@ -145,8 +147,6 @@ public:
   mutable bool restarted = false;
 
 private:
-  void storeWord(const u16 address, const u16 value) { storeLittleEndianWord(flash_, address * kFlashWordSize, value); }
-
   void transfer(const std::span<const std::byte> report, const u16 address) const {
     if (report[2] == std::byte{}) {
       std::copy_n(
@@ -357,6 +357,22 @@ TEST(HidDevice, ShowsAHostLightingColorWithoutWritingFlash) {
   ASSERT_EQ(key.mouse->lighting.size(), 1u);
   EXPECT_EQ(key.mouse->lighting[0], makeLightingColorSourceReport(false));
   EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
+}
+
+TEST(HidDevice, SavesTheBreathingSpeedOnlyWithTheSmoothPalettePatch) {
+  Session key(FlashFormat::keyProgramming);
+  EXPECT_THROW(key.device->saveLightingSpeed(*key.profile, 8, {}), DeviceError);
+  EXPECT_TRUE(key.mouse->profileWrites.empty());
+
+  const auto& patch = *std::ranges::find(kFirmwarePatches, kSmoothPalettePatch, &FirmwarePatch::argument);
+  for (const auto& [word, original, replacement] : patch.words) {
+    key.mouse->storeWord(word, replacement);
+  }
+  key.device->saveLightingSpeed(*key.profile, 8, {});
+  EXPECT_EQ(key.mouse->opcodes.back(), std::to_integer<u8>(kReloadLightingEffect));
+  const auto lighting = key.device->readLighting(*key.profile, {});
+  EXPECT_EQ(lighting.savedSpeed, 8);
+  EXPECT_EQ(lighting.savedEffect, LightingEffect::neonGlare);
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

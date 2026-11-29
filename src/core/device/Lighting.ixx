@@ -32,12 +32,16 @@ struct LightingColor {
 // The lighting section holds 7 entries of two words: effect << 8 | red, then green << 8 | blue.
 inline constexpr usize kLightingPaletteSize = kLightingOffWords.size() / 2;
 using LightingPalette = std::array<LightingColor, kLightingPaletteSize>;
+// The smooth-palette patch reads a Breathing speed from the high nibble of the effect byte. 0 keeps the stock speed.
+inline constexpr u8 kMaxLightingSpeed = 15;
+inline constexpr std::string_view kSmoothPalettePatch = "smooth-palette";
 
 struct LightingStatus {
   u8 activeBrightness;
   std::optional<u8> savedBrightness;
   std::optional<LightingEffect> savedEffect;
   std::optional<LightingPalette> savedPalette;
+  std::optional<u8> savedSpeed;
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);
@@ -46,6 +50,8 @@ struct LightingStatus {
 [[nodiscard]] std::vector<std::byte> makeLightingEffectRecord(std::span<const std::byte> record, LightingEffect effect);
 [[nodiscard]] std::optional<LightingPalette> decodeSavedLightingPalette(std::span<const std::byte> record);
 [[nodiscard]] std::vector<std::byte> makeLightingPaletteRecord(std::span<const std::byte> record, const LightingPalette& palette);
+[[nodiscard]] std::optional<u8> decodeSavedLightingSpeed(std::span<const std::byte> record);
+[[nodiscard]] std::vector<std::byte> makeLightingSpeedRecord(std::span<const std::byte> record, u8 speed);
 [[nodiscard]] std::string_view lightingEffectName(LightingEffect effect);
 // Accepts RRGGBB with an optional leading #.
 [[nodiscard]] std::optional<LightingColor> parseLightingColor(std::string_view text);
@@ -56,6 +62,8 @@ void saveBrightness(u8 level, const std::function<bool()>& cancelled = {});
 void saveLightingEffect(LightingEffect effect, const std::function<bool()>& cancelled = {});
 // Neon Glare shows these colors only with the profile-palette firmware patch.
 void saveLightingPalette(const LightingPalette& palette, const std::function<bool()>& cancelled = {});
+// Requires the smooth-palette firmware patch: stock Neon Glare stops stepping when the high nibble is set.
+void saveLightingSpeed(u8 speed, const std::function<bool()>& cancelled = {});
 // Shows a constant host color until the mouse reconnects. Nothing is written to flash.
 void applyLightingColor(LightingColor color, const std::function<bool()>& cancelled = {});
 // Returns to the saved effect and colors.

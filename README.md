@@ -435,7 +435,12 @@ the saved colors:
 ```sh
 ./cmake-build-debug-native-llvm/bloody switch-mode click --patch smooth-palette --apply
 ./cmake-build-debug-native-llvm/bloody lighting-effect-set breathing
+./cmake-build-debug-native-llvm/bloody lighting-speed-set 8
 ```
+
+`lighting-speed-set` accepts 1 (slowest) to 15 (fastest), and 0 restores
+the stock speed, 2. It requires the `smooth-palette` patch and refuses
+otherwise.
 
 `--patch` modifies the verified WorkShop image before writing it and
 refuses an image whose words differ from the expected originals. Like any

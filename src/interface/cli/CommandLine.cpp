@@ -42,6 +42,7 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   std::string effectName;
   std::string colorText;
   std::vector<std::string> paletteTexts;
+  i32 lightingSpeed{};
   i32 buttonProfile{};
   std::string buttonInput;
   std::string buttonKey;
@@ -145,6 +146,10 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
       ->required()
       ->expected(static_cast<int>(kLightingPaletteSize))
       ->check(colorValidator);
+  auto* speedSet = cli.add_subcommand("lighting-speed-set", "Save the Breathing fade speed (requires the smooth-palette patch)");
+  speedSet->add_option("SPEED", lightingSpeed, "1 is slowest, 15 is fastest, 0 restores the stock speed (2)")
+      ->required()
+      ->check(CLI::Range(0, static_cast<i32>(kMaxLightingSpeed)));
   const auto* reportingRate = cli.add_subcommand("report-rate", "Show the active and saved reporting rates");
   auto* reportingRateSet = cli.add_subcommand("report-rate-set", "Save and apply the reporting rate");
   reportingRateSet->add_option("HZ", reportRateHertz, "Reporting rate in hertz")->required()->check(CLI::IsMember(kReportingRates));
@@ -325,6 +330,9 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (colorReset->parsed()) {
     return LightingColorResetCommand{};
+  }
+  if (speedSet->parsed()) {
+    return LightingSpeedSetCommand{.speed = static_cast<u8>(lightingSpeed)};
   }
   if (paletteSet->parsed()) {
     LightingPalette palette{};

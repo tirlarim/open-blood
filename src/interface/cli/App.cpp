@@ -298,6 +298,9 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     });
     fmt::println("Saved colors: {}", fmt::join(colors, " "));
   }
+  if (status.savedSpeed && *status.savedSpeed != 0) {
+    fmt::println("Saved Breathing speed: {} (smooth-palette patch)", *status.savedSpeed);
+  }
   return 0;
 }
 
@@ -322,6 +325,16 @@ i32 runCommand(const LightingPaletteSetCommand& command) {
   fmt::println(
       "Saved the lighting colors. With a palette firmware patch, Neon Glare cycles through them; with smooth-palette, "
       "Breathing fades through them.");
+  return 0;
+}
+
+i32 runCommand(const LightingSpeedSetCommand& command) {
+  withFlashInterrupts([&] { saveLightingSpeed(command.speed, isFlashInterrupted); });
+  if (command.speed == 0) {
+    fmt::println("Saved the stock Breathing speed.");
+  } else {
+    fmt::println("Saved Breathing speed {}. The stock speed is 2, and each step changes the fade rate in proportion.", command.speed);
+  }
   return 0;
 }
 

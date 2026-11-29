@@ -181,7 +181,9 @@ toward unchecked items.
     patch turns Breathing into a linear fade from each profile colour to
     the next at constant brightness. Verified on the A70 with a rainbow
     palette.
-  - [ ] Adjust the fade speed.
+  - [x] **Adjust the fade speed.** `bloody lighting-speed-set 0-15` stores
+    the speed in the high nibble of the profile's effect bytes. Verified on
+    the A70 by switching between speeds 1, 2, 8, and 15.
 
 ## Buttons, profiles, and macros
 

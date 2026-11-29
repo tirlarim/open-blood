@@ -585,12 +585,14 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     verifyCustomButtonProfile(record);
     status.savedEffect = decodeSavedLightingEffect(record);
     status.savedPalette = decodeSavedLightingPalette(record);
+    status.savedSpeed = decodeSavedLightingSpeed(record);
   } else {
     // The mouse uses the effect of its factory record.
     std::vector<std::byte> factory(kFactoryButtonProfileReadWords * kFlashWordSize);
     readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}}, cancelled);
     status.savedEffect = decodeSavedLightingEffect(factory);
     status.savedPalette = decodeSavedLightingPalette(factory);
+    status.savedSpeed = decodeSavedLightingSpeed(factory);
   }
   return status;
 }
@@ -641,6 +643,50 @@ void HidDevice::saveLightingPalette(const DeviceProfile& profile, const Lighting
     sendFeature({kReportId, kReloadLightingEffect});
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting colors are saved, but the live reload failed. Reconnect the mouse. {}", error.message());
+  }
+}
+
+void HidDevice::requireFirmwarePatch(const FlashLayout& layout, const std::string_view name, const std::function<bool()>& cancelled)
+    const {
+  const auto* patch = std::ranges::find(kFirmwarePatches, name, &FirmwarePatch::argument);
+  if (patch == kFirmwarePatches.end()) {
+    throw DeviceError("Unknown firmware patch {}.", name);
+  }
+  // Read each run of consecutive patched words and compare it with the replacements.
+  std::vector<std::pair<u16, std::vector<std::byte>>> runs;
+  for (const auto& [word, original, replacement] : patch->words) {
+    if (runs.empty() || runs.back().first + runs.back().second.size() / kFlashWordSize != word) {
+      runs.emplace_back(word, std::vector<std::byte>{});
+    }
+    runs.back().second.resize(runs.back().second.size() + kFlashWordSize);
+  }
+  std::vector<FlashRange> ranges;
+  for (auto& [address, bytes] : runs) {
+    ranges.push_back({address, bytes});
+  }
+  readFlashRanges(layout, ranges, cancelled);
+  usize run = 0;
+  for (const auto& [word, original, replacement] : patch->words) {
+    while (word >= runs[run].first + runs[run].second.size() / kFlashWordSize) {
+      ++run;
+    }
+    if (std::cmp_not_equal(littleEndianWord(runs[run].second, (word - runs[run].first) * kFlashWordSize), replacement)) {
+      throw DeviceError(
+          "The mouse does not run the {0} firmware patch. Install it with bloody switch-mode MODE --patch {0} --apply.", name);
+    }
+  }
+}
+
+void HidDevice::saveLightingSpeed(const DeviceProfile& profile, const u8 speed, const std::function<bool()>& cancelled) const {
+  const auto& layout = flashLayout(profile);
+  requireFirmwarePatch(layout, kSmoothPalettePatch, cancelled);
+  const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  const auto updated = makeLightingSpeedRecord(base, speed);
+  saveCustomButtonProfile(profile, original, updated, cancelled);
+  try {
+    sendFeature({kReportId, kReloadLightingEffect});
+  } catch (const DeviceError& error) {
+    throw DeviceError("The Breathing speed is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
 }
 

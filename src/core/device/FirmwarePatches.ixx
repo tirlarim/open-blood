@@ -40,11 +40,12 @@ inline constexpr std::array kProfilePaletteWords{
 
 // The profile palette plus a smooth fade for effect 3 (Breathing). The breathing level clocks a linear fade
 // from one profile color to the next, P4.7 stays at the Constant Light brightness, and bank-3 RAM holds the
-// fade state.
+// fade state. The high nibble of the profile's effect byte sets the breathing speed, and 0 keeps the stock 2.
 inline constexpr std::array kSmoothPaletteWords{
     FirmwareWordPatch{0x187d, 0x1d01, 0x2a01},  // XOR A, #1 -> AND A, #1: palette step for effects 1 and 3
     FirmwareWordPatch{0x187e, 0x7086, 0x7886},  // B0BTS0 PFLAG.0 -> B0BTS1 PFLAG.0
     FirmwareWordPatch{0x1880, 0x532d, 0x9e1c},  // BTS0 0x2d.3 -> JMP 1e1c
+    FirmwareWordPatch{0x18c7, 0x2d02, 0xdec2},  // MOV A, #2 -> CALL 1ec2: Breathing speed
     FirmwareWordPatch{0x18de, 0x3419, 0xde00},  // B0MOV Y, #0x19 -> CALL 1e00
     FirmwareWordPatch{0x18df, 0x3337, 0x98e5},  // B0MOV Z, #0x37 -> JMP 18e5 (MOVC)
     FirmwareWordPatch{0x18e0, 0x0383, 0x0000},  // NOP
@@ -237,6 +238,16 @@ inline constexpr std::array kSmoothPaletteWords{
     FirmwareWordPatch{0x1ebf, 0x0000, 0x3703},  // B0MOV RBANK, #3
     FirmwareWordPatch{0x1ec0, 0x0000, 0x3701},  // B0MOV RBANK, #1
     FirmwareWordPatch{0x1ec1, 0x0000, 0x9905},  // JMP 1905
+    FirmwareWordPatch{0x1ec2, 0x0000, 0x2e46},  // speed: B0MOV A, 0x46
+    FirmwareWordPatch{0x1ec3, 0x0000, 0x3703},  // B0MOV RBANK, #3
+    FirmwareWordPatch{0x1ec4, 0x0000, 0x1f1b},  // MOV 0x1b, A
+    FirmwareWordPatch{0x1ec5, 0x0000, 0x171b},  // SWAP 0x1b
+    FirmwareWordPatch{0x1ec6, 0x0000, 0x3701},  // B0MOV RBANK, #1
+    FirmwareWordPatch{0x1ec7, 0x0000, 0x2a0f},  // AND A, #0x0f
+    FirmwareWordPatch{0x1ec8, 0x0000, 0x0600},  // CMPRS A, #0
+    FirmwareWordPatch{0x1ec9, 0x0000, 0x0e00},  // RET
+    FirmwareWordPatch{0x1eca, 0x0000, 0x2d02},  // MOV A, #2
+    FirmwareWordPatch{0x1ecb, 0x0000, 0x0e00},  // RET
 };
 
 inline constexpr std::array kFirmwarePatches{

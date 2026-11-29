@@ -235,3 +235,24 @@ behaved as without the fade. On the test A70,
 `bloody switch-mode click --patch smooth-palette --apply`, a rainbow
 palette, and `bloody lighting-effect-set breathing` produced a smooth fade
 on the rear-centre LED. The other zones fade according to the LED map.
+
+### Breathing speed
+
+Stock routine `18a5` sets the breathing speed in bank-1 `0x13d` to 2 when
+effect 3 starts (`18c7`), and `186d` adds it to `0x125` on every timer-0
+tick. `smooth-palette` replaces that constant with a call to `1ec2`, which
+returns the high nibble of the effect byte in bank-0 `0x46`, or 2 when the
+nibble is 0. Routine `0ace` loads `0x46` from the active profile entry, so
+the speed is stored in flash with the effect. The stock code reads the
+effect as `0x46 & 3` and compares the whole byte only with its internal
+values 4 and 6, so the nibble does not change the effect.
+
+Stock Neon Glare compares `0x46` with 1 at `187d`. With a nonzero nibble
+it would stop stepping its palette, so `bloody lighting-speed-set` first
+reads every word of the patch from the mouse and refuses on stock firmware.
+On the test A70 it refused the build without `1ec2`.
+
+In the emulator, effect bytes `03`, `13`, `43`, and `f3` set the speed to
+2, 1, 4, and 15, and the breathing level stepped 16, 8, 32, and 113 times
+per 2048 ticks. Neon Glare kept its speed of 4. On the test A70, switching
+between speeds 2, 8, 15, and 1 changed the fade rate visibly.

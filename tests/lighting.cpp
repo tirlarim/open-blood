@@ -103,6 +103,32 @@ TEST(Lighting, ReadsAndWritesTheProfileColors) {
   EXPECT_EQ(decodeSavedLightingPalette(breathing), palette);
 }
 
+TEST(Lighting, KeepsTheBreathingSpeedInTheHighNibble) {
+  const auto original = neonGlareProfile();
+  EXPECT_EQ(decodeSavedLightingSpeed(original), 0);
+  const auto fast = makeLightingSpeedRecord(original, 15);
+  EXPECT_EQ(decodeSavedLightingSpeed(fast), 15);
+  EXPECT_EQ(decodeSavedLightingEffect(fast), LightingEffect::neonGlare);
+  for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
+    EXPECT_EQ(fast[kEffectOffset + entry * 4 + 1], std::byte{0xf1});
+  }
+  EXPECT_EQ(decodeSavedLightingPalette(fast), decodeSavedLightingPalette(original));
+
+  const auto breathing = makeLightingEffectRecord(fast, LightingEffect::breathing);
+  EXPECT_EQ(decodeSavedLightingSpeed(breathing), 15);
+  EXPECT_EQ(decodeSavedLightingEffect(breathing), LightingEffect::breathing);
+  EXPECT_EQ(decodeSavedLightingSpeed(makeLightingSpeedRecord(breathing, 0)), 0);
+  EXPECT_THROW(std::ignore = makeLightingSpeedRecord(original, 16), DeviceError);
+
+  auto reserved = original;
+  for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
+    reserved[kEffectOffset + entry * 4 + 1] = std::byte{0x05};
+  }
+  updateProfileChecksums(reserved);
+  EXPECT_FALSE(decodeSavedLightingEffect(reserved));
+  EXPECT_FALSE(decodeSavedLightingSpeed(reserved));
+}
+
 TEST(Lighting, UsesTheTestedHostColorReports) {
   // 07 04 ... 02 and 07 18 ... 02 ff 80 00 turned the test A70's rear-center LED orange.
   HidReport source{std::byte{0x07}, std::byte{0x04}};
@@ -140,6 +166,10 @@ TEST(CommandLine, ValidatesLightingArguments) {
   const std::array paletteArgs{"bloody", "lighting-palette-set", "ff0000", "00ff00", "0000ff", "ffff00", "00ffff", "ff00ff", "#ffffff"};
   const auto palette = parseCommandLine(static_cast<i32>(paletteArgs.size()), paletteArgs.data());
   EXPECT_EQ(std::get<LightingPaletteSetCommand>(palette).palette[6], (LightingColor{.red = 0xff, .green = 0xff, .blue = 0xff}));
+  const std::array speedArgs{"bloody", "lighting-speed-set", "15"};
+  EXPECT_EQ(std::get<LightingSpeedSetCommand>(parseCommandLine(static_cast<i32>(speedArgs.size()), speedArgs.data())).speed, 15);
+  const std::array tooFast{"bloody", "lighting-speed-set", "16"};
+  EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(tooFast.size()), tooFast.data())).code, 2);
   const std::array shortPalette{"bloody", "lighting-palette-set", "ff0000", "00ff00"};
   EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(shortPalette.size()), shortPalette.data())).code, 2);
   const std::array patchArgs{"bloody", "switch-mode", "click", "--patch", "profile-palette"};
