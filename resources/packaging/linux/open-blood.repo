@@ -1,5 +1,6 @@
 # OpenBlood updates: dnf installs new versions from the GitHub releases. The repository
-# metadata is in the release tagged repodata and names the packages of the latest release.
+# metadata is in the release tagged repodata, names the packages of the latest release,
+# and is signed with the key in /etc/pki/rpm-gpg/RPM-GPG-KEY-open-blood.
 [open-blood]
 name=OpenBlood
 baseurl=@RELEASE_URL@/download/

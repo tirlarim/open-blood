@@ -131,13 +131,13 @@ Each package adds the OpenBlood repository of its distribution, so apt and
 dnf install new versions with the system's updates. The repositories are
 signed with the key in
 [open-blood.asc](../resources/packaging/linux/open-blood.asc), which the
-package also installs, and hosted in the GitHub releases:
-
-- apt reads a flat repository from the assets of the latest release
-  ([open-blood.sources](../resources/packaging/linux/open-blood.sources)).
-- dnf reads the metadata from the release tagged `repodata`, which names
-  the packages of the latest release
-  ([open-blood.repo](../resources/packaging/linux/open-blood.repo)).
+package also installs, and hosted in the GitHub releases. The metadata of
+both lives in a release tagged `repodata`, titled Package repository, and
+names the packages of the latest release, so the release of each version
+holds only the files people download. apt reads it as a flat repository
+([open-blood.sources](../resources/packaging/linux/open-blood.sources)),
+dnf as `repodata/repomd.xml`
+([open-blood.repo](../resources/packaging/linux/open-blood.repo)).
 
 Build the packages with the private key so the .rpm files are signed,
 rename them to their published names, and write the metadata:
@@ -148,8 +148,8 @@ export OPEN_BLOOD_SIGNING_KEY=open-blood-packages-private.asc
 ./scripts/make-linux-repos.sh v1.1.0 <directory-with-the-renamed-packages>
 ```
 
-Upload the files in `apt/` to the release and replace the assets of the
-`repodata` release with the files in `repodata/`. `OPEN_BLOOD_RELEASE_URL`
+Replace the assets of the `repodata` release with the files in
+`repodata/`. `OPEN_BLOOD_RELEASE_URL`
 points the repositories of the packages at a local server to test an
 update.
 

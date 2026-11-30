@@ -6,12 +6,12 @@
 # Usage: scripts/make-linux-repos.sh <tag> <package-directory> [output-directory]
 #
 # The package directory holds the .deb and .rpm files under their published names.
-# Output:
-#   apt/       InRelease, Release, Release.gpg, Packages, Packages.gz: a flat repository
-#              for the assets of the release <tag>; apt reads it from the latest release
-#   repodata/  repomd.xml, its signature, and the metadata files: upload them to the
-#              release tagged repodata, replacing the old ones; they name the packages
-#              of <tag>
+# Output: repodata/ with the metadata of both repositories, which name the packages of
+# the release <tag>. Upload its files to the release tagged repodata, replacing the old
+# ones, so the release of each version holds only the files people download:
+#   InRelease, Packages          the apt repository, a flat one
+#   repomd.xml, repomd.xml.asc,  the dnf repository
+#   primary, filelists, other
 # Requires Docker and the images of scripts/package-linux-docker.sh.
 # Environment:
 #   OPEN_BLOOD_SIGNING_KEY  armored private key file; its public half is
@@ -33,7 +33,7 @@ fi
 key=$(cd "$(dirname "$key")" && pwd)/$(basename "$key")
 mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd)
-rm -rf "$output_dir/apt" "$output_dir/repodata"
+rm -rf "$output_dir/repodata"
 
 # Both images run natively on the host's architecture; the metadata does not depend on it.
 case $(uname -m) in
@@ -53,25 +53,9 @@ run() {
       $*"
 }
 
-# apt: the repository is the suite download/ of the latest release's address, and the
-# package file names are relative to that address.
-run ubuntu '
-  mkdir /out/apt && cd /out/apt
-  cp /packages/*.deb .
-  apt-ftparchive packages . | sed "s|^Filename: \./|Filename: download/|" >Packages
-  gzip -9nk Packages
-  rm -f ./*.deb
-  apt-ftparchive -o APT::FTPArchive::Release::Origin=OpenBlood \
-    -o APT::FTPArchive::Release::Label=OpenBlood \
-    -o APT::FTPArchive::Release::Suite=download/ \
-    -o APT::FTPArchive::Release::Description="OpenBlood $TAG" release . >/tmp/Release
-  mv /tmp/Release Release
-  gpg --batch --yes --local-user "$signer" --clearsign -o InRelease Release
-  gpg --batch --yes --local-user "$signer" --armor --detach-sign -o Release.gpg Release
-'
-
-# dnf: the package locations are relative to the releases download address, so they
-# name the release <tag>; stable metadata file names let each release replace them.
+# Both repositories live at the releases download address: dnf reads repodata/repomd.xml
+# there, and apt the suite repodata/. Package locations are relative to that address, so
+# they name the release <tag>. Stable file names let each release replace the files.
 run fedora '
   stage=$(mktemp -d)
   mkdir "$stage/$TAG"
@@ -82,4 +66,20 @@ run fedora '
   cp -R "$stage/repodata" /out/repodata
 '
 
-find "$output_dir/apt" "$output_dir/repodata" -type f | sort
+# InRelease carries the signed checksums of Packages; apt 1.1 and later need no other
+# index files. Packages stays uncompressed: apt looks for that name, and it is small.
+run ubuntu '
+  stage=$(mktemp -d) && cd "$stage"
+  cp /packages/*.deb .
+  apt-ftparchive packages . | sed "s|^Filename: \./|Filename: $TAG/|" >/tmp/Packages
+  rm -f ./*.deb
+  mv /tmp/Packages .
+  apt-ftparchive -o APT::FTPArchive::Release::Origin=OpenBlood \
+    -o APT::FTPArchive::Release::Label=OpenBlood \
+    -o APT::FTPArchive::Release::Suite=repodata/ \
+    -o APT::FTPArchive::Release::Description="OpenBlood $TAG" release . >/tmp/Release
+  gpg --batch --yes --local-user "$signer" --clearsign -o /out/repodata/InRelease /tmp/Release
+  cp Packages /out/repodata/
+'
+
+find "$output_dir/repodata" -type f | sort
