@@ -22,5 +22,11 @@
     <string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>SUFeedURL</key>
+    <string>${OPEN_BLOOD_UPDATE_FEED}</string>
+    <key>SUPublicEDKey</key>
+    <string>${OPEN_BLOOD_UPDATE_PUBLIC_KEY}</string>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
 </dict>
 </plist>

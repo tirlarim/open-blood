@@ -33,7 +33,10 @@ struct OpenBloodApp: App {
         }
         .defaultSize(width: OnePageLayout.wideLayoutMinimumWidth, height: 600)
         .windowResizability(.contentMinSize)
-        .commands { DeviceCommands() }
+        .commands {
+            DeviceCommands()
+            UpdateCommands(updates: delegate.updates)
+        }
 
         Window("About OpenBlood", id: "about") {
             AboutView()
@@ -47,6 +50,7 @@ struct OpenBloodApp: App {
 @MainActor
 private final class OpenBloodAppDelegate: NSObject, NSApplicationDelegate {
     let controller = DeviceController()
+    let updates = UpdateChecker()
     private var waitingToTerminate = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {

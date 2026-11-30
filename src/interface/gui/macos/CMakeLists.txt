@@ -13,6 +13,23 @@ add_custom_command(OUTPUT ${asset_files}
 )
 set_source_files_properties(${asset_files} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 
+# Sparkle checks for and installs updates. The release archive holds the framework and the
+# generate_keys, sign_update, and generate_appcast tools that the release scripts use.
+include(FetchContent)
+FetchContent_Declare(sparkle
+    URL "https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz"
+    URL_HASH SHA256=1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+    SOURCE_SUBDIR no-cmake-project
+)
+FetchContent_MakeAvailable(sparkle)
+set(OPEN_BLOOD_SPARKLE_DIR "${sparkle_SOURCE_DIR}" CACHE INTERNAL "Sparkle release archive")
+set(OPEN_BLOOD_UPDATE_FEED "https://github.com/tirlarim/open-blood/releases/latest/download/appcast.xml" CACHE STRING
+    "Sparkle appcast URL; point it at a local server to test updates.")
+# Public half of the Ed25519 key that signs updates. The private half is in the release
+# machine's keychain under the account open-blood (generate_keys --account open-blood).
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/SparklePublicKey.txt" OPEN_BLOOD_UPDATE_PUBLIC_KEY LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/SparklePublicKey.txt")
+
 add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/AboutView.swift
     Sources/AutoCalibrationSheet.swift
@@ -29,6 +46,7 @@ add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/RecoveryPreview.swift
     Sources/ResolutionControls.swift
     Sources/ScreenRenderer.swift
+    Sources/Updates.swift
     ${asset_files}
 )
 set_target_properties(open_blood_gui PROPERTIES
@@ -39,6 +57,9 @@ set_target_properties(open_blood_gui PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}"
 )
 target_include_directories(open_blood_gui PRIVATE "${xpc_source_dir}")
+target_compile_options(open_blood_gui PRIVATE "SHELL:-F \"${sparkle_SOURCE_DIR}\"")
+target_link_options(open_blood_gui PRIVATE "SHELL:-F \"${sparkle_SOURCE_DIR}\"" "SHELL:-framework Sparkle"
+    "SHELL:-Xlinker -rpath -Xlinker @executable_path/../Frameworks")
 set(swift_arch "${CMAKE_SYSTEM_PROCESSOR}")
 if(CMAKE_OSX_ARCHITECTURES)
   list(GET CMAKE_OSX_ARCHITECTURES 0 swift_arch)
@@ -49,6 +70,7 @@ target_link_options(open_blood_gui PRIVATE -target "${swift_target}")
 
 set(app_bundle "$<TARGET_BUNDLE_DIR:open_blood_gui>")
 set(embedded_xpc "${app_bundle}/Contents/XPCServices/OpenBloodCore.xpc")
+set(embedded_sparkle "${app_bundle}/Contents/Frameworks/Sparkle.framework")
 set(package_stamp "${CMAKE_CURRENT_BINARY_DIR}/app-package.stamp")
 set(build_number_file "${CMAKE_CURRENT_BINARY_DIR}/app-git-build-number.txt")
 find_package(Git QUIET)
@@ -87,8 +109,16 @@ add_custom_command(OUTPUT "${package_stamp}"
     COMMAND "${CMAKE_COMMAND}" -E rm -rf "${embedded_xpc}"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/XPCServices"
     COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different "$<TARGET_BUNDLE_DIR:open_blood_xpc>" "${embedded_xpc}"
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${embedded_sparkle}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${app_bundle}/Contents/Frameworks"
+    COMMAND ditto "${sparkle_SOURCE_DIR}/Sparkle.framework" "${embedded_sparkle}"
+    # The XPC services are for sandboxed apps; OpenBlood is not sandboxed.
+    COMMAND "${CMAKE_COMMAND}" -E rm -rf "${embedded_sparkle}/Versions/B/XPCServices" "${embedded_sparkle}/XPCServices"
     COMMAND "${CMAKE_COMMAND}" "-DAPP_BUNDLE=${app_bundle}" "-DBUILD_NUMBER_FILE=${build_number_file}"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/WriteBuildMetadata.cmake"
+    COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${embedded_sparkle}/Versions/B/Autoupdate"
+    COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${embedded_sparkle}/Versions/B/Updater.app"
+    COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${embedded_sparkle}"
     COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${embedded_xpc}"
     COMMAND codesign --force --timestamp=none --sign "${sign_identity}" "${app_bundle}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${package_stamp}"

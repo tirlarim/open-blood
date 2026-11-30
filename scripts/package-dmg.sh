@@ -66,6 +66,10 @@ sign() {
     codesign --force --timestamp=none --sign "$identity" "$1"
   fi
 }
+sparkle="$staged/Contents/Frameworks/Sparkle.framework"
+sign "$sparkle/Versions/B/Autoupdate"
+sign "$sparkle/Versions/B/Updater.app"
+sign "$sparkle"
 sign "$staged/Contents/XPCServices/OpenBloodCore.xpc"
 sign "$staged"
 codesign --verify --deep --strict "$staged"
