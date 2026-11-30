@@ -60,6 +60,23 @@ This builds `OpenBlood-VERSION-BUILD-macos-arm64.dmg` in the build
 directory. See [Disk image](../src/interface/gui/macos/README.md#disk-image)
 for signing and notarization.
 
+The app checks for updates with [Sparkle](https://sparkle-project.org),
+which the build downloads. It reads `appcast.xml` from the latest GitHub
+release, so each release uploads one next to the disk image:
+
+```sh
+./scripts/make-appcast.sh OpenBlood-macOS-arm64.dmg v1.1.0
+```
+
+Pass the disk image under its published name. The appcast is signed with
+the Ed25519 key in the release machine's keychain, account `open-blood`;
+its public half is
+[SparklePublicKey.txt](../src/interface/gui/macos/SparklePublicKey.txt).
+Sparkle compares the build number, so a release must come from a later
+commit than the one before it. `OPEN_BLOOD_UPDATE_FEED` in CMake and
+`OPEN_BLOOD_DOWNLOAD_URL` for the script point both at a local server to
+test an update.
+
 ## Linux
 
 The Linux presets use LLVM from apt.llvm.org, libc++, and mold. On
@@ -108,6 +125,34 @@ Release build.
 `scripts/package-linux.sh` builds the package for the machine it runs on;
 the Docker script runs it in the containers.
 
+### Updates
+
+Each package adds the OpenBlood repository of its distribution, so apt and
+dnf install new versions with the system's updates. The repositories are
+signed with the key in
+[open-blood.asc](../resources/packaging/linux/open-blood.asc), which the
+package also installs, and hosted in the GitHub releases:
+
+- apt reads a flat repository from the assets of the latest release
+  ([open-blood.sources](../resources/packaging/linux/open-blood.sources)).
+- dnf reads the metadata from the release tagged `repodata`, which names
+  the packages of the latest release
+  ([open-blood.repo](../resources/packaging/linux/open-blood.repo)).
+
+Build the packages with the private key so the .rpm files are signed,
+rename them to their published names, and write the metadata:
+
+```sh
+export OPEN_BLOOD_SIGNING_KEY=open-blood-packages-private.asc
+./scripts/package-linux-docker.sh
+./scripts/make-linux-repos.sh v1.1.0 <directory-with-the-renamed-packages>
+```
+
+Upload the files in `apt/` to the release and replace the assets of the
+`repodata` release with the files in `repodata/`. `OPEN_BLOOD_RELEASE_URL`
+points the repositories of the packages at a local server to test an
+update.
+
 ## Windows
 
 The Windows presets use MSVC from Visual Studio 2022 17.6 or later with
@@ -140,6 +185,7 @@ the GitHub release files to `cmake-build-package-windows`:
 | File | Contents |
 | --- | --- |
 | `OpenBlood_VERSION.msixbundle` | The [Windows app](../src/interface/gui/windows/README.md) and the COM service for both architectures, with the Windows App SDK and .NET runtimes |
+| `OpenBlood_VERSION.appinstaller` | The App Installer file that installs the bundle and keeps it updated |
 | `OpenBlood.cer` | The public certificate that signed the bundle |
 | `bloody_VERSION_ARCH.zip` | `bloody.exe` for one architecture |
 
@@ -171,6 +217,13 @@ Add-AppxPackage OpenBlood_VERSION.msixbundle
 
 After that, opening the bundle installs or updates the app. Windows picks
 the package for its architecture.
+
+Installed from the App Installer file instead, the app stays updated:
+Windows checks the file in the latest release when the app starts, at
+most once a day, and in the background, and offers the newer bundle. The
+release publishes it as `OpenBlood.appinstaller` and the bundle as
+`OpenBlood-Windows.msixbundle`, the names the file uses; `-ReleaseUrl`
+points both at a local server to test an update.
 
 ## Architecture
 

@@ -33,6 +33,12 @@ CHOSEN = {
     "uses it under the Apache License 2.0; its text is in the Abseil section.",
 }
 
+# Libraries that the build downloads outside vcpkg, with their license files in
+# resources/licenses. Keep the version in step with the build.
+BUNDLED = {
+    "Sparkle.txt": "Sparkle 2.10.1 (macOS app updates)",
+}
+
 PLATFORM = """\
 ## Platform components
 
@@ -72,6 +78,10 @@ def main() -> None:
         text = CHOSEN.get(port) or (share / port / "copyright").read_text().strip()
         number = version(share, port)
         title = f"{name} {number}".strip()
+        parts.append(f"## {title}\n\n```text\n{text}\n```\n")
+    licenses = Path(__file__).resolve().parent.parent / "resources" / "licenses"
+    for file, title in BUNDLED.items():
+        text = (licenses / file).read_text().strip()
         parts.append(f"## {title}\n\n```text\n{text}\n```\n")
     parts.append(PLATFORM)
     output.write_text("\n".join(parts))

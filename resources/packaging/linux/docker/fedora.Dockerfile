@@ -10,3 +10,8 @@ RUN dnf install -y --setopt=install_weak_deps=False \
 
 # The repository is mounted from the host with another owner.
 RUN git config --system --add safe.directory '*'
+
+# rpmsign signs the .rpm and createrepo_c writes the dnf repository metadata
+# (scripts/make-linux-repos.sh).
+RUN dnf install -y --setopt=install_weak_deps=False rpm-sign gnupg2 createrepo_c \
+    && dnf clean all

@@ -50,3 +50,7 @@ RUN git init -q "$VCPKG_ROOT" \
 
 # The repository is mounted from the host with another owner.
 RUN git config --system --add safe.directory '*'
+
+# apt-ftparchive writes the apt repository metadata (scripts/make-linux-repos.sh).
+RUN apt-get update && apt-get install -y --no-install-recommends apt-utils \
+    && rm -rf /var/lib/apt/lists/*

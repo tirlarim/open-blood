@@ -1,0 +1,6 @@
+# OpenBlood updates: apt installs new versions from the latest GitHub release, a flat
+# repository signed with the key in /usr/share/keyrings/open-blood.asc.
+Types: deb
+URIs: @RELEASE_URL@/latest/
+Suites: download/
+Signed-By: /usr/share/keyrings/open-blood.asc

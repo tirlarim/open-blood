@@ -10,6 +10,9 @@
 # Optional environment:
 #   OPEN_BLOOD_DOCKER_ARCHS  architectures, "arm64 amd64" when unset
 #   OPEN_BLOOD_MAINTAINER    "Name <email>"; the project maintainer when unset
+#   OPEN_BLOOD_RELEASE_URL   releases address of the update repositories; see
+#                            scripts/package-linux.sh
+#   OPEN_BLOOD_SIGNING_KEY   armored private key file that signs the .rpm packages
 set -eu
 
 if [ "$#" -gt 1 ]; then
@@ -22,6 +25,10 @@ output_dir=${1:-"$repo/cmake-build-package-linux"}
 mkdir -p "$output_dir"
 output_dir=$(cd "$output_dir" && pwd)
 archs=${OPEN_BLOOD_DOCKER_ARCHS:-arm64 amd64}
+signing=
+if [ -n "${OPEN_BLOOD_SIGNING_KEY:-}" ]; then
+  signing=$(cd "$(dirname "$OPEN_BLOOD_SIGNING_KEY")" && pwd)/$(basename "$OPEN_BLOOD_SIGNING_KEY")
+fi
 images="$repo/resources/packaging/linux/docker"
 
 for arch in $archs; do
@@ -37,7 +44,9 @@ for arch in $archs; do
     shift
     docker run --rm --platform "linux/$arch" \
       -v "$repo:/src:ro" -v "$output_dir:/out" -v "open-blood-package-$arch:/work" \
-      -e XDG_CACHE_HOME=/work/cache ${OPEN_BLOOD_MAINTAINER:+-e OPEN_BLOOD_MAINTAINER} "$@" \
+      -e XDG_CACHE_HOME=/work/cache ${OPEN_BLOOD_MAINTAINER:+-e OPEN_BLOOD_MAINTAINER} \
+      ${OPEN_BLOOD_RELEASE_URL:+-e OPEN_BLOOD_RELEASE_URL} \
+      ${signing:+-v "$signing:/signing-key.asc:ro" -e OPEN_BLOOD_SIGNING_KEY=/signing-key.asc} "$@" \
       "open-blood-package-$distro:$arch" sh /src/scripts/package-linux.sh /out
   }
   printf '%s: building the engine and the .deb on Ubuntu\n' "$arch"

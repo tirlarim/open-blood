@@ -42,7 +42,7 @@ set(CPACK_DEBIAN_PACKAGE_DEPENDS
     "qml6-module-qtquick (>= ${qt_minor}), qml6-module-qtquick-controls, \
 qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, \
 qml6-module-qtqml-workerscript")
-set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${scripts}/postinst" "${scripts}/postrm")
+set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${scripts}/postinst" "${scripts}/postrm" "${scripts}/conffiles")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_STRICT_PERMISSION ON)
 
 # Fedora. Automatic requirements cover the shared libraries, Qt SVG among them.
@@ -54,10 +54,14 @@ set(CPACK_RPM_CHANGELOG_FILE "${OPEN_BLOOD_RPM_CHANGELOG}")
 set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtdeclarative >= ${qt_minor}")
 set(CPACK_RPM_POST_INSTALL_SCRIPT_FILE "${scripts}/postinst")
 set(CPACK_RPM_POST_UNINSTALL_SCRIPT_FILE "${scripts}/postrm")
+set(CPACK_RPM_USER_FILELIST "%config(noreplace) /etc/yum.repos.d/open-blood.repo")
 # rpmbuild would strip the binaries; bloody keeps its DWARF for stack traces.
 set(CPACK_RPM_SPEC_INSTALL_POST /bin/true)
 # The filesystem, systemd, dbus, and hicolor packages own these directories.
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    /etc/yum.repos.d
+    /etc/pki
+    /etc/pki/rpm-gpg
     /usr/lib/debug
     /usr/lib/debug/usr
     /usr/libexec

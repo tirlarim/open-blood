@@ -491,6 +491,16 @@ toward unchecked items.
   renders. Fedora 45 installs the Fedora 44 package. The ARM64 .deb from
   Docker read the A70 on Ubuntu 26.04; the .rpm and the x86-64 packages
   are not yet tested with a mouse.
+- [x] **Check for updates in the macOS app.** Sparkle 2 reads the appcast
+  of the latest release and verifies its Ed25519 signature; **Check for
+  Updates…** is in the app menu. Verified with a local feed: a 1.0.0 build
+  downloaded a 1.0.1 disk image, installed it when it quit, and the new
+  version started.
+- [x] **Keep the Windows app updated.** The release adds an App Installer
+  file; Windows checks it at launch and in the background. Verified on
+  Windows 11 ARM64: the file installed the v1.0.0 bundle from GitHub, and
+  with a newer file on a local server Windows reported the update and
+  installed 1.0.1 over 1.0.0.
 - [ ] **Sign and notarize public macOS releases.** The packaging script
   accepts a Developer ID identity and a `notarytool` profile. Not yet
   verified with a Developer ID certificate.

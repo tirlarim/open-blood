@@ -19,6 +19,11 @@
 #   OPEN_BLOOD_ENGINE_STAGE     engine files installed by an earlier run, used instead of
 #                               building the engine; it links only glibc, libudev, and
 #                               libsystemd, so one build serves several distributions
+#   OPEN_BLOOD_RELEASE_URL      releases address of the update repositories the package
+#                               adds, https://github.com/tirlarim/open-blood/releases when
+#                               unset; a local server tests updates
+#   OPEN_BLOOD_SIGNING_KEY      armored private key that signs the .rpm, as the
+#                               repository metadata is signed (scripts/make-linux-repos.sh)
 set -eu
 umask 022
 
@@ -181,6 +186,24 @@ rm -rf "$root"
 mkdir -p "$root"
 cp -R "$engine_stage/." "$build_root/gui-stage/." "$root/"
 
+# The package adds the OpenBlood repository of its distribution, so the system's updates
+# bring new versions.
+release_url=${OPEN_BLOOD_RELEASE_URL:-https://github.com/tirlarim/open-blood/releases}
+release_url=${release_url%/}
+packaging="$repo/resources/packaging/linux"
+case ";$formats;" in *";DEB;"*)
+  mkdir -p "$root/etc/apt/sources.list.d" "$root/usr/share/keyrings"
+  sed "s|@RELEASE_URL@|$release_url|" "$packaging/open-blood.sources" >"$root/etc/apt/sources.list.d/open-blood.sources"
+  cp "$packaging/open-blood.asc" "$root/usr/share/keyrings/open-blood.asc"
+  ;;
+esac
+case ";$formats;" in *";RPM;"*)
+  mkdir -p "$root/etc/yum.repos.d" "$root/etc/pki/rpm-gpg"
+  sed "s|@RELEASE_URL@|$release_url|" "$packaging/open-blood.repo" >"$root/etc/yum.repos.d/open-blood.repo"
+  cp "$packaging/open-blood.asc" "$root/etc/pki/rpm-gpg/RPM-GPG-KEY-open-blood"
+  ;;
+esac
+
 cache_value() {
   sed -n "s/^$1:[A-Z]*=//p" "$gui/CMakeCache.txt"
 }
@@ -217,6 +240,16 @@ EOF
 mkdir -p "$output_dir"
 export SOURCE_DATE_EPOCH="$epoch"
 quiet cpack --config "$work/CPackConfig.cmake" -G "$formats" -B "$work/cpack"
+if [ -n "${OPEN_BLOOD_SIGNING_KEY:-}" ]; then
+  export GNUPGHOME="$work/gnupg"
+  mkdir -m 700 "$GNUPGHOME"
+  gpg --batch --quiet --import "$OPEN_BLOOD_SIGNING_KEY" 2>/dev/null
+  signer=$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+  for package in "$work"/cpack/*.rpm; do
+    [ -f "$package" ] || continue
+    quiet rpmsign --define "_gpg_name $signer" --addsign "$package"
+  done
+fi
 for package in "$work"/cpack/*.deb "$work"/cpack/*.rpm; do
   [ -f "$package" ] || continue
   mv -f "$package" "$output_dir/"

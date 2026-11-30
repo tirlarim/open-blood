@@ -88,6 +88,12 @@ The build number is the number of commits reachable from `HEAD`
 keeps the same number. With a shallow clone or a source archive, About shows
 `—` for the unavailable build number.
 
+**Check for Updates…** in the app menu asks [Sparkle](https://sparkle-project.org)
+for a newer release. On the second launch Sparkle asks whether to check
+automatically; then it checks once a day and installs an update when the
+app quits or when you choose to relaunch. The feed and its signing key are
+described in [Building](../../../../docs/building.md#macos-disk-image).
+
 On first launch, choose **Allow Access** to request Input Monitoring for
 OpenBlood. The app supports one connected mouse at a time.
 
