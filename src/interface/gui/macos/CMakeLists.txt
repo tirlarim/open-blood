@@ -23,7 +23,9 @@ FetchContent_Declare(sparkle
 )
 FetchContent_MakeAvailable(sparkle)
 set(OPEN_BLOOD_SPARKLE_DIR "${sparkle_SOURCE_DIR}" CACHE INTERNAL "Sparkle release archive")
-set(OPEN_BLOOD_UPDATE_FEED "https://github.com/tirlarim/open-blood/releases/latest/download/appcast.xml" CACHE STRING
+# The appcast is in the Update feeds release, tagged repodata, and names the disk image of
+# the latest release.
+set(OPEN_BLOOD_UPDATE_FEED "https://github.com/tirlarim/open-blood/releases/download/repodata/appcast.xml" CACHE STRING
     "Sparkle appcast URL; point it at a local server to test updates.")
 # Public half of the Ed25519 key that signs updates. The private half is in the release
 # machine's keychain under the account open-blood (generate_keys --account open-blood).

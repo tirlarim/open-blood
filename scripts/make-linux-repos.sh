@@ -7,8 +7,9 @@
 #
 # The package directory holds the .deb and .rpm files under their published names.
 # Output: repodata/ with the metadata of both repositories, which name the packages of
-# the release <tag>. Upload its files to the release tagged repodata, replacing the old
-# ones, so the release of each version holds only the files people download:
+# the release <tag>. Upload its files to the Update feeds release, tagged repodata,
+# replacing the old ones, so the release of each version holds only the files people
+# download:
 #   InRelease, Packages          the apt repository, a flat one
 #   repomd.xml, repomd.xml.asc,  the dnf repository
 #   primary, filelists, other

@@ -1,15 +1,17 @@
 # Builds the Windows release from the repository: an MSIX bundle of the app with the engine
 # service for every architecture, the App Installer file that installs it and keeps it
 # updated, the public certificate that signed it, and a zip of the bloody CLI for each
-# architecture. Run it on Windows, from any directory.
+# architecture. Run it on Windows, from any directory. The release publishes them as
+# OpenBlood-Windows-package.msixbundle, OpenBlood-Windows-app.appinstaller,
+# OpenBlood-Windows-certificate.cer, and bloody-Windows-cli-<x86-64|arm64>.zip.
 #
 # Usage: scripts\package-windows.ps1 -Certificate <pfx> [-CertificatePassword <password>]
 #                                    [-Output <directory>] [-Architectures x64,arm64]
 #                                    [-ReleaseUrl <url>]
 #
-# The App Installer file names the bundle in the release of this version and itself in the
-# latest release, where Windows looks for updates. -ReleaseUrl replaces the GitHub releases
-# address, for example with a local server that tests updates.
+# The App Installer file names the bundle in the release of this version and its own copy
+# in the Update feeds release, tagged repodata, where Windows looks for updates. -ReleaseUrl
+# replaces the GitHub releases address, for example with a local server that tests updates.
 #
 # Requires Visual Studio with the MSVC tools for each architecture, VCPKG_ROOT, the .NET 10
 # SDK, and the WinApp CLI. The engine of each architecture builds in
@@ -106,15 +108,15 @@ try {
 }
 
 # Installing from the App Installer file, rather than from the bundle, makes Windows check
-# the latest release for updates when the app starts, at most once a day.
+# its copy in the Update feeds release when the app starts, at most once a day.
 $identity = ([xml](Get-Content $manifest)).Package.Identity
-$bundleName = "OpenBlood-Windows.msixbundle"
-$installerName = "OpenBlood.appinstaller"
+$bundleName = "OpenBlood-Windows-package.msixbundle"
+$installerName = "OpenBlood-Windows-app.appinstaller"
 $ReleaseUrl = $ReleaseUrl.TrimEnd("/")
 $installer = @"
 <?xml version="1.0" encoding="utf-8"?>
 <AppInstaller xmlns="http://schemas.microsoft.com/appx/appinstaller/2021"
-    Version="$version" Uri="$ReleaseUrl/latest/download/$installerName">
+    Version="$version" Uri="$ReleaseUrl/download/repodata/$installerName">
   <MainBundle Name="$($identity.Name)" Publisher="$($identity.Publisher)" Version="$version"
       Uri="$ReleaseUrl/download/v$projectVersion/$bundleName" />
   <UpdateSettings>
@@ -128,12 +130,12 @@ $installer = @"
 # Users of a self-signed package trust this certificate before they install it.
 $password = if ($CertificatePassword) { $CertificatePassword } else { "password" }
 $signer = New-Object Security.Cryptography.X509Certificates.X509Certificate2($Certificate, $password)
-[IO.File]::WriteAllBytes((Join-Path $Output "OpenBlood.cer"), $signer.Export("Cert"))
+[IO.File]::WriteAllBytes((Join-Path $Output "OpenBlood-Windows-certificate.cer"), $signer.Export("Cert"))
 
 foreach ($arch in $Architectures) {
     $archive = Join-Path $Output "bloody_${version}_$arch.zip"
     Compress-Archive -Force -Path "cmake-build-release-msvc-$arch\bloody.exe" -DestinationPath $archive
 }
 
-Get-ChildItem $Output -File | Where-Object { $_.Name -like "*$version*" -or $_.Name -eq "OpenBlood.cer" } |
+Get-ChildItem $Output -File | Where-Object { $_.Name -like "*$version*" -or $_.Name -eq "OpenBlood-Windows-certificate.cer" } |
     ForEach-Object { "{0,12:N0}  {1}" -f $_.Length, $_.FullName }

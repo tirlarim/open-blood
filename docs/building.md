@@ -61,11 +61,12 @@ directory. See [Disk image](../src/interface/gui/macos/README.md#disk-image)
 for signing and notarization.
 
 The app checks for updates with [Sparkle](https://sparkle-project.org),
-which the build downloads. It reads `appcast.xml` from the latest GitHub
-release, so each release uploads one next to the disk image:
+which the build downloads. It reads `appcast.xml` from the Update feeds
+release (see [Update feeds](#update-feeds)), which names the disk image of
+the latest release:
 
 ```sh
-./scripts/make-appcast.sh OpenBlood-macOS-arm64.dmg v1.1.0
+./scripts/make-appcast.sh OpenBlood-macOS-app.dmg v1.1.0
 ```
 
 Pass the disk image under its published name. The appcast is signed with
@@ -132,9 +133,8 @@ dnf install new versions with the system's updates. The repositories are
 signed with the key in
 [open-blood.asc](../resources/packaging/linux/open-blood.asc), which the
 package also installs, and hosted in the GitHub releases. The metadata of
-both lives in a release tagged `repodata`, titled Package repository, and
-names the packages of the latest release, so the release of each version
-holds only the files people download. apt reads it as a flat repository
+both lives in the [Update feeds](#update-feeds) release and names the
+packages of the latest release. apt reads it as a flat repository
 ([open-blood.sources](../resources/packaging/linux/open-blood.sources)),
 dnf as `repodata/repomd.xml`
 ([open-blood.repo](../resources/packaging/linux/open-blood.repo)).
@@ -148,8 +148,7 @@ export OPEN_BLOOD_SIGNING_KEY=open-blood-packages-private.asc
 ./scripts/make-linux-repos.sh v1.1.0 <directory-with-the-renamed-packages>
 ```
 
-Replace the assets of the `repodata` release with the files in
-`repodata/`. `OPEN_BLOOD_RELEASE_URL`
+Upload the files in `repodata/` to the Update feeds release. `OPEN_BLOOD_RELEASE_URL`
 points the repositories of the packages at a local server to test an
 update.
 
@@ -182,12 +181,12 @@ This builds the engine for x64 and ARM64 with generic CPU code, the
 other architecture with the cross compiler of Visual Studio, and writes
 the GitHub release files to `cmake-build-package-windows`:
 
-| File | Contents |
-| --- | --- |
-| `OpenBlood_VERSION.msixbundle` | The [Windows app](../src/interface/gui/windows/README.md) and the COM service for both architectures, with the Windows App SDK and .NET runtimes |
-| `OpenBlood_VERSION.appinstaller` | The App Installer file that installs the bundle and keeps it updated |
-| `OpenBlood.cer` | The public certificate that signed the bundle |
-| `bloody_VERSION_ARCH.zip` | `bloody.exe` for one architecture |
+| File | Published as | Contents |
+| --- | --- | --- |
+| `OpenBlood_VERSION.msixbundle` | `OpenBlood-Windows-package.msixbundle` | The [Windows app](../src/interface/gui/windows/README.md) and the COM service for both architectures, with the Windows App SDK and .NET runtimes |
+| `OpenBlood_VERSION.appinstaller` | `OpenBlood-Windows-app.appinstaller` | The App Installer file that installs the bundle and keeps it updated |
+| `OpenBlood-Windows-certificate.cer` | the same | The public certificate that signed the bundle |
+| `bloody_VERSION_ARCH.zip` | `bloody-Windows-cli-x86-64.zip`, `bloody-Windows-cli-arm64.zip` | `bloody.exe` for one architecture |
 
 The package declares the [COM service](../src/platform/windows/com/README.md),
 so installing it registers the service and removing it unregisters the
@@ -211,7 +210,7 @@ Windows installs a package with a self-signed signature only after the
 user trusts its certificate once, from an administrator PowerShell:
 
 ```powershell
-Import-Certificate -FilePath OpenBlood.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Import-Certificate -FilePath OpenBlood-Windows-certificate.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 Add-AppxPackage OpenBlood_VERSION.msixbundle
 ```
 
@@ -219,11 +218,46 @@ After that, opening the bundle installs or updates the app. Windows picks
 the package for its architecture.
 
 Installed from the App Installer file instead, the app stays updated:
-Windows checks the file in the latest release when the app starts, at
-most once a day, and in the background, and offers the newer bundle. The
-release publishes it as `OpenBlood.appinstaller` and the bundle as
-`OpenBlood-Windows.msixbundle`, the names the file uses; `-ReleaseUrl`
-points both at a local server to test an update.
+Windows checks the file's copy in the [Update feeds](#update-feeds)
+release when the app starts, at most once a day, and in the background,
+and offers the newer bundle. The file names the published bundle, so
+publish both under the names above; `-ReleaseUrl` points both at a local
+server to test an update.
+
+## Release files
+
+Each GitHub release of a version holds only the files people download,
+named `<name>-<system>-<app|cli>[-<architecture>]`, with `x86-64` and
+`arm64` as the architectures:
+
+| File | Contents |
+| --- | --- |
+| `OpenBlood-macOS-app.dmg` | The macOS app |
+| `bloody-macOS-cli.zip` | `bloody` for macOS |
+| `OpenBlood-Windows-app.appinstaller` | Installs the Windows app and keeps it updated |
+| `OpenBlood-Windows-package.msixbundle` | The Windows app package that the installer downloads |
+| `OpenBlood-Windows-certificate.cer` | The certificate users trust once |
+| `bloody-Windows-cli-x86-64.zip`, `bloody-Windows-cli-arm64.zip` | `bloody.exe` |
+| `OpenBlood-Ubuntu-x86-64.deb`, `OpenBlood-Ubuntu-arm64.deb` | The Ubuntu package with the app and `bloody` |
+| `OpenBlood-Fedora-x86-64.rpm`, `OpenBlood-Fedora-arm64.rpm` | The Fedora package with the app and `bloody` |
+
+The README links them through `releases/latest/download/<name>`, so the
+names stay the same from release to release.
+
+### Update feeds
+
+The apps and packages look for updates in one more release, titled
+Update feeds and tagged `repodata`; dnf requires that name in the
+repository address. Mark it as a pre-release so that it never becomes the
+latest release. Each release replaces its files, which name the files of
+the new version:
+
+| File | Read by | Written by |
+| --- | --- | --- |
+| `appcast.xml` | Sparkle in the macOS app | `scripts/make-appcast.sh` |
+| `OpenBlood-Windows-app.appinstaller` | Windows App Installer | `scripts/package-windows.ps1`, the same file as in the version release |
+| `InRelease`, `Packages` | apt | `scripts/make-linux-repos.sh` |
+| `repomd.xml`, `repomd.xml.asc`, `primary.xml.zst`, `filelists.xml.zst`, `other.xml.zst` | dnf | `scripts/make-linux-repos.sh` |
 
 ## Architecture
 

@@ -1,9 +1,9 @@
 #!/bin/sh
 # Writes the Sparkle appcast.xml for one macOS release. The macOS app reads it from the
-# latest release (SUFeedURL in src/interface/gui/macos/Info.plist), so upload it with the
-# disk image.
+# Update feeds release, tagged repodata (SUFeedURL in src/interface/gui/macos/Info.plist):
+# upload it there, replacing the old one. It names the disk image in the release <tag>.
 #
-# Usage: scripts/make-appcast.sh <OpenBlood.dmg> <tag> [output-directory]
+# Usage: scripts/make-appcast.sh <OpenBlood-macOS-app.dmg> <tag> [output-directory]
 #
 # The disk image goes under its own file name, so pass the file as it is published. The
 # Ed25519 key comes from the keychain account open-blood (generate_keys --account
@@ -17,7 +17,7 @@
 set -eu
 
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-  printf 'Usage: %s <OpenBlood.dmg> <tag> [output-directory]\n' "$0" >&2
+  printf 'Usage: %s <OpenBlood-macOS-app.dmg> <tag> [output-directory]\n' "$0" >&2
   exit 2
 fi
 

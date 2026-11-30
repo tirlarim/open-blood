@@ -44,7 +44,7 @@ can rewrite the mouse's settings.
 
 OpenBlood needs macOS 27 or later on a Mac with Apple silicon.
 
-1. Download [OpenBlood-macOS-arm64.dmg](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-macOS-arm64.dmg),
+1. Download [OpenBlood-macOS-app.dmg](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-macOS-app.dmg),
    open it, and drag OpenBlood to Applications.
 2. Open OpenBlood. macOS reports that it cannot check the app for
    malicious software, because OpenBlood is not notarized by Apple.
@@ -56,10 +56,11 @@ OpenBlood needs macOS 27 or later on a Mac with Apple silicon.
    **System Settings → Privacy & Security → Input Monitoring**. macOS
    requires this permission for apps that talk to a mouse.
 
-macOS remembers the choice, so later updates open normally.
+macOS remembers the choice. OpenBlood checks for updates once a day and
+installs them itself; **OpenBlood → Check for Updates…** checks now.
 
 For the command-line tool, download
-[bloody-macOS-arm64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-macOS-arm64.zip), extract `bloody`, and clear the download flag that makes macOS block it:
+[bloody-macOS-cli.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-macOS-cli.zip), extract `bloody`, and clear the download flag that makes macOS block it:
 
 ```sh
 xattr -d com.apple.quarantine bloody
@@ -75,32 +76,40 @@ and ARM64 PCs.
 The app package is signed with OpenBlood's own certificate instead of one
 bought from a certificate authority, so Windows asks you to trust it once:
 
-1. Download [OpenBlood-Windows.msixbundle](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows.msixbundle)
-   and [OpenBlood.cer](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood.cer).
-2. Open `OpenBlood.cer` and click **Install Certificate…**. Select
+1. Download [OpenBlood-Windows-app.appinstaller](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-app.appinstaller)
+   and [OpenBlood-Windows-certificate.cer](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-certificate.cer).
+2. Open the certificate and click **Install Certificate…**. Select
    **Local Machine**, then **Place all certificates in the following
    store**, and choose **Trusted People**. Finish the wizard.
-3. Open the `.msixbundle` and click **Install**.
+3. Open the `.appinstaller` file and click **Install**. Windows downloads
+   the app package for your PC.
 
-Later versions install over the previous one without these steps. For the
-command-line tool alone, download
-[bloody-Windows-x64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-x64.zip) or
-[bloody-Windows-arm64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-arm64.zip) and extract
+Windows then checks for updates when OpenBlood starts and installs them.
+The release also holds `OpenBlood-Windows-package.msixbundle`, which the
+installer downloads; opened directly, it installs the app without updates.
+
+For the command-line tool alone, download
+[bloody-Windows-cli-x86-64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-cli-x86-64.zip) or
+[bloody-Windows-cli-arm64.zip](https://github.com/tirlarim/open-blood/releases/latest/download/bloody-Windows-cli-arm64.zip) and extract
 `bloody.exe`.
 
 ### Linux
 
 The packages are built for Ubuntu 26.04 and Fedora 44, on x86-64 and
 ARM64, and install on later releases too. Download the package for your
-system from the release, `OpenBlood-Ubuntu-x86_64.deb` for example, and
+system from the release, `OpenBlood-Ubuntu-x86-64.deb` for example, and
 install it:
 
 ```sh
-sudo apt install ./OpenBlood-Ubuntu-x86_64.deb   # Ubuntu
-sudo dnf install ./OpenBlood-Fedora-x86_64.rpm   # Fedora
+sudo apt install ./OpenBlood-Ubuntu-x86-64.deb   # Ubuntu
+sudo dnf install ./OpenBlood-Fedora-x86-64.rpm   # Fedora
 ```
 
 On ARM64, take the `arm64` package instead.
+
+The package adds the OpenBlood repository, so later versions arrive with
+the system's updates. On Fedora, the first update asks once to trust the
+OpenBlood key.
 
 The package installs the app, `bloody`, and a udev rule that lets your
 user account open the mouse. If the app does not find the mouse right
