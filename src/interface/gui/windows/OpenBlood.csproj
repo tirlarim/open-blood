@@ -5,7 +5,8 @@
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>OpenBlood</RootNamespace>
     <AssemblyName>OpenBlood</AssemblyName>
-    <Version>1.0.0</Version>
+    <!-- The app version for every platform lives in VERSION at the repository root. -->
+    <Version>$([System.IO.File]::ReadAllText($([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', '..', '..', '..', 'VERSION'))).Trim())</Version>
     <!-- LibraryImport and the generated COM interop of the service client. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>

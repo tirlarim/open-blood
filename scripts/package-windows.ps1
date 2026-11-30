@@ -63,9 +63,9 @@ foreach ($arch in $Architectures) {
 }
 
 $project = Join-Path $repo "src\interface\gui\windows\OpenBlood.csproj"
-$projectVersion = ([xml](Get-Content $project)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+$projectVersion = (Get-Content (Join-Path $repo "VERSION") -TotalCount 1).Trim()
 if (-not $projectVersion) {
-    throw "The app project $project has no Version."
+    throw "The VERSION file is empty."
 }
 # MSIX versions have four parts. The commit count makes each release newer than the last, as
 # the release number of the Linux packages does.

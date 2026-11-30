@@ -145,8 +145,9 @@ the GitHub release files to `cmake-build-package-windows`:
 
 The package declares the [COM service](../src/platform/windows/com/README.md),
 so installing it registers the service and removing it unregisters the
-service. VERSION is the app's version followed by the commit count, so
-each release installs over the previous one.
+service. VERSION is the app's version from the repository's `VERSION`
+file followed by the commit count, so each release installs over the
+previous one.
 
 GitHub releases are signed with a self-signed certificate; the project
 does not buy a trusted one or publish through the Microsoft Store. Sign

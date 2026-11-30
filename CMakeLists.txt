@@ -36,7 +36,10 @@ if(CMAKE_HOST_APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
   set(CMAKE_OSX_DEPLOYMENT_TARGET "27.0")
 endif()
 
-project(open_blood VERSION 1.0.0 LANGUAGES CXX)
+# VERSION holds the app version for every platform; vcpkg.json repeats it by hand.
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" open_blood_version LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
+project(open_blood VERSION ${open_blood_version} LANGUAGES CXX)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(VERBOSE_LINKAGE_WARNINGS "Show noisy Homebrew LLVM linkage warnings during local builds." OFF)

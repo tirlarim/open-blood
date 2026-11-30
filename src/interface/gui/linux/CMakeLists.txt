@@ -2,7 +2,9 @@
 # open-blood-service over D-Bus, so it is a project of its own rather than part of the
 # engine's libc++ module build.
 cmake_minimum_required(VERSION 3.28)
-project(open_blood_gui VERSION 1.0.0 LANGUAGES CXX)
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../VERSION" open_blood_version LIMIT_COUNT 1)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../VERSION")
+project(open_blood_gui VERSION ${open_blood_version} LANGUAGES CXX)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent DBus Gui Qml Quick QuickControls2 Svg Test)
 qt_standard_project_setup(REQUIRES 6.8)
