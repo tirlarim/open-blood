@@ -53,17 +53,19 @@ run() {
       $*"
 }
 
-# apt: the package file names are relative to the release's download address.
+# apt: the repository is the suite download/ of the latest release's address, and the
+# package file names are relative to that address.
 run ubuntu '
   mkdir /out/apt && cd /out/apt
   cp /packages/*.deb .
-  apt-ftparchive packages . | sed "s|^Filename: \./|Filename: |" >Packages
+  apt-ftparchive packages . | sed "s|^Filename: \./|Filename: download/|" >Packages
   gzip -9nk Packages
   rm -f ./*.deb
   apt-ftparchive -o APT::FTPArchive::Release::Origin=OpenBlood \
     -o APT::FTPArchive::Release::Label=OpenBlood \
-    -o APT::FTPArchive::Release::Suite=stable \
-    -o APT::FTPArchive::Release::Description="OpenBlood $TAG" release . >Release
+    -o APT::FTPArchive::Release::Suite=download/ \
+    -o APT::FTPArchive::Release::Description="OpenBlood $TAG" release . >/tmp/Release
+  mv /tmp/Release Release
   gpg --batch --yes --local-user "$signer" --clearsign -o InRelease Release
   gpg --batch --yes --local-user "$signer" --armor --detach-sign -o Release.gpg Release
 '

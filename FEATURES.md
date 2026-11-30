@@ -501,6 +501,12 @@ toward unchecked items.
   Windows 11 ARM64: the file installed the v1.0.0 bundle from GitHub, and
   with a newer file on a local server Windows reported the update and
   installed 1.0.1 over 1.0.0.
+- [x] **Update the Linux packages from signed repositories.** Each package
+  adds an apt or dnf repository hosted in the GitHub releases, with its
+  signing key; the .rpm files are signed too. Verified in clean Ubuntu
+  26.04 and Fedora 44 ARM64 containers with a local feed: the 1.0.0
+  package added its repository, and `apt upgrade` and `dnf upgrade`
+  installed 1.0.1 from it. dnf asks once to import the key.
 - [ ] **Sign and notarize public macOS releases.** The packaging script
   accepts a Developer ID identity and a `notarytool` profile. Not yet
   verified with a Developer ID certificate.
