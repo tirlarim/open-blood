@@ -357,3 +357,102 @@ work of a wave. The effects
 did not change the behaviour of the test mouse, but no test measured
 whether they delay its reports. The `smooth-palette` patch is optional,
 so users can choose between the stock lighting and these effects.
+
+## Scroll wheel LED
+
+### Stock firmware
+
+The wheel LED has a red die on P5.4 and a green die on P5.5. Both pins are
+plain GPIO; the three PWM timers drive the body LEDs. The images of both
+modes share the wheel code at the same addresses.
+
+The main loop calls `178f` once per USB frame, that is once per
+millisecond. It returns at once while bank-0 flag `0x3f.7` (the host colour
+of `07 04`) is set. Otherwise it reads a state from bank-0 `0x2f`, which
+routine `07a3` sets to the active mode or profile index plus one, with bit 3
+set while the profile indicator `0x3f.3` is on. The jump table at `1795`
+maps the state to a colour:
+
+| State | Code | Pins | Colour |
+| --- | --- | --- | --- |
+| 1 | `17fe` → `1814` | P5.4 | red |
+| 2 | `17e5` → `17fb` | P5.5 | green |
+| 3 | `17cc` → `17e2` | both | yellow |
+| 0, 4, 5, 8 | `17a8` | none | off |
+| 6, 7 | `181d`, `181a` | | alternates between two colours |
+| 9–11 | `17c0`–`17c6` | | blinks the colour of state 1–3 |
+
+In Click Programming the state follows `1`, `N`, and `3`. On the test A70
+in Key Programming the wheel kept the colour of state 1 in every button
+profile. Bank-0 flags `0x45.6` and
+`0x45.7`, which `07` command handler `12ec` sets, select other blink
+patterns.
+
+`17fe`, `17e5`, and `17cc` gate the colour by brightness (bank-1 `0xb4`)
+with the millisecond counter in bank-0 `0x15`, which the USB start-of-frame
+interrupt increments at `01a5`. Level 1 lights one millisecond in eight,
+level 2 four, and level 3 seven, so levels 1 and 2 flash at 125 Hz.
+
+During a USB suspend, the bootloader calls `1634`, which jumps to `1702`.
+That routine stops the timers, including T1 (`1773`), and `16c8` writes 0
+to P5, so the wheel goes dark.
+
+### Wheel colour firmware patch
+
+The `wheel-color` patch includes `smooth-palette` and mixes red and green
+at any level. It needs a faster and steadier clock than the millisecond
+routine:
+
+- Toggling the pins once per millisecond showed visible flicker at low
+  levels: a level of 16 out of 256 gives about 60 pulses per second.
+- The main loop passes `1653` about 156,000 times per second, but unevenly.
+  Every millisecond it spends a long stretch in the sensor and USB code, and
+  a pulse that starts before it lasts until it ends. Low levels flickered
+  at random.
+- T1 is unused in both images: its vector at `0x0110` reaches an empty
+  routine through `011c`. The patch runs a first-order sigma-delta for each
+  channel in the T1 interrupt. Each interrupt adds the target level to an
+  8-bit accumulator and lights the pin when it carries. Level 255 stays on.
+
+T1 counts Fcpu/2 and the interrupt reloads it to `0xff9c`. With automatic
+re-count (`T1M = 0xf4`), the A70 measured about 68,600 interrupts per
+second. Without automatic re-count (`0xf0`), T1 stops after each overflow
+until the reload, which gave about 27,800 interrupts per second, and the
+wheel stayed lit for about a millisecond at random times. A 240 fps camera
+recorded those flashes at level 1 in a dark room. With automatic re-count
+they disappeared, and no level from 1 to 255 of either colour showed
+flicker. Measured from T1 at the start of each interrupt, the longest delay
+was about 600 T1 counts, and none exceeded 1024. By instruction count, the
+interrupt takes about a tenth of the processor time.
+
+The stock code still picks the state. These words change:
+
+| Word | Change |
+| --- | --- |
+| `011c` | The T1 vector calls the sigma-delta interrupt. |
+| `1653` | The main-loop head starts T1 whenever it is off, as after reset or a suspend. |
+| `17a8` | Off clears both target levels. |
+| `17fe`, `17e5`, `17cc` | The red, green, and yellow paths skip the brightness gating. |
+| `1814`, `17fb`, `17e2` | The colour points load slot 1, 2, or 3. |
+
+A slot reads its colour from word `0x2478` of the custom CPI record. When
+that word holds `5743`, words `0x2479`–`0x247b` hold slots 1–3 as
+`green << 8 | red`. Otherwise the slot takes its stock colour. The level is
+scaled by the brightness: all at level 3, half at level 2, an eighth at
+level 1, and nothing at level 0. The routine keeps its state in bank-3 RAM
+`0x340`–`0x34a`.
+
+Every CPI record in our flash dumps, including those WorkShop wrote,
+leaves words 32–35 and 53–127 at zero. The checksums cover these words, so
+`bloody` recomputes them. A disabled record (word 0 = `0000`) keeps the
+factory presets in use, so `wheel-color-set` creates the record disabled
+when it is missing. CPI edits that rebuild the record from the factory one
+carry the colours over.
+
+In the SN8 emulator, every image started T1 from the main loop and reached
+the interrupt through its vector. The pin duty matched the slot colours,
+the stock colours without the marker, the four brightness levels, and the
+off states. On the test A70, `wheel-color-set` changed the wheel at once and
+the mouse kept its factory CPI presets. In Click Programming, `1`, `N`, and
+`3` showed `ff4000`, `20ff00`, and `ff9000`. In Key Programming the wheel
+showed slot 1 in every button profile.

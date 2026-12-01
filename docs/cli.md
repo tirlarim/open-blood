@@ -235,6 +235,36 @@ writes nothing to flash. On the A70 only the rear-center LED shows the exact
 color. The other body LEDs mix the same red, green, and blue channels
 differently; see [the LED map](protocol/lighting.md#lighting-engine-in-firmware-0x13).
 
+## Choose the scroll wheel colors
+
+The wheel LED has a red and a green die. In Click Programming, stock
+firmware lights red, green, or both (yellow) to show the click mode `1`,
+`N`, or `3`. Key Programming keeps it red. The `wheel-color` firmware patch
+mixes the two at any level, from red through orange and yellow to green. It
+includes `smooth-palette`.
+
+```sh
+bloody switch-mode click --patch wheel-color --apply
+bloody wheel-color-set 1 ff4000
+bloody wheel-color-set 2 20ff00
+bloody wheel-color-set 3 ff9000
+bloody wheel-color
+```
+
+`wheel-color-set SLOT RRGG00` saves one slot and the mouse shows it at
+once. The LED has no blue, so the last two digits must be `00`. Slots 1,
+2, and 3 are the click modes `1`, `N`, and `3` in Click Programming. Key
+Programming shows slot 1 in every button profile. The brightness level
+scales the colors: level 1 shows an eighth, level 2 half, and level 0 turns
+the wheel off. `wheel-color-reset` returns to red, green, and yellow, and
+`wheel-color` shows the saved colors.
+
+The colors are saved in unused words of the custom CPI record. Saving them
+creates the record when it is missing, disabled, so the mouse keeps its
+factory CPI presets. CPI commands keep the colors. A CPI change in WorkShop
+rewrites the record and returns the wheel to the stock colors. See
+[the wheel LED](protocol/lighting.md#scroll-wheel-led).
+
 ## Use your own Neon Glare colors
 
 Stock firmware cycles Neon Glare through a fixed palette. The

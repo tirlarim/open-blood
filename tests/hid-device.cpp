@@ -402,6 +402,45 @@ TEST(HidDevice, SavesTheBreathingSpeedAndWaveOnlyWithTheSmoothPalettePatch) {
   EXPECT_EQ(ocean.savedPalette, kLightingPresets[3].animation.palette);
 }
 
+TEST(HidDevice, SavesWheelColorsWithThePatchWithoutChangingTheCpiSource) {
+  Session key(FlashFormat::keyProgramming);
+  EXPECT_THROW(key.device->saveWheelColor(*key.profile, 1, {.red = 0x20, .green = 0xff}, {}), DeviceError);
+  EXPECT_TRUE(key.mouse->profileWrites.empty());
+  EXPECT_FALSE(key.device->readWheelColors(*key.profile, {}).patch);
+
+  const auto& patch = *std::ranges::find(kFirmwarePatches, kWheelColorPatch, &FirmwarePatch::argument);
+  for (const auto& [word, original, replacement] : patch.words) {
+    key.mouse->storeWord(word, replacement);
+  }
+  const auto lighting = key.device->readLighting(*key.profile, {});
+  EXPECT_TRUE(lighting.wheelColorPatch);
+  EXPECT_TRUE(lighting.smoothPalettePatch);
+
+  key.device->saveWheelColor(*key.profile, 1, {.red = 0x20, .green = 0xff}, {});
+  auto expected = kStockWheelColors;
+  expected[1] = {.red = 0x20, .green = 0xff};
+  const auto status = key.device->readWheelColors(*key.profile, {});
+  EXPECT_TRUE(status.patch);
+  EXPECT_EQ(status.saved, expected);
+  // The record exists now, disabled, so the mouse keeps its factory CPI presets.
+  EXPECT_EQ(key.mouse->word(kA70CustomCpiWord), 0);
+  EXPECT_EQ(key.device->readSavedCpiProfile(*key.profile, {}).source, CpiProfileSource::factory);
+
+  // A CPI edit enables a custom record built from the factory one and keeps the colors.
+  key.device->saveCpiPreset(*key.profile, 1, CpiAxes{.x = 1400, .y = 1400}, {});
+  EXPECT_EQ(key.device->readSavedCpiProfile(*key.profile, {}).source, CpiProfileSource::custom);
+  EXPECT_EQ(key.device->readWheelColors(*key.profile, {}).saved, expected);
+
+  key.device->resetWheelColors(*key.profile, {});
+  EXPECT_FALSE(key.device->readWheelColors(*key.profile, {}).saved);
+  const auto cpi = key.device->readSavedCpiProfile(*key.profile, {});
+  EXPECT_EQ(cpi.source, CpiProfileSource::custom);
+  EXPECT_EQ(cpi.custom->presets[1].cpi, (CpiAxes{.x = 1400, .y = 1400}));
+  const auto writes = key.mouse->profileWrites.size();
+  key.device->resetWheelColors(*key.profile, {});
+  EXPECT_EQ(key.mouse->profileWrites.size(), writes);
+}
+
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {
   Session click(FlashFormat::clickProgramming);
   const auto factory = click.device->readButtonAssignments(*click.profile, std::nullopt, {});

@@ -274,5 +274,65 @@ TEST(CommandLine, ValidatesLightingArguments) {
   }
 }
 
+TEST(WheelColor, StoresTheSlotsInFreeCpiRecordWordsWithChecksums) {
+  CpiRecord record{};
+  storeLittleEndianWord(record, 0, kFlashProfileMarker);
+  storeLittleEndianWord(record, kFlashWordSize, kCustomCpiHeader);
+  storeLittleEndianWord(record, 4 * kFlashWordSize, 4);
+  updateProfileChecksums(record);
+  EXPECT_FALSE(decodeWheelColors(record));
+
+  const WheelColors colors{{{.red = 0xff, .green = 0x40}, {.red = 0x00, .green = 0x20}, {.red = 0x01, .green = 0xff}}};
+  const auto saved = makeWheelColorRecord(record, colors);
+  EXPECT_EQ(decodeWheelColors(saved), colors);
+  EXPECT_EQ(littleEndianWord(saved, kCpiWheelMarkerWord * kFlashWordSize), kWheelColorMarker);
+  EXPECT_EQ(littleEndianWord(saved, (kCpiWheelMarkerWord + 1) * kFlashWordSize), 0x40ff);
+  const auto [sum, weighted] = profileChecksums(saved);
+  EXPECT_EQ(sum, littleEndianWord(saved, kProfileChecksumWord * kFlashWordSize));
+  EXPECT_EQ(weighted, littleEndianWord(saved, kProfileWeightedChecksumWord * kFlashWordSize));
+  for (usize word = 0; word < kCpiRecordWords; ++word) {
+    if (word != kProfileChecksumWord && word != kProfileWeightedChecksumWord &&
+        (word < kCpiWheelMarkerWord || word > kCpiWheelMarkerWord + kWheelColorSlots)) {
+      EXPECT_EQ(littleEndianWord(saved, word * kFlashWordSize), littleEndianWord(record, word * kFlashWordSize)) << word;
+    }
+  }
+  EXPECT_EQ(makeWheelColorRecord(saved, std::nullopt), record);
+
+  // An edit rebuilt from the factory record gets the saved colors back; an explicit change keeps its own.
+  EXPECT_EQ(decodeWheelColors(keepWheelColors(saved, record)), colors);
+  const auto changed = makeWheelColorRecord(record, kStockWheelColors);
+  EXPECT_EQ(keepWheelColors(saved, changed), changed);
+  EXPECT_EQ(keepWheelColors(record, record), record);
+}
+
+TEST(WheelColor, ParsesRedAndGreenOnly) {
+  EXPECT_EQ(parseWheelColor("ff8000"), (WheelColor{.red = 0xff, .green = 0x80}));
+  EXPECT_EQ(parseWheelColor("#00Ff00"), (WheelColor{.red = 0x00, .green = 0xff}));
+  for (const auto* text : {"ff8001", "ff80", "red", "#ff800000"}) {
+    EXPECT_FALSE(parseWheelColor(text)) << text;
+  }
+}
+
+TEST(CommandLine, ValidatesWheelColorArguments) {
+  const std::array setArgs{"bloody", "wheel-color-set", "2", "#20ff00"};
+  const auto set = std::get<WheelColorSetCommand>(parseCommandLine(static_cast<i32>(setArgs.size()), setArgs.data()));
+  EXPECT_EQ(set.slot, 1u);
+  EXPECT_EQ(set.color, (WheelColor{.red = 0x20, .green = 0xff}));
+  const std::array showArgs{"bloody", "wheel-color"};
+  EXPECT_TRUE(std::holds_alternative<WheelColorCommand>(parseCommandLine(static_cast<i32>(showArgs.size()), showArgs.data())));
+  const std::array resetArgs{"bloody", "wheel-color-reset"};
+  EXPECT_TRUE(std::holds_alternative<WheelColorResetCommand>(parseCommandLine(static_cast<i32>(resetArgs.size()), resetArgs.data())));
+  const std::array patchArgs{"bloody", "switch-mode", "key", "--patch", "wheel-color"};
+  EXPECT_EQ(
+      std::get<SwitchModeCommand>(parseCommandLine(static_cast<i32>(patchArgs.size()), patchArgs.data())).patch->argument,
+      kWheelColorPatch);
+  for (const auto& argv :
+       {std::array{"bloody", "wheel-color-set", "0", "ff0000"},
+        std::array{"bloody", "wheel-color-set", "4", "ff0000"},
+        std::array{"bloody", "wheel-color-set", "1", "ff0001"}}) {
+    EXPECT_EQ(std::get<CommandLineExit>(parseCommandLine(static_cast<i32>(argv.size()), argv.data())).code, 2);
+  }
+}
+
 }  // namespace
 }  // namespace ob

@@ -210,6 +210,17 @@ toward unchecked items.
     `QPainter`, and the WinUI app with XAML shapes, so it needs no Win2D.
   - [ ] Measure the Breathing period in seconds so the preview runs at the
     mouse's speed.
+- [x] **Choose the scroll wheel colors.** The wheel LED is a red die on P5.4
+  and a green one on P5.5 without a PWM timer. The `wheel-color` patch
+  includes `smooth-palette` and mixes them by sigma-delta in the unused T1
+  interrupt, about 68,600 times per second. `bloody wheel-color-set SLOT
+  RRGG00` saves the colours of slots 1–3, the click modes `1`, `N`, and
+  `3` in Click Programming, in unused words of the custom CPI record. Key
+  Programming shows slot 1, and the brightness level scales the colours.
+  Verified in the SN8 emulator for all four images and on the A70 in both
+  modes: `1`, `N`, and `3` showed their three colours in Click Programming.
+  - [ ] Choose the colors in the macOS, Linux, and Windows apps.
+  - [ ] Verify the colors after a USB suspend.
 
 ## Buttons, profiles, and macros
 

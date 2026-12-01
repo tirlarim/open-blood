@@ -397,6 +397,13 @@ CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& cus
   return makeCustomCpiRecordFromFactory(factory, sensor);
 }
 
+CpiRecord customCpiRecordKeepingSource(const CpiRecord& factory, const CpiRecord& custom, const CpiSensor& sensor) {
+  if (decodeCustomCpiTable(unpackCpiWords(custom), custom)) {
+    return custom;
+  }
+  return makeCustomCpiStateRecord(makeCustomCpiRecordFromFactory(factory, sensor), false);
+}
+
 CpiRecord makeStartupCpiRecord(const CpiRecord& record, const usize presetIndex) {
   auto words = unpackCpiWords(record);
   const auto table = requireEnabledCustomCpiTable(words, record);

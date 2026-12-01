@@ -291,7 +291,9 @@ i32 runCommand(const LightingCommand& /*unused*/) {
     fmt::println("Saved brightness: {}/{}", *status.savedBrightness, kMaxBrightness);
   }
   fmt::println("Saved effect: {}", status.savedEffect ? lightingEffectName(*status.savedEffect) : "unknown");
-  if (status.smoothPalettePatch) {
+  if (status.wheelColorPatch) {
+    fmt::println("Firmware patch: {} (includes {})", kWheelColorPatch, kSmoothPalettePatch);
+  } else if (status.smoothPalettePatch) {
     fmt::println("Firmware patch: {}", kSmoothPalettePatch);
   }
   if (status.savedChannels) {
@@ -372,6 +374,33 @@ i32 runCommand(const LightingChannelSetCommand& command) {
 i32 runCommand(const LightingColorResetCommand& /*unused*/) {
   withFlashInterrupts([] { resetLightingColor(isFlashInterrupted); });
   fmt::println("Restored the saved lighting effect and colors.");
+  return 0;
+}
+
+i32 runCommand(const WheelColorCommand& /*unused*/) {
+  const auto status = withFlashInterrupts([] { return readWheelColors(isFlashInterrupted); });
+  if (status.patch) {
+    fmt::println("Firmware patch: {}", kWheelColorPatch);
+  } else {
+    fmt::println("Firmware patch: none. The wheel shows the stock colors; install the patch with");
+    fmt::println("  bloody switch-mode MODE --patch {} --apply", kWheelColorPatch);
+  }
+  const auto& colors = status.saved.value_or(kStockWheelColors);
+  for (usize slot = 0; slot < colors.size(); ++slot) {
+    fmt::println("Slot {}: {:02x}{:02x}00{}", slot + 1, colors[slot].red, colors[slot].green, status.saved ? "" : " (stock)");
+  }
+  return 0;
+}
+
+i32 runCommand(const WheelColorSetCommand& command) {
+  withFlashInterrupts([&] { saveWheelColor(command.slot, command.color, isFlashInterrupted); });
+  fmt::println("Saved and applied wheel slot {}: {:02x}{:02x}00", command.slot + 1, command.color.red, command.color.green);
+  return 0;
+}
+
+i32 runCommand(const WheelColorResetCommand& /*unused*/) {
+  withFlashInterrupts([] { resetWheelColors(isFlashInterrupted); });
+  fmt::println("Restored the stock scroll wheel colors.");
   return 0;
 }
 

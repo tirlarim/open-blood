@@ -41,6 +41,8 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   i32 brightnessLevel{};
   std::string effectName;
   std::string colorText;
+  i32 wheelSlot{};
+  std::string wheelColorText;
   std::vector<std::string> paletteTexts;
   i32 lightingSpeed{};
   std::string lightingWave;
@@ -147,6 +149,20 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
               },
               "RRGGBB"));
   const auto* colorReset = cli.add_subcommand("lighting-color-reset", "Return to the saved lighting effect and colors");
+  const auto* wheelColor = cli.add_subcommand("wheel-color", "Show the scroll wheel colors and whether the wheel-color patch is installed");
+  auto* wheelColorSet = cli.add_subcommand("wheel-color-set", "Save a scroll wheel color (requires the wheel-color patch)");
+  wheelColorSet->add_option("SLOT", wheelSlot, "1, 2, or 3: click mode 1, N, or 3 in Click Programming; Key Programming shows slot 1")
+      ->required()
+      ->check(CLI::Range(1, static_cast<i32>(kWheelColorSlots)));
+  wheelColorSet->add_option("COLOR", wheelColorText, "Red and green as RRGG00, for example ff8000; the LED has no blue")
+      ->required()
+      ->check(
+          CLI::Validator(
+              [](const std::string& text) {
+                return parseWheelColor(text) ? std::string{} : std::string{"expected RRGG00, for example ff8000"};
+              },
+              "RRGG00"));
+  const auto* wheelColorReset = cli.add_subcommand("wheel-color-reset", "Return the scroll wheel to its stock colors");
   const auto colorValidator = CLI::Validator(
       [](const std::string& text) { return parseLightingColor(text) ? std::string{} : std::string{"expected RRGGBB, for example ff0000"}; },
       "RRGGBB");
@@ -374,6 +390,15 @@ ParsedCommandLine parseCommandLine(const i32 argc, const char* const* argv) {
   }
   if (colorReset->parsed()) {
     return LightingColorResetCommand{};
+  }
+  if (wheelColor->parsed()) {
+    return WheelColorCommand{};
+  }
+  if (wheelColorSet->parsed()) {
+    return WheelColorSetCommand{.slot = static_cast<usize>(wheelSlot - 1), .color = *parseWheelColor(wheelColorText)};
+  }
+  if (wheelColorReset->parsed()) {
+    return WheelColorResetCommand{};
   }
   if (waveSet->parsed()) {
     return LightingWaveSetCommand{.wave = std::ranges::find(kLightingWaves, lightingWave, &LightingWaveOption::argument)->wave};

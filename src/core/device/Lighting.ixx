@@ -193,8 +193,10 @@ struct LightingStatus {
   std::optional<u8> savedSpeed;
   std::optional<LightingWave> savedWave;
   std::optional<LightingChannels> savedChannels;
-  // Whether the mouse runs every word of the smooth-palette patch.
+  // Whether the mouse runs every word of the smooth-palette patch, alone or within wheel-color.
   bool smoothPalettePatch{};
+  // Whether the mouse runs the wheel-color patch, which includes smooth-palette.
+  bool wheelColorPatch{};
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);

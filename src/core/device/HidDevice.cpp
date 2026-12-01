@@ -596,7 +596,9 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
     status.savedSpeed = decodeSavedLightingSpeed(factory);
     status.savedWave = decodeSavedLightingWave(factory);
   }
+  // wheel-color contains every smooth-palette word.
   status.smoothPalettePatch = hasFirmwarePatch(layout, kSmoothPalettePatch, cancelled);
+  status.wheelColorPatch = status.smoothPalettePatch && hasFirmwarePatch(layout, kWheelColorPatch, cancelled);
   if (status.savedWave == LightingWave::channels && status.savedPalette) {
     status.savedChannels = decodeLightingChannels(*status.savedPalette);
   }
@@ -747,6 +749,37 @@ void HidDevice::resetLightingColor(const DeviceProfile& profile, const std::func
   checkCancellation(cancelled);
   sendFeature(makeLightingColorSourceReport(false));
   sendFeature({kReportId, kReloadLightingEffect});
+}
+
+WheelColorStatus HidDevice::readWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto records = readCpiRecords(profile, cancelled);
+  return {.patch = hasFirmwarePatch(flashLayout(profile), kWheelColorPatch, cancelled), .saved = decodeWheelColors(records.custom)};
+}
+
+void HidDevice::saveWheelColor(
+    const DeviceProfile& profile,
+    const usize slot,
+    const WheelColor color,
+    const std::function<bool()>& cancelled) const {
+  if (slot >= kWheelColorSlots) {
+    throw DeviceError("The scroll wheel has color slots 1 to {}.", kWheelColorSlots);
+  }
+  requireFirmwarePatch(flashLayout(profile), kWheelColorPatch, cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  // The colors share the custom CPI record but must not switch the mouse to custom CPI presets.
+  const auto base = customCpiRecordKeepingSource(records.factory, records.custom, profile.cpiSensor);
+  auto colors = decodeWheelColors(base).value_or(kStockWheelColors);
+  colors[slot] = color;
+  saveCustomCpiRecord(profile, records.custom, makeWheelColorRecord(base, colors), cancelled);
+}
+
+void HidDevice::resetWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto records = readCpiRecords(profile, cancelled);
+  if (!decodeWheelColors(records.custom)) {
+    return;
+  }
+  const auto base = customCpiRecordKeepingSource(records.factory, records.custom, profile.cpiSensor);
+  saveCustomCpiRecord(profile, records.custom, makeWheelColorRecord(base, std::nullopt), cancelled, false);
 }
 
 HidDevice::CpiRecords HidDevice::readCpiRecords(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
@@ -1010,8 +1043,11 @@ void HidDevice::stopSensorCalibrationMeasurement() const {
 void HidDevice::saveCustomCpiRecord(
     const DeviceProfile& profile,
     const CpiRecord& original,
-    const CpiRecord& updated,
-    const std::function<bool()>& cancelled) const {
+    const CpiRecord& edited,
+    const std::function<bool()>& cancelled,
+    const bool keepWheel) const {
+  // An edit that starts from the factory record would drop the wheel colors stored in the custom record.
+  const auto updated = keepWheel ? keepWheelColors(original, edited) : edited;
   if (updated == original) {
     return;
   }

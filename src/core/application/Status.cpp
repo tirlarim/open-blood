@@ -708,6 +708,24 @@ void resetLightingColor(const std::function<bool()>& cancelled) {
   });
 }
 
+WheelColorStatus readWheelColors(const std::function<bool()>& cancelled) {
+  return withSingleDevice("Reading the scroll wheel colors", [&](const HidDevice& device, const DeviceProfile& profile) {
+    return device.readWheelColors(profile, cancelled);
+  });
+}
+
+void saveWheelColor(const usize slot, const WheelColor color, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving the scroll wheel color", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveWheelColor(profile, slot, color, cancelled);
+  });
+}
+
+void resetWheelColors(const std::function<bool()>& cancelled) {
+  withSingleDevice("Restoring the stock scroll wheel colors", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.resetWheelColors(profile, cancelled);
+  });
+}
+
 SavedCpiProfile readSavedCpiProfile(const std::function<bool()>& cancelled) {
   return withSingleDevice("Reading the saved CPI profile", [&](const HidDevice& device, const DeviceProfile& profile) {
     return device.readSavedCpiProfile(profile, cancelled);

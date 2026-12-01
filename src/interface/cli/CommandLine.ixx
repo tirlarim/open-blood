@@ -59,6 +59,15 @@ struct LightingColorSetCommand {
 
 struct LightingColorResetCommand {};
 
+struct WheelColorCommand {};
+
+struct WheelColorSetCommand {
+  usize slot;
+  WheelColor color;
+};
+
+struct WheelColorResetCommand {};
+
 struct LightingPaletteSetCommand {
   LightingPalette palette;
 };
@@ -178,6 +187,9 @@ using ParsedCommandLine = std::variant<
     LightingEffectSetCommand,
     LightingColorSetCommand,
     LightingColorResetCommand,
+    WheelColorCommand,
+    WheelColorSetCommand,
+    WheelColorResetCommand,
     LightingPaletteSetCommand,
     LightingSpeedSetCommand,
     LightingWaveSetCommand,

@@ -14,6 +14,7 @@ import :core.device.KeyResponse;
 import :core.device.Lighting;
 import :core.device.ProfileRecord;
 import :core.device.SensorCalibration;
+import :core.device.WheelColor;
 import :platform.hidapi.HidConnection;
 
 export namespace ob {
@@ -65,6 +66,9 @@ public:
       const DeviceProfile& profile, usize channel, const LightingChannelChange& change, const std::function<bool()>& cancelled) const;
   void applyLightingColor(const DeviceProfile& profile, LightingColor color, const std::function<bool()>& cancelled) const;
   void resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  [[nodiscard]] WheelColorStatus readWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  void saveWheelColor(const DeviceProfile& profile, usize slot, WheelColor color, const std::function<bool()>& cancelled) const;
+  void resetWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;
   void selectCpiPreset(const DeviceProfile& profile, usize presetIndex, const std::function<bool()>& cancelled) const;
@@ -156,11 +160,13 @@ private:
   void setProfileWriteMode(bool enabled) const;
   void verifyProfileHeader(u16 address, std::span<const std::byte> expected) const;
   void writeProfile(std::span<const HidReport> reports) const;
+  // Keeps the saved wheel colors unless keepWheel is false.
   void saveCustomCpiRecord(
       const DeviceProfile& profile,
       const CpiRecord& original,
       const CpiRecord& updated,
-      const std::function<bool()>& cancelled) const;
+      const std::function<bool()>& cancelled,
+      bool keepWheel = true) const;
 
   std::unique_ptr<HidReportTransport> connection_;
   u16 usage_;

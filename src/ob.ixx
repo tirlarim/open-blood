@@ -23,6 +23,7 @@ export import :core.device.ProfileRecord;
 export import :core.device.ReportingRate;
 export import :core.device.SensorCalibration;
 export import :core.device.Sn8RecoveryConfig;
+export import :core.device.WheelColor;
 export import :error.BackupError;
 export import :error.DeviceError;
 export import :error.HidTraceError;

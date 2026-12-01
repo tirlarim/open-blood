@@ -89,6 +89,9 @@ enum class LiveStatusRejection : u8 {
 [[nodiscard]] HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, usize presetIndex);
 [[nodiscard]] CpiRecord makeCustomCpiRecordFromFactory(std::span<const std::byte, kCpiRecordSize> factory, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord editableCustomCpiRecord(const CpiRecord& factory, const CpiRecord& custom, const CpiSensor& sensor);
+// The saved custom record, enabled or disabled. Without a valid one it creates a disabled record from the
+// factory record, so settings stored in it do not change the CPI source.
+[[nodiscard]] CpiRecord customCpiRecordKeepingSource(const CpiRecord& factory, const CpiRecord& custom, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord makeStartupCpiRecord(const CpiRecord& record, usize presetIndex);
 [[nodiscard]] CpiRecord makeEditedCpiRecord(const CpiRecord& record, usize presetIndex, CpiAxes cpi, const CpiSensor& sensor);
 [[nodiscard]] CpiRecord makeCpiPresetAvailabilityRecord(const CpiRecord& record, usize presetIndex, bool enabled);

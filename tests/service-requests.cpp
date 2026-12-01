@@ -50,7 +50,7 @@ TEST(ServiceRequests, ListsTheBundledFirmwareImages) {
   EXPECT_EQ(images.front().at("modelId"), "a70");
   for (const auto& image : images) {
     if (image.at("modelId") == "a70" && image.at("version") == 0x13) {
-      EXPECT_EQ(image.at("patches"), (Json{"profile-palette", "smooth-palette"})) << image.at("mode");
+      EXPECT_EQ(image.at("patches"), (Json{"profile-palette", "smooth-palette", "wheel-color"})) << image.at("mode");
     }
   }
   EXPECT_EQ(
