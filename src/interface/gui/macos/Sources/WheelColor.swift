@@ -268,7 +268,8 @@ private struct WheelChannelRow: View {
     }
 }
 
-// Red grows to the right and green upwards; the corners are off, red, green, and yellow. The
+// Green grows to the right, along the longer side, since the eye tells green shades apart best,
+// and red grows upwards; the corners are off, green, red, and yellow. The
 // thumb's position during a drag stays here, so a drag redraws only the square.
 struct WheelColorPad: View {
     let color: WheelColor
@@ -286,8 +287,8 @@ struct WheelColorPad: View {
         for y in 0..<side {
             for x in 0..<side {
                 let index = (y * side + x) * 4
-                pixels[index] = UInt8(x)
-                pixels[index + 1] = UInt8(255 - y)
+                pixels[index] = UInt8(255 - y)
+                pixels[index + 1] = UInt8(x)
                 pixels[index + 2] = 0
             }
         }
@@ -300,7 +301,7 @@ struct WheelColorPad: View {
     }()
 
     private var point: CGPoint {
-        CGPoint(x: shown.red / 255 * size.width, y: (1 - shown.green / 255) * size.height)
+        CGPoint(x: shown.green / 255 * size.width, y: (1 - shown.red / 255) * size.height)
     }
 
     var body: some View {
@@ -323,7 +324,7 @@ struct WheelColorPad: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                 let x = min(max(drag.location.x / size.width, 0), 1)
                 let y = min(max(drag.location.y / size.height, 0), 1)
-                let picked = WheelColor(red: (Double(x) * 255).rounded(), green: (Double(1 - y) * 255).rounded())
+                let picked = WheelColor(red: (Double(1 - y) * 255).rounded(), green: (Double(x) * 255).rounded())
                 if picked != shown { live = picked }
             }.onEnded { _ in
                 if let live {

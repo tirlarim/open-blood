@@ -85,6 +85,10 @@ public sealed partial class SettingsView : UserControl
         SizeChanged += (_, _) => ArrangeCards();
     }
 
+    // The wheel picker of a slot for the sample screens.
+    public (FrameworkElement Picker, FrameworkElement Anchor)? WheelSample(int slot) =>
+        WheelHost.Visibility == Visibility.Visible ? _wheel.Sample(slot) : null;
+
     private void Edit(Action<DeviceSettings> change)
     {
         if (!_syncing && _controller.Settings is { } settings)

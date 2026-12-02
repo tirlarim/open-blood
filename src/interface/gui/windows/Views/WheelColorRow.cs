@@ -53,6 +53,29 @@ public sealed class WheelColorRow : StackPanel
         }
     }
 
+    // A slot's picker framed like its flyout, with the swatch it opens from, for the sample screens:
+    // a window snapshot leaves out flyouts, which are popups of their own.
+    public (FrameworkElement Picker, FrameworkElement Anchor)? Sample(int slot)
+    {
+        var index = _clickMode ? slot : 0;
+        if (index < 0 || index >= _swatches.Count)
+        {
+            return null;
+        }
+        var picker = new WheelColorPicker(_clickMode ? $"Wheel · Click mode {Buttons[index]}" : "Wheel", index, _settings);
+        picker.Load();
+        var frame = new Border
+        {
+            Child = picker,
+            Padding = new Thickness(16),
+            CornerRadius = new CornerRadius(8),
+            Background = Sheet.Resource<Brush>("SolidBackgroundFillColorTertiaryBrush"),
+            BorderBrush = Sheet.Resource<Brush>("SurfaceStrokeColorFlyoutBrush"),
+            BorderThickness = new Thickness(1),
+        };
+        return (frame, _swatches[index].Button);
+    }
+
     private void AddSwatch(int slot)
     {
         var dot = new Ellipse { Width = 13, Height = 13, Stroke = new SolidColorBrush(Color.FromArgb(77, 255, 255, 255)), StrokeThickness = 1, VerticalAlignment = VerticalAlignment.Center };
@@ -90,28 +113,33 @@ public static class WheelColor
         $"{(int)Math.Round(Math.Clamp(red, 0, 255)):x2}{(int)Math.Round(Math.Clamp(green, 0, 255)):x2}00";
 }
 
-// A red × green square with sliders, fields, and presets. The LED has no blue. Edits stay in the
-// picker and reach the settings when a drag ends, on Enter, or when the flyout closes, since each
-// settings change updates the whole window.
+// A red × green square with sliders, fields, and presets. The LED has no blue. Green grows to the
+// right, along the longer side, since the eye tells green shades apart best, and red upwards. During a drag the
+// controls follow once per rendered frame: a pointer event only records the latest color, so a burst
+// of events, such as those that queue while the first update loads the control templates, costs one
+// update. The settings take the color when the drag ends.
 public sealed class WheelColorPicker : StackPanel
 {
-    private const double PadWidth = 268;
+    private const double PadWidth = 296;
     private const double PadHeight = 168;
     private static WriteableBitmap? s_square;
 
     private readonly int _slot;
     private readonly Func<DeviceSettings?> _settings;
-    private readonly TextBox _hex = new() { Width = 80, FontFamily = new FontFamily("Consolas") };
-    private readonly Ellipse _thumb = new() { Width = 18, Height = 18, Stroke = new SolidColorBrush(Colors.White), StrokeThickness = 2.5 };
-    private readonly Slider _redSlider = Channel("Red");
-    private readonly Slider _greenSlider = Channel("Green");
-    private readonly TextBox _redText = new() { Width = 56, TextAlignment = TextAlignment.Right };
-    private readonly TextBox _greenText = new() { Width = 56, TextAlignment = TextAlignment.Right };
+    // Wrapping hides the clear button, which a focused single-line box draws over its last characters.
+    private readonly TextBox _hex = new() { Width = 80, FontFamily = new FontFamily("Consolas"), TextWrapping = TextWrapping.Wrap };
+    private readonly SolidColorBrush _thumbFill = new(Colors.Black);
+    private readonly Ellipse _thumb = new() { Width = 18, Height = 18, Stroke = new SolidColorBrush(Colors.White), StrokeThickness = 2.5, IsHitTestVisible = false };
+    private readonly Slider _redSlider = Channel("Red", Color.FromArgb(255, 0xFF, 0x3B, 0x30));
+    private readonly Slider _greenSlider = Channel("Green", Color.FromArgb(255, 0x34, 0xC7, 0x59));
+    private readonly TextBox _redText = new() { Width = 56, TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _greenText = new() { Width = 56, TextAlignment = TextAlignment.Right, TextWrapping = TextWrapping.Wrap };
     private readonly Button _stock = new() { Content = "Stock" };
     private double _red;
     private double _green;
     private string _committed = "000000";
     private bool _syncing;
+    private bool _frameRequested;
 
     public WheelColorPicker(string title, int slot, Func<DeviceSettings?> settings)
     {
@@ -131,14 +159,30 @@ public sealed class WheelColorPicker : StackPanel
         _hex.LostFocus += (_, _) => ApplyHex();
         Children.Add(header);
 
-        var pad = new Canvas { Width = PadWidth, Height = PadHeight, Background = new ImageBrush { ImageSource = Square(), Stretch = Stretch.Fill } };
-        pad.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, PadWidth, PadHeight) };
-        pad.Children.Add(_thumb);
+        // The square fills the picker's width; the thumb sits above it unclipped, so it shows whole at the edges.
+        _thumb.Fill = _thumbFill;
+        var thumbLayer = new Canvas { IsHitTestVisible = false, Children = { _thumb } };
+        var pad = new Grid
+        {
+            Width = PadWidth, Height = PadHeight,
+            Children =
+            {
+                new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    Background = new ImageBrush { ImageSource = Square(), Stretch = Stretch.Fill },
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(31, 255, 255, 255)),
+                    BorderThickness = new Thickness(1),
+                },
+                thumbLayer,
+            },
+        };
         AutomationProperties.SetName(pad, "Wheel color");
         pad.PointerPressed += (_, args) => { pad.CapturePointer(args.Pointer); Pick(args.GetCurrentPoint(pad).Position); };
         pad.PointerMoved += (_, args) => { if (args.Pointer.IsInContact) Pick(args.GetCurrentPoint(pad).Position); };
         pad.PointerReleased += (_, args) => { pad.ReleasePointerCapture(args.Pointer); Commit(); };
-        Children.Add(new Border { CornerRadius = new CornerRadius(8), Child = pad, HorizontalAlignment = HorizontalAlignment.Left });
+        pad.PointerCaptureLost += (_, _) => Commit();
+        Children.Add(pad);
 
         Children.Add(ChannelRow("Red", _redSlider, _redText, value => _red = value));
         Children.Add(ChannelRow("Green", _greenSlider, _greenText, value => _green = value));
@@ -198,15 +242,40 @@ public sealed class WheelColorPicker : StackPanel
 
     private void Pick(Windows.Foundation.Point point)
     {
-        _red = Math.Clamp(point.X / PadWidth, 0, 1) * 255;
-        _green = (1 - Math.Clamp(point.Y / PadHeight, 0, 1)) * 255;
+        _green = Math.Round(Math.Clamp(point.X / PadWidth, 0, 1) * 255);
+        _red = Math.Round((1 - Math.Clamp(point.Y / PadHeight, 0, 1)) * 255);
+        RequestFrame();
+    }
+
+    private void RequestFrame()
+    {
+        if (!_frameRequested)
+        {
+            _frameRequested = true;
+            CompositionTarget.Rendering += OnRendering;
+        }
+    }
+
+    private void OnRendering(object? sender, object args)
+    {
+        CompositionTarget.Rendering -= OnRendering;
+        _frameRequested = false;
         Show();
+    }
+
+    private void MoveThumb()
+    {
+        Canvas.SetLeft(_thumb, _green / 255 * PadWidth - _thumb.Width / 2);
+        Canvas.SetTop(_thumb, (1 - _red / 255) * PadHeight - _thumb.Height / 2);
+        _thumbFill.Color = WheelColor.Parse(WheelColor.Hex(_red, _green));
     }
 
     private void ApplyHex()
     {
         var text = _hex.Text.Trim().TrimStart('#').ToLowerInvariant();
         if (text.Length == 4) text += "00";
+        // Losing focus with the text unchanged leaves a drag in progress alone.
+        if (text == WheelColor.Hex(_red, _green)) return;
         if (text.Length == 6 && text.EndsWith("00", StringComparison.Ordinal) && text.All(Uri.IsHexDigit))
         {
             Set(text);
@@ -219,9 +288,7 @@ public sealed class WheelColorPicker : StackPanel
         _syncing = true;
         var hex = WheelColor.Hex(_red, _green);
         _hex.Text = hex.ToUpperInvariant();
-        Canvas.SetLeft(_thumb, _red / 255 * PadWidth - _thumb.Width / 2);
-        Canvas.SetTop(_thumb, (1 - _green / 255) * PadHeight - _thumb.Height / 2);
-        _thumb.Fill = new SolidColorBrush(WheelColor.Parse(hex));
+        MoveThumb();
         _redSlider.Value = _red;
         _greenSlider.Value = _green;
         _redText.Text = Math.Round(_red).ToString(CultureInfo.CurrentCulture);
@@ -230,9 +297,15 @@ public sealed class WheelColorPicker : StackPanel
         _syncing = false;
     }
 
-    private static Slider Channel(string name)
+    private static Slider Channel(string name, Color tint)
     {
         var slider = new Slider { Minimum = 0, Maximum = 255, StepFrequency = 1, VerticalAlignment = VerticalAlignment.Center };
+        // The filled part takes the channel's color in every state, as on macOS.
+        var fill = new SolidColorBrush(tint);
+        foreach (var key in new[] { "SliderTrackValueFill", "SliderTrackValueFillPointerOver", "SliderTrackValueFillPressed" })
+        {
+            slider.Resources[key] = fill;
+        }
         AutomationProperties.SetName(slider, name);
         return slider;
     }
@@ -254,7 +327,7 @@ public sealed class WheelColorPicker : StackPanel
             if (!_syncing)
             {
                 set(args.NewValue);
-                Show();
+                RequestFrame();
             }
         };
         // A slider drag commits when the pointer lets go; arrow keys commit each step.
@@ -262,7 +335,8 @@ public sealed class WheelColorPicker : StackPanel
         slider.KeyUp += (_, _) => Commit();
         void ApplyField()
         {
-            if (int.TryParse(field.Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var level))
+            if (int.TryParse(field.Text.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out var level) &&
+                field.Text.Trim() != Math.Round(name == "Red" ? _red : _green).ToString(CultureInfo.CurrentCulture))
             {
                 set(Math.Clamp(level, 0, 255));
                 Commit();
@@ -286,8 +360,8 @@ public sealed class WheelColorPicker : StackPanel
             {
                 var index = (y * side + x) * 4;
                 pixels[index] = 0;                     // blue
-                pixels[index + 1] = (byte)(255 - y);   // green
-                pixels[index + 2] = (byte)x;           // red
+                pixels[index + 1] = (byte)x;           // green
+                pixels[index + 2] = (byte)(255 - y);   // red
                 pixels[index + 3] = 255;
             }
         }

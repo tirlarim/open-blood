@@ -156,7 +156,25 @@ public sealed partial class MainWindow : Window
             case "about":
                 Sheets.About().Show();
                 break;
+            case "wheel" when _settings.WheelSample((dialog["slot"]?.GetValue<int>() ?? 1) - 1) is { } wheel:
+                ShowWheelSample(wheel.Picker, wheel.Anchor);
+                break;
         }
+    }
+
+    // Draws a wheel picker above its swatch, where its flyout opens.
+    private void ShowWheelSample(FrameworkElement picker, FrameworkElement anchor)
+    {
+        Root.UpdateLayout();
+        var layer = new Microsoft.UI.Xaml.Controls.Canvas();
+        layer.Children.Add(picker);
+        SheetLayer.Children.Add(layer);
+        picker.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+        var size = picker.DesiredSize;
+        var at = anchor.TransformToVisual(SheetLayer).TransformPoint(new Windows.Foundation.Point(0, 0));
+        var left = at.X + anchor.ActualWidth / 2 - size.Width / 2;
+        Microsoft.UI.Xaml.Controls.Canvas.SetLeft(picker, Math.Clamp(left, 8, Math.Max(8, SheetLayer.ActualWidth - size.Width - 8)));
+        Microsoft.UI.Xaml.Controls.Canvas.SetTop(picker, Math.Max(8, at.Y - size.Height - 8));
     }
 
     private static async Task SaveSnapshot(UIElement element, string path)

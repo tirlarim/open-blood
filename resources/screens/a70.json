@@ -846,11 +846,13 @@
   "screens": [
     {
       "id": "full-key",
+      "windowsHeight": 740,
       "description": "Full Key Programming settings"
     },
     {
       "id": "full-key-narrow",
       "layout": "narrow",
+      "windowsHeight": 1280,
       "description": "The same settings in a narrow window"
     },
     {

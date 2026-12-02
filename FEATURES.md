@@ -225,14 +225,23 @@ toward unchecked items.
     one write. The apps install `wheel-color` in place of `smooth-palette`.
     The macOS app read the colors from the A70 and saved slot 1, which
     `bloody wheel-color` then read back. The
-    Linux app was built and rendered with Qt 6.12 on macOS; the Windows
-    app was not built.
+    Linux package ran in the Ubuntu 26.04 ARM64 VM and the Windows release
+    package in the Windows 11 ARM64 VM. The square puts green on its
+    longer, horizontal side, since the eye tells green shades apart best.
   - [x] Keep the macOS picker light on the CPU during a drag. The square
     and each slider row keep their own drag value, so a frame redraws only
     them; the fields and the draft follow on release. A profile of a drag
     fell from about 80% to about 11% busy on the main thread.
-  - [ ] Split the Linux and Windows pickers the same way: they still update
-    every control on each pointer move.
+  - [x] Keep the Windows picker responsive during a drag. Every pointer
+    event updated all its controls; the first update after a cold start
+    is slow, and the events that queued behind it each laid out the whole
+    picker again, so the window stopped responding until they drained. A
+    pointer event now records the color, and the controls follow once per
+    rendered frame (`CompositionTarget.Rendering`). Verified in the VM
+    from a cold start with fast drags.
+  - [x] Check the Linux picker during a drag. It updates every control on
+    each pointer move and stayed smooth from a cold start in the Ubuntu
+    26.04 VM with the 1.1.0-254 package, so it keeps live updates.
   - [ ] Verify the colors after a USB suspend.
 
 ## Buttons, profiles, and macros

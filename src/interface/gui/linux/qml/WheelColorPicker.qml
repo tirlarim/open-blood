@@ -4,7 +4,8 @@ import QtQuick.Layouts
 import OpenBlood
 
 // Picks a scroll wheel color. The wheel LED has a red and a green die and no blue, so the
-// pad is a red × green square: red grows to the right and green upwards.
+// pad is a red × green square: green grows to the right, along the longer side, since the eye
+// tells green shades apart best, and red grows upwards.
 Popup {
     id: picker
 
@@ -89,12 +90,12 @@ Popup {
                     context.beginPath()
                     context.roundedRect(0, 0, width, height, 8, 8)
                     context.clip()
-                    // Each column runs from its red alone at the bottom to red with full green at the top.
+                    // Each column runs from its green alone at the bottom to green with full red at the top.
                     for (let x = 0; x < width; ++x) {
-                        const red = Math.round(x / Math.max(1, width - 1) * 255)
+                        const green = Math.round(x / Math.max(1, width - 1) * 255)
                         const gradient = context.createLinearGradient(0, 0, 0, height)
-                        gradient.addColorStop(0, Qt.rgba(red / 255, 1, 0, 1))
-                        gradient.addColorStop(1, Qt.rgba(red / 255, 0, 0, 1))
+                        gradient.addColorStop(0, Qt.rgba(1, green / 255, 0, 1))
+                        gradient.addColorStop(1, Qt.rgba(0, green / 255, 0, 1))
                         context.fillStyle = gradient
                         context.fillRect(x, 0, 1, height)
                     }
@@ -107,8 +108,8 @@ Popup {
                 border.color: Qt.rgba(1, 1, 1, 0.12)
             }
             Rectangle {
-                x: picker.red / 255 * pad.width - width / 2
-                y: (1 - picker.green / 255) * pad.height - height / 2
+                x: picker.green / 255 * pad.width - width / 2
+                y: (1 - picker.red / 255) * pad.height - height / 2
                 width: 18; height: 18; radius: 9
                 color: "#" + picker.hex
                 border { color: "white"; width: 2.5 }
@@ -117,7 +118,7 @@ Popup {
                 anchors.fill: parent
                 Accessible.name: "Wheel color"
                 function pick(mouse) {
-                    picker.drag(mouse.x / width * 255, (1 - mouse.y / height) * 255)
+                    picker.drag((1 - mouse.y / height) * 255, mouse.x / width * 255)
                 }
                 onPressed: mouse => pick(mouse)
                 onPositionChanged: mouse => pick(mouse)
