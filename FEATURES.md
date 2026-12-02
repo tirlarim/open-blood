@@ -223,8 +223,8 @@ toward unchecked items.
     Lighting card's **Wheel** row opens a picker with a red × green square,
     sliders, and presets; `lighting.setWheelColors` saves the three slots in
     one write. The apps install `wheel-color` in place of `smooth-palette`.
-    The macOS app read the colors from the A70 and changed them in the
-    picker; a save from the app is not yet confirmed on the mouse. The
+    The macOS app read the colors from the A70 and saved slot 1, which
+    `bloody wheel-color` then read back. The
     Linux app was built and rendered with Qt 6.12 on macOS; the Windows
     app was not built.
   - [x] Keep the macOS picker light on the CPU during a drag. The square
