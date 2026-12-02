@@ -12,6 +12,11 @@ Item {
     readonly property DeviceSettings settings: controller.settings
     readonly property bool wide: width >= 1000
     readonly property bool fullKey: controller.mode === "key"
+    // Opens a scroll wheel picker for the sample screens, or closes it for -1.
+    function openWheelPicker(slot) {
+        panelsLoader.item?.openWheelPicker(slot)
+    }
+
     signal editRequested(string input)
     // `animations` keeps or adds the lighting animation patch.
     signal firmwareRequested(int index, bool animations)
@@ -43,6 +48,7 @@ Item {
 
             // The panels exist only while there are settings to show.
             Loader {
+                id: panelsLoader
                 Layout.fillWidth: true
                 active: page.settings !== null
                 sourceComponent: panels
@@ -60,6 +66,10 @@ Item {
         id: panels
 
         GridLayout {
+            function openWheelPicker(slot) {
+                lightingPanel.openWheelPicker(slot)
+            }
+
             columns: 2
             columnSpacing: 14
             rowSpacing: 12
@@ -107,7 +117,9 @@ Item {
                 Layout.alignment: Qt.AlignTop
             }
             LightingPanel {
+                id: lightingPanel
                 settings: page.settings
+                clickMode: !page.fullKey
                 currentImage: page.controller.firmwareImages.find(image => image.current) ?? null
                 busy: page.controller.busy
                 onEditRequested: page.lightingEditRequested()

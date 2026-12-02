@@ -24,8 +24,14 @@ struct FirmwareImage {
   // Firmware patches that fit this image.
   QStringList patches;
 
-  static inline const QString kAnimationPatch = QStringLiteral("smooth-palette");
-  [[nodiscard]] bool supportsAnimations() const { return patches.contains(kAnimationPatch); }
+  // wheel-color contains smooth-palette, so an image that takes it installs both.
+  static inline const QString kWheelColorPatch = QStringLiteral("wheel-color");
+  static inline const QString kSmoothPalettePatch = QStringLiteral("smooth-palette");
+  [[nodiscard]] QString animationPatch() const {
+    return patches.contains(kWheelColorPatch) ? kWheelColorPatch : patches.contains(kSmoothPalettePatch) ? kSmoothPalettePatch : QString();
+  }
+  [[nodiscard]] bool supportsAnimations() const { return !animationPatch().isEmpty(); }
+  [[nodiscard]] bool supportsWheelColors() const { return animationPatch() == kWheelColorPatch; }
   [[nodiscard]] QString displayVersion() const;
   [[nodiscard]] QString title() const;
   bool operator==(const FirmwareImage&) const = default;

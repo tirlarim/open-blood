@@ -15,6 +15,15 @@ Panel {
     signal installRequested(int index)
 
     readonly property var shown: panel.settings.shownAnimation
+    property bool clickMode: false
+    readonly property bool offersAnimations: !panel.settings.hasAnimations && panel.currentImage !== null
+                                             && panel.currentImage.supportsAnimations === true
+    readonly property bool offersWheelColors: panel.settings.hasAnimations && panel.settings.wheelColors.length === 0
+                                              && panel.currentImage !== null && panel.currentImage.supportsWheelColors === true
+
+    function openWheelPicker(slot) {
+        wheelRow.openPicker(slot)
+    }
 
     title: "Lighting"
     icon: "bulb"
@@ -63,14 +72,29 @@ Panel {
             onClicked: panel.editRequested()
         }
     }
+    WheelColorRow {
+        id: wheelRow
+        visible: panel.settings.wheelColors.length > 0
+        enabled: !panel.busy
+        settings: panel.settings
+        clickMode: panel.clickMode
+        labelWidth: panel.labelWidth
+    }
     RowLayout {
-        visible: !panel.settings.hasAnimations && panel.currentImage !== null && panel.currentImage.supportsAnimations === true
+        visible: panel.offersAnimations || panel.offersWheelColors
         spacing: 12
-        Text { Layout.preferredWidth: panel.labelWidth; text: "Animations"; color: Theme.secondaryText; font.pixelSize: 13 }
+        Text {
+            Layout.preferredWidth: panel.labelWidth
+            text: panel.offersWheelColors ? "Wheel" : "Animations"
+            color: Theme.secondaryText
+            font.pixelSize: 13
+        }
         Text {
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            text: "Presets and the animation editor need a firmware update, which resets the mouse settings."
+            text: (panel.offersWheelColors ? "Wheel colors"
+                   : panel.currentImage?.supportsWheelColors === true ? "Presets, the animation editor, and wheel colors"
+                   : "Presets and the animation editor") + " need a firmware update, which resets the mouse settings."
             color: Theme.secondaryText
             font.pixelSize: 12
         }

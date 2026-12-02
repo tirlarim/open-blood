@@ -29,9 +29,15 @@ public enum Operation
 
 public sealed record FirmwareImage(string ModelId, string ModelName, string Mode, string Filename, int Version, string[] Patches)
 {
-    public const string AnimationPatch = "smooth-palette";
+    // wheel-color contains smooth-palette, so an image that takes it installs both.
+    public const string WheelColorPatch = "wheel-color";
+    public const string SmoothPalettePatch = "smooth-palette";
+    public string? AnimationPatch =>
+        Patches.Contains(WheelColorPatch) ? WheelColorPatch : Patches.Contains(SmoothPalettePatch) ? SmoothPalettePatch : null;
     // Whether the lighting animation patch fits this image.
-    public bool SupportsAnimations => Patches.Contains(AnimationPatch);
+    public bool SupportsAnimations => AnimationPatch is not null;
+    public bool SupportsWheelColors => AnimationPatch == WheelColorPatch;
+    public string LightingFeatures => SupportsWheelColors ? "lighting animations and wheel colors" : "lighting animations";
     public string DisplayVersion => $"V{Version:X3}";
     public string Title => $"{DisplayVersion} · {DeviceController.ModeTitle(Mode)}";
 }
@@ -326,9 +332,9 @@ public sealed class DeviceController
                     ["version"] = image.Version,
                     ["connectionId"] = id,
                 };
-                if (animations && image.SupportsAnimations)
+                if (animations && image.AnimationPatch is { } patch)
                 {
-                    parameters["patch"] = FirmwareImage.AnimationPatch;
+                    parameters["patch"] = patch;
                 }
                 ServiceClient.Request(recover ? "firmware.recover" : "firmware.switch", parameters);
             }

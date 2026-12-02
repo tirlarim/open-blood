@@ -3,6 +3,7 @@ export module ob:core.device.Lighting;
 import std;
 import foundation;
 import :core.device.Config;
+import :core.device.WheelColor;
 
 export namespace ob {
 
@@ -197,6 +198,8 @@ struct LightingStatus {
   bool smoothPalettePatch{};
   // Whether the mouse runs the wheel-color patch, which includes smooth-palette.
   bool wheelColorPatch{};
+  // With wheel-color: the wheel slots, the stock colors until any are saved.
+  std::optional<WheelColors> wheelColors;
 };
 
 [[nodiscard]] u8 decodeBrightness(std::byte value);

@@ -219,7 +219,16 @@ toward unchecked items.
   Programming shows slot 1, and the brightness level scales the colours.
   Verified in the SN8 emulator for all four images and on the A70 in both
   modes: `1`, `N`, and `3` showed their three colours in Click Programming.
-  - [ ] Choose the colors in the macOS, Linux, and Windows apps.
+  - [x] Choose the colors in the macOS, Linux, and Windows apps. The
+    Lighting card's **Wheel** row opens a picker with a red × green square,
+    sliders, and presets; `lighting.setWheelColors` saves the three slots in
+    one write. The apps install `wheel-color` in place of `smooth-palette`.
+    The macOS app read the colors from the A70 and changed them in the
+    picker; a save from the app is not yet confirmed on the mouse. The
+    Linux app was built and rendered with Qt 6.12 on macOS; the Windows
+    app was not built.
+  - [ ] Keep the macOS picker light on the CPU during a drag: it still
+    used about 72% of a core.
   - [ ] Verify the colors after a USB suspend.
 
 ## Buttons, profiles, and macros

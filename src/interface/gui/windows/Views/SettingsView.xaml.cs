@@ -17,6 +17,7 @@ public sealed partial class SettingsView : UserControl
     private readonly DeviceController _controller;
     private readonly LightingGraph _sparkline = new(LightingGraph.GraphKind.Sparkline) { Height = 26 };
     private readonly LightingGraph _strip = new(LightingGraph.GraphKind.Strip) { Height = 6 };
+    private readonly WheelColorRow _wheel;
     // The Effect menu's values by item; null marks a separator.
     private List<string?> _effectValues = [];
     private bool _syncing;
@@ -68,6 +69,8 @@ public sealed partial class SettingsView : UserControl
         });
         AnimationPreview.Children.Add(_sparkline);
         AnimationPreview.Children.Add(_strip);
+        _wheel = new WheelColorRow(() => _controller.Settings);
+        WheelHost.Content = _wheel;
         EditAnimationButton.Click += (_, _) => Edit(EditAnimation);
         InstallAnimationsButton.Click += (_, _) =>
         {
@@ -376,10 +379,24 @@ public sealed partial class SettingsView : UserControl
         EditAnimationButton.Visibility = settings.EditableAnimation ? Visibility.Visible : Visibility.Collapsed;
         EditAnimationButton.IsEnabled = settings.EditableButtons;
         var current = _controller.Screen.FirmwareImages.FirstOrDefault(_controller.IsCurrentImage);
-        var offersAnimations = !settings.HasAnimations && current?.SupportsAnimations == true ? Visibility.Visible : Visibility.Collapsed;
-        InstallLabel.Visibility = offersAnimations;
-        InstallNote.Visibility = offersAnimations;
-        InstallAnimationsButton.Visibility = offersAnimations;
+        var wheel = settings.WheelColors is not null ? Visibility.Visible : Visibility.Collapsed;
+        WheelLabel.Visibility = wheel;
+        WheelHost.Visibility = wheel;
+        if (settings.WheelColors is { } wheelColors)
+        {
+            _wheel.Update(wheelColors, clickMode: _controller.Mode == "click", enabled: !_controller.Busy);
+        }
+        // The lighting patch, or only its wheel colors when the mouse runs smooth-palette alone.
+        var offersAnimations = !settings.HasAnimations && current?.SupportsAnimations == true;
+        var offersWheelColors = settings.HasAnimations && settings.WheelColors is null && current?.SupportsWheelColors == true;
+        var offers = offersAnimations || offersWheelColors ? Visibility.Visible : Visibility.Collapsed;
+        InstallLabel.Text = offersWheelColors ? "Wheel" : "Animations";
+        InstallNote.Text = (offersWheelColors ? "Wheel colors"
+            : current?.SupportsWheelColors == true ? "Presets, the animation editor, and wheel colors"
+            : "Presets and the animation editor") + " need a firmware update, which resets the mouse settings.";
+        InstallLabel.Visibility = offers;
+        InstallNote.Visibility = offers;
+        InstallAnimationsButton.Visibility = offers;
         InstallAnimationsButton.IsEnabled = !_controller.Busy;
         SetSlider(BrightnessSlider, settings.Limits.BrightnessLevels, settings.Brightness);
         BrightnessValue.Text = settings.Brightness?.ToString(CultureInfo.CurrentCulture) ?? "—";

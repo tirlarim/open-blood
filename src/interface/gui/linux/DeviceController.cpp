@@ -125,6 +125,7 @@ QVariantList DeviceController::firmwareImages() const {
         {u"filename"_s, image.filename},
         {u"current"_s, image.mode == mode() && image.version == version},
         {u"supportsAnimations"_s, image.supportsAnimations()},
+        {u"supportsWheelColors"_s, image.supportsWheelColors()},
     });
   }
   return images;
@@ -323,7 +324,7 @@ void DeviceController::installFirmware(const int index, const bool animations) {
                          {u"version"_s, image.version},
                          {u"connectionId"_s, id}};
       if (animations && image.supportsAnimations()) {
-        params[u"patch"_s] = FirmwareImage::kAnimationPatch;
+        params[u"patch"_s] = image.animationPatch();
       }
       ServiceClient::request(recover ? u"firmware.recover"_s : u"firmware.switch"_s, params);
     } catch (const ServiceFailure& failure) {

@@ -203,19 +203,25 @@ public static class Sheets
         Row(2, "Image", filename);
 
         // A mode switch keeps the animations by default when the mouse has them.
-        var toggle = new ToggleSwitch { Header = "Lighting animations", IsOn = animations };
-        var toggleNote = Sheet.Text("Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.",
-            "CaptionTextBlockStyle", secondary: true);
+        var toggle = new ToggleSwitch { IsOn = animations };
+        var toggleNote = Sheet.Text("", "CaptionTextBlockStyle", secondary: true);
         var animationOption = new StackPanel { Spacing = 2, Children = { toggle, toggleNote } };
-        void ShowAnimationOption() => animationOption.Visibility =
-            !recovery && !addsAnimations && picker.SelectedIndex >= 0 && choices[picker.SelectedIndex].SupportsAnimations
-                ? Visibility.Visible : Visibility.Collapsed;
+        void ShowAnimationOption()
+        {
+            var image = picker.SelectedIndex >= 0 ? choices[picker.SelectedIndex] : null;
+            animationOption.Visibility = !recovery && !addsAnimations && image?.SupportsAnimations == true ? Visibility.Visible : Visibility.Collapsed;
+            var wheel = image?.SupportsWheelColors == true;
+            toggle.Header = wheel ? "Lighting animations and wheel colors" : "Lighting animations";
+            toggleNote.Text = wheel
+                ? "Adds the animation presets and editor to the Effect menu, and a color for the scroll wheel. They run on the mouse's processor."
+                : "Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.";
+        }
         picker.SelectionChanged += (_, _) => ShowAnimationOption();
         ShowAnimationOption();
 
         var confirm = Sheet.Accent(recovery ? "Restore firmware" : addsAnimations ? "Install" : "Switch mode");
         var cancel = Sheet.Plain("Cancel");
-        var sheet = new Sheet(recovery ? "Restore factory firmware?" : addsAnimations ? "Install lighting animations?" : "Switch programming mode?", new StackPanel
+        var sheet = new Sheet(recovery ? "Restore factory firmware?" : addsAnimations ? $"Install {preselected!.LightingFeatures}?" : "Switch programming mode?", new StackPanel
         {
             Spacing = 16,
             Width = 460,
@@ -224,7 +230,7 @@ public static class Sheets
                 Sheet.Text(recovery
                     ? "Recovery resets the mouse to factory settings. Keep it connected until it restarts."
                     : addsAnimations
-                    ? "This installs the same firmware with lighting animations and resets the mouse settings. Keep the mouse connected until it restarts."
+                    ? $"This installs the same firmware with {preselected!.LightingFeatures} and resets the mouse settings. Keep the mouse connected until it restarts."
                     : "Switching modes installs factory firmware and resets the mouse settings. Keep the mouse connected until it restarts."),
                 details,
                 animationOption,

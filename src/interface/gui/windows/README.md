@@ -58,6 +58,7 @@ Run it in the desktop session, like `--snapshot`.
 | `Model/LightingAnimation.cs` | Smooth-palette animations and their channel values over time |
 | `Views/LightingEditorSheet.cs` | The lighting animation editor |
 | `Views/LightingGraph.cs` | Channel graphs, the panel's curves, and the mixed color strip, drawn with shapes |
+| `Views/WheelColorRow.cs` | The scroll wheel colors and their red × green picker |
 
 Recording a key reads the scan code, so the mouse sends the same physical
 key whatever the keyboard layout. Ctrl, Alt, Shift, and Windows held with

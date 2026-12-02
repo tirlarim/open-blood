@@ -133,6 +133,8 @@ struct SettingsDraft {
   std::optional<QString> lightingEffect;
   // Only with the smooth-palette firmware patch.
   std::optional<LightingAnimation> lightingAnimation;
+  // Only with the wheel-color firmware patch: slots 1, 2, and 3 as lowercase RRGG00.
+  std::optional<QStringList> wheelColors;
   std::map<QString, QString> clickActions;
   bool swapsButtons = false;
 
@@ -170,6 +172,8 @@ class DeviceSettings : public QObject {
   Q_PROPERTY(bool editableAnimation READ editableAnimation NOTIFY changed)
   Q_PROPERTY(QVariantMap lightingAnimation READ lightingAnimation NOTIFY changed)
   Q_PROPERTY(QStringList lightingCurves READ lightingCurves CONSTANT)
+  // The scroll wheel slots, or an empty list without the wheel-color patch.
+  Q_PROPERTY(QStringList wheelColors READ wheelColors NOTIFY changed)
 
   Q_PROPERTY(QVariantList reportingRates READ reportingRates CONSTANT)
   Q_PROPERTY(QVariantList buttonDelays READ buttonDelays CONSTANT)
@@ -237,6 +241,9 @@ public:
   Q_INVOKABLE bool chooseEffect(const QString& choice);
   // Takes the edited animation and selects it.
   Q_INVOKABLE void setLightingAnimation(const QVariantMap& animation);
+  [[nodiscard]] QStringList wheelColors() const { return draft_.wheelColors.value_or(QStringList{}); }
+  // Takes RRGG00 for slot 0, 1, or 2.
+  Q_INVOKABLE void setWheelColor(int slot, const QString& color);
   // The draft animation with a preset applied, for the sample screens.
   Q_INVOKABLE QVariantMap presetAnimation(const QString& id) const;
   [[nodiscard]] int cpiMin() const { return limits_.cpiMin; }

@@ -227,6 +227,7 @@
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="Effect" Style="{StaticResource RowLabelStyle}" />
                                 <ComboBox x:Name="EffectBox" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" AutomationProperties.Name="Lighting effect" />
@@ -234,14 +235,17 @@
                                 <TextBlock x:Name="AnimationLabel" Grid.Row="1" Text="Animation" Style="{StaticResource RowLabelStyle}" />
                                 <StackPanel x:Name="AnimationPreview" Grid.Row="1" Grid.Column="1" Spacing="4" VerticalAlignment="Center" />
                                 <Button x:Name="EditAnimationButton" Grid.Row="1" Grid.Column="2" Content="Edit…" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                                <TextBlock x:Name="InstallLabel" Grid.Row="2" Text="Animations" Style="{StaticResource RowLabelStyle}" />
-                                <TextBlock x:Name="InstallNote" Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
+                                <!-- The scroll wheel colors, with the wheel-color patch; filled in by the code. -->
+                                <TextBlock x:Name="WheelLabel" Grid.Row="2" Text="Wheel" Style="{StaticResource RowLabelStyle}" />
+                                <ContentControl x:Name="WheelHost" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" HorizontalContentAlignment="Left" />
+                                <TextBlock x:Name="InstallLabel" Grid.Row="3" Text="Animations" Style="{StaticResource RowLabelStyle}" />
+                                <TextBlock x:Name="InstallNote" Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center"
                                            Text="Presets and the animation editor need a firmware update, which resets the mouse settings."
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
-                                <Button x:Name="InstallAnimationsButton" Grid.Row="2" Grid.Column="2" Content="Install…" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
-                                <TextBlock Grid.Row="3" Text="Brightness" Style="{StaticResource RowLabelStyle}" />
-                                <Slider x:Name="BrightnessSlider" Grid.Row="3" Grid.Column="1" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" AutomationProperties.Name="Brightness" />
-                                <TextBlock x:Name="BrightnessValue" Grid.Row="3" Grid.Column="2" Style="{StaticResource RowValueStyle}" />
+                                <Button x:Name="InstallAnimationsButton" Grid.Row="3" Grid.Column="2" Content="Install…" HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                                <TextBlock Grid.Row="4" Text="Brightness" Style="{StaticResource RowLabelStyle}" />
+                                <Slider x:Name="BrightnessSlider" Grid.Row="4" Grid.Column="1" StepFrequency="1" TickFrequency="1" TickPlacement="Outside" AutomationProperties.Name="Brightness" />
+                                <TextBlock x:Name="BrightnessValue" Grid.Row="4" Grid.Column="2" Style="{StaticResource RowValueStyle}" />
                             </Grid>
                         </StackPanel>
                     </Border>

@@ -306,6 +306,26 @@ LightingAnimation lightingAnimation(const Json& params) {
   return animation;
 }
 
+std::string wheelColorText(const WheelColor color) {
+  return fmt::format("{:02x}{:02x}00", color.red, color.green);
+}
+
+WheelColors wheelColors(const Json& params) {
+  const auto& colors = member(params, "colors");
+  if (!colors.is_array() || colors.size() != kWheelColorSlots) {
+    throw InvalidRequestError("colors must be an array of {} RRGG00 strings.", kWheelColorSlots);
+  }
+  WheelColors result{};
+  for (usize slot = 0; slot < result.size(); ++slot) {
+    const auto color = colors[slot].is_string() ? parseWheelColor(colors[slot].get_ref<const std::string&>()) : std::nullopt;
+    if (!color) {
+      throw InvalidRequestError("Wheel color {} must be RRGG00: the wheel has no blue.", slot + 1);
+    }
+    result[slot] = *color;
+  }
+  return result;
+}
+
 Json lightingJson(const LightingStatus& status) {
   Json effect;
   if (status.savedEffect) {
@@ -323,6 +343,9 @@ Json lightingJson(const LightingStatus& status) {
       {"savedPalette", status.savedPalette ? paletteJson(*status.savedPalette) : Json(nullptr)},
       {"savedChannels", status.savedChannels ? channelsJson(*status.savedChannels) : Json(nullptr)},
       {"smoothPalettePatch", status.smoothPalettePatch},
+      {"wheelColorPatch", status.wheelColorPatch},
+      {"wheelColors", status.wheelColors ? Json(*status.wheelColors | std::views::transform(wheelColorText) | std::ranges::to<std::vector>())
+                                         : Json(nullptr)},
   };
 }
 
@@ -601,6 +624,9 @@ std::optional<SettingsWrite> prepareSettingsWrite(const std::string_view method,
   }
   if (method == "lighting.setAnimation") {
     return setting(saveLightingAnimation, lightingAnimation(params));
+  }
+  if (method == "lighting.setWheelColors") {
+    return setting(saveWheelColors, wheelColors(params));
   }
   if (method == "buttons.selectPreset") {
     return setting(selectButtonProfile, static_cast<u8>(integer<u8>(params, "preset", 1, kButtonPresetCount) - 1));

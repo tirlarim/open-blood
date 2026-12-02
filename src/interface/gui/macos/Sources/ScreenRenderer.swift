@@ -111,6 +111,7 @@ private struct ScreenSnapshot: View {
     var body: some View {
         ZStack {
             DeviceWindow(controller: controller)
+                .environment(\.renderedWheelSlot, wheelSlot)
             if let dialog, let sheet = sheet(dialog) {
                 Color.black.opacity(0.5)
                 // A sheet takes the window's environment, so it gets the same accent.
@@ -122,6 +123,12 @@ private struct ScreenSnapshot: View {
                     .shadow(color: .black.opacity(0.6), radius: 30, y: 10)
             }
         }
+    }
+
+    // A wheel dialog draws the color picker in place of its popover. Slots are 1, 2 (N), and 3.
+    private var wheelSlot: WheelSlot? {
+        guard dialog?["kind"] as? String == "wheel", let slot = dialog?["slot"] as? Int else { return nil }
+        return WheelSlot(rawValue: slot - 1)
     }
 
     private func sheet(_ dialog: [String: Any]) -> AnyView? {

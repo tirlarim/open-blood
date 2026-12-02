@@ -21,8 +21,15 @@ struct RecoveryFirmware: Decodable, Hashable, Identifiable {
     // Firmware patches that fit this image.
     let patches: [String]?
 
-    static let animationPatch = "smooth-palette"
-    var supportsAnimations: Bool { patches?.contains(Self.animationPatch) == true }
+    // wheel-color contains smooth-palette, so an image that takes it installs both.
+    static let wheelColorPatch = "wheel-color"
+    static let smoothPalettePatch = "smooth-palette"
+    var animationPatch: String? {
+        [Self.wheelColorPatch, Self.smoothPalettePatch].first { patches?.contains($0) == true }
+    }
+    var supportsAnimations: Bool { animationPatch != nil }
+    var supportsWheelColors: Bool { animationPatch == Self.wheelColorPatch }
+    var lightingFeatures: String { supportsWheelColors ? "lighting animations and wheel colors" : "lighting animations" }
 
     var id: Self { self }
     var displayVersion: String { String(format: "V%03X", version) }
@@ -129,7 +136,7 @@ struct RecoveryConfirmation: View {
         switch purpose {
         case .recovery: "Restore factory firmware?"
         case .modeSwitch: "Switch programming mode?"
-        case .animations: "Install lighting animations?"
+        case .animations: "Install \(image.lightingFeatures)?"
         }
     }
 
@@ -139,7 +146,7 @@ struct RecoveryConfirmation: View {
         case .modeSwitch:
             "Switching modes installs factory firmware and resets mouse settings. Keep the mouse connected until it restarts."
         case .animations:
-            "This installs the same firmware with lighting animations and resets mouse settings. Keep the mouse connected until it restarts."
+            "This installs the same firmware with \(image.lightingFeatures) and resets mouse settings. Keep the mouse connected until it restarts."
         }
     }
 
@@ -161,8 +168,10 @@ struct RecoveryConfirmation: View {
 
             if let animations, image.supportsAnimations, purpose == .modeSwitch {
                 VStack(alignment: .leading, spacing: 4) {
-                    Toggle("Lighting animations", isOn: animations)
-                    Text("Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.")
+                    Toggle(image.supportsWheelColors ? "Lighting animations and wheel colors" : "Lighting animations", isOn: animations)
+                    Text(image.supportsWheelColors
+                        ? "Adds the animation presets and editor to the Effect menu, and a color for the scroll wheel. They run on the mouse's processor."
+                        : "Adds the animation presets and editor to the Effect menu. The animations run on the mouse's processor.")
                         .font(.system(size: 11))
                         .foregroundStyle(OnePagePalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)

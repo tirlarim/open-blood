@@ -29,6 +29,8 @@ ApplicationWindow {
             calibrationDialog.begin()
         } else if (dialog.kind === "recover") {
             recoveryDialog.ask(recoveryDetails.selected)
+        } else if (dialog.kind === "wheel") {
+            settingsPage.openWheelPicker(dialog.slot - 1)
         } else if (dialog.kind === "about") {
             aboutDialog.open()
         }
@@ -37,6 +39,7 @@ ApplicationWindow {
     function closeSamples() {
         for (const dialog of [assignmentDialog, lightingDialog, modeDialog, recoveryDialog, calibrationDialog, messageDialog, aboutDialog, appMenu])
             dialog.close()
+        settingsPage.openWheelPicker(-1)
     }
 
     width: 1100
@@ -79,6 +82,7 @@ ApplicationWindow {
         anchors { left: parent.left; right: parent.right; top: window.rendering ? parent.top : titleBar.bottom; bottom: parent.bottom }
 
         SettingsPage {
+            id: settingsPage
             anchors.fill: parent
             visible: controller.screen === "connected"
             controller: controller

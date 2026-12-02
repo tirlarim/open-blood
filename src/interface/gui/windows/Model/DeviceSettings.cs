@@ -288,6 +288,8 @@ public sealed class SettingsDraft
     public string? LightingEffect;
     // Only with the smooth-palette firmware patch.
     public LightingAnimation? LightingAnimation;
+    // Only with the wheel-color firmware patch: slots 1, 2, and 3 as lowercase RRGG00.
+    public string[]? WheelColors;
     public Dictionary<string, string> ClickActions = [];
     public bool SwapsButtons;
 
@@ -297,21 +299,25 @@ public sealed class SettingsDraft
         copy.Assignments = Assignments.ToDictionary(entry => entry.Key, entry => new Dictionary<string, ButtonAssignment>(entry.Value));
         copy.ClickActions = new Dictionary<string, string>(ClickActions);
         copy.LightingAnimation = LightingAnimation?.Clone();
+        copy.WheelColors = (string[]?)WheelColors?.Clone();
         return copy;
     }
+
+    public bool SameWheelColors(SettingsDraft other) =>
+        WheelColors is null ? other.WheelColors is null : other.WheelColors is not null && WheelColors.SequenceEqual(other.WheelColors);
 
     public bool SameAs(SettingsDraft other) =>
         ButtonProfile == other.ButtonProfile && CycleButton == other.CycleButton && ReportingRate == other.ReportingRate &&
         KeyResponse == other.KeyResponse && CalibrationLevel == other.CalibrationLevel && CalibrationManual == other.CalibrationManual &&
         Brightness == other.Brightness && LightingEffect == other.LightingEffect && Equals(LightingAnimation, other.LightingAnimation) &&
-        SwapsButtons == other.SwapsButtons &&
+        SameWheelColors(other) && SwapsButtons == other.SwapsButtons &&
         ClickActions.Count == other.ClickActions.Count && !ClickActions.Except(other.ClickActions).Any() &&
         Assignments.Count == other.Assignments.Count && Assignments.All(entry =>
             other.Assignments.TryGetValue(entry.Key, out var bindings) && bindings.Count == entry.Value.Count &&
             !entry.Value.Except(bindings).Any());
 }
 
-public sealed class DeviceSettings
+public sealed partial class DeviceSettings
 {
     private static readonly string[] ClickInputs = ["N", "3"];
     public static readonly string[] EditableClickActions = ["double-hit", "triple-hit", "four-combos", "right-click"];
@@ -388,6 +394,10 @@ public sealed class DeviceSettings
             draft.Brightness = Number(lighting["savedBrightness"]) ?? Number(lighting["activeBrightness"]);
             draft.LightingEffect = lighting["savedEffect"]?.GetValue<string>();
             draft.LightingAnimation = LightingAnimation.Saved(lighting, Limits.LightingPresets);
+            if (lighting["wheelColorPatch"]?.GetValue<bool>() == true && lighting["wheelColors"] is JsonArray { Count: 3 } wheel)
+            {
+                draft.WheelColors = wheel.Select(color => color!.GetValue<string>().ToLowerInvariant()).ToArray();
+            }
             if (lighting["smoothPalettePatch"]?.GetValue<bool>() == true && lighting["savedPalette"] is JsonArray { Count: 7 } palette)
             {
                 _neonPalette = palette.Select(color => color!.GetValue<string>()).ToArray();
@@ -456,6 +466,21 @@ public sealed class DeviceSettings
         get => _draft.LightingEffect;
         set => Update(() => _draft.LightingEffect = value);
     }
+
+    // The scroll wheel slots as RRGG00, or null without the wheel-color patch.
+    public IReadOnlyList<string>? WheelColors => _draft.WheelColors;
+
+    public void SetWheelColor(int slot, string color)
+    {
+        var value = color.ToLowerInvariant();
+        if (_draft.WheelColors is { } colors && slot >= 0 && slot < colors.Length && WheelColorPattern().IsMatch(value) && colors[slot] != value)
+        {
+            Update(() => colors[slot] = value);
+        }
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[0-9a-f]{4}00$")]
+    private static partial System.Text.RegularExpressions.Regex WheelColorPattern();
 
     public bool HasAnimations => _draft.LightingAnimation is not null;
     public LightingAnimation? Animation => _draft.LightingAnimation;
@@ -705,6 +730,10 @@ public sealed class DeviceSettings
         {
             commands.Add(new("lighting.setEffect", new() { ["effect"] = effect }));
         }
+        if (_draft.WheelColors is { } wheelColors && !_draft.SameWheelColors(_saved))
+        {
+            commands.Add(new("lighting.setWheelColors", new() { ["colors"] = new JsonArray(wheelColors.Select(color => JsonValue.Create(color)).ToArray<JsonNode?>()) }));
+        }
         if (_draft.CycleButton != _saved.CycleButton && _draft.CycleButton.Length > 0)
         {
             commands.Add(new("buttons.setTrigger", new() { ["input"] = _draft.CycleButton }));
@@ -780,6 +809,7 @@ public sealed class DeviceSettings
         if (_draft.Brightness != submitted.Brightness) updated.Brightness = _draft.Brightness;
         if (_draft.LightingEffect != submitted.LightingEffect) updated.LightingEffect = _draft.LightingEffect;
         if (!Equals(_draft.LightingAnimation, submitted.LightingAnimation)) updated.LightingAnimation = _draft.LightingAnimation?.Clone();
+        if (!_draft.SameWheelColors(submitted)) updated.WheelColors = (string[]?)_draft.WheelColors?.Clone();
         if (_draft.SwapsButtons != submitted.SwapsButtons) updated.SwapsButtons = _draft.SwapsButtons;
         foreach (var (input, action) in _draft.ClickActions)
         {

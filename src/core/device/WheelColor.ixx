@@ -43,6 +43,8 @@ struct WheelColorStatus {
 [[nodiscard]] WheelColorStatus readWheelColors(const std::function<bool()>& cancelled = {});
 // Requires the wheel-color firmware patch. The mouse shows the color at once.
 void saveWheelColor(usize slot, WheelColor color, const std::function<bool()>& cancelled = {});
+// Saves all slots in one write. Requires the wheel-color firmware patch.
+void saveWheelColors(const WheelColors& colors, const std::function<bool()>& cancelled = {});
 // Returns the wheel to the stock colors.
 void resetWheelColors(const std::function<bool()>& cancelled = {});
 

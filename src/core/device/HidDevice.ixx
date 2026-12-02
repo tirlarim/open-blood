@@ -68,6 +68,7 @@ public:
   void resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] WheelColorStatus readWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveWheelColor(const DeviceProfile& profile, usize slot, WheelColor color, const std::function<bool()>& cancelled) const;
+  void saveWheelColors(const DeviceProfile& profile, const WheelColors& colors, const std::function<bool()>& cancelled) const;
   void resetWheelColors(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] SavedCpiProfile readSavedCpiProfile(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   [[nodiscard]] std::optional<LiveCpiStatus> readLiveCpiStatus() const;

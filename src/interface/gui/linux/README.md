@@ -86,6 +86,13 @@ patch, **Install…** in the Lighting card installs it, and the mode switch
 keeps it with **Lighting animations**. See
 [Set lighting](../../../../docs/cli.md#set-lighting) for the animation commands.
 
+Firmware with the `wheel-color` patch, which the app installs when the
+image offers it, adds a **Wheel** row: one color in Full Key Programming
+and one per click mode of 1, N, and 3 in Left Click Programming. A color
+opens a picker with a red × green square, since the wheel has no blue. A
+drag updates only the picker and reaches the draft when it ends. See
+[Choose the scroll wheel colors](../../../../docs/cli.md#choose-the-scroll-wheel-colors).
+
 In a virtual machine with USB passthrough, a 2000 Hz reporting rate can
 make the mouse ignore slow movement.
 
@@ -100,7 +107,7 @@ make the mouse ignore slow movement.
 | `LightingAnimation` | Smooth-palette animations and their channel values over time |
 | `LightingEditor` | The editor's animation and `LightingGraph`, which paints and drags the curves |
 | `AccessRule` | Installs the udev rule with `pkexec` |
-| `qml/` | The window, panels, and dialogs |
+| `qml/` | The window, panels, and dialogs; `WheelColorRow` and `WheelColorPicker` choose the wheel colors |
 
 The tests in `tests/` check the draft and the command batches without a
 mouse or a bus.

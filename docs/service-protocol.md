@@ -64,10 +64,11 @@ return `{}` on success unless specified.
 | `calibration.setDefault` | | |
 | `calibration.measureStart`, `calibration.measureCancel` | | |
 | `calibration.measureFinish` | | `level` |
-| `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect`, `savedWave`, `savedSpeed`, `savedPalette`, `savedChannels` (channel mode only), and `smoothPalettePatch` |
+| `lighting.get` | | `activeBrightness`, `savedBrightness`, `savedEffect`, `savedWave`, `savedSpeed`, `savedPalette`, `savedChannels` (channel mode only), `smoothPalettePatch`, `wheelColorPatch`, and `wheelColors` |
 | `lighting.setBrightness` | `level` | |
 | `lighting.setEffect` | `effect` ID from `service.info` | |
 | `lighting.setAnimation` | `wave`, `speed`, `palette`, `channels` (see below) | |
+| `lighting.setWheelColors` | `colors`: three `RRGG00` strings for slots 1, 2, and 3 | |
 | `buttons.get` | Optional `preset`, defaults to active | `preset`, `custom`, `inputs` keyed by button name with `label`, `keyboardUsage`, `cpiAction`, `pressWord`, `releaseWord` |
 | `buttons.presets` | | `active`, `enabledCount`, `storedCount` |
 | `buttons.selectPreset` | `preset` | |
@@ -94,6 +95,17 @@ and keeps the last two; other waves store the palette. Each entry of
 `lightingPresets` has `id`, `label`, and an `animation` in the same shape.
 Reading `smoothPalettePatch` compares every patch word in flash, which
 adds about 0.6 s to `lighting.get` on the test A70.
+
+`lighting.setWheelColors` requires the `wheel-color` firmware patch, which
+includes `smooth-palette` and which `lighting.get` reports as
+`wheelColorPatch`. With the patch, `wheelColors` holds the three slots,
+the stock red, green, and yellow until any are saved; without it,
+`null`. Slot 1 is the wheel color in Full Key Programming; Left Click
+Programming shows slots 1, 2, and 3 for the click modes of buttons 1, N,
+and 3. The wheel has no blue, so each color ends in `00`. The colors live
+in unused words of the custom CPI record, and saving them keeps the
+factory or custom CPI presets that the mouse uses. When the firmware
+catalog lists both patches for an image, the apps install `wheel-color`.
 
 A ready device's `identity` contains `modelId`, `modelName`,
 `firmwareVersion`, `firmwareFamily`, `configurationPage`,

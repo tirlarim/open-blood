@@ -720,6 +720,12 @@ void saveWheelColor(const usize slot, const WheelColor color, const std::functio
   });
 }
 
+void saveWheelColors(const WheelColors& colors, const std::function<bool()>& cancelled) {
+  withSingleDevice("Saving the scroll wheel colors", [&](const HidDevice& device, const DeviceProfile& profile) {
+    device.saveWheelColors(profile, colors, cancelled);
+  });
+}
+
 void resetWheelColors(const std::function<bool()>& cancelled) {
   withSingleDevice("Restoring the stock scroll wheel colors", [&](const HidDevice& device, const DeviceProfile& profile) {
     device.resetWheelColors(profile, cancelled);

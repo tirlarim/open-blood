@@ -49,6 +49,7 @@ add_executable(open_blood_gui MACOSX_BUNDLE
     Sources/ResolutionControls.swift
     Sources/ScreenRenderer.swift
     Sources/Updates.swift
+    Sources/WheelColor.swift
     ${asset_files}
 )
 set_target_properties(open_blood_gui PROPERTIES

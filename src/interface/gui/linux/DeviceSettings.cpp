@@ -1,6 +1,7 @@
 #include "DeviceSettings.h"
 #include <QJsonArray>
 #include <QLocale>
+#include <QRegularExpression>
 #include <algorithm>
 #include <ranges>
 
@@ -298,6 +299,12 @@ DeviceSettings::DeviceSettings(const DeviceReadback& readback, QObject* parent)
       draft.lightingEffect = lighting[u"savedEffect"].toString();
     }
     draft.lightingAnimation = savedLightingAnimation(lighting, limits_.lightingPresets);
+    if (const auto colors = lighting[u"wheelColors"].toArray(); lighting[u"wheelColorPatch"].toBool() && colors.size() == 3) {
+      draft.wheelColors = QStringList{};
+      for (const auto& color : colors) {
+        draft.wheelColors->append(color.toString().toLower());
+      }
+    }
     if (lighting[u"smoothPalettePatch"].toBool() && lighting[u"savedPalette"].toArray().size() == 7) {
       neonPalette_ = lighting[u"savedPalette"].toVariant().toStringList();
     }
@@ -354,6 +361,15 @@ void DeviceSettings::setCalibrationDefault(const bool enabled) {
 }
 void DeviceSettings::setBrightness(const QVariant& value) {
   update([&] { draft_.brightness = fromVariant(value); });
+}
+
+void DeviceSettings::setWheelColor(const int slot, const QString& color) {
+  static const QRegularExpression wheelColor(u"^[0-9a-f]{4}00$"_s);
+  const auto value = color.toLower();
+  if (!draft_.wheelColors || slot < 0 || slot >= draft_.wheelColors->size() || !wheelColor.match(value).hasMatch()) {
+    return;
+  }
+  update([&] { (*draft_.wheelColors)[slot] = value; });
 }
 
 void DeviceSettings::setLightingEffect(const QVariant& value) {
@@ -653,6 +669,9 @@ QList<Command> DeviceSettings::edits() const {
   if (draft_.lightingEffect != saved_.lightingEffect && draft_.lightingEffect) {
     commands.append({u"lighting.setEffect"_s, {{u"effect"_s, *draft_.lightingEffect}}});
   }
+  if (draft_.wheelColors && draft_.wheelColors != saved_.wheelColors) {
+    commands.append({u"lighting.setWheelColors"_s, {{u"colors"_s, QJsonArray::fromStringList(*draft_.wheelColors)}}});
+  }
   if (draft_.cycleButton != saved_.cycleButton && !draft_.cycleButton.isEmpty()) {
     commands.append({u"buttons.setTrigger"_s, {{u"input"_s, draft_.cycleButton}}});
   }
@@ -733,6 +752,7 @@ void DeviceSettings::finishApply(const DeviceSettings* readback) {
     keepNewValue(&SettingsDraft::brightness);
     keepNewValue(&SettingsDraft::lightingEffect);
     keepNewValue(&SettingsDraft::lightingAnimation);
+    keepNewValue(&SettingsDraft::wheelColors);
     keepNewValue(&SettingsDraft::swapsButtons);
     for (const auto& [input, action] : draft_.clickActions) {
       const auto previous = submitted->clickActions.find(input);

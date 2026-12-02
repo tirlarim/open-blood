@@ -248,6 +248,9 @@ struct CoreLighting: Decodable {
     let savedPalette: [String]?
     let savedChannels: [LightingAnimation.Channel]?
     let smoothPalettePatch: Bool?
+    // Present from the service version with wheel colors.
+    let wheelColorPatch: Bool?
+    let wheelColors: [String]?
 }
 
 struct CoreButtons: Decodable {

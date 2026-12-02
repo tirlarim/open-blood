@@ -113,6 +113,11 @@ TEST(ServiceRequests, ValidatesSettingsBeforeWriting) {
   EXPECT_EQ(
       animation(R"({"palette":["red","00ff00","0000ff","ffff00","00ffff","ff00ff","ffffff"]})"), "palette colors must be RRGGBB strings.");
   EXPECT_EQ(animation(R"({"channels":[]})"), "channels must hold 3 channels.");
+  EXPECT_EQ(errorMessage(request(R"({"version":1,"method":"lighting.setWheelColors","params":{"colors":["ff0000"]}})")),
+            "colors must be an array of 3 RRGG00 strings.");
+  EXPECT_EQ(
+      errorMessage(request(R"({"version":1,"method":"lighting.setWheelColors","params":{"colors":["ff0000","00ff00","ffff01"]}})")),
+      "Wheel color 3 must be RRGG00: the wheel has no blue.");
 }
 
 TEST(ServiceRequests, ValidatesEveryBatchCommandBeforeWriting) {

@@ -546,13 +546,22 @@ struct OnePageLayout: View {
                 }
             }
 
-            if settings.draft.lightingAnimation == nil, let current = currentFirmware, current.supportsAnimations {
+            if settings.draft.wheelColors != nil {
+                WheelColorRow(
+                    // Reads the draft on every access: the popover keeps this binding while it is open.
+                    colors: Binding { settings.draft.wheelColors ?? WheelColor.stock } set: { settings.draft.wheelColors = $0 },
+                    mode: mode, labelWidth: labelWidth
+                )
+                .disabled(isBusy)
+            }
+
+            if let current = currentFirmware, let offer = lightingUpdateOffer(current) {
                 HStack(spacing: 12) {
-                    Text("Animations")
+                    Text(offer.label)
                         .font(.system(size: 12))
                         .foregroundStyle(OnePagePalette.secondaryText)
                         .frame(width: labelWidth, alignment: .leading)
-                    Text("Presets and the animation editor need a firmware update, which resets the mouse settings.")
+                    Text(offer.text)
                         .font(.system(size: 11))
                         .foregroundStyle(OnePagePalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -576,6 +585,20 @@ struct OnePageLayout: View {
     }
 
     private static let animationEffect = "breathing"
+
+    // Offers the lighting firmware patch when the mouse lacks it, or lacks only the wheel colors.
+    private func lightingUpdateOffer(_ image: RecoveryFirmware) -> (label: String, text: String)? {
+        let update = "need a firmware update, which resets the mouse settings."
+        if settings.draft.lightingAnimation == nil, image.supportsAnimations {
+            return image.supportsWheelColors
+                ? ("Animations", "Presets, the animation editor, and wheel colors \(update)")
+                : ("Animations", "Presets and the animation editor \(update)")
+        }
+        if settings.draft.lightingAnimation != nil, settings.draft.wheelColors == nil, image.supportsWheelColors {
+            return ("Wheel", "Wheel colors \(update)")
+        }
+        return nil
+    }
 
     private var editableAnimation: Bool {
         settings.draft.lightingAnimation != nil && settings.draft.lightingEffect == Self.animationEffect

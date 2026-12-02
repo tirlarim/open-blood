@@ -260,7 +260,7 @@ final class DeviceController {
         defer { finishWrite() }
         do {
             var params: [String: Any] = ["modelId": image.modelId, "mode": image.mode.rawValue, "version": image.version]
-            if animations && image.supportsAnimations { params["patch"] = RecoveryFirmware.animationPatch }
+            if animations, let patch = image.animationPatch { params["patch"] = patch }
             try await send(.init(recover ? "firmware.recover" : "firmware.switch", params), to: device)
         } catch {
             errorMessage = error.localizedDescription

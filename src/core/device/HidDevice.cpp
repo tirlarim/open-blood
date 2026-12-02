@@ -599,6 +599,9 @@ LightingStatus HidDevice::readLighting(const DeviceProfile& profile, const std::
   // wheel-color contains every smooth-palette word.
   status.smoothPalettePatch = hasFirmwarePatch(layout, kSmoothPalettePatch, cancelled);
   status.wheelColorPatch = status.smoothPalettePatch && hasFirmwarePatch(layout, kWheelColorPatch, cancelled);
+  if (status.wheelColorPatch) {
+    status.wheelColors = decodeWheelColors(readCpiRecords(profile, cancelled).custom).value_or(kStockWheelColors);
+  }
   if (status.savedWave == LightingWave::channels && status.savedPalette) {
     status.savedChannels = decodeLightingChannels(*status.savedPalette);
   }
@@ -770,6 +773,19 @@ void HidDevice::saveWheelColor(
   const auto base = customCpiRecordKeepingSource(records.factory, records.custom, profile.cpiSensor);
   auto colors = decodeWheelColors(base).value_or(kStockWheelColors);
   colors[slot] = color;
+  saveCustomCpiRecord(profile, records.custom, makeWheelColorRecord(base, colors), cancelled);
+}
+
+void HidDevice::saveWheelColors(
+    const DeviceProfile& profile,
+    const WheelColors& colors,
+    const std::function<bool()>& cancelled) const {
+  requireFirmwarePatch(flashLayout(profile), kWheelColorPatch, cancelled);
+  const auto records = readCpiRecords(profile, cancelled);
+  const auto base = customCpiRecordKeepingSource(records.factory, records.custom, profile.cpiSensor);
+  if (decodeWheelColors(base) == colors) {
+    return;
+  }
   saveCustomCpiRecord(profile, records.custom, makeWheelColorRecord(base, colors), cancelled);
 }
 

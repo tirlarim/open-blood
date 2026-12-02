@@ -415,6 +415,7 @@ TEST(HidDevice, SavesWheelColorsWithThePatchWithoutChangingTheCpiSource) {
   const auto lighting = key.device->readLighting(*key.profile, {});
   EXPECT_TRUE(lighting.wheelColorPatch);
   EXPECT_TRUE(lighting.smoothPalettePatch);
+  EXPECT_EQ(lighting.wheelColors, kStockWheelColors);
 
   key.device->saveWheelColor(*key.profile, 1, {.red = 0x20, .green = 0xff}, {});
   auto expected = kStockWheelColors;
@@ -439,6 +440,15 @@ TEST(HidDevice, SavesWheelColorsWithThePatchWithoutChangingTheCpiSource) {
   const auto writes = key.mouse->profileWrites.size();
   key.device->resetWheelColors(*key.profile, {});
   EXPECT_EQ(key.mouse->profileWrites.size(), writes);
+
+  // The apps save all slots at once, and an unchanged set writes nothing.
+  const WheelColors all{{{.red = 0xff, .green = 0x40}, {.red = 0x20, .green = 0xff}, {.red = 0xff, .green = 0x90}}};
+  key.device->saveWheelColors(*key.profile, all, {});
+  EXPECT_EQ(key.device->readLighting(*key.profile, {}).wheelColors, all);
+  const auto saved = key.mouse->profileWrites.size();
+  key.device->saveWheelColors(*key.profile, all, {});
+  EXPECT_EQ(key.mouse->profileWrites.size(), saved);
+  EXPECT_EQ(key.device->readSavedCpiProfile(*key.profile, {}).custom->presets[1].cpi, (CpiAxes{.x = 1400, .y = 1400}));
 }
 
 TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {

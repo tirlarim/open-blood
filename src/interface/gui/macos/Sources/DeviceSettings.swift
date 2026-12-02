@@ -166,6 +166,8 @@ struct SettingsDraft: Equatable {
     var lightingEffect: String?
     // Only with the smooth-palette firmware patch.
     var lightingAnimation: LightingAnimation?
+    // Only with the wheel-color firmware patch: slots 1, 2, and 3.
+    var wheelColors: [WheelColor]?
     var clickActions: [String: ClickAction] = [:]
     var swapsButtons = false
 }
@@ -227,11 +229,17 @@ final class DeviceSettings {
             brightness: lighting?.savedBrightness ?? lighting?.activeBrightness,
             lightingEffect: lighting?.savedEffect,
             lightingAnimation: lighting.flatMap { LightingAnimation($0, presets: limits.lightingPresets ?? []) },
+            wheelColors: lighting?.wheelColorPatch == true ? lighting?.wheelColors.flatMap(Self.wheelColors) : nil,
             clickActions: customClicks ? clicks?.custom?.assignments ?? [:] : clicks?.factory ?? [:],
             swapsButtons: customClicks && clicks?.custom?.swapped == true
         )
         self.draft = draft
         self.saved = draft
+    }
+
+    private static func wheelColors(_ hex: [String]) -> [WheelColor]? {
+        let colors = hex.compactMap(WheelColor.init(hex:))
+        return colors.count == WheelSlot.allCases.count ? colors : nil
     }
 
     func action(for input: PreviewInput, preset: Int) -> ButtonAssignment {
@@ -305,6 +313,7 @@ final class DeviceSettings {
         keepNewValue(\.brightness)
         keepNewValue(\.lightingEffect)
         keepNewValue(\.lightingAnimation)
+        keepNewValue(\.wheelColors)
         keepNewValue(\.swapsButtons)
         for (input, action) in draft.clickActions where action != submitted.clickActions[input] {
             updated.clickActions[input] = action
@@ -345,6 +354,9 @@ final class DeviceSettings {
         }
         if draft.lightingEffect != saved.lightingEffect, let effect = draft.lightingEffect {
             requests.append(.init("lighting.setEffect", ["effect": effect]))
+        }
+        if draft.wheelColors != saved.wheelColors, let colors = draft.wheelColors {
+            requests.append(.init("lighting.setWheelColors", ["colors": colors.map(\.wireHex)]))
         }
         if draft.cycleButton != saved.cycleButton, let input = draft.cycleButton {
             requests.append(.init("buttons.setTrigger", ["input": input.wireID]))
