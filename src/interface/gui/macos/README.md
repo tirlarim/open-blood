@@ -128,8 +128,8 @@ Firmware with the `wheel-color` patch, which the app installs when the
 image offers it, adds a **Wheel** row to the Lighting card: one color in
 Full Key Programming and one per click mode of 1, N, and 3 in Left Click
 Programming. A color opens a picker with a red × green square, since the
-wheel has no blue. A drag updates only the picker and reaches the draft
-when it ends. See
+wheel has no blue. A drag redraws only the square or the slider it
+moves; the fields and the draft follow when it ends. See
 [Choose the scroll wheel colors](../../../../docs/cli.md#choose-the-scroll-wheel-colors).
 
 Custom keyboard chords and local firmware files await core support.

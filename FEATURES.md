@@ -227,8 +227,12 @@ toward unchecked items.
     picker; a save from the app is not yet confirmed on the mouse. The
     Linux app was built and rendered with Qt 6.12 on macOS; the Windows
     app was not built.
-  - [ ] Keep the macOS picker light on the CPU during a drag: it still
-    used about 72% of a core.
+  - [x] Keep the macOS picker light on the CPU during a drag. The square
+    and each slider row keep their own drag value, so a frame redraws only
+    them; the fields and the draft follow on release. A profile of a drag
+    fell from about 80% to about 11% busy on the main thread.
+  - [ ] Split the Linux and Windows pickers the same way: they still update
+    every control on each pointer move.
   - [ ] Verify the colors after a USB suspend.
 
 ## Buttons, profiles, and macros

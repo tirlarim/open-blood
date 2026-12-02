@@ -156,44 +156,14 @@ struct WheelColorPicker: View {
     let stock: WheelColor
     @Binding var color: WheelColor
 
-    // The fields follow the color and apply typed text on Return. Plain text, since a field
-    // bound to the value writes it back on every update.
+    // Typed text applies on Return; otherwise the field shows the color.
     @State private var hexText = ""
-    @State private var redText = ""
-    @State private var greenText = ""
-    // The color while a drag runs. Each draft change redraws the whole window, so a drag
-    // updates only the picker and commits when it ends.
-    @State private var dragged: WheelColor?
-    @State private var throttle = DragThrottle()
 
-    private var shown: WheelColor { dragged ?? color }
-    // A drag sends an event per mouse report, up to 1000 a second, so the picker redraws at most
-    // 60 times a second and keeps the latest color for the commit.
-    private var shownBinding: Binding<WheelColor> {
-        Binding { throttle.pending ?? dragged ?? color } set: { value in
-            throttle.pending = value
-            let now = ContinuousClock.now
-            guard now - throttle.last >= .milliseconds(16) else { return }
-            throttle.last = now
-            if dragged != value { dragged = value }
-        }
-    }
-
-    private func commit() {
-        if let pending = throttle.pending {
-            dragged = pending
-            throttle.pending = nil
-        }
-        if let dragged {
-            color = WheelColor(red: dragged.red.rounded(), green: dragged.green.rounded())
-            self.dragged = nil
-        }
-    }
-
-    private func showText() {
-        hexText = shown.hex
-        redText = String(Int(shown.red.rounded()))
-        greenText = String(Int(shown.green.rounded()))
+    // A drag keeps its value in the square or the slider row it moves, so a frame redraws only that
+    // view. The rest of the picker, its text fields, and the draft follow when the drag ends.
+    private func commit(_ value: WheelColor) {
+        let rounded = WheelColor(red: value.red.rounded(), green: value.green.rounded())
+        if rounded != color { color = rounded }
     }
 
     var body: some View {
@@ -209,10 +179,14 @@ struct WheelColorPicker: View {
                     .onSubmit(applyHex)
             }
 
-            WheelColorPad(color: shownBinding, size: CGSize(width: Self.width - 28, height: 168), onEnded: commit)
+            WheelColorPad(color: color, size: CGSize(width: Self.width - 28, height: 168), onCommit: commit)
 
-            channel("Red", value: shownBinding.red, text: $redText, tint: Color(rgb: 0xFF3B30))
-            channel("Green", value: shownBinding.green, text: $greenText, tint: Color(rgb: 0x34C759))
+            WheelChannelRow(name: "Red", value: color.red, tint: Color(rgb: 0xFF3B30)) {
+                commit(WheelColor(red: $0, green: color.green))
+            }
+            WheelChannelRow(name: "Green", value: color.green, tint: Color(rgb: 0x34C759)) {
+                commit(WheelColor(red: color.red, green: $0))
+            }
 
             HStack(spacing: 8) {
                 ForEach(WheelColor.presets, id: \.name) { preset in
@@ -221,7 +195,7 @@ struct WheelColorPicker: View {
                             .fill(preset.color.color)
                             .frame(width: 20, height: 20)
                             .overlay {
-                                Circle().strokeBorder(preset.color == shown ? .white : .white.opacity(0.2), lineWidth: preset.color == shown ? 2 : 1)
+                                Circle().strokeBorder(preset.color == color ? .white : .white.opacity(0.2), lineWidth: preset.color == color ? 2 : 1)
                             }
                     }
                     .buttonStyle(.plain)
@@ -242,55 +216,68 @@ struct WheelColorPicker: View {
         }
         .padding(14)
         .frame(width: Self.width)
-        .onAppear(perform: showText)
-        .onChange(of: shown) { showText() }
+        .onAppear { hexText = color.hex }
+        .onChange(of: color) { hexText = color.hex }
     }
 
-    private func channel(_ name: String, value: Binding<Double>, text: Binding<String>, tint: Color) -> some View {
+    private func applyHex() {
+        if let parsed = WheelColor(hex: hexText) { color = parsed }
+        hexText = color.hex
+    }
+}
+
+// One channel's slider and level field. The slider's value stays here while it moves.
+private struct WheelChannelRow: View {
+    let name: String
+    let value: Double
+    let tint: Color
+    let onCommit: (Double) -> Void
+
+    @State private var live: Double?
+    @State private var text = ""
+
+    var body: some View {
         HStack(spacing: 10) {
             Text(name)
                 .font(.system(size: 12))
                 .foregroundStyle(OnePagePalette.secondaryText)
                 .frame(width: 40, alignment: .leading)
-            Slider(value: value, in: 0...255) { editing in
-                if !editing { commit() }
+            Slider(value: Binding { live ?? value } set: { live = $0 }, in: 0...255) { editing in
+                if !editing, let live {
+                    self.live = nil
+                    onCommit(live)
+                }
             }
-                .tint(tint)
-                .controlSize(.small)
-            TextField(name, text: text)
+            .tint(tint)
+            .controlSize(.small)
+            TextField(name, text: $text)
                 .font(.system(size: 12).monospacedDigit())
                 .multilineTextAlignment(.trailing)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 46)
                 .labelsHidden()
                 .onSubmit {
-                    if let level = Int(text.wrappedValue.trimmingCharacters(in: .whitespaces)) {
-                        value.wrappedValue = Double(min(max(level, 0), 255))
-                        commit()
+                    if let level = Int(text.trimmingCharacters(in: .whitespaces)) {
+                        onCommit(Double(min(max(level, 0), 255)))
                     }
-                    showText()
+                    text = String(Int(value.rounded()))
                 }
         }
+        .onAppear { text = String(Int(value.rounded())) }
+        .onChange(of: value) { text = String(Int(value.rounded())) }
     }
-
-    private func applyHex() {
-        if let parsed = WheelColor(hex: hexText) { color = parsed }
-        showText()
-    }
-}
-
-@MainActor
-private final class DragThrottle {
-    var last = ContinuousClock.now - .seconds(1)
-    var pending: WheelColor?
 }
 
 // Red grows to the right and green upwards; the corners are off, red, green, and yellow. The
-// size is fixed: in a popover a GeometryReader can report zero width.
+// thumb's position during a drag stays here, so a drag redraws only the square.
 struct WheelColorPad: View {
-    @Binding var color: WheelColor
+    let color: WheelColor
     let size: CGSize
-    var onEnded: () -> Void = {}
+    var onCommit: (WheelColor) -> Void = { _ in }
+
+    @State private var live: WheelColor?
+
+    private var shown: WheelColor { live ?? color }
 
     // Every red and green level, drawn once: blending two gradients on each drag frame kept a core busy.
     private static let square: CGImage = {
@@ -313,7 +300,7 @@ struct WheelColorPad: View {
     }()
 
     private var point: CGPoint {
-        CGPoint(x: color.red / 255 * size.width, y: (1 - color.green / 255) * size.height)
+        CGPoint(x: shown.red / 255 * size.width, y: (1 - shown.green / 255) * size.height)
     }
 
     var body: some View {
@@ -326,7 +313,7 @@ struct WheelColorPad: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.12)) }
 
                 Circle()
-                    .fill(color.color)
+                    .fill(shown.color)
                     .frame(width: 18, height: 18)
                     .overlay { Circle().strokeBorder(.white, lineWidth: 2.5) }
                     .overlay { Circle().strokeBorder(.black.opacity(0.35), lineWidth: 0.5) }
@@ -334,16 +321,20 @@ struct WheelColorPad: View {
             }
             .contentShape(.rect)
             .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                // One assignment, so the binding sees both channels change together.
                 let x = min(max(drag.location.x / size.width, 0), 1)
                 let y = min(max(drag.location.y / size.height, 0), 1)
                 let picked = WheelColor(red: (Double(x) * 255).rounded(), green: (Double(1 - y) * 255).rounded())
-                if picked != color { color = picked }
-            }.onEnded { _ in onEnded() })
+                if picked != shown { live = picked }
+            }.onEnded { _ in
+                if let live {
+                    self.live = nil
+                    onCommit(live)
+                }
+            })
         }
         .frame(width: size.width, height: size.height)
         .accessibilityElement()
         .accessibilityLabel("Wheel color")
-        .accessibilityValue("Red \(Int(color.red)), green \(Int(color.green))")
+        .accessibilityValue("Red \(Int(shown.red)), green \(Int(shown.green))")
     }
 }
