@@ -28,26 +28,19 @@ are recognized but not yet tested.
 
 ## Install
 
-Quit Bloody WorkShop first: while it runs, it can overwrite the mouse's settings.
+Download the file for your system from the
+[latest release](https://github.com/tirlarim/open-blood/releases/latest) and
+quit Bloody WorkShop: while it runs, it can overwrite the mouse's settings.
 
-**macOS 27 or later, Apple silicon.** Open
-[OpenBlood-macOS-app.dmg](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-macOS-app.dmg)
-and drag OpenBlood to **Applications**. The app is not notarized, so allow it
-once in **System Settings → Privacy & Security → Open Anyway**, then allow
-**Input Monitoring** when asked.
-
-**Windows 10 1809 or later, x64 or ARM64.** Install
-[the certificate](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-certificate.cer)
-into **Local Machine → Trusted People**, then open
-[OpenBlood-Windows-app.appinstaller](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-app.appinstaller).
-
-**Ubuntu 26.04 or Fedora 44 and later, x86-64 or ARM64.** Install the package
-from the release, then replug the mouse:
-
-```sh
-sudo apt install ./OpenBlood-Ubuntu-x86-64.deb
-sudo dnf install ./OpenBlood-Fedora-x86-64.rpm
-```
+- **macOS 27+, Apple silicon.** The app is not notarized: allow it once in
+  **System Settings → Privacy & Security → Open Anyway**, then allow
+  **Input Monitoring** when asked.
+- **Windows 10 1809+, x64 or ARM64.** Before opening
+  [the installer](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-app.appinstaller),
+  add [the certificate](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-certificate.cer)
+  to **Local Machine → Trusted People**.
+- **Ubuntu 26.04+ or Fedora 44+, x86-64 or ARM64.** After installing the
+  package, replug the mouse.
 
 The apps update themselves. If something goes wrong, open an
 [issue](https://github.com/tirlarim/open-blood/issues) with the
