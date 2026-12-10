@@ -4,6 +4,18 @@
 install it, and `bloody --help` lists every command. Each command checks
 the model and firmware it supports and refuses others.
 
+## Install
+
+The Linux packages include `bloody`. On macOS and Windows, download it
+from the
+[latest release](https://github.com/tirlarim/open-blood/releases/latest):
+
+- macOS: extract `bloody` from `bloody-macOS-cli.zip` and clear the
+  download flag with `xattr -d com.apple.quarantine bloody`. The terminal
+  app that runs it needs Input Monitoring.
+- Windows: extract `bloody.exe` from `bloody-Windows-cli-x86-64.zip` or
+  `bloody-Windows-cli-arm64.zip`.
+
 ## Check device status
 
 ```sh
