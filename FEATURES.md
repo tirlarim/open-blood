@@ -531,8 +531,11 @@ toward unchecked items.
   24.04, Ubuntu 26.04, and Linux Mint 22 containers, where the session bus
   started the service and clicks in the app opened its menus and sent a
   Button delay of 0 ms to a stand-in service. The app draws the sample
-  screens alike with Qt 6.4 and 6.10. Not yet tested with a mouse on 24.04,
-  and the ARM64 .deb and the .rpm are not yet rebuilt.
+  screens alike with Qt 6.4 and 6.10. With the A70 in the ARM64 VM, the
+  ARM64 package read every setting on an Ubuntu 24.04 userland, and
+  Button delay went from 4 ms, set with `bloody`, to 0 ms through the app;
+  the flash then matched the backup taken before. The same package updated
+  1.1.0 on Ubuntu 26.04 and read the mouse as a normal user.
 - [x] **Check for updates in the macOS app.** Sparkle 2 reads the appcast
   in the Update feeds release and verifies its Ed25519 signature; **Check for
   Updates…** is in the app menu. Verified with a local feed: a 1.0.0 build
