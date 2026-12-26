@@ -31,7 +31,9 @@ int main(int argc, char* argv[]) {
   QGuiApplication::setWindowIcon(ob::gui::svgIcon(u":/qt/qml/OpenBlood/AppIcon.svg"_s));
   QQuickStyle::setStyle(u"Basic"_s);
   // The window is always dark, like the macOS app, so its Wayland decorations are too.
-  QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+  // The package is built with Qt 6.4 and the property is writable since 6.8, so it is set
+  // by name: 2 is Qt::ColorScheme::Dark.
+  QGuiApplication::styleHints()->setProperty("colorScheme", 2);
 
   QCommandLineParser parser;
   parser.setApplicationDescription(u"Configure Bloody mice through the OpenBlood service."_s);
@@ -66,7 +68,9 @@ int main(int argc, char* argv[]) {
   });
   QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app, [] { QCoreApplication::exit(1); },
                    Qt::QueuedConnection);
-  engine.loadFromModule(u"OpenBlood"_s, u"Main"_s);
+  // Qt 6.4 has no loadFromModule() and does not search /qt/qml for modules.
+  engine.addImportPath(u"qrc:/qt/qml"_s);
+  engine.load(QUrl(u"qrc:/qt/qml/OpenBlood/qml/Main.qml"_s));
 
   auto* window = engine.rootObjects().isEmpty() ? nullptr : qobject_cast<QQuickWindow*>(engine.rootObjects().front());
   if (const auto dimensions = parser.value(size).split(u'x'); window && dimensions.size() == 2) {

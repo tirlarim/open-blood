@@ -78,13 +78,13 @@ RowLayout {
             Text { text: row.formatted(row.steps[row.steps.length - 1]); color: Theme.secondaryText; font.pixelSize: 11 }
         }
     }
-    Text {
+    NumberText {
         Layout.preferredWidth: row.valueWidth
         Layout.alignment: Qt.AlignTop
         Layout.topMargin: 2
         horizontalAlignment: Text.AlignRight
         text: row.formatted(row.value)
         color: Theme.text
-        font { pixelSize: 13; weight: Font.DemiBold; features: { "tnum": 1 } }
+        font { pixelSize: 13; weight: Font.DemiBold }
     }
 }

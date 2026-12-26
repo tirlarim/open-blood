@@ -12,7 +12,9 @@ cannot share a process anyway.
 
 ## Build and run
 
-Ubuntu 26.04 provides Qt 6.10. Build the service with the main project
+The app needs Qt 6.4 or later: Ubuntu 24.04 provides 6.4 and Ubuntu 26.04
+provides 6.10. Keep the code and the QML working with 6.4, because the .deb
+is built with it. Build the service with the main project
 first and register it with the session bus as described in its
 [README](../../../platform/linux/dbus/README.md).
 

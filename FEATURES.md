@@ -517,13 +517,22 @@ toward unchecked items.
   `/usr/lib/debug`. In clean Ubuntu 26.04 and Fedora 44 ARM64 containers,
   the errors of both printed traces with source files and lines.
 - [x] **Build the Linux packages for ARM64 and x86-64 in Docker.**
-  `scripts/package-linux-docker.sh` builds the .deb on Ubuntu 26.04 and
+  `scripts/package-linux-docker.sh` builds the .deb on Ubuntu 24.04 and
   the .rpm on Fedora 44 for both architectures, with one engine build per
   architecture. Each package installs in a clean container of its
   distribution, where the session bus starts the service and the app
   renders. Fedora 45 installs the Fedora 44 package. The ARM64 .deb from
   Docker read the A70 on Ubuntu 26.04; the .rpm and the x86-64 packages
   are not yet tested with a mouse.
+- [x] **Support Ubuntu 24.04 and Linux Mint 22.** The Linux app builds with
+  Qt 6.4, and the .deb is built on Ubuntu 24.04 and serves later releases
+  too. Its dependencies accept the library names with and without the t64
+  suffix of Ubuntu 24.04. The x86-64 package installed in clean Ubuntu
+  24.04, Ubuntu 26.04, and Linux Mint 22 containers, where the session bus
+  started the service and clicks in the app opened its menus and sent a
+  Button delay of 0 ms to a stand-in service. The app draws the sample
+  screens alike with Qt 6.4 and 6.10. Not yet tested with a mouse on 24.04,
+  and the ARM64 .deb and the .rpm are not yet rebuilt.
 - [x] **Check for updates in the macOS app.** Sparkle 2 reads the appcast
   in the Update feeds release and verifies its Ed25519 signature; **Check for
   Updates…** is in the app menu. Verified with a local feed: a 1.0.0 build

@@ -1,6 +1,7 @@
-# Builds the engine and the .deb on Ubuntu 26.04, the oldest Ubuntu with Qt 6.8 or
-# later. scripts/package-linux-docker.sh builds this image for each architecture.
-FROM ubuntu:26.04
+# Builds the engine and the .deb on Ubuntu 24.04, the oldest Ubuntu with Qt 6.4 or
+# later; the package also installs on later releases. scripts/package-linux-docker.sh
+# builds this image for each architecture.
+FROM ubuntu:24.04
 
 ARG TARGETARCH
 ARG LLVM_VERSION=23
@@ -22,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # LLVM with libc++ from apt.llvm.org, as in the README.
 RUN install -d /etc/apt/keyrings \
     && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /etc/apt/keyrings/apt.llvm.org.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.gpg] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-${LLVM_VERSION} main" \
+    && echo "deb [signed-by=/etc/apt/keyrings/apt.llvm.org.gpg] https://apt.llvm.org/noble/ llvm-toolchain-noble-${LLVM_VERSION} main" \
       >/etc/apt/sources.list.d/llvm.list \
     && apt-get update && apt-get install -y --no-install-recommends \
       clang-${LLVM_VERSION} clang-tools-${LLVM_VERSION} lld-${LLVM_VERSION} llvm-${LLVM_VERSION} \

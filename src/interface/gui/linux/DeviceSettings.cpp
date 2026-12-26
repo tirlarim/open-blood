@@ -449,7 +449,7 @@ QVariantMap DeviceSettings::shownAnimation() const {
     return stockAnimation(u"triangle"_s, neonPalette_).toVariant();
   }
   if (draft_.lightingEffect == u"constant") {
-    return stockAnimation(QString(LightingAnimation::kFade), yellow).toVariant();
+    return stockAnimation(LightingAnimation::kFade.toString(), yellow).toVariant();
   }
   if (draft_.lightingEffect == kAnimationEffect) {
     return stockAnimation(u"triangle"_s, yellow).toVariant();

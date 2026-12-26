@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Templates as T
 
 Popup {
     id: about
@@ -8,12 +9,12 @@ Popup {
     property string buildNumber
     property date buildDate
 
-    parent: Overlay.overlay
+    parent: T.Overlay.overlay
     anchors.centerIn: parent
     modal: true
     padding: 24
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
+    T.Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
     background: Rectangle { radius: 14; color: "#161618"; border.color: Qt.rgba(1, 1, 1, 0.16) }
 
     contentItem: RowLayout {

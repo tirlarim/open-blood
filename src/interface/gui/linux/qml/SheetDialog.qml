@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import QtQuick.Templates as T
 
 // A modal sheet over the dimmed window: title, content, and right-aligned buttons.
 Popup {
@@ -12,7 +13,7 @@ Popup {
     property alias buttons: buttonRow.data
     property alias leadingButtons: leadingRow.data
 
-    parent: Overlay.overlay
+    parent: T.Overlay.overlay
     anchors.centerIn: parent
     width: 460
     modal: true
@@ -20,7 +21,7 @@ Popup {
     padding: 22
     closePolicy: Popup.CloseOnEscape
 
-    Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
+    T.Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.6) }
     background: Rectangle {
         radius: 14
         color: Theme.panel

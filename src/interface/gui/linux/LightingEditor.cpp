@@ -78,7 +78,7 @@ void LightingEditor::edit(auto&& change) {
 }
 
 void LightingEditor::setUsesChannels(const bool channels) {
-  edit([&] { animation_.wave = channels ? QString(LightingAnimation::kChannelWave) : QString(LightingAnimation::kFade); });
+  edit([&] { animation_.wave = channels ? LightingAnimation::kChannelWave.toString() : LightingAnimation::kFade.toString(); });
 }
 
 void LightingEditor::setWave(const QString& wave) {

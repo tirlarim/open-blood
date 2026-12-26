@@ -6,8 +6,9 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../VERSION" open_blood_versio
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../VERSION")
 project(open_blood_gui VERSION ${open_blood_version} LANGUAGES CXX)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent DBus Gui Qml Quick QuickControls2 Svg Test)
-qt_standard_project_setup(REQUIRES 6.8)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Concurrent DBus Gui Qml Quick QuickControls2 Svg Test)
+# Ubuntu 24.04 has Qt 6.4, which takes no version here and has no Qt policies.
+qt_standard_project_setup(REQUIRES 6.5 SUPPORTS_UP_TO 6.8)
 # scripts/package-linux.sh reads the Qt version for the package dependencies.
 set(OPEN_BLOOD_QT_VERSION "${Qt6_VERSION}" CACHE INTERNAL "Qt version of the build")
 set(CMAKE_CXX_STANDARD 23)
@@ -33,6 +34,9 @@ set_target_properties(open_blood_gui PROPERTIES OUTPUT_NAME open-blood)
 # The system Qt is shared, so the import scan that links static QML plugins is not needed.
 qt_add_qml_module(open_blood_gui
     URI OpenBlood
+    # Both are the defaults of later versions; Qt 6.4 needs them spelled out.
+    VERSION 1.0
+    RESOURCE_PREFIX /qt/qml
     NO_IMPORT_SCAN
     SOURCES
       AccessRule.cpp AccessRule.h

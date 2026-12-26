@@ -33,7 +33,7 @@ ServiceCatalog& serviceCatalog() {
   return catalog;
 }
 
-const QList<ButtonCommand>& commandsIn(const QString& category) {
+const QList<ButtonCommand>& commandsIn(const QStringView category) {
   static const QHash<QString, QList<ButtonCommand>> catalog = [] {
     QHash<QString, QList<ButtonCommand>> result;
     result.insert(u"mouse"_s, commands(u"mouse"_s, {{"left", "Left click"},
@@ -63,7 +63,7 @@ const QList<ButtonCommand>& commandsIn(const QString& category) {
   if (category == u"media") {
     return serviceCatalog().media;
   }
-  const auto found = catalog.find(category);
+  const auto found = catalog.find(category.toString());
   return found == catalog.end() ? none : *found;
 }
 
@@ -321,12 +321,12 @@ bool canEditInput(const QString& input, const int preset) { return input != u"le
 
 ButtonAssignment defaultAssignment(const QString& input) {
   if (input == u"1") {
-    return ButtonAssignment::command(commandsIn(u"sensitivity"_s).at(0));
+    return ButtonAssignment::command(commandsIn(u"sensitivity").at(0));
   }
   if (input == u"n") {
-    return ButtonAssignment::command(commandsIn(u"sensitivity"_s).at(1));
+    return ButtonAssignment::command(commandsIn(u"sensitivity").at(1));
   }
-  for (const auto& command : commandsIn(u"mouse"_s)) {
+  for (const auto& command : commandsIn(u"mouse")) {
     if (command.id == input) {
       return ButtonAssignment::command(command);
     }
@@ -392,7 +392,7 @@ QList<ButtonCommand> categoryCommands(const QString& input, const QString& categ
 }
 
 std::optional<ButtonCommand> sensitivityCommand(const QString& id) {
-  for (const auto& command : commandsIn(u"sensitivity"_s)) {
+  for (const auto& command : commandsIn(u"sensitivity")) {
     if (command.id == id) {
       return command;
     }

@@ -6,7 +6,7 @@
 #
 # Usage: scripts/package-linux.sh [output-directory]
 #
-# Requires Qt 6.8 or later with its development files and dpkg-deb or rpmbuild. The
+# Requires Qt 6.4 or later with its development files and dpkg-dev or rpmbuild. The
 # engine build also needs vcpkg and the LLVM toolchain of the engine presets.
 # Optional environment:
 #   OPEN_BLOOD_PACKAGE_FORMATS  CPack generators, "DEB", "RPM", or "DEB;RPM"; the host's
@@ -50,7 +50,7 @@ if [ -z "$formats" ]; then
     exit 1
   fi
 fi
-case ";$formats;" in *";DEB;"*) tools=dpkg-deb ;; *) tools= ;; esac
+case ";$formats;" in *";DEB;"*) tools="dpkg-deb dpkg-shlibdeps" ;; *) tools= ;; esac
 case ";$formats;" in *";RPM;"*) tools="$tools rpmbuild" ;; esac
 for tool in cmake cpack git $tools; do
   if ! command -v "$tool" >/dev/null 2>&1; then
@@ -227,11 +227,30 @@ cat >"$work/rpm-changelog" <<EOF
 - Build $release from commit $commit.
 EOF
 
+# Ubuntu 24.04 renamed libraries with a t64 suffix, and later releases dropped it from
+# some of them, Qt GUI and Qt D-Bus among them. Either name satisfies the package, so one
+# .deb installs on all of them. dpkg-shlibdeps needs a debian/control to run.
+deb_libraries=
+case ";$formats;" in *";DEB;"*)
+  mkdir -p "$work/shlibdeps/debian"
+  : >"$work/shlibdeps/debian/control"
+  (cd "$work/shlibdeps" && quiet dpkg-shlibdeps -Tsubstvars "$root/usr/bin/open-blood" \
+    "$root/usr/bin/bloody" "$root/usr/libexec/open-blood/open-blood-service")
+  deb_libraries=$(sed -n 's/^shlibs:Depends=//p' "$work/shlibdeps/substvars" |
+    sed -E 's/([a-z0-9.+-]+)t64( \([^)]*\))?/\1t64\2 | \1\2/g')
+  if [ -z "$deb_libraries" ]; then
+    printf 'dpkg-shlibdeps found no library dependencies.\n' >&2
+    exit 1
+  fi
+  ;;
+esac
+
 cat >"$work/CPackConfig.cmake" <<EOF
 set(OPEN_BLOOD_PACKAGE_ROOT [[$root]])
 set(OPEN_BLOOD_VERSION [[$version]])
 set(OPEN_BLOOD_RELEASE [[$release]])
 set(OPEN_BLOOD_QT_VERSION [[$qt_version]])
+set(OPEN_BLOOD_DEB_LIBRARIES [[$deb_libraries]])
 set(OPEN_BLOOD_MAINTAINER [[$maintainer]])
 set(OPEN_BLOOD_RPM_CHANGELOG [[$work/rpm-changelog]])
 include([[$repo/resources/packaging/linux/CPackConfig.cmake]])

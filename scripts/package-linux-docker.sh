@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the Linux packages in Docker: the .deb on Ubuntu 26.04 and the .rpm on Fedora
+# Builds the Linux packages in Docker: the .deb on Ubuntu 24.04 and the .rpm on Fedora
 # 44, for ARM64 and x86-64. Each architecture builds the engine once on Ubuntu, and
 # both packages use it; the app is built against the Qt of each distribution.
 #

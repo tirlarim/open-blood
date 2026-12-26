@@ -80,9 +80,10 @@ test an update.
 
 ## Linux
 
-The Linux presets use LLVM from apt.llvm.org, libc++, and mold. On
-Ubuntu 26.04, add the `llvm-toolchain-resolute-23` repository, install
-CMake 4.4 or later from Kitware, and run:
+The Linux presets use LLVM from apt.llvm.org, libc++, and mold. Add the
+`llvm-toolchain-noble-23` repository on Ubuntu 24.04 or
+`llvm-toolchain-resolute-23` on Ubuntu 26.04, install CMake 4.4 or later
+from Kitware, and run:
 
 ```sh
 sudo apt install clang-23 clang-tools-23 lld-23 llvm-23 libc++-23-dev libc++abi-23-dev \
@@ -103,7 +104,7 @@ Replug the mouse after installing the rule.
 ```
 
 This builds four packages in Docker, for ARM64 and x86-64:
-`open-blood_VERSION-BUILD_ARCH.deb` on Ubuntu 26.04 and
+`open-blood_VERSION-BUILD_ARCH.deb` on Ubuntu 24.04 and
 `open-blood-VERSION-BUILD.fc44.ARCH.rpm` on Fedora 44. Each package installs
 `bloody`, the [Linux app](../src/interface/gui/linux/README.md), the D-Bus
 service, and the udev rule, and applies the rule to a connected mouse.
@@ -112,8 +113,10 @@ and turn on Rosetta for the x86-64 builds, and give it about 30 GB of disk.
 
 The engine uses generic CPU code and links only glibc 2.38, libudev, and
 libsystemd, so each architecture builds it once on Ubuntu and both packages
-use it. The app is built against the Qt of each distribution, 6.8 or later,
-so a package installs on that release and later ones.
+use it. The app is built against the Qt of each distribution, 6.4 or later,
+so a package installs on that release and later ones. The .deb is built on
+the oldest supported Ubuntu, and one package serves all later releases and
+the distributions based on them, such as Linux Mint 22.
 
 The engine is built as RelWithDebInfo, so the stack traces of its errors
 show source files and lines. `bloody` keeps its DWARF, compressed, and

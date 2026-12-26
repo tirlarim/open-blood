@@ -6,6 +6,7 @@
 #   OPEN_BLOOD_VERSION           app version, 1.0.0
 #   OPEN_BLOOD_RELEASE           build number, the commit count as in the macOS app
 #   OPEN_BLOOD_QT_VERSION        Qt version of the app build, 6.10.2
+#   OPEN_BLOOD_DEB_LIBRARIES     .deb dependencies on the shared libraries
 #   OPEN_BLOOD_MAINTAINER        "Name <email>" of the packager
 #   OPEN_BLOOD_RPM_CHANGELOG     RPM changelog entry for this build
 
@@ -31,15 +32,15 @@ set(CPACK_THREADS 0)
 set(scripts "${CMAKE_CURRENT_LIST_DIR}")
 string(REGEX MATCH "^[0-9]+\\.[0-9]+" qt_minor "${OPEN_BLOOD_QT_VERSION}")
 
-# Debian and Ubuntu. dpkg-shlibdeps adds the shared libraries, Qt SVG among them, which
-# draws the icons without the SVG image plugin; the QML modules load at run time, so
-# they are listed here.
+# Debian and Ubuntu. scripts/package-linux.sh finds the shared libraries, Qt SVG among
+# them, which draws the icons without the SVG image plugin; the QML modules load at run
+# time, so they are listed here.
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
 set(CPACK_DEBIAN_PACKAGE_RELEASE "${OPEN_BLOOD_RELEASE}")
 set(CPACK_DEBIAN_PACKAGE_SECTION utils)
-set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS OFF)
 set(CPACK_DEBIAN_PACKAGE_DEPENDS
-    "qml6-module-qtquick (>= ${qt_minor}), qml6-module-qtquick-controls, \
+    "${OPEN_BLOOD_DEB_LIBRARIES}, qml6-module-qtquick (>= ${qt_minor}), qml6-module-qtquick-controls, \
 qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, \
 qml6-module-qtqml-workerscript")
 set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA "${scripts}/postinst" "${scripts}/postrm" "${scripts}/conffiles")

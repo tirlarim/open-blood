@@ -300,10 +300,10 @@ SheetDialog {
                 border.width: speed.visualFocus ? 2 : 1
             }
         },
-        Text {
+        NumberText {
             text: animationEditor.speedPosition + " of " + animationEditor.speedCount
             color: Theme.text
-            font { pixelSize: 12; weight: Font.DemiBold; features: { "tnum": 1 } }
+            font { pixelSize: 12; weight: Font.DemiBold }
         }
     ]
     buttons: [

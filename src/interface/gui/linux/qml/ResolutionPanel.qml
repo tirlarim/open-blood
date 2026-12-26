@@ -22,10 +22,10 @@ Panel {
         Layout.fillWidth: true
         spacing: 9
 
-        Text {
+        NumberText {
             text: panel.settings.activeCpiDisplay + " CPI"
             color: Theme.text
-            font { pixelSize: 28; weight: Font.DemiBold; features: { "tnum": 1 } }
+            font { pixelSize: 28; weight: Font.DemiBold }
         }
         RowLayout {
             spacing: 5
@@ -61,11 +61,11 @@ Panel {
                                 color: Theme.accent
                             }
                         }
-                        Text {
+                        NumberText {
                             Layout.alignment: Qt.AlignHCenter
                             text: tile.modelData.display
                             color: Theme.text
-                            font { pixelSize: 14; weight: Font.DemiBold; features: { "tnum": 1 } }
+                            font { pixelSize: 14; weight: Font.DemiBold }
                         }
                     }
                     TapHandler { onTapped: panel.settings.selectedCpiPreset = tile.modelData.number }

@@ -28,8 +28,8 @@ struct LightingChannel {
 };
 
 struct LightingAnimation {
-  static constexpr auto kChannelWave = u"channels";
-  static constexpr auto kFade = u"fade";
+  static constexpr QStringView kChannelWave = u"channels";
+  static constexpr QStringView kFade = u"fade";
   // Firmware speed settings from slowest to fastest, with breathing increments 1, 2, 3, 4, 6, 8, 11, and 15.
   static constexpr std::array kSpeedOrder{1, 0, 2, 3, 4, 5, 6, 7};
 

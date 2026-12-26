@@ -39,8 +39,8 @@ quit Bloody WorkShop: while it runs, it can overwrite the mouse's settings.
   [the installer](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-app.appinstaller),
   add [the certificate](https://github.com/tirlarim/open-blood/releases/latest/download/OpenBlood-Windows-certificate.cer)
   to **Local Machine → Trusted People**.
-- **Ubuntu 26.04+ or Fedora 44+, x86-64 or ARM64.** After installing the
-  package, replug the mouse.
+- **Ubuntu 24.04+, Linux Mint 22+, or Fedora 44+, x86-64 or ARM64.** After
+  installing the package, replug the mouse.
 
 The apps update themselves. If something goes wrong, open an
 [issue](https://github.com/tirlarim/open-blood/issues) with the
