@@ -11,8 +11,8 @@ From the repository root, run:
 | USB state | Meaning |
 | --- | --- |
 | `09da:d022`, bootloader | The A70 is in its firmware loader. Its normal pointer interface is absent. |
-| `09da:5575`, detected | The normal USB ID is present. Check USB passthrough if the macOS configuration interface is unavailable. |
-| `09da:5575`, ready | macOS can read the normal configuration interface. Check movement, clicks, and lighting. |
+| Another product ID, ready | The A70 is in normal mode. The ID [differs from mouse to mouse](protocol/device-and-hid.md#usb-product-id); on the test A70 it is `5575`. Check movement, clicks, and lighting. |
+| No device visible | Check USB passthrough: a mouse that a virtual machine uses is not visible to macOS. |
 
 Use `bloody reset` for a settings reset in normal mode. To restore an A70
 that enumerates as `09da:d022`, use the firmware recovery procedure.
@@ -28,9 +28,9 @@ bloody enter-bootloader
 It works in both normal mode and the loader. In the loader restart test,
 the A70 returned as `09da:d022`.
 
-`enter-bootloader` requests loader mode and reboots the mouse. It requires
-A70 firmware `0x13` in Key Programming or Click Programming and verifies
-that `09da:d022` appears on the original USB port. Use `recover` to write
+`enter-bootloader` requests loader mode and reboots the mouse. It works
+from both programming modes and any firmware version, and verifies that
+`09da:d022` appears on the original USB port. Use `recover` to write
 the desired firmware and return to normal mode.
 
 ## Switch programming modes from normal mode

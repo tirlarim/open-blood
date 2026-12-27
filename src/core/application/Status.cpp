@@ -11,14 +11,14 @@ module ob;
 namespace ob {
 namespace {
 
-// Like WorkShop, a family entry accepts any product of the vendor. Only a product with a
-// vendor-defined collection whose usage the catalog knows counts as a mouse, which leaves out the
-// vendor's keyboards and other devices without sending them anything.
+// The catalog accepts any product of the vendor. Only a product with a vendor-defined collection
+// whose usage the catalog knows counts as a mouse, which leaves out the vendor's keyboards and
+// other devices without sending them anything.
 bool hasConfigurationCollection(const DeviceCatalog& catalog, const u16 vendor, const u16 product) {
   initializeHidApi();
   const std::unique_ptr<hid_device_info, decltype(&hid_free_enumeration)> devices(hid_enumerate(vendor, product), hid_free_enumeration);
   for (auto* entry = devices.get(); entry; entry = entry->next) {
-    if (catalog.supportsUsage(vendor, product, entry->usage_page, entry->usage)) {
+    if (catalog.supportsUsage(vendor, entry->usage_page, entry->usage)) {
       return true;
     }
   }
@@ -30,9 +30,7 @@ std::vector<DeviceStatus> catalogUsbDevices() {
   std::vector<DeviceStatus> statuses;
   for (auto& usb : enumerateUsbDevices()) {
     const bool inBootloader = catalog.hasBootloaderUsb(usb.vendorId, usb.productId);
-    if (!inBootloader && (!catalog.hasNormalUsb(usb.vendorId, usb.productId) ||
-                          (!catalog.hasProduct(usb.vendorId, usb.productId) &&
-                           !hasConfigurationCollection(catalog, usb.vendorId, usb.productId)))) {
+    if (!inBootloader && (!catalog.hasVendor(usb.vendorId) || !hasConfigurationCollection(catalog, usb.vendorId, usb.productId))) {
       continue;
     }
     statuses.push_back(
@@ -66,7 +64,7 @@ public:
 
   [[nodiscard]] std::vector<ConfigurationInterface> configurations(const DeviceStatus& status, const DeviceCatalog& catalog) const {
     return findMatching(status, [&](const hid_device_info& entry) {
-      return catalog.supportsUsage(status.vendorId, status.productId, entry.usage_page, entry.usage);
+      return catalog.supportsUsage(status.vendorId, entry.usage_page, entry.usage);
     });
   }
 
@@ -131,7 +129,7 @@ std::optional<ConnectedDevice> connectDevice(const DeviceStatus& status) {
     if (identity.configurationUsage != configuration.usage) {
       continue;
     }
-    const auto* profile = catalog.resolve(status.vendorId, status.productId, configuration.page, identity);
+    const auto* profile = catalog.resolve(status.vendorId, configuration.page, identity);
     if (!profile) {
       continue;
     }
@@ -142,7 +140,7 @@ std::optional<ConnectedDevice> connectDevice(const DeviceStatus& status) {
         std::move(device),
         profile,
         DeviceIdentity{
-            .modelName = std::string{profile->modelNameFor(status.productId)},
+            .modelName = profile->modelName,
             .modelId = profile->id,
             .configurationPage = configuration.page,
             .configurationUsage = identity.configurationUsage,
@@ -190,7 +188,6 @@ DeviceStatus singleNormalDevice(const std::string_view description) {
   return std::move(statuses.front());
 }
 
-// The USB PID differs from mouse to mouse, so another mouse of a catalog model can resolve to its family entry.
 [[nodiscard]] bool sameFirmwareFamily(const DeviceProfile& connected, const DeviceProfile& expected) {
   return connected.vendorId == expected.vendorId && connected.firmwareFamily == expected.firmwareFamily;
 }
@@ -411,17 +408,11 @@ DeviceStatus restartSelectedDevice(
     if (!profile) {
       profile = match.profile;
     }
-    const auto& identity = match.identity;
     if (enterBootloader) {
-      const auto verified = std::ranges::any_of(profile->flashLayouts, [&](const FlashLayout& layout) {
-        return layout.recoveryImage && identity.configurationUsage == layout.configurationUsage &&
-               identity.firmwareVersion == layout.firmwareVersion;
-      });
-      if (!verified) {
-        throw DeviceError(
-            "Bootloader entry is unverified for HID usage 0x{:04x} and firmware 0x{:02x}.",
-            identity.configurationUsage,
-            identity.firmwareVersion);
+      // A mouse in the bootloader needs an image to leave it. Updates never replace the bootloader, so
+      // the firmware version does not matter.
+      if (std::ranges::none_of(profile->flashLayouts, [](const FlashLayout& layout) { return layout.recoveryImage.has_value(); })) {
+        throw DeviceError("OpenBlood has no recovery firmware for the {}, so it does not enter the bootloader.", profile->modelName);
       }
       if (cancelled && cancelled()) {
         throw DeviceError("Bootloader entry cancelled.");

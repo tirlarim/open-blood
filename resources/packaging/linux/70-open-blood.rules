@@ -1,6 +1,9 @@
-# Lets the user of the active local session open the hidraw nodes of the
-# mice in resources/devices.json, in normal mode and in the bootloader.
-# Install to /etc/udev/rules.d/ and replug the mouse. Keep the IDs in sync
-# with the catalog.
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="5575", TAG+="uaccess"
+# Lets the user of the active local session open the hidraw nodes of wired Bloody mice. The USB
+# product ID differs from mouse to mouse, so the rule accepts every device of the vendor that has
+# a mouse interface, which leaves out the vendor's keyboards. The last rule is for a mouse in the
+# bootloader, which has no mouse interface.
+# udev checks ENV before it runs IMPORT within a line, so the interfaces are read in a line of
+# their own. Without the package, install to /etc/udev/rules.d/ and replug the mouse.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", IMPORT{builtin}="usb_id"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ENV{ID_USB_INTERFACES}=="*:030102:*", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="d022", TAG+="uaccess"

@@ -26,5 +26,7 @@ install(TARGETS bloody RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
 install(TARGETS open_blood_service RUNTIME DESTINATION "${service_dir}")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/install/${bus_name}.service"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/dbus-1/services")
+# The app can add the rule as /etc/udev/rules.d/70-open-blood.rules, and udev ignores a packaged rule
+# of the same name. The packaged rule has its own name so that such a copy never hides an update.
 install(FILES "${PROJECT_SOURCE_DIR}/resources/packaging/linux/70-open-blood.rules"
-    DESTINATION "lib/udev/rules.d")
+    DESTINATION "lib/udev/rules.d" RENAME 70-open-blood-mouse.rules)

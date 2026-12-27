@@ -3,12 +3,14 @@
   "models": {
     "a70": {
       "key": {
+        "usage": "04ec",
         "version": "13",
         "file": "bin/A60cir_P3332A_4EC_0_13.sn8encode5",
         "sha256": "0bf2967f6b9a268ce87dd3b1a9dad48f4c90fc953c6756932ff2ac2119656464",
         "reportsSha256": "6c5466a3d666c3d4a9e9e82979569c9f38ff2ac278d05996698886a9fcd7e3ef"
       },
       "click": {
+        "usage": "04ef",
         "version": "13",
         "file": "bin/A60cir_P3332A_4EC_3_13.sn8encode5",
         "sha256": "8bd024ac4184cd5ca33f221afbec24cc098dcda1569767467edb50978802db49",

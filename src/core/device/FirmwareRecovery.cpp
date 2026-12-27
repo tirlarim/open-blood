@@ -163,7 +163,7 @@ RecoveryImage RecoveryImage::decode(
       layout = &candidate;
     }
   }
-  if (!target || !target->normalProductId || layout->wordCount < kSn8RecoveryEndWord) {
+  if (!target || layout->wordCount < kSn8RecoveryEndWord) {
     throw DeviceError("No verified recovery layout matches {} for the selected programming mode.", name);
   }
 
@@ -172,8 +172,8 @@ RecoveryImage RecoveryImage::decode(
   // WorkShop stages the image with an erased validity marker and the normal USB PID. The reports are
   // checked against its capture with the captured mouse's PID; writeRecoveryFirmware uses the connected mouse's.
   storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
-  flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId & 0xffu);
-  flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(*target->normalProductId >> 8u);
+  flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(kSn8RecoveryCapturedProductId & 0xffu);
+  flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(kSn8RecoveryCapturedProductId >> 8u);
 
   std::vector<HidReport> reports;
   reports.reserve(kSn8RecoveryBlockCount + 2);

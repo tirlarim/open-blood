@@ -273,7 +273,7 @@ for console output. The targets use the shared headers template PCH and
 fixed-width types. Device errors carry their captured stack and the entry
 point reports them through the shared logger.
 
-The [device catalog](../resources/devices.json) currently describes the A70.
+The [device catalog](../resources/devices.json) describes the wired mice by firmware family.
 HID protocol constants live in [`Config.ixx`](../src/core/device/Config.ixx).
 Core Foundation and IOKit ownership utilities live in
 [`src/platform/macos/`](../src/platform/macos).

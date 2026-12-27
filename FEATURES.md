@@ -25,6 +25,15 @@ toward unchecked items.
     collection on a vendor page, and one of the 62 wired firmware families
     that WorkShop's family check accepts, emulated over all 16-bit values.
     The catalog gives each family its layouts for the four image variants.
+    The USB product ID is not used, since WorkShop derives it from a random
+    number of each mouse. The A60 and A70 share one entry, with the CPI
+    limit, default button records, and recovery images captured on the A70.
+  - [x] Support firmware versions other than the newest. The record
+    addresses come from the mouse's `07 05` report and are checked against
+    the memory map. All 724 older images of the wired families in four
+    earlier WorkShop releases fit. Verified on the A70 with firmware `0x0f`
+    and product ID `76bd`: all settings read, and seven kinds of settings
+    saved and read back after a restart.
   - [x] Take the record addresses and the settings block from the firmware
     images, and check them against the mouse's `07 05` report before the
     first write. In all 252 images the report matches the record selectors.

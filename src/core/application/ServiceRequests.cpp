@@ -112,16 +112,12 @@ Json deviceJson(const DeviceStatus& device) {
   if (device.identity) {
     const auto& data = *device.identity;
     const auto& catalog = bundledDeviceCatalog();
-    const auto* profile = catalog.resolve(
-        device.vendorId, device.productId, data.configurationPage, {data.configurationUsage, data.firmwareFamily, data.firmwareVersion});
+    const auto* profile =
+        catalog.resolve(device.vendorId, data.configurationPage, {data.configurationUsage, data.firmwareFamily, data.firmwareVersion});
+    const auto format = profile ? profile->programmingMode(data.configurationUsage) : std::nullopt;
     Json mode;
-    if (profile) {
-      const auto layout = std::ranges::find_if(profile->flashLayouts, [&](const FlashLayout& item) {
-        return item.configurationUsage == data.configurationUsage && item.firmwareVersion == data.firmwareVersion;
-      });
-      if (layout != profile->flashLayouts.end()) {
-        mode = modeName(layout->format);
-      }
+    if (format) {
+      mode = modeName(*format);
     }
     identity = {
         {"modelId", data.modelId},

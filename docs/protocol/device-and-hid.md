@@ -20,6 +20,56 @@ table after the second recovery. The configuration family remained
 `0x04ec`. Write and backup behavior on the `ff32:04ef` interface is
 unverified.
 
+## USB product ID
+
+The product ID does not name the model. When WorkShop writes firmware, it
+derives the ID from a random number that it created for the mouse, as
+described in [Where the USB PID comes from](bootloader-recovery.md#where-the-usb-pid-comes-from).
+The formula gives the ID of three mice whose number is known:
+
+| Mouse | First word of the mouse ID | Product ID |
+| --- | --- | --- |
+| Test A70 | `0x8cf3` | `5575` |
+| [A60](https://github.com/Vakarux12/bloody-sn8encode-re/blob/b81b42e1242225adfd5fe2540a2b728499b88760/probe_read.json) | `0xea65` | `72e7` |
+| [A90](https://github.com/asukaminato0721/bloody_a90/blob/main/docs/research/FIRMWARE-0C.md) | `0x9bce` | `5450` |
+
+A mouse that WorkShop has not updated can keep the placeholder of its
+factory image. That A90 enumerated as `fafd` before its first update.
+
+OpenBlood therefore recognizes a mouse by vendor `09da`, a configuration
+collection on a vendor-defined page, and the firmware family that the
+mouse reports. All 252 factory images describe the same three interfaces:
+a boot keyboard (`03:01:01`), a boot mouse (`03:01:02`), and the
+configuration interface (`03:00:00`). The
+[udev rule](../../resources/packaging/linux/70-open-blood.rules) uses the
+mouse interface to tell the mice from the vendor's keyboards.
+
+The A60 and A70 report the same family and bootloader hardware value and
+use the same firmware, so OpenBlood shows both as A60/A70.
+
+## Firmware versions
+
+WorkShop replaces older firmware without asking. A mouse that was never
+connected to a new WorkShop keeps the version it was sold with. The images
+in Bloody7 `V2019.1230A`, `V2021.1007`, and `V2024.0604` and in Bloody
+eSports `V2022.0712` show what changes between versions of a family:
+
+- The command table answers the same commands.
+- The factory CPI and button records follow the code, so their addresses
+  move. On the A70 in Key Programming they are at `0x182a` and `0x1860` in
+  firmware `0x0f` and at `0x1966` and `0x199c` in `0x13`.
+- The saved records and the settings block stay in place. Only the older
+  images of families `006c` and `00e8` keep the saved records `0x100`
+  words lower.
+- `07 05` reports all these addresses in every image.
+
+For a version that is not in the catalog, OpenBlood takes the addresses
+from `07 05` and checks that they fit the memory map before it reads or
+writes. On 2026-12-27 this was checked on the test A70 with firmware `0x0f`
+and product ID `76bd`: every setting could be read, and Key Response, CPI,
+the report rate, the lighting effect, brightness, calibration, and a button
+assignment were saved and read back after a restart.
+
 ## Verified reads on macOS
 
 Use feature report ID `0x07` on USB interface 2. The tested macOS report length

@@ -58,6 +58,8 @@ inline constexpr std::byte kBootloaderReadMouseId{0x04};
 inline constexpr usize kBootloaderMouseIdReads = 2;
 inline constexpr usize kBootloaderMouseIdSize = 4;
 inline constexpr u16 kErasedMouseIdWord = 0xffff;
+// The PID of the mouse in the WorkShop capture that the generated reports are checked against.
+inline constexpr u16 kSn8RecoveryCapturedProductId = 0x5575;
 
 // WorkShop replaces these computed PIDs, in order, with the PIDs that follow them. The pairs come from
 // [StrictControl] in WorkShop's encrypted ini/UsbID.txt. WorkShop applies only the pairs whose replacement

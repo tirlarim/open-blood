@@ -2,7 +2,6 @@ export module ob:core.device.HidDevice;
 
 import std;
 import foundation;
-import :core.application.Status;
 import :core.device.ButtonAssignments;
 import :core.device.ButtonSlots;
 import :core.device.ClickProgramming;
@@ -30,7 +29,6 @@ public:
   HidDevice(std::unique_ptr<HidReportTransport> connection, u16 usage);
 
   [[nodiscard]] HidIdentity readHidIdentity() const;
-  [[nodiscard]] DeviceIdentity readIdentity(const DeviceProfile& profile) const;
   [[nodiscard]] ButtonSlots readButtonSlots(const DeviceProfile& profile) const;
   [[nodiscard]] ClickProgramming readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void saveClickProgramming(const DeviceProfile& profile, const ClickProgrammingChange& change, const std::function<bool()>& cancelled)
@@ -125,7 +123,10 @@ private:
   void verifyFlashReadAccess(bool enabled) const;
   void collectFlash(const FlashRange& range, bool verify, const std::function<bool()>& cancelled) const;
   // Resolves the layout of the connected firmware once per connection.
+  // The catalog layout of the connected firmware, or for another firmware version the layout that
+  // the mouse reports.
   [[nodiscard]] const FlashLayout& flashLayout(const DeviceProfile& profile) const;
+  [[nodiscard]] RecordAddresses readRecordAddresses() const;
   // Checks before any flash access that the connected firmware runs in `format`.
   const FlashLayout& requireMode(const DeviceProfile& profile, FlashFormat format, std::string_view feature) const;
   // Compares the layout with the record addresses that the mouse reports, once per connection,

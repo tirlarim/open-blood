@@ -2,64 +2,6 @@
   "schemaVersion": 1,
   "models": [
     {
-      "id": "a70",
-      "name": "A70",
-      "protocol": "bloody-hid",
-      "vendorId": "09da",
-      "productId": "5575",
-      "configurationPage": "ff32",
-      "firmwareFamily": "04ec",
-      "configurationUsages": [
-        "04ec",
-        "04ed",
-        "04ef"
-      ],
-      "flashLayouts": [
-        {
-          "mode": "key",
-          "usage": "04ec",
-          "version": "13",
-          "wordCount": 16384,
-          "cpi": {
-            "factory": "1966",
-            "custom": "2400"
-          },
-          "buttons": {
-            "factory": "199c",
-            "custom": "2600",
-            "defaults": "profiles/a70-key-buttons.bin"
-          },
-          "settings": "3e00"
-        },
-        {
-          "mode": "click",
-          "usage": "04ef",
-          "version": "13",
-          "wordCount": 16384,
-          "cpi": {
-            "factory": "1952",
-            "custom": "2400"
-          },
-          "buttons": {
-            "factory": "1988",
-            "custom": "2600",
-            "defaults": "profiles/a70-click-buttons.bin"
-          },
-          "settings": "3e00"
-        }
-      ],
-      "bootloader": {
-        "format": "sn8encode5",
-        "productId": "d022",
-        "hardware": "0f4a"
-      },
-      "sensor": {
-        "workshop": 3327,
-        "maxCpi": 12000
-      },
-      "maxReportRate": 2000
-    },
-    {
       "id": "v-p3307-00c",
       "name": "V P3307",
       "protocol": "bloody-hid",
@@ -4620,8 +4562,8 @@
       ]
     },
     {
-      "id": "a60cir-p3332a-4ec",
-      "name": "A60cir P3332A",
+      "id": "a70",
+      "name": "A60/A70",
       "protocol": "bloody-hid",
       "vendorId": "09da",
       "firmwareFamily": "04ec",
@@ -4633,7 +4575,7 @@
       ],
       "sensor": {
         "workshop": 3327,
-        "maxCpi": 6200
+        "maxCpi": 12000
       },
       "maxReportRate": 2000,
       "flashLayouts": [
@@ -4649,7 +4591,8 @@
           },
           "buttons": {
             "factory": "199c",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4664,7 +4607,8 @@
           },
           "buttons": {
             "factory": "199c",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4679,7 +4623,8 @@
           },
           "buttons": {
             "factory": "1988",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -4694,16 +4639,16 @@
           },
           "buttons": {
             "factory": "1988",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ],
-      "products": [
-        {
-          "productId": "72e7",
-          "name": "A60"
-        }
-      ]
+      "bootloader": {
+        "format": "sn8encode5",
+        "productId": "d022",
+        "hardware": "0f4a"
+      }
     },
     {
       "id": "n81c-p3332a-4f0",

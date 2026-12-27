@@ -26,13 +26,14 @@ Running the CLI without arguments also shows the status.
 
 | Result | Meaning |
 | --- | --- |
-| `ready` | macOS can open the configuration interface and read a valid A70 identity. The CLI prints the USB product name, VID/PID, firmware family, firmware version, and configuration usage. |
-| `detected` | The device is present in the Mac's USB registry. The configuration interface or identity is unavailable. This was observed while the A70 was passed through to Windows. |
+| `ready` | macOS can open the configuration interface and read the identity of a supported mouse. The CLI prints the USB product name, VID/PID, firmware family, firmware version, and configuration usage. |
+| `detected` | A mouse with a known configuration interface is present, but the CLI cannot open it or read its identity. On Linux, the udev rule is missing. |
 | `bootloader` | The Mac sees the `09da:d022` USB ID. The CLI reports it from USB enumeration. |
-| No device visible | The Mac's USB registry has no matching device. |
+| No device visible | No USB device has a known configuration interface. A mouse that is passed through to a virtual machine is not visible either. |
 
-The status command checks the known USB identities and uses two HID read
-requests to confirm a normal device. It sends no feature requests to the
+The status command recognizes a mouse by its configuration interface, since
+the USB product ID [differs from mouse to mouse](protocol/device-and-hid.md#usb-product-id),
+and uses two HID read requests to confirm a normal device. It sends no feature requests to the
 bootloader and changes no settings. Exit code 0 means the scan completed.
 Exit code 1 indicates a scan failure and exit code 2 indicates invalid usage.
 
@@ -80,9 +81,8 @@ record, the bytes without trailing zero padding, and the request name.
 bloody backup ~/bloody-a70-flash.bin
 ```
 
-Flash backup supports one connected A70 in normal mode with firmware
-`0x13` in either programming mode (`ff32:04ec` or `ff32:04ef`). The CLI compares two complete
-reads and confirms that temporary read access is closed before publishing
+Flash backup supports one connected mouse in normal mode, in either
+programming mode. The CLI compares two complete reads and confirms that temporary read access is closed before publishing
 the 32,768-byte raw image. Specify a new file in an existing directory.
 Invalid destinations rejected during argument parsing return exit code 2.
 
@@ -460,9 +460,8 @@ bloody enter-bootloader
 bloody reset
 ```
 
-`restart` reboots the device and reports its USB state. On the A70 with
-firmware `0x13`, `enter-bootloader` reboots into `09da:d022` from either
-programming mode. Use `bloody recover` to return to normal operation.
+`restart` reboots the device and reports its USB state. On the A60 and A70,
+`enter-bootloader` reboots into `09da:d022` from either programming mode. Use `bloody recover` to return to normal operation.
 
 From normal mode, `bloody switch-mode MODE --apply` switches between
 `key` and `click` and loads the target mode's factory settings. They stay
@@ -471,7 +470,7 @@ the verified firmware built into the CLI. Pass a `.sn8encode5` file after
 `MODE` to use a local image instead.
 See [Switch programming modes](a70-recovery.md#switch-programming-modes-from-normal-mode).
 
-On an A70 in normal mode with firmware `0x13`, `reset` disables the custom
+In normal mode, `reset` disables the custom
 CPI and button profiles, keeps the current brightness, and restarts the
 mouse with factory profiles. The command confirms that the normal USB
 and HID interfaces return. Use `bloody backup PATH` to keep a copy of

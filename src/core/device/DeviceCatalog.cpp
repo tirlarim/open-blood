@@ -131,13 +131,10 @@ DeviceProfile readProfile(const Json& entry) {
       .id = stringField(entry, "id"),
       .modelName = stringField(entry, "name"),
       .vendorId = parseHex<u16>(stringField(entry, "vendorId")),
-      .normalProductId = std::nullopt,
-      .configurationPage = std::nullopt,
       .firmwareFamily = parseHex<u16>(stringField(entry, "firmwareFamily")),
       .configurationUsages = {},
       .flashLayouts = {},
       .bootloader = std::nullopt,
-      .products = {},
       .cpiSensor = {},
       .maxReportRateHz = 0,
   };
@@ -146,21 +143,6 @@ DeviceProfile readProfile(const Json& entry) {
   profile.maxReportRateHz = entry.at("maxReportRate").get<u16>();
   if (profile.cpiSensor.maxCpi < kCpiStep || profile.cpiSensor.maxCpi > kMaxSupportedCpi || profile.maxReportRateHz == 0) {
     throw DeviceError("Model {} has an invalid sensor or report rate limit.", profile.id);
-  }
-  // A retail model names its product and collection. A family entry names neither.
-  if (entry.contains("productId") != entry.contains("configurationPage")) {
-    throw DeviceError("Model {} needs both productId and configurationPage, or neither.", profile.id);
-  }
-  if (entry.contains("productId")) {
-    profile.normalProductId = parseHex<u16>(stringField(entry, "productId"));
-    profile.configurationPage = parseHex<u16>(stringField(entry, "configurationPage"));
-  } else if (entry.contains("bootloader")) {
-    throw DeviceError("Model {} needs a product ID for its bootloader.", profile.id);
-  }
-  if (entry.contains("products")) {
-    for (const auto& product : arrayField(entry, "products")) {
-      profile.products.push_back({.productId = parseHex<u16>(stringField(product, "productId")), .name = stringField(product, "name")});
-    }
   }
   for (const auto& usage : arrayField(entry, "configurationUsages")) {
     profile.configurationUsages.push_back(parseHex<u16>(usage.get_ref<const std::string&>()));
@@ -196,18 +178,13 @@ void loadFirmware(const Json& manifest, std::span<DeviceProfile> profiles) {
     }
     for (const auto& [mode, image] : modes.get_ref<const Json::object_t&>()) {
       const auto format = readMode(mode);
+      const auto usage = parseHex<u16>(stringField(image, "usage"));
       const auto version = parseHex<u8>(stringField(image, "version"));
-      FlashLayout* match = nullptr;
-      for (auto& layout : profile->flashLayouts) {
-        if (layout.format == format && layout.firmwareVersion == version) {
-          if (match) {
-            throw DeviceError("The firmware for {} mode {} version 0x{:02x} matches multiple layouts.", id, mode, version);
-          }
-          match = &layout;
-        }
-      }
-      if (!match) {
-        throw DeviceError("No flash layout for {} mode {} version 0x{:02x}.", id, mode, version);
+      const auto match = std::ranges::find_if(profile->flashLayouts, [&](const FlashLayout& layout) {
+        return layout.format == format && layout.configurationUsage == usage && layout.firmwareVersion == version;
+      });
+      if (match == profile->flashLayouts.end()) {
+        throw DeviceError("No flash layout for {} mode {} usage 0x{:04x} version 0x{:02x}.", id, mode, usage, version);
       }
       match->recoveryImage = FirmwareImageSpec{
           .file = stringField(image, "file"),
@@ -242,20 +219,14 @@ DeviceCatalog DeviceCatalog::parse(
     if (!firmware.empty()) {
       loadFirmware(parseCatalog(firmware, firmwareName), profiles);
     }
-    DeviceCatalog catalog(std::move(profiles));
-    for (const auto& profile : catalog.profiles()) {
-      if (profile.normalProductId && catalog.hasBootloaderUsb(profile.vendorId, *profile.normalProductId)) {
-        throw DeviceError("Normal-mode USB identifiers overlap a bootloader for model {}.", profile.id);
-      }
-    }
-    return catalog;
+    return DeviceCatalog(std::move(profiles));
   } catch (const Json::exception& error) {
     throw DeviceError("Invalid devices or firmware catalog: {}", error.what());
   }
 }
 
-bool DeviceCatalog::hasNormalUsb(const u16 vendor, const u16 product) const {
-  return std::ranges::any_of(profiles_, [&](const DeviceProfile& profile) { return profile.matchesNormalUsb(vendor, product); });
+bool DeviceCatalog::hasVendor(const u16 vendor) const {
+  return std::ranges::contains(profiles_, vendor, &DeviceProfile::vendorId);
 }
 
 bool DeviceCatalog::hasBootloaderUsb(const u16 vendor, const u16 product) const {
@@ -278,35 +249,29 @@ bool DeviceCatalog::hasUniqueBootloader(const DeviceProfile& target) const {
   return match && match->id == target.id;
 }
 
-bool DeviceCatalog::supportsUsage(const u16 vendor, const u16 product, const u16 page, const u16 usage) const {
-  return std::ranges::any_of(profiles_, [&](const DeviceProfile& profile) {
-    return profile.matchesNormalUsb(vendor, product) && profile.acceptsConfiguration(page, usage);
-  });
+bool DeviceCatalog::supportsUsage(const u16 vendor, const u16 page, const u16 usage) const {
+  return std::ranges::any_of(
+      profiles_, [&](const DeviceProfile& profile) { return profile.vendorId == vendor && profile.acceptsConfiguration(page, usage); });
 }
 
-const DeviceProfile* DeviceCatalog::resolve(const u16 vendor, const u16 product, const u16 page, const HidIdentity& identity) const {
-  // A retail model with this product ID comes before the family entry that also accepts it.
-  for (const bool exactProduct : {true, false}) {
-    const DeviceProfile* match = nullptr;
-    for (const auto& profile : profiles_) {
-      if (profile.normalProductId.has_value() != exactProduct || !profile.matchesNormalUsb(vendor, product) ||
-          !profile.acceptsConfiguration(page, identity.configurationUsage) || profile.firmwareFamily != identity.firmwareFamily) {
-        continue;
-      }
-      if (match) {
-        throw DeviceError("HID identity for {:04x}:{:04x} matches both {} and {}.", vendor, product, match->modelName, profile.modelName);
-      }
-      match = &profile;
+const DeviceProfile* DeviceCatalog::resolve(const u16 vendor, const u16 page, const HidIdentity& identity) const {
+  const DeviceProfile* match = nullptr;
+  for (const auto& profile : profiles_) {
+    if (profile.vendorId != vendor || !profile.acceptsConfiguration(page, identity.configurationUsage) ||
+        profile.firmwareFamily != identity.firmwareFamily) {
+      continue;
     }
     if (match) {
-      return match;
+      throw DeviceError(
+          "HID identity {:04x}:{:04x} matches both {} and {}.",
+          page,
+          identity.configurationUsage,
+          match->modelName,
+          profile.modelName);
     }
+    match = &profile;
   }
-  return nullptr;
-}
-
-bool DeviceCatalog::hasProduct(const u16 vendor, const u16 product) const {
-  return std::ranges::any_of(profiles_, [&](const DeviceProfile& profile) { return profile.matchesProduct(vendor, product); });
+  return match;
 }
 
 }  // namespace ob

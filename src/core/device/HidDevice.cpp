@@ -60,23 +60,6 @@ HidIdentity HidDevice::readHidIdentity() const {
   };
 }
 
-DeviceIdentity HidDevice::readIdentity(const DeviceProfile& profile) const {
-  const auto identity = readHidIdentity();
-  if (identity.configurationUsage != usage_) {
-    throw DeviceError("The device reported a different configuration usage.");
-  }
-  if (identity.firmwareFamily != profile.firmwareFamily) {
-    throw DeviceError("Unexpected firmware family: 0x{:04x}.", identity.firmwareFamily);
-  }
-  return DeviceIdentity{
-      .modelName = profile.modelName,
-      .configurationPage = profile.configurationPage.value_or(0),
-      .configurationUsage = usage_,
-      .firmwareFamily = identity.firmwareFamily,
-      .firmwareVersion = identity.firmwareVersion,
-  };
-}
-
 ButtonSlots HidDevice::readButtonSlots(const DeviceProfile& profile) const {
   static_assert(kButtonSlotsOffset + kButtonSlotCount * kButtonSlotSize <= kReportSize);
   const auto configuration = readConfiguration(profile);
@@ -302,17 +285,37 @@ const FlashLayout& HidDevice::flashLayout(const DeviceProfile& profile) const {
   if (layout_ && layout_->first == profile.id) {
     return layout_->second;
   }
-  const auto identity = readIdentity(profile);
-  const auto* layout = profile.findFlashLayout(identity.firmwareFamily, identity.configurationUsage, identity.firmwareVersion);
-  if (!layout) {
-    throw DeviceError(
-        "{} has no verified flash layout for HID usage 0x{:04x}, firmware 0x{:02x}.",
-        profile.modelName,
-        identity.configurationUsage,
-        identity.firmwareVersion);
+  const auto identity = readHidIdentity();
+  if (identity.configurationUsage != usage_) {
+    throw DeviceError("The device reported a different configuration usage.");
+  }
+  if (identity.firmwareFamily != profile.firmwareFamily) {
+    throw DeviceError("Unexpected firmware family: 0x{:04x}.", identity.firmwareFamily);
   }
   addressesConfirmed_ = false;
-  return layout_.emplace(profile.id, *layout).second;
+  if (const auto* layout = profile.findFlashLayout(identity.firmwareFamily, usage_, identity.firmwareVersion)) {
+    return layout_.emplace(profile.id, *layout).second;
+  }
+  const auto known = std::ranges::find(profile.flashLayouts, usage_, &FlashLayout::configurationUsage);
+  auto layout = known == profile.flashLayouts.end() ? std::nullopt : layoutForVersion(*known, identity.firmwareVersion, readRecordAddresses());
+  if (!layout) {
+    throw DeviceError(
+        "OpenBlood does not know where the {} with HID usage 0x{:04x} and firmware 0x{:02x} keeps its settings.",
+        profile.modelName,
+        usage_,
+        identity.firmwareVersion);
+  }
+  return layout_.emplace(profile.id, std::move(*layout)).second;
+}
+
+RecordAddresses HidDevice::readRecordAddresses() const {
+  const auto reply = exchange({kReportId, kReadRecordAddresses});
+  const auto word = [&](const usize index) { return littleEndianWord(reply, kRecordAddressesOffset + index * kFlashWordSize); };
+  return {
+      .cpi = {.factory = word(3), .custom = word(0)},
+      .buttons = {.factory = word(5), .custom = word(1)},
+      .settings = word(2),
+  };
 }
 
 void HidDevice::confirmRecordAddresses(const DeviceProfile& profile) const {
@@ -320,19 +323,16 @@ void HidDevice::confirmRecordAddresses(const DeviceProfile& profile) const {
   if (addressesConfirmed_) {
     return;
   }
-  const auto reply = exchange({kReportId, kReadRecordAddresses});
-  const auto reported = [&](const usize index) { return littleEndianWord(reply, kRecordAddressesOffset + index * kFlashWordSize); };
-  if (reported(0) != layout.cpi.custom || reported(1) != layout.buttons.custom || reported(2) != layout.settings ||
-      reported(3) != layout.cpi.factory || reported(5) != layout.buttons.factory) {
+  if (const auto reported = readRecordAddresses(); reported != recordAddresses(layout)) {
     throw DeviceError(
         "{} reports record addresses {:04x} {:04x} {:04x} {:04x} {:04x} that differ from the catalog, so OpenBlood does not write "
         "its memory.",
         profile.modelName,
-        reported(0),
-        reported(1),
-        reported(2),
-        reported(3),
-        reported(5));
+        reported.cpi.custom,
+        reported.buttons.custom,
+        reported.settings,
+        reported.cpi.factory,
+        reported.buttons.factory);
   }
   addressesConfirmed_ = true;
 }

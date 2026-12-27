@@ -172,8 +172,15 @@ private:
   mutable std::byte brightness_{3};
 };
 
+struct VirtualFirmware {
+  u8 version = kA70Firmware;
+  // How far below their addresses in firmware 0x13 the factory records lie.
+  u16 factoryShift = 0;
+  u16 customButtons = kA70CustomButtonWord;
+};
+
 // The A70 with the factory CPI and button records of the selected mode, taken from its images.
-std::unique_ptr<VirtualMouse> makeVirtualA70(const FlashFormat mode) {
+std::unique_ptr<VirtualMouse> makeVirtualA70(const FlashFormat mode, const VirtualFirmware& firmware = {}) {
   std::vector<std::byte> flash(kA70FlashWords * kFlashWordSize);
   const auto store = [&](const u16 address, const u16 value) { storeLittleEndianWord(flash, address * kFlashWordSize, value); };
   std::ifstream file(OPEN_BLOOD_A70_RECORDS_FIXTURE);
@@ -183,31 +190,32 @@ std::unique_ptr<VirtualMouse> makeVirtualA70(const FlashFormat mode) {
   for (usize index = 0; const auto* name : {"cpi", "buttons"}) {
     const auto& record = records.at(name);
     const auto text = record.at("address").get<std::string>();
-    std::from_chars(text.data(), text.data() + text.size(), factory[index++], 16);
-    std::ranges::copy(hexBytes(record.at("bytes").get<std::string>()), flash.begin() + factory[index - 1] * kFlashWordSize);
+    std::from_chars(text.data(), text.data() + text.size(), factory[index], 16);
+    factory[index] -= firmware.factoryShift;
+    std::ranges::copy(hexBytes(record.at("bytes").get<std::string>()), flash.begin() + factory[index++] * kFlashWordSize);
   }
   store(kFlashFamilyWord, kA70Family);
   store(kFlashSignatureWord, kFlashProfileMarker);
-  store(kFlashSignatureWord + 1, kA70Firmware);
+  store(kFlashSignatureWord + 1, firmware.version);
   store(kFlashAccessProbeAddress, 0x2d02);
   store(kA70BrightnessWord, 3);
   // The addresses that the A70 reported in both programming modes.
   const VirtualIdentity identity{
       .usage = mode == FlashFormat::keyProgramming ? kA70KeyUsage : kA70ClickUsage,
-      .version = kA70Firmware,
+      .version = firmware.version,
       .family = kA70Family,
-      .addresses = {kA70CustomCpiWord, kA70CustomButtonWord, kA70SettingsWord, factory[0], 0x3ff0, factory[1]},
+      .addresses = {kA70CustomCpiWord, firmware.customButtons, kA70SettingsWord, factory[0], 0x3ff0, factory[1]},
   };
   return std::make_unique<VirtualMouse>(std::move(flash), identity);
 }
 
 struct Session {
-  explicit Session(const FlashFormat mode) : Session(makeVirtualA70(mode), 0x5575, 0xff32) {}
+  explicit Session(const FlashFormat mode, const VirtualFirmware& firmware = {}) : Session(makeVirtualA70(mode, firmware), 0xff32) {}
 
-  Session(std::unique_ptr<VirtualMouse> transport, const u16 product, const u16 page) {
+  Session(std::unique_ptr<VirtualMouse> transport, const u16 page) {
     mouse = transport.get();
     device = std::make_unique<HidDevice>(std::move(transport), mouse->usage());
-    profile = bundledDeviceCatalog().resolve(0x09da, product, page, device->readHidIdentity());
+    profile = bundledDeviceCatalog().resolve(0x09da, page, device->readHidIdentity());
   }
 
   VirtualMouse* mouse;
@@ -235,6 +243,45 @@ TEST(HidDevice, ReadsTheFactoryCpiRecordOfEachMode) {
   for (usize index = 0; index < keyCpi.factory.presets.size(); ++index) {
     EXPECT_EQ(clickCpi.factory.presets[index].code, keyCpi.factory.presets[index].code);
   }
+}
+
+// The tested A70 had firmware 0x0f before its first WorkShop update.
+TEST(HidDevice, ReadsAndSavesSettingsOnAnotherFirmwareVersion) {
+  for (const auto mode : {FlashFormat::keyProgramming, FlashFormat::clickProgramming}) {
+    SCOPED_TRACE(kProgrammingModes[std::to_underlying(mode)]);
+    Session known(mode);
+    Session older(mode, {.version = 0x0f, .factoryShift = 0x13c});
+    ASSERT_EQ(older.profile, known.profile);
+
+    const auto cpi = older.device->readSavedCpiProfile(*older.profile, {});
+    const auto expected = known.device->readSavedCpiProfile(*known.profile, {});
+    ASSERT_EQ(cpi.factory.presets.size(), expected.factory.presets.size());
+    for (usize index = 0; index < cpi.factory.presets.size(); ++index) {
+      EXPECT_EQ(cpi.factory.presets[index].cpi, expected.factory.presets[index].cpi) << "preset " << index + 1;
+    }
+    EXPECT_EQ(
+        older.device->readLighting(*older.profile, {}).savedEffect, known.device->readLighting(*known.profile, {}).savedEffect);
+
+    // The first edit creates the custom button record.
+    EXPECT_FALSE(older.device->readSavedKeyResponse(*older.profile, {}).customProfile);
+    older.device->saveKeyResponse(*older.profile, 7, {});
+    const auto keyResponse = older.device->readSavedKeyResponse(*older.profile, {});
+    EXPECT_TRUE(keyResponse.customProfile);
+    EXPECT_EQ(keyResponse.milliseconds, 7u);
+    older.device->saveCpiPreset(*older.profile, 0, CpiAxes{.x = 1600, .y = 1600}, {});
+    const auto edited = older.device->readSavedCpiProfile(*older.profile, {});
+    ASSERT_TRUE(edited.custom);
+    EXPECT_EQ(edited.custom->presets[0].cpi, (CpiAxes{.x = 1600, .y = 1600}));
+  }
+}
+
+TEST(HidDevice, RefusesAnotherFirmwareVersionWithUnknownRecordAddresses) {
+  Session moved(FlashFormat::keyProgramming, {.version = 0x20, .customButtons = 0x3d00});
+  ASSERT_NE(moved.profile, nullptr);
+  EXPECT_THROW(static_cast<void>(moved.device->readSavedKeyResponse(*moved.profile, {})), DeviceError);
+  EXPECT_THROW(moved.device->saveKeyResponse(*moved.profile, 7, {}), DeviceError);
+  EXPECT_TRUE(moved.mouse->flashReads.empty());
+  EXPECT_TRUE(moved.mouse->profileWrites.empty());
 }
 
 TEST(HidDevice, SavesTheCustomCpiRecordInLeftClickProgramming) {
@@ -558,7 +605,7 @@ std::optional<Session> familySession(const FirmwareImage& image) {
   const std::vector<char> contents{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   auto flash = decodeSn8Image(std::as_bytes(std::span{contents}), image.path.filename().string());
   const u16 family = image.usage & 0xfffc;
-  const auto* profile = bundledDeviceCatalog().resolve(0x09da, 0x0001, 0xff00, HidIdentity{image.usage, family, image.version});
+  const auto* profile = bundledDeviceCatalog().resolve(0x09da, 0xff00, HidIdentity{image.usage, family, image.version});
   if (!profile) {
     return std::nullopt;
   }
@@ -574,7 +621,7 @@ std::optional<Session> familySession(const FirmwareImage& image) {
       .family = family,
       .addresses = {layout->cpi.custom, layout->buttons.custom, layout->settings, layout->cpi.factory, 0, layout->buttons.factory},
   };
-  return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), 0x0001, 0xff00};
+  return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), 0xff00};
 }
 
 // Every wired family that WorkShop accepts reads its settings through the shared code. CPI values

@@ -30,6 +30,8 @@ struct FirmwareImageSpec {
 struct ProfileAddresses {
   u16 factory;
   u16 custom;
+
+  bool operator==(const ProfileAddresses&) const = default;
 };
 
 struct FlashLayout {
@@ -46,6 +48,25 @@ struct FlashLayout {
   // the first button edit when the mouse uses its factory record.
   std::optional<std::string> defaultButtonProfile;
 };
+
+// The record addresses of a layout, as the mouse reports them.
+struct RecordAddresses {
+  ProfileAddresses cpi;
+  ProfileAddresses buttons;
+  u16 settings;
+
+  bool operator==(const RecordAddresses&) const = default;
+};
+
+[[nodiscard]] constexpr RecordAddresses recordAddresses(const FlashLayout& layout) {
+  return {.cpi = layout.cpi, .buttons = layout.buttons, .settings = layout.settings};
+}
+
+// The layout of another firmware version with the same usage, with the records where the mouse
+// reports them. The factory records follow the firmware's code, so an update moves them, and the
+// saved records lie between them and the settings block. Returns nothing when the reported
+// addresses do not fit that. The wired images of five releases from 2019 to 2026 all fit.
+[[nodiscard]] std::optional<FlashLayout> layoutForVersion(const FlashLayout& known, u8 version, const RecordAddresses& reported);
 
 [[nodiscard]] constexpr u16 savedBrightnessWord(const FlashLayout& layout) {
   return static_cast<u16>(layout.settings + kSettingsBrightnessWord);
@@ -64,53 +85,37 @@ struct HidIdentity {
   u8 firmwareVersion;
 };
 
-// A retail model that shares a firmware family entry, told apart by its product ID.
-struct ProductName {
-  u16 productId;
-  std::string name;
-};
-
-// A verified retail model has a product ID and configuration page. A firmware family entry has
-// neither: like WorkShop, it accepts any product of the vendor whose configuration collection
-// reports one of its usages.
+// The mice of one wired firmware family. Their USB product IDs do not name the model: WorkShop
+// derives the ID of each mouse from a random number, and a mouse that it never updated keeps a
+// placeholder. Like WorkShop, a profile accepts any product of the vendor whose configuration
+// collection reports one of its usages.
 struct DeviceProfile {
   std::string id;
   std::string modelName;
   u16 vendorId;
-  std::optional<u16> normalProductId;
-  std::optional<u16> configurationPage;
   u16 firmwareFamily;
   std::vector<u16> configurationUsages;
   std::vector<FlashLayout> flashLayouts;
   std::optional<BootloaderProfile> bootloader;
-  std::vector<ProductName> products;
   // The sensor whose CPI encoding WorkShop uses for this family, and its highest report rate.
   CpiSensor cpiSensor;
   u16 maxReportRateHz;
-
-  [[nodiscard]] bool matchesNormalUsb(u16 vendor, u16 product) const {
-    return vendor == vendorId && (!normalProductId || product == *normalProductId);
-  }
-
-  [[nodiscard]] bool matchesProduct(u16 vendor, u16 product) const {
-    return vendor == vendorId && normalProductId == product;
-  }
-
-  [[nodiscard]] std::string_view modelNameFor(const u16 product) const {
-    const auto match = std::ranges::find(products, product, &ProductName::productId);
-    return match == products.end() ? std::string_view{modelName} : std::string_view{match->name};
-  }
 
   [[nodiscard]] bool matchesBootloaderUsb(u16 vendor, u16 product) const {
     return vendor == vendorId && bootloader && product == bootloader->productId;
   }
 
   [[nodiscard]] bool acceptsConfiguration(const u16 page, const u16 usage) const {
-    const bool pageMatches = configurationPage ? page == *configurationPage : page >= kVendorUsagePageMinimum;
-    return pageMatches && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
+    return page >= kVendorUsagePageMinimum && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
   }
 
-  // The configuration usage identifies the programming mode, so usage and version select one layout.
+  // The configuration usage identifies the programming mode in every firmware version.
+  [[nodiscard]] std::optional<FlashFormat> programmingMode(const u16 usage) const {
+    const auto match = std::ranges::find(flashLayouts, usage, &FlashLayout::configurationUsage);
+    return match == flashLayouts.end() ? std::nullopt : std::optional{match->format};
+  }
+
+  // The usage and version select one layout.
   [[nodiscard]] const FlashLayout* findFlashLayout(const u16 family, const u16 usage, const u8 firmwareVersion) const {
     if (family != firmwareFamily) {
       return nullptr;
