@@ -670,6 +670,69 @@ TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
   EXPECT_EQ(checked, 248u);
 }
 
+// Answers the loader's requests and records the upload.
+class VirtualLoader final : public HidReportTransport {
+public:
+  VirtualLoader(const std::array<std::byte, 2> hardware, const std::array<std::byte, kBootloaderMouseIdSize> mouseId)
+      : hardware_(hardware), mouseId_(mouseId) {}
+
+  void sendFeature(const std::span<const std::byte> report) const override {
+    ASSERT_EQ(report.size(), kReportSize);
+    std::ranges::fill(reply_, std::byte{});
+    std::ranges::copy(report.first(2), reply_.begin());
+    if (report[1] == kBootloaderReadHardware) {
+      std::ranges::copy(hardware_, reply_.begin() + kFlashHeaderSize);
+    } else if (report[1] == kBootloaderReadMouseId) {
+      std::ranges::copy(mouseId_, reply_.begin() + kFlashHeaderSize);
+    } else {
+      HidReport& sent = upload.emplace_back();
+      std::ranges::copy(report, sent.begin());
+    }
+  }
+
+  usize readFeature(const std::span<std::byte> report) const override {
+    std::ranges::copy(reply_, report.begin());
+    return reply_.size();
+  }
+
+  usize readInput(std::span<std::byte>, std::chrono::milliseconds) const override { return 0; }
+
+  mutable std::vector<HidReport> upload;
+
+private:
+  std::array<std::byte, 2> hardware_;
+  std::array<std::byte, kBootloaderMouseIdSize> mouseId_;
+  mutable HidReport reply_{};
+};
+
+std::vector<HidReport> uploadToLoader(const std::string_view hardware, const std::string_view mouseId) {
+  std::array<std::byte, 2> hardwareBytes{};
+  std::array<std::byte, kBootloaderMouseIdSize> mouseIdBytes{};
+  std::ranges::copy(hexBytes(hardware), hardwareBytes.begin());
+  std::ranges::copy(hexBytes(mouseId), mouseIdBytes.begin());
+  auto transport = std::make_unique<VirtualLoader>(hardwareBytes, mouseIdBytes);
+  const auto& loader = *transport;
+  const HidDevice device(std::move(transport), 0);
+  EXPECT_FALSE(device.writeRecoveryFirmware(bundledRecoveryImage("a70", FlashFormat::keyProgramming), 0, {}));
+  return loader.upload;
+}
+
+TEST(FirmwareRecovery, UploadsTheProductIdOfTheMouse) {
+  const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
+  EXPECT_TRUE(std::ranges::equal(uploadToLoader("0f4a", "f38c6a50"), image.reports()));
+  EXPECT_EQ(uploadToLoader("0f4a", "65eaa426"), image.reportsFor(0x72e7));
+}
+
+// WorkShop creates the ID when it first finds the mouse, so a mouse that never met it has none.
+TEST(FirmwareRecovery, KeepsTheFactoryProductIdOfAMouseWithoutAnId) {
+  const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
+  EXPECT_EQ(uploadToLoader("0f4a", "ffffffff"), image.reportsFor(0xfeec));
+}
+
+TEST(FirmwareRecovery, RefusesAnotherBootloaderHardware) {
+  EXPECT_THROW(static_cast<void>(uploadToLoader("0f4b", "f38c6a50")), DeviceError);
+}
+
 TEST(RecoveryRetries, KeepsGoingWhileTheUploadAdvances) {
   // The Linux guest trace: resets at reports 588 and 876, then again at the sector start 873.
   RecoveryRetries retries;

@@ -106,6 +106,11 @@ TEST(DeviceCatalog, LoadsTheWorkShopFamiliesInTheProductionCatalog) {
   EXPECT_EQ(profile->modelName, "A60/A70");
   EXPECT_TRUE(catalog.hasBootloaderUsb(0x09da, 0xd022));
   EXPECT_TRUE(catalog.hasUniqueBootloader(*profile));
+  // The loader names the family in its usage. The tested A70's loader has usage ff22:04ed, and an
+  // A90's shares the USB ID and the hardware value.
+  EXPECT_TRUE(profile->acceptsBootloader(0xff22, 0x04ed));
+  EXPECT_FALSE(profile->acceptsBootloader(0xff22, 0x04fd));
+  EXPECT_FALSE(profile->acceptsBootloader(0x0001, 0x04ed));
 
   // The A60 and A70 share their firmware, which comes in two variants of each mode. The tested A70
   // had usage 04ed and firmware 0x0f before its first update, and a published A60 has usage 04ee.
@@ -260,6 +265,9 @@ TEST(FirmwareRecovery, RefusesAPatchForOtherFirmware) {
 TEST(FirmwareRecovery, WritesTheConnectedMouseProductIdIntoTheReports) {
   const auto image = bundledRecoveryImage("a70", FlashFormat::keyProgramming);
   const auto captured = image.reports();
+  // The placeholders of the two factory images.
+  EXPECT_EQ(image.factoryProductId(), 0xfeec);
+  EXPECT_EQ(bundledRecoveryImage("a70", FlashFormat::clickProgramming).factoryProductId(), 0xfeef);
   const auto same = image.reportsFor(0x5575);
   EXPECT_TRUE(std::ranges::equal(same, captured));
 

@@ -40,9 +40,11 @@ OpenBlood therefore recognizes a mouse by vendor `09da`, a configuration
 collection on a vendor-defined page, and the firmware family that the
 mouse reports. All 252 factory images describe the same three interfaces:
 a boot keyboard (`03:01:01`), a boot mouse (`03:01:02`), and the
-configuration interface (`03:00:00`). The
-[udev rule](../../resources/packaging/linux/70-open-blood.rules) uses the
-mouse interface to tell the mice from the vendor's keyboards.
+configuration interface (`03:00:00`), number 2. The
+[udev rule](../../resources/packaging/linux/70-open-blood.rules) opens only
+interface 2 of a device with exactly these interfaces. The nodes that report
+keys and clicks stay closed, as do the vendor's wireless receivers: that of
+the 9300F keyboard and mouse set (`09da:054f`) has only the first two.
 
 The A60 and A70 report the same family and bootloader hardware value and
 use the same firmware, so OpenBlood shows both as A60/A70.
@@ -54,7 +56,8 @@ connected to a new WorkShop keeps the version it was sold with. The images
 in Bloody7 `V2019.1230A`, `V2021.1007`, and `V2024.0604` and in Bloody
 eSports `V2022.0712` show what changes between versions of a family:
 
-- The command table answers the same commands.
+- The command table answers the same commands, except that the A60 and A70
+  ignore `07 1d` and `07 27` before `0x13`.
 - The factory CPI and button records follow the code, so their addresses
   move. On the A70 in Key Programming they are at `0x182a` and `0x1860` in
   firmware `0x0f` and at `0x1966` and `0x199c` in `0x13`.

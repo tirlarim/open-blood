@@ -46,6 +46,15 @@ toward unchecked items.
     limits of each family from WorkShop. Every factory preset of the 248
     images decodes, and a first edit creates the custom record in the
     sensor's encoding. Verified unchanged on the A70.
+  - [ ] Open mice in Left Click Programming whose factory record does not
+    use the A70's format. The images of 27 families fail to decode, and the
+    apps then show no settings at all.
+  - [ ] Save buttons, Key Response, and the lighting effect from factory
+    settings on every family. This needs WorkShop's default button record,
+    which is known only for the A60 and A70.
+  - [ ] Decode the factory CPI presets of 12 families in the firmware of
+    WorkShop `V2019.1230A`. Until then CPI, report rate, and calibration
+    cannot be saved on them from factory settings.
   - [ ] Take calibration levels and lighting support per family from WorkShop.
   - [ ] Name retail models and their buttons from the manufacturer's
     product pages.
@@ -473,6 +482,10 @@ toward unchecked items.
     the test mouse's `5575` to every A70. Verified a Click Programming
     recovery of the test A70, which returned as `09da:5575` computed from
     its ID. Another A70 has not been recovered yet.
+  - [x] Recover a mouse without a mouse ID, which WorkShop never found, with
+    the placeholder PID of its factory image.
+  - [x] Offer the A60 and A70 firmware only to a loader that names their
+    family in its HID usage.
   - See the [recovery procedure](docs/a70-recovery.md) for the factory images and Windows fallback.
 - [x] **Recover and switch modes from the Linux CLI.** Linux resets the
   loader's USB connection about every 1.5 seconds, so an upload goes on
@@ -535,8 +548,8 @@ toward unchecked items.
   Docker read the A70 on Ubuntu 26.04; the .rpm and the x86-64 packages
   are not yet tested with a mouse.
 - [x] **Give the session user access to every wired Bloody mouse on Linux.**
-  The udev rule matches the vendor and a mouse interface instead of a
-  product ID. Verified on Ubuntu 26.04 with the A70 as `09da:76bd`: version
+  The udev rule matches the vendor and the interfaces of a wired mouse
+  instead of a product ID, and opens only the configuration interface. Verified on Ubuntu 26.04 with the A70 as `09da:76bd`: version
   1.2.1 could not open it, and the update opened it without a replug, also
   with the old rule in `/etc/udev/rules.d`. Access stayed after a replug.
   The udev of Ubuntu 24.04 applied the rule to the same mouse and not to

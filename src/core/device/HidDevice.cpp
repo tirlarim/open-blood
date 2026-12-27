@@ -428,7 +428,7 @@ void HidDevice::requestBootloader() const {
   std::this_thread::sleep_for(kEnterBootloaderSettleTime);
 }
 
-u16 HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
+std::optional<u16> HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
   const auto hardware = exchange({kReportId, kBootloaderReadHardware});
   if (!std::ranges::equal(std::span{hardware}.subspan(kFlashHeaderSize, profile.hardware.size()), profile.hardware)) {
     throw DeviceError("The connected bootloader hardware does not match the catalog.");
@@ -446,14 +446,17 @@ u16 HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
   }
   const auto firstWord = littleEndianWord(*mouseId, 0);
   if (firstWord == kErasedMouseIdWord && littleEndianWord(*mouseId, kFlashWordSize) == kErasedMouseIdWord) {
-    throw DeviceError("The bootloader has no mouse ID, so the normal-mode USB PID is unknown.");
+    return std::nullopt;
   }
   return firstWord;
 }
 
 std::optional<RecoveryWriteInterruption>
 HidDevice::writeRecoveryFirmware(const RecoveryImage& image, const usize firstReport, const std::function<bool()>& cancelled) const {
-  const auto productId = usbProductIdForMouseId(verifyBootloader(*image.device().bootloader));
+  // A mouse without an ID gets the image's own PID back, as it left the factory. WorkShop creates the
+  // ID when it first finds the mouse.
+  const auto mouseId = verifyBootloader(*image.device().bootloader);
+  const auto productId = mouseId ? usbProductIdForMouseId(*mouseId) : image.factoryProductId();
   if (cancelled && cancelled()) {
     throw DeviceError("Recovery cancelled before the first flash write.");
   }

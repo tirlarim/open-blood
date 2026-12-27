@@ -68,8 +68,9 @@ public:
     });
   }
 
-  [[nodiscard]] std::optional<ConfigurationInterface> findBootloader(const DeviceStatus& status) const {
-    auto matches = findMatching(status, [](const hid_device_info&) { return true; });
+  [[nodiscard]] std::optional<ConfigurationInterface> findBootloader(const DeviceStatus& status, const DeviceProfile& profile) const {
+    auto matches =
+        findMatching(status, [&](const hid_device_info& entry) { return profile.acceptsBootloader(entry.usage_page, entry.usage); });
     if (matches.size() > 1) {
       throw DeviceError("Several HID interfaces match this bootloader.");
     }
@@ -217,7 +218,7 @@ std::optional<DeviceStatus> waitForBootloader(const DeviceProfile& profile, cons
         profile.matchesBootloaderUsb(fresh->vendorId, fresh->productId) && fresh->connectionId &&
         (!requireNewEntry || fresh->connectionId != previous.connectionId)) {
       const HidDevices hidDevices(profile.vendorId);
-      if (hidDevices.findBootloader(*fresh)) {
+      if (hidDevices.findBootloader(*fresh, profile)) {
         return std::move(*fresh);
       }
     }
@@ -306,13 +307,13 @@ std::optional<std::string> identifyRecoveryModel() {
   }
 
   const HidDevices devices(status.vendorId);
-  auto match = devices.findBootloader(status);
+  auto match = devices.findBootloader(status, *profile);
   if (!match) {
     return std::nullopt;
   }
   try {
     const HidDevice bootloader(std::move(match->connection), 0);
-    static_cast<void>(bootloader.verifyBootloader(*profile->bootloader));
+    bootloader.verifyBootloader(*profile->bootloader);
     return profile->id;
   } catch (const DeviceError& error) {
     Logger::debug("{}", getExceptionChain(error));
@@ -380,13 +381,17 @@ DeviceStatus restartSelectedDevice(
     for (usize attempt = 0;; ++attempt) {
       try {
         const HidDevices hidDevices(profile->vendorId);
-        auto match = hidDevices.findBootloader(before);
+        auto match = hidDevices.findBootloader(before, *profile);
         if (!match) {
           throw DeviceError(
-              "The bootloader HID interface is unavailable to {}. Check USB passthrough in UTM.{}", kOperatingSystem, kHidAccessHint);
+              "The {} bootloader HID interface is unavailable to {}. Check that the mouse is this model and is not passed through to a "
+              "virtual machine.{}",
+              profile->modelName,
+              kOperatingSystem,
+              kHidAccessHint);
         }
         const HidDevice device(std::move(match->connection), 0);
-        static_cast<void>(device.verifyBootloader(*profile->bootloader));
+        device.verifyBootloader(*profile->bootloader);
         device.restart();
         break;
       } catch (const HidError&) {
@@ -458,10 +463,14 @@ void recoverSelectedDevice(
   for (;;) {
     const auto interruption = [&]() -> std::optional<RecoveryWriteInterruption> {
       const HidDevices hidDevices(profile.vendorId);
-      auto target = hidDevices.findBootloader(current);
+      auto target = hidDevices.findBootloader(current, profile);
       if (!target) {
         throw DeviceError(
-              "The bootloader HID interface is unavailable to {}. Check USB passthrough in UTM.{}", kOperatingSystem, kHidAccessHint);
+            "The {} bootloader HID interface is unavailable to {}. Check that the mouse is this model and is not passed through to a "
+            "virtual machine.{}",
+            profile.modelName,
+            kOperatingSystem,
+            kHidAccessHint);
       }
       try {
         const HidDevice bootloader(std::move(target->connection), 0);

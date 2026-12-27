@@ -22,10 +22,12 @@ public:
   [[nodiscard]] static RecoveryImage
   decode(const DeviceCatalog& catalog, std::span<const std::byte> contents, FlashFormat mode, std::string_view name);
 
-  // The reports as WorkShop sent them to the captured mouse, whose PID the catalog lists.
+  // The reports as WorkShop sent them to the captured mouse, with its PID.
   [[nodiscard]] std::span<const HidReport> reports() const { return reports_; }
   // The same reports with another normal-mode USB PID in the device descriptor.
   [[nodiscard]] std::vector<HidReport> reportsFor(u16 productId) const;
+  // The placeholder PID of the factory image, which a mouse keeps until WorkShop creates its ID.
+  [[nodiscard]] u16 factoryProductId() const { return factoryProductId_; }
   // Applies a firmware patch after checking each original word.
   [[nodiscard]] RecoveryImage patched(const FirmwarePatch& patch) const;
   [[nodiscard]] const FirmwarePatch* patch() const { return patch_; }
@@ -39,10 +41,11 @@ public:
   }
 
 private:
-  RecoveryImage(std::vector<HidReport> reports, const DeviceProfile& device, const FlashLayout& layout)
-      : reports_(std::move(reports)), device_(device), layout_(layout) {}
+  RecoveryImage(std::vector<HidReport> reports, const u16 factoryProductId, const DeviceProfile& device, const FlashLayout& layout)
+      : reports_(std::move(reports)), factoryProductId_(factoryProductId), device_(device), layout_(layout) {}
 
   std::vector<HidReport> reports_;
+  u16 factoryProductId_;
   DeviceProfile device_;
   FlashLayout layout_;
   const FirmwarePatch* patch_ = nullptr;

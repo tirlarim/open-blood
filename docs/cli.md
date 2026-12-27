@@ -27,7 +27,7 @@ Running the CLI without arguments also shows the status.
 | Result | Meaning |
 | --- | --- |
 | `ready` | macOS can open the configuration interface and read the identity of a supported mouse. The CLI prints the USB product name, VID/PID, firmware family, firmware version, and configuration usage. |
-| `detected` | A mouse with a known configuration interface is present, but the CLI cannot open it or read its identity. On Linux, the udev rule is missing. |
+| `detected` | A mouse with a known configuration interface is present, but the CLI cannot open it or read its identity. On Linux, this usually means that the udev rule is missing. |
 | `bootloader` | The Mac sees the `09da:d022` USB ID. The CLI reports it from USB enumeration. |
 | No device visible | No USB device has a known configuration interface. A mouse that is passed through to a virtual machine is not visible either. |
 

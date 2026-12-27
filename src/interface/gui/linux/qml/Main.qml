@@ -137,6 +137,15 @@ ApplicationWindow {
                 color: Theme.tertiaryText
                 font.pixelSize: 12
             }
+            Text {
+                Layout.fillWidth: true
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: controller.detail
+                color: Theme.tertiaryText
+                font.pixelSize: 12
+            }
         }
         Connections {
             target: AccessRule

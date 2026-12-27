@@ -90,9 +90,15 @@ value that WorkShop created for this mouse, not a constant for the model.
 Two mice of the same model can therefore have different IDs and PIDs.
 
 `bloody recover` and `bloody switch-mode` work like WorkShop. The CLI
-checks the hardware value and reads the mouse ID twice. Both reads must
-match, and the CLI refuses an erased ID. It then computes the PID with the
-same formula and replacement table. The generated reports are still checked
+first checks the HID usage of the loader's collection: the USB ID
+`09da:d022` and the hardware value `0f4a` are the same for every family with
+16K words of flash, and only the usage, `ff22:04ed` on the test A70, names
+the family and image variant. It then checks the hardware value and reads
+the mouse ID twice. Both reads must match. It computes the PID with the
+same formula and replacement table. A mouse that WorkShop never found has
+an erased ID, `ff ff ff ff`. It gets the placeholder PID of the image, as it
+had from the factory, and WorkShop creates the ID when it first finds the
+mouse. The generated reports are still checked
 against the WorkShop capture, which used `5575`. Only the two descriptor
 bytes are then replaced with the connected mouse's PID. After the restart,
 the CLI accepts any product ID of the same firmware family.

@@ -2,6 +2,16 @@
 # Applies the udev rule to a mouse that is already connected, so the app opens it
 # without a replug. Debian passes "configure"; RPM passes the install count.
 set -e
+
+# The D-Bus service of the previous version runs for a minute after its last request, and the
+# new app would talk to it. End it unless it is using the mouse; the bus starts the new one on
+# demand. The lock is opened without creating it, which Linux refuses in /tmp for a file of
+# another user.
+lock=/tmp/com.tirlarim.openblood.device.lock
+if command -v pkill >/dev/null 2>&1 && [ -f "$lock" ]; then
+  (flock -n 9 && pkill -TERM -f '^/usr/libexec/open-blood/open-blood-service') 9<"$lock" >/dev/null 2>&1 || true
+fi
+
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules >/dev/null 2>&1 || true
   udevadm trigger --action=change --subsystem-match=hidraw >/dev/null 2>&1 || true

@@ -105,6 +105,12 @@ struct DeviceProfile {
     return vendor == vendorId && bootloader && product == bootloader->productId;
   }
 
+  // The loader's collection carries the mouse's family and image variant in its usage. The USB ID and
+  // the hardware value are the same for every family on this chip.
+  [[nodiscard]] bool acceptsBootloader(const u16 page, const u16 usage) const {
+    return page >= kVendorUsagePageMinimum && (usage & ~kImageVariantMask) == firmwareFamily;
+  }
+
   [[nodiscard]] bool acceptsConfiguration(const u16 page, const u16 usage) const {
     return page >= kVendorUsagePageMinimum && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
   }

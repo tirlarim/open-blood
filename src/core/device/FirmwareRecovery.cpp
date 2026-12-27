@@ -172,6 +172,10 @@ RecoveryImage RecoveryImage::decode(
   // WorkShop stages the image with an erased validity marker and the normal USB PID. The reports are
   // checked against its capture with the captured mouse's PID; writeRecoveryFirmware uses the connected mouse's.
   storeLittleEndianWord(flash, kSn8RecoveryFirstWord * kFlashWordSize, 0xffff);
+  // Each word of the descriptor holds one of its bytes.
+  const auto factoryProductId = static_cast<u16>(
+      std::to_integer<u16>(flash[kSn8RecoveryLowProductIdWord * kFlashWordSize]) |
+      std::to_integer<u16>(flash[kSn8RecoveryHighProductIdWord * kFlashWordSize]) << 8u);
   flash[kSn8RecoveryLowProductIdWord * kFlashWordSize] = static_cast<std::byte>(kSn8RecoveryCapturedProductId & 0xffu);
   flash[kSn8RecoveryHighProductIdWord * kFlashWordSize] = static_cast<std::byte>(kSn8RecoveryCapturedProductId >> 8u);
 
@@ -192,7 +196,7 @@ RecoveryImage RecoveryImage::decode(
   if (sha256(std::as_bytes(std::span{reports})) != layout->recoveryImage->reportsSha256) {
     throw DeviceError("The generated recovery reports for {} do not match the verified WorkShop capture.", layout->recoveryImage->file);
   }
-  return RecoveryImage(std::move(reports), *target, *layout);
+  return RecoveryImage(std::move(reports), factoryProductId, *target, *layout);
 }
 
 }  // namespace ob

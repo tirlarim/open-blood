@@ -98,6 +98,8 @@ inline constexpr std::byte kReadRecordAddresses{0x05};
 inline constexpr usize kRecordAddressesOffset = 12;
 // Configuration collections are on a vendor-defined usage page.
 inline constexpr u16 kVendorUsagePageMinimum = 0xff00;
+// A configuration usage is the firmware family plus one of four image variants.
+inline constexpr u16 kImageVariantMask = 0x0003;
 inline constexpr u16 kFlashProfileMarker = 0xa4a4;
 inline constexpr usize kCpiRecordWords = 0x80;
 inline constexpr usize kCpiRecordSize = kCpiRecordWords * kFlashWordSize;

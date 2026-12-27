@@ -1,9 +1,10 @@
-# Lets the user of the active local session open the hidraw nodes of wired Bloody mice. The USB
-# product ID differs from mouse to mouse, so the rule accepts every device of the vendor that has
-# a mouse interface, which leaves out the vendor's keyboards. The last rule is for a mouse in the
-# bootloader, which has no mouse interface.
+# Lets the user of the active local session open the configuration interface of wired Bloody mice.
+# The USB product ID differs from mouse to mouse, so the rule goes by the interfaces: every wired
+# mouse has a boot keyboard, a boot mouse, and interface 2, the configuration interface. The nodes
+# that report keys and clicks stay closed, and so do the vendor's keyboards and wireless receivers.
+# The last rule is for a mouse in the bootloader, which has one interface.
 # udev checks ENV before it runs IMPORT within a line, so the interfaces are read in a line of
 # their own. Without the package, install to /etc/udev/rules.d/ and replug the mouse.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", IMPORT{builtin}="usb_id"
-SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ENV{ID_USB_INTERFACES}=="*:030102:*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ENV{ID_USB_INTERFACES}==":030101:030102:030000:", ENV{ID_USB_INTERFACE_NUM}=="02", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="d022", TAG+="uaccess"
