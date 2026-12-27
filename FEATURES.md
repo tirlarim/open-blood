@@ -33,7 +33,8 @@ toward unchecked items.
     the memory map. All 724 older images of the wired families in four
     earlier WorkShop releases fit. Verified on the A70 with firmware `0x0f`
     and product ID `76bd`: all settings read, and seven kinds of settings
-    saved and read back after a restart.
+    saved and read back after a restart. The macOS, Windows, and Linux apps
+    opened this mouse, and `switch-mode` installed firmware `0x13` from it.
   - [x] Take the record addresses and the settings block from the firmware
     images, and check them against the mouse's `07 05` report before the
     first write. In all 252 images the report matches the record selectors.
@@ -533,6 +534,13 @@ toward unchecked items.
   renders. Fedora 45 installs the Fedora 44 package. The ARM64 .deb from
   Docker read the A70 on Ubuntu 26.04; the .rpm and the x86-64 packages
   are not yet tested with a mouse.
+- [x] **Give the session user access to every wired Bloody mouse on Linux.**
+  The udev rule matches the vendor and a mouse interface instead of a
+  product ID. Verified on Ubuntu 26.04 with the A70 as `09da:76bd`: version
+  1.2.1 could not open it, and the update opened it without a replug, also
+  with the old rule in `/etc/udev/rules.d`. Access stayed after a replug.
+  The udev of Ubuntu 24.04 applied the rule to the same mouse and not to
+  the virtual machine's own input devices.
 - [x] **Support Ubuntu 24.04 and Linux Mint 22.** The Linux app builds with
   Qt 6.4, and the .deb is built on Ubuntu 24.04 and serves later releases
   too. Its dependencies accept the library names with and without the t64
