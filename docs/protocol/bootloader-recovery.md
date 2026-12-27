@@ -93,8 +93,10 @@ Two mice of the same model can therefore have different IDs and PIDs.
 first checks the HID usage of the loader's collection: the USB ID
 `09da:d022` and the hardware value `0f4a` are the same for every family with
 16K words of flash, and only the usage, `ff22:04ed` on the test A70, names
-the family and image variant. It then checks the hardware value and reads
-the mouse ID twice. Both reads must match. It computes the PID with the
+the family and image variant. It then checks the hardware value, which the
+loader reads from flash word `0x0104`, and reads the mouse ID twice. An
+upload that stopped right after its first erase leaves the hardware value
+erased, so `ff ff` is accepted too. Both reads must match. It computes the PID with the
 same formula and replacement table. A mouse that WorkShop never found has
 an erased ID, `ff ff ff ff`. It gets the placeholder PID of the image, as it
 had from the factory, and WorkShop creates the ID when it first finds the

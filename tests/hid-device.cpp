@@ -731,6 +731,8 @@ TEST(FirmwareRecovery, KeepsTheFactoryProductIdOfAMouseWithoutAnId) {
 
 TEST(FirmwareRecovery, RefusesAnotherBootloaderHardware) {
   EXPECT_THROW(static_cast<void>(uploadToLoader("0f4b", "f38c6a50")), DeviceError);
+  // An upload interrupted after its first erase leaves the value erased.
+  EXPECT_FALSE(uploadToLoader("ffff", "f38c6a50").empty());
 }
 
 TEST(RecoveryRetries, KeepsGoingWhileTheUploadAdvances) {

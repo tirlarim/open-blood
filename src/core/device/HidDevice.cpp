@@ -429,8 +429,12 @@ void HidDevice::requestBootloader() const {
 }
 
 std::optional<u16> HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
-  const auto hardware = exchange({kReportId, kBootloaderReadHardware});
-  if (!std::ranges::equal(std::span{hardware}.subspan(kFlashHeaderSize, profile.hardware.size()), profile.hardware)) {
+  // The loader reads this value from flash word 0x0104, in the first sector of the firmware. An upload
+  // that stopped right after it erased that sector leaves the value erased.
+  constexpr std::array kErased{std::byte{0xff}, std::byte{0xff}};
+  const auto hardwareReply = exchange({kReportId, kBootloaderReadHardware});
+  const auto hardware = std::span{hardwareReply}.subspan(kFlashHeaderSize, profile.hardware.size());
+  if (!std::ranges::equal(hardware, profile.hardware) && !std::ranges::equal(hardware, kErased)) {
     throw DeviceError("The connected bootloader hardware does not match the catalog.");
   }
   // WorkShop creates this ID for each mouse and derives the normal-mode USB PID from its first word.

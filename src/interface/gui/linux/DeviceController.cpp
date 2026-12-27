@@ -58,8 +58,9 @@ DeviceController::DeviceController(QObject* parent) : QObject(parent) {
 }
 
 void DeviceController::updatePolling() {
+  // A loader that has just appeared is not identified until its HID interface is ready.
   const bool waiting = screen_.kind == Screen::Kind::disconnected || screen_.kind == Screen::Kind::multipleDevices ||
-                       screen_.kind == Screen::Kind::detected;
+                       screen_.kind == Screen::Kind::detected || screen_.kind == Screen::Kind::unknownBootloader;
   waiting ? poll_.start() : poll_.stop();
 }
 

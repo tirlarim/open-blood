@@ -123,7 +123,9 @@ public sealed class DeviceController
             Settings.Changed += OnSettingsChanged;
         }
         Screen = screen;
-        var waiting = screen.Kind is ScreenKind.Disconnected or ScreenKind.MultipleDevices or ScreenKind.Detected;
+        // A loader that has just appeared is not identified until its HID interface is ready.
+        var waiting = screen.Kind is ScreenKind.Disconnected or ScreenKind.MultipleDevices or ScreenKind.Detected
+            or ScreenKind.UnknownBootloader;
         if (waiting)
         {
             _poll.Start();

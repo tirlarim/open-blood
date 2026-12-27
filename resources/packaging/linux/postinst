@@ -5,11 +5,17 @@ set -e
 
 # The D-Bus service of the previous version runs for a minute after its last request, and the
 # new app would talk to it. End it unless it is using the mouse; the bus starts the new one on
-# demand. The lock is opened without creating it, which Linux refuses in /tmp for a file of
-# another user.
-lock=/tmp/com.tirlarim.openblood.device.lock
-if command -v pkill >/dev/null 2>&1 && [ -f "$lock" ]; then
-  (flock -n 9 && pkill -TERM -f '^/usr/libexec/open-blood/open-blood-service') 9<"$lock" >/dev/null 2>&1 || true
+# demand. Without a lock file nothing has used the mouse. The lock is opened without creating
+# it, which Linux refuses in /tmp for a file of another user. The timeout bounds the open.
+if command -v pkill >/dev/null 2>&1; then
+  timeout 5 sh -c '
+    lock=/tmp/com.tirlarim.openblood.device.lock
+    if [ -f "$lock" ]; then
+      exec 9<"$lock"
+      flock -n 9 || exit 0
+    fi
+    pkill -TERM -f "^/usr/libexec/open-blood/open-blood-service"
+  ' >/dev/null 2>&1 || true
 fi
 
 if command -v udevadm >/dev/null 2>&1; then
