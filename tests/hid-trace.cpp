@@ -161,7 +161,7 @@ TEST(HidTrace, ParsesTraceShow) {
 TEST(LiveStatus, NamesWhyAReportIsNotUsable) {
   auto status = report({7, 1});
   EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::none);
-  EXPECT_EQ(classifyLiveStatusReport(std::span{status}.first<63>()), LiveStatusRejection::otherReport);
+  EXPECT_EQ(classifyLiveStatusReport(std::span{status}.first<12>()), LiveStatusRejection::otherReport);
   status[2] = std::byte{0x01};
   EXPECT_EQ(classifyLiveStatusReport(status), LiveStatusRejection::statusFlags);
   status[2] = std::byte{0x10};

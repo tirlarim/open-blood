@@ -503,7 +503,9 @@ TEST(SensorCalibration, SavesDefaultModeWithChecksums) {
 
 TEST(CpiProfile, IgnoresUnrelatedAndTransientInputReports) {
   std::array<std::byte, 64> report{std::byte{7}, std::byte{1}};
-  EXPECT_FALSE(decodeLiveCpiStatus(std::span{report}.first<63>()));
+  // The 12K-word chips send 16 bytes.
+  EXPECT_TRUE(decodeLiveCpiStatus(std::span{report}.first<16>()));
+  EXPECT_FALSE(decodeLiveCpiStatus(std::span{report}.first<12>()));
   report[1] = std::byte{6};
   EXPECT_FALSE(decodeLiveCpiStatus(report));
   report[1] = std::byte{1};

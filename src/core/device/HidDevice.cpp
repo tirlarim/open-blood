@@ -26,18 +26,26 @@ HidDevice::HidDevice(std::unique_ptr<HidReportTransport> connection, const u16 u
   if (!connection_) {
     throw DeviceError("A HID report transport is required.");
   }
+  if (connection_->featureReportSize() < kReportSize) {
+    throw DeviceError("The mouse uses feature reports of {} bytes. OpenBlood needs at least {}.", connection_->featureReportSize(), kReportSize);
+  }
 }
 
 void HidDevice::sendFeature(const HidReport& request) const {
-  connection_->sendFeature(request);
+  std::vector<std::byte> report(request.begin(), request.end());
+  report.resize(connection_->featureReportSize());
+  connection_->sendFeature(report);
 }
 
 HidReport HidDevice::exchange(const HidReport& request) const {
   sendFeature(request);
-  HidReport reply{kReportId};
-  if (connection_->readFeature(reply) != reply.size() || reply[0] != kReportId || reply[1] != request[1]) {
+  std::vector<std::byte> report(connection_->featureReportSize());
+  report[0] = kReportId;
+  if (connection_->readFeature(report) != report.size() || report[0] != kReportId || report[1] != request[1]) {
     throw DeviceError("The HID reply to opcode 0x{:02x} has an unexpected length or header.", std::to_integer<u8>(request[1]));
   }
+  HidReport reply{};
+  std::ranges::copy(std::span{report}.first<kReportSize>(), reply.begin());
   return reply;
 }
 
@@ -228,15 +236,23 @@ void HidDevice::saveButtonAssignment(
 }
 
 HidReport HidDevice::readFlashWindow(const u16 address) const {
-  const HidReport request{
-      kReportId,
-      kReadConfiguration,
-      std::byte{},
-      static_cast<std::byte>(address >> 8u),
-      static_cast<std::byte>(address & 0xffu),
-      kFlashWindowMode};
-  const auto reply = exchange(request);
-  if (!std::ranges::equal(std::span{request}.first(kFlashHeaderSize), std::span{reply}.first(kFlashHeaderSize))) {
+  const auto makeRequest = [](const u16 word) {
+    return HidReport{
+        kReportId,
+        kReadConfiguration,
+        std::byte{},
+        static_cast<std::byte>(word >> 8u),
+        static_cast<std::byte>(word & 0xffu),
+        kFlashWindowMode};
+  };
+  const auto reply = exchange(makeRequest(address));
+  const auto echoes = [&](const u16 word) {
+    const auto header = makeRequest(word);
+    return std::ranges::equal(std::span{header}.first(kFlashHeaderSize), std::span{reply}.first(kFlashHeaderSize));
+  };
+  // The firmware of the 10K-word and 12K-word chips counts the address up while it fills the reply.
+  const auto windowWords = (connection_->featureReportSize() - kFlashHeaderSize) / kFlashWordSize;
+  if (!echoes(address) && !echoes(static_cast<u16>(address + windowWords))) {
     throw DeviceError("Unexpected flash reply header at word 0x{:04x}.", address);
   }
   return reply;

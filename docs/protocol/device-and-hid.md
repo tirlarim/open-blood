@@ -73,6 +73,33 @@ and product ID `76bd`: every setting could be read, and Key Response, CPI,
 the report rate, the lighting effect, brightness, calibration, and a button
 assignment were saved and read back after a restart.
 
+## Report length
+
+Every mouse uses report ID `0x07`, but the length depends on its chip. The
+HID report descriptor of interface 2 declares it:
+
+| Chip | Flash | Families | Configuration page | Feature report | Input report |
+| --- | --- | --- | --- | --- | --- |
+| SN8F22E88B | 16K words | 36, with the A60, A70, and A90 | `ff32` | 64 bytes | 64 bytes |
+| SN8F2288 | 12K words | 23 | `ff31` | 72 bytes | 16 bytes |
+| SN8F2253B | 10K words | 3 | not read | 72 bytes | not read |
+
+The lengths include the report ID. They come from the factory firmware: the
+first two rows from descriptors that it returned in an SN8 emulator, the
+last from the descriptor bytes in the images.
+
+The 12K-word firmware ignores a feature report of 64 bytes. The commands and
+the offsets of all fields are the same as in the 64-byte report. OpenBlood
+reads the length from the descriptor and pads its requests.
+
+The reply to a memory window (`07 02 00 <address-hi> <address-lo> 60`) also
+differs. The 16K-word firmware repeats the requested address. The 12K-word
+firmware returns it advanced by the `0x20` words that it copied.
+
+In the emulator, the device code of OpenBlood read and saved the CPI presets,
+report rate, calibration, and brightness of all 23 families, and the firmware
+used the saved values after a restart. No such mouse was available for a test.
+
 ## Verified reads on macOS
 
 Use feature report ID `0x07` on USB interface 2. The tested macOS report length

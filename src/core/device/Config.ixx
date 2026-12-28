@@ -5,6 +5,8 @@ import foundation;
 
 export namespace ob {
 
+// The part of a configuration report that the protocol uses. The mouse's descriptor can declare a
+// longer report, 72 bytes on the 10K-word and 12K-word chips.
 inline constexpr usize kReportSize = 64;
 using HidReport = std::array<std::byte, kReportSize>;
 
@@ -61,6 +63,9 @@ inline constexpr usize kLiveReportRateOffset = 11;
 inline constexpr usize kLiveCpiPresetOffset = 12;
 inline constexpr std::byte kLiveCpiPresetMask{0x07};
 inline constexpr std::byte kLiveCpiPressFlag{0x08};
+// The 10K-word and 12K-word chips send 16-byte input reports, the 16K-word chips 64-byte ones. The
+// fields have the same offsets.
+inline constexpr usize kLiveStatusReportMinimumSize = kLiveCpiPresetOffset + 1;
 inline constexpr std::chrono::milliseconds kLiveStatusWarmup{100};
 inline constexpr std::chrono::milliseconds kLiveStatusTimeout{500};
 inline constexpr usize kLiveStatusDrainLimit = 64;

@@ -46,6 +46,13 @@ toward unchecked items.
     limits of each family from WorkShop. Every factory preset of the 248
     images decodes, and a first edit creates the custom record in the
     sensor's encoding. Verified unchanged on the A70.
+  - [x] Use the report length that each mouse declares. The 26 families on
+    the SN8F2288 and SN8F2253B use 72-byte feature reports and ignored the
+    64-byte ones, so they were not recognized. The factory firmware of the
+    23 SN8F2288 families, run in an SN8 emulator, now reads all settings and
+    saves CPI, report rate, calibration, and brightness across a restart.
+    The A70 still reads all settings on macOS. Not checked on a mouse with
+    72-byte reports, nor on Windows and Linux.
   - [ ] Open mice in Left Click Programming whose factory record does not
     use the A70's format. The images of 27 families fail to decode, and the
     apps then show no settings at all.

@@ -528,7 +528,7 @@ HidReport makeCpiSelectionReport(const SavedCpiProfile& profile, const usize pre
 }
 
 LiveStatusRejection classifyLiveStatusReport(const std::span<const std::byte> report) {
-  if (report.size() != kReportSize || report[0] != kReportId || report[1] != kLiveStatusReport) {
+  if (report.size() < kLiveStatusReportMinimumSize || report[0] != kReportId || report[1] != kLiveStatusReport) {
     return LiveStatusRejection::otherReport;
   }
   if ((report[2] & kLiveStatusFlagsMask) != std::byte{}) {

@@ -37,12 +37,17 @@ struct VirtualIdentity {
   u8 version;
   u16 family;
   std::array<u16, 6> addresses;
+  usize featureSize = kReportSize;
+  usize inputSize = kReportSize;
 };
 
 // Answers the feature reports used by the configuration commands from a flash image.
 class VirtualMouse final : public HidReportTransport {
 public:
-  VirtualMouse(std::vector<std::byte> flash, const VirtualIdentity& identity) : identity_(identity), flash_(std::move(flash)) {}
+  VirtualMouse(std::vector<std::byte> flash, const VirtualIdentity& identity)
+      : identity_(identity), flash_(std::move(flash)), reply_(identity.featureSize) {}
+
+  [[nodiscard]] usize featureReportSize() const override { return identity_.featureSize; }
 
   [[nodiscard]] u16 usage() const { return identity_.usage; }
 
@@ -62,7 +67,8 @@ public:
   void storeWord(const u16 address, const u16 value) { storeLittleEndianWord(flash_, address * kFlashWordSize, value); }
 
   void sendFeature(const std::span<const std::byte> report) const override {
-    ASSERT_EQ(report.size(), kReportSize);
+    // The firmware ignores a report of another length.
+    ASSERT_EQ(report.size(), identity_.featureSize);
     ASSERT_EQ(report[0], kReportId);
     std::ranges::copy(report, reply_.begin());
     const auto address = static_cast<u16>(std::to_integer<u16>(report[3]) << 8u | std::to_integer<u16>(report[4]));
@@ -81,7 +87,17 @@ public:
       }
       if (flashReadable_) {
         ASSERT_LE((address + 0x1cu) * kFlashWordSize, flash_.size());
-        std::copy_n(flash_.begin() + address * kFlashWordSize, kReportSize - kFlashHeaderSize, reply_.begin() + kFlashHeaderSize);
+        const auto window = identity_.featureSize - kFlashHeaderSize;
+        std::copy_n(
+            flash_.begin() + address * kFlashWordSize,
+            std::min(window, flash_.size() - address * kFlashWordSize),
+            reply_.begin() + kFlashHeaderSize);
+        if (identity_.featureSize > kReportSize) {
+          // The 10K-word and 12K-word chips count the address up while they copy.
+          const auto next = address + window / kFlashWordSize;
+          reply_[3] = static_cast<std::byte>(next >> 8u);
+          reply_[4] = static_cast<std::byte>(next & 0xffu);
+        }
       }
     } else if (opcode == kReadConfiguration) {
       storeLittleEndianWord(reply_, kFirmwareFamilyOffset, identity_.family);
@@ -92,7 +108,7 @@ public:
     } else if (opcode == kProfileTransfer) {
       transfer(report, address);
     } else if (opcode == std::byte{0x0d}) {
-      std::ranges::copy(report, selection.begin());
+      std::ranges::copy(report.first<kReportSize>(), selection.begin());
       livePreset_ = report[kCpiSelectionOffset + 1];
       liveRate_ = report[kCpiSelectionOffset + 5];
     } else if (opcode == kSetLiveStatusReporting || opcode == kRequestLiveStatus) {
@@ -107,11 +123,11 @@ public:
     } else if (opcode == kApplyButtonSettings) {
       // The firmware reloads the saved button record. The active table stays 0.
       applies.emplace_back();
-      std::ranges::copy(report, applies.back().begin());
+      std::ranges::copy(report.first<kReportSize>(), applies.back().begin());
     } else if (opcode == kReloadLightingEffect) {
     } else if (opcode == kSetLightingColorSource || opcode == kSetLiveLighting) {
       lighting.emplace_back();
-      std::ranges::copy(report, lighting.back().begin());
+      std::ranges::copy(report.first<kReportSize>(), lighting.back().begin());
     } else if (opcode == kRestartDevice) {
       restarted = true;
     } else {
@@ -133,7 +149,7 @@ public:
     report[1] = kLiveStatusReport;
     report[kLiveReportRateOffset] = liveRate_;
     report[kLiveCpiPresetOffset] = livePreset_;
-    return kReportSize;
+    return identity_.inputSize;
   }
 
   [[nodiscard]] usize count(const std::byte opcode) const { return static_cast<usize>(std::ranges::count(opcodes, std::to_integer<u8>(opcode))); }
@@ -163,7 +179,7 @@ private:
 
   VirtualIdentity identity_;
   mutable std::vector<std::byte> flash_;
-  mutable HidReport reply_{};
+  mutable std::vector<std::byte> reply_;
   mutable bool flashReadable_ = false;
   mutable bool profileWritable_ = false;
   mutable bool statusPending_ = false;
@@ -620,6 +636,9 @@ std::optional<Session> familySession(const FirmwareImage& image) {
       .version = image.version,
       .family = family,
       .addresses = {layout->cpi.custom, layout->buttons.custom, layout->settings, layout->cpi.factory, 0, layout->buttons.factory},
+      // The descriptors of the images: 72 and 16 bytes on the 10K-word and 12K-word chips.
+      .featureSize = layout->wordCount == 0x4000 ? 64u : 72u,
+      .inputSize = layout->wordCount == 0x4000 ? 64u : 16u,
   };
   return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), 0xff00};
 }
@@ -676,6 +695,8 @@ public:
   VirtualLoader(const std::array<std::byte, 2> hardware, const std::array<std::byte, kBootloaderMouseIdSize> mouseId)
       : hardware_(hardware), mouseId_(mouseId) {}
 
+  [[nodiscard]] usize featureReportSize() const override { return kReportSize; }
+
   void sendFeature(const std::span<const std::byte> report) const override {
     ASSERT_EQ(report.size(), kReportSize);
     std::ranges::fill(reply_, std::byte{});
@@ -686,7 +707,7 @@ public:
       std::ranges::copy(mouseId_, reply_.begin() + kFlashHeaderSize);
     } else {
       HidReport& sent = upload.emplace_back();
-      std::ranges::copy(report, sent.begin());
+      std::ranges::copy(report.first<kReportSize>(), sent.begin());
     }
   }
 
