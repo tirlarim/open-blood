@@ -229,7 +229,11 @@ WorkShop's double hit.
 OpenBlood writes the bundled double hit, triple hit, and four combos with
 the gap `2401 2608 2850`, without `2609 4000`. It keeps WorkShop's
 adjustable `2608` delay and does not use `260c`. Saving any preset to `N`
-or `3` also rewrites a WorkShop preset on the other selector.
+or `3` also rewrites a WorkShop preset on the other selector. The default
+button record still holds WorkShop's double and triple hit. When the first
+save on factory settings changes another setting, such as the lighting effect
+or a key on Back, `N` and `3` therefore lock keyboard assignments until a
+preset is saved.
 `bloody click-programming` reads both encodings and marks the WorkShop
 presets that lock keyboard assignments. The swap change leaves the
 sequences as they are, so its edits still reproduce the WorkShop uploads.

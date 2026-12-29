@@ -41,5 +41,8 @@ On the A70, macOS read `09da:5575` after the restart, the active CPI preset
 was factory preset 1, the button profile was factory, and brightness
 remained 3. The only flash changes were `a4a4` to `0000` at words `0x2400`
 and `0x2600`. Writing back the original profiles restored the initial
-flash image byte for byte. This path starts in normal mode. Sending
+flash image byte for byte. On 2026-12-29, `bloody reset` on an A70 whose
+firmware had just been installed changed no word of its flash, in either
+programming mode. After the first save, a reset cleared only the markers.
+This path starts in normal mode. Sending
 `07 00` to the bootloader previously left the device in bootloader mode.

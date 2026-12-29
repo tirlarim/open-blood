@@ -395,6 +395,9 @@ toward unchecked items.
       Saving a preset rewrites WorkShop presets on `N` and `3`, and
       `bloody click-programming` marks them. Verified on the A70: Back on
       Tab kept working after double and triple hits and rapid clicks.
+    - [ ] Write `N` and `3` this way as well when the first save on factory
+      settings changes another setting. The default button records of all
+      models hold WorkShop's double and triple hit.
     - [x] Write Triple Fire with `260c` before WorkShop's sequence, so both
       pointer pulls run and keyboard assignments keep working. Verified on
       the A70 with two Triple Fires and Back on Tab.
@@ -480,7 +483,9 @@ toward unchecked items.
   from both programming modes, plus restart from the bootloader.
 - [x] **Reset settings in normal mode.** `bloody reset` switches to factory
   CPI and button profiles, preserves brightness, and verifies that the mouse
-  returns in normal mode. Verified on the A70 with two matching flash reads.
+  returns in normal mode. Verified on the A70 with two matching flash reads,
+  and in both programming modes right after a firmware installation, where a
+  reset leaves the flash as it is.
 - [x] **Keep the mouse editable with factory settings.** After a mode
   switch, a recovery, or a reset, the first edit creates the custom CPI
   record from the factory one and, in Full Key Programming, saves
