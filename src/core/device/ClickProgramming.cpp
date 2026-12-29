@@ -121,7 +121,7 @@ std::optional<u32> externalSequenceAddress(const std::span<const std::byte> reco
 
 std::optional<ClickPreset> externalClickPreset(const std::span<const std::byte> record, const u16 reference) {
   const auto address = externalSequenceAddress(record, reference);
-  const auto* entry = std::ranges::find(kExternalClickPresets, address, &std::pair<u32, ClickPreset>::first);
+  const auto entry = std::ranges::find(kExternalClickPresets, address, &std::pair<u32, ClickPreset>::first);
   return entry == kExternalClickPresets.end() ? std::nullopt : std::optional{entry->second};
 }
 

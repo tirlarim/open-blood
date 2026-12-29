@@ -635,7 +635,7 @@ std::optional<Session> familySession(const FirmwareImage& image) {
   const std::vector<char> contents{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   auto flash = decodeSn8Image(std::as_bytes(std::span{contents}), image.path.filename().string());
   const u16 family = image.usage & 0xfffc;
-  const auto* chip = std::ranges::find(kSn8Chips, flash.size() / kFlashWordSize, &Sn8Chip::wordCount);
+  const auto chip = std::ranges::find(kSn8Chips, flash.size() / kFlashWordSize, &Sn8Chip::wordCount);
   if (chip == kSn8Chips.end()) {
     ADD_FAILURE() << image.path.filename() << " has an unknown memory size";
     return std::nullopt;

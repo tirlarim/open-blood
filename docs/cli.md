@@ -28,7 +28,7 @@ Running the CLI without arguments also shows the status.
 | --- | --- |
 | `ready` | macOS can open the configuration interface and read the identity of a supported mouse. The CLI prints the USB product name, VID/PID, firmware family, firmware version, and configuration usage. |
 | `detected` | A mouse with a known configuration interface is present, but the CLI cannot open it or read its identity. On Linux, this usually means that the udev rule is missing. |
-| `bootloader` | The Mac sees the `09da:d022` USB ID. The CLI reports it from USB enumeration. |
+| `bootloader` | The mouse is in its bootloader, with the USB ID `09da:d020`, `09da:d021`, or `09da:d022`. The CLI reports it from USB enumeration. `bloody recover` restores only the A60 and A70 in `09da:d022`; Bloody WorkShop can restore the others. |
 | No device visible | No USB device has a known configuration interface. A mouse that is passed through to a virtual machine is not visible either. |
 
 The status command recognizes a mouse by its configuration interface, since
@@ -83,7 +83,8 @@ bloody backup ~/bloody-a70-flash.bin
 
 Flash backup supports one connected mouse in normal mode, in either
 programming mode. The CLI compares two complete reads and confirms that temporary read access is closed before publishing
-the 32,768-byte raw image. Specify a new file in an existing directory.
+the raw image. It has 32,768 bytes on the A60 and A70, and 24,576 or 20,480
+bytes on mice with a smaller chip. Specify a new file in an existing directory.
 Invalid destinations rejected during argument parsing return exit code 2.
 
 ## Read raw button slots
@@ -482,8 +483,10 @@ In normal mode, `reset` disables the custom
 CPI and button profiles, keeps the current brightness, and restarts the
 mouse with factory profiles. Mice with separate LEDs get WorkShop's
 default button record instead, so that their LEDs do not stay dark. The
-command confirms that the normal USB and HID interfaces return. Use
-`bloody backup PATH` to keep a copy of the flash before resetting.
+S90Pro, S93Pro, S95Pro, and P91Pro keep these effects in a separate chip, so
+`reset` refuses them once a button record was saved. Reset them in Bloody
+WorkShop. The command confirms that the normal USB and HID interfaces return.
+Use `bloody backup PATH` to keep a copy of the flash before resetting.
 
 For an A70 that appears as `09da:d022`, follow the
 [bootloader recovery procedure](a70-recovery.md).

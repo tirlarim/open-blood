@@ -28,6 +28,11 @@ were checked only by running their firmware in an emulator. Mice with the
 S90Pro, S93Pro, S95Pro, or P91Pro firmware need Bloody WorkShop once before
 OpenBlood can change their buttons.
 
+The first change to a button, Key Response, or the lighting effect on a mouse
+with factory settings also brings Bloody WorkShop's default settings, as in
+Bloody WorkShop itself. Buttons `1`, `N`, and `3` can then do something else than
+before. In Left Click Programming, they select the click mode.
+
 ## Install
 
 Download the file for your system from the

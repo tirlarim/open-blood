@@ -65,5 +65,12 @@ key whatever the keyboard layout. Ctrl, Alt, Shift, and Windows held with
 the key are recorded with it, and the **Modifiers** toggles add or remove
 them afterwards. Keys that Windows intercepts are in **Special keys**.
 
+WorkShop saves click series and a Triple Fire that
+[stop keyboard assignments](../../../../docs/protocol/left-click-programming.md#records-that-hold-these-sequences).
+When the app opens a mouse that still holds them, the service replaces them and
+restarts the mouse, which takes a few seconds. The assignments and the lighting
+stay the same. Keep the mouse connected meanwhile, and quit Bloody WorkShop,
+which would write its own sequences again.
+
 The button profiles that WorkShop calls M1–M7 are **Profile 1–7** in all
 OpenBlood apps. The firmware's profile cycle is **Next profile**.
