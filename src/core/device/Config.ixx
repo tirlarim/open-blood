@@ -140,7 +140,12 @@ inline constexpr u8 kLightingWaveShift = 2;
 inline constexpr u8 kLightingWaveMask = 0x07;
 inline constexpr u8 kLightingSpeedShift = 5;
 inline constexpr usize kFirstButtonTablePointerWord = 11;
-inline constexpr usize kFirstButtonTableOffset = 36;
+// The words from the reference section to the lighting section that follows it.
+inline constexpr usize kReferenceSectionWords = 22;
+// A lighting entry holds the effect and the color of one profile.
+inline constexpr usize kLightingEntryWords = 2;
+// A factory record sets this flag on its pointers. WorkShop's records do not.
+inline constexpr u16 kFactoryPointerFlag = 0x4000;
 // Only the high bytes of the even words encode the WorkShop effect preset.
 inline constexpr std::array<u16, 14> kLightingOffWords{
     0x00ff,
@@ -159,14 +164,24 @@ inline constexpr std::array<u16, 14> kLightingOffWords{
     0xffff,
 };
 inline constexpr usize kButtonProfileEndWords = 10;
-inline constexpr usize kMaxButtonProfileWords = 0x400;
+// The longest default record of WorkShop, for the mice with 15 separate LEDs, has 0xe6d words.
+// WorkShop can make it longer with other effects. The largest room of any mouse is 0x1700 words.
+inline constexpr usize kMaxButtonProfileWords = 0x1700;
+// The last words of the memory hold the second half of the firmware's command table, the settings
+// block, and the loader. The table starts at 0x3d00, 0x2d00, or 0x2500 in all wired images of five
+// WorkShop releases, so a button record has to end before it.
+inline constexpr usize kFirmwareWordsAtMemoryEnd = 0x300;
+// The memory that every mouse reserves for the custom button record.
+inline constexpr usize kMinButtonProfileCapacityWords = 0x400;
 inline constexpr usize kButtonProfileEraseBlockWords = 0x100;
 inline constexpr std::byte kApplyButtonSettings{0x0c};
 inline constexpr usize kButtonTableLimitWord = 4;
 inline constexpr usize kButtonProfileModeWord = 5;
 inline constexpr u16 kFullKeyProfileMode = 0x0040;
-inline constexpr u16 kFactoryClickProfileMode = 0x0010;
-inline constexpr u16 kCustomClickProfileMode = 0x0000;
+inline constexpr u16 kClickProfileMode = 0x0000;
+// Options for the separate LEDs and the weapon keys, which WorkShop and the factory records set on
+// some families in both programming modes.
+inline constexpr u16 kButtonProfileOptionFlags = 0x001c;
 inline constexpr u16 kClickSwapButtonsFlag = 0x0080;
 inline constexpr u16 kFactoryClickDirectoryFlag = 0x4000;
 inline constexpr std::array kProgrammableClickModes{"N", "3"};
@@ -184,6 +199,11 @@ inline constexpr usize kButtonDirectoryWord = 7;
 inline constexpr usize kWheelDirectoryWord = 8;
 inline constexpr usize kButtonAuxiliaryDirectoryWord = 9;
 inline constexpr usize kButtonProfileLimit = 7;
+// Four families keep key sequences and LED effects in an external flash chip. These words of the
+// record then hold the address and the length of a table with the addresses of the sequences.
+inline constexpr usize kExternalSequenceTableWord = 14;
+inline constexpr usize kExternalSequenceCountWord = 15;
+inline constexpr u16 kExternalEffectFlag = 0x8000;
 inline constexpr usize kButtonTableWords = 48;
 inline constexpr usize kWheelTableWords = 2;
 inline constexpr usize kFactoryButtonProfileReadWords = 0x90;

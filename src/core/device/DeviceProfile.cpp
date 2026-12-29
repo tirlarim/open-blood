@@ -15,7 +15,7 @@ std::optional<FlashLayout> layoutForVersion(const FlashLayout& known, const u8 v
   const bool fits = reported.settings == known.settings && followsCode(layout.cpi.factory, kCpiRecordWords) &&
                     followsCode(layout.buttons.factory, kFactoryButtonProfileReadWords) && startsEraseBlock(layout.cpi.custom) &&
                     startsEraseBlock(layout.buttons.custom) && layout.cpi.custom + kCpiRecordWords <= layout.buttons.custom &&
-                    layout.buttons.custom + kMaxButtonProfileWords <= layout.settings;
+                    buttonProfileCapacityWords(layout) >= kMinButtonProfileCapacityWords;
   return fits ? std::optional{std::move(layout)} : std::nullopt;
 }
 

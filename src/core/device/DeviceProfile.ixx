@@ -68,6 +68,12 @@ struct RecordAddresses {
 // addresses do not fit that. The wired images of five releases from 2019 to 2026 all fit.
 [[nodiscard]] std::optional<FlashLayout> layoutForVersion(const FlashLayout& known, u8 version, const RecordAddresses& reported);
 
+// The room for the custom button record, which ends before the firmware's command table.
+[[nodiscard]] constexpr usize buttonProfileCapacityWords(const FlashLayout& layout) {
+  const usize start = layout.buttons.custom + kFirmwareWordsAtMemoryEnd;
+  return layout.wordCount > start ? layout.wordCount - start : 0;
+}
+
 [[nodiscard]] constexpr u16 savedBrightnessWord(const FlashLayout& layout) {
   return static_cast<u16>(layout.settings + kSettingsBrightnessWord);
 }

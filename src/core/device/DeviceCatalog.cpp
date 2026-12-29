@@ -105,7 +105,9 @@ FlashLayout readLayout(const Json& entry) {
   requireRecord(layout, layout.cpi.factory, kCpiRecordWords, "factory CPI");
   requireRecord(layout, layout.cpi.custom, kCpiRecordWords, "custom CPI");
   requireRecord(layout, layout.buttons.factory, kFactoryButtonProfileReadWords, "factory button");
-  requireRecord(layout, layout.buttons.custom, kMaxButtonProfileWords, "custom button");
+  if (buttonProfileCapacityWords(layout) < kMinButtonProfileCapacityWords) {
+    throw DeviceError("The custom button record at word 0x{:04x} has no room before the settings block.", layout.buttons.custom);
+  }
   // A button profile write erases whole blocks starting at the custom record.
   if (layout.buttons.custom % kButtonProfileEraseBlockWords != 0) {
     throw DeviceError("The custom button record at word 0x{:04x} is not at an erase block boundary.", layout.buttons.custom);

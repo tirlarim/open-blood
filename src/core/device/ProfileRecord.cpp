@@ -4,8 +4,10 @@ namespace ob {
 
 usize buttonProfileSize(const std::span<const std::byte, kButtonProfileHeaderSize> header, const bool includeDisabled) {
   const auto marker = littleEndianWord(header, 0);
+  const auto second = littleEndianWord(header, kFlashWordSize);
+  // The firmware checks only the first marker. A save that stopped between the two leaves the second one erased.
   if ((marker != kFlashProfileMarker && !(includeDisabled && marker == 0)) ||
-      littleEndianWord(header, kFlashWordSize) != kFlashProfileMarker) {
+      (second != kFlashProfileMarker && !(marker == kFlashProfileMarker && second == kDeferredProfileMarker))) {
     throw DeviceError("An enabled custom button profile is required.");
   }
   const usize lastSection = littleEndianWord(header, kButtonProfileLastSectionWord * kFlashWordSize);
@@ -30,11 +32,31 @@ void verifyCustomButtonProfile(const std::span<const std::byte> record, const bo
       buttonProfileSize(record.first<kButtonProfileHeaderSize>(), includeDisabled) != record.size()) {
     throw DeviceError("The custom button profile length does not match its header.");
   }
+  // WorkShop's checksums then cover the words in the external flash as well, which OpenBlood does not read.
+  if (usesExternalFlash(record)) {
+    return;
+  }
   const auto [sum, weighted] = profileChecksums(record);
   if (sum != littleEndianWord(record, kProfileChecksumWord * kFlashWordSize) ||
       weighted != littleEndianWord(record, kProfileWeightedChecksumWord * kFlashWordSize)) {
     throw DeviceError("The custom button profile checksums are invalid.");
   }
+}
+
+std::optional<usize> storedButtonProfiles(const std::span<const std::byte> record) {
+  if (record.size() < kButtonProfileHeaderSize) {
+    return std::nullopt;
+  }
+  const auto pointer = [&](const usize index) { return littleEndianWord(record, index * kFlashWordSize) & kButtonPointerMask; };
+  // WorkShop places the button pointers and the two-word wheel tables before the wheel directory.
+  const auto buttons = static_cast<usize>(pointer(kButtonDirectoryWord));
+  const auto wheels = static_cast<usize>(pointer(kWheelDirectoryWord));
+  constexpr auto wordsPerProfile = 1 + kWheelTableWords;
+  if (buttons < kButtonProfileHeaderSize / kFlashWordSize || wheels <= buttons || (wheels - buttons) % wordsPerProfile != 0) {
+    return std::nullopt;
+  }
+  const auto profiles = (wheels - buttons) / wordsPerProfile;
+  return profiles <= kButtonProfileLimit ? std::optional{profiles} : std::nullopt;
 }
 
 std::array<u16, 2> profileChecksums(const std::span<const std::byte> record) {
@@ -86,12 +108,14 @@ u16 storeButtonProfileSequence(std::vector<std::byte>& record, const std::span<c
 
 namespace {
 
-// The section that word 11 points to: 16 references, of which the first three are the
-// Left Click Programming modes, and six words of settings. The lighting section follows it.
-constexpr usize kReferenceSectionWords = kFirstButtonTableOffset - kLightingOffWords.size();
+// The section that word 11 points to starts with 16 references, of which the first three are the
+// Left Click Programming modes. Six words of settings and the lighting section follow.
 constexpr usize kReferenceWords = 16;
 constexpr usize kMaxSequenceWords = 0x200;
-constexpr usize kRecordTripleWords = 3;
+// An effect of the separate LEDs has at least three words. It starts with 0000 and the number of a
+// built-in effect, or it lists frames and ends with 0004 0000. The marker a4a4 follows.
+constexpr usize kMinLedEffectWords = 3;
+constexpr u16 kLedEffectLastFrame = 0x0004;
 
 struct ProfileLayout {
   std::vector<u16> words;
@@ -112,6 +136,19 @@ std::optional<std::vector<u16>> readSequence(const ProfileLayout& layout, const 
   return std::nullopt;
 }
 
+// Returns the end of the last LED effect, which starts at a word, after its marker. Colors can look like
+// an end, so the search goes backwards. The tables and sequences that an edit appends hold no marker.
+std::optional<usize> lastLedEffectEnd(const ProfileLayout& layout, const usize start) {
+  const auto shortest = start + kMinLedEffectWords - 1;
+  for (auto index = layout.end; index-- > shortest;) {
+    if (layout.at(index) == kFlashProfileMarker &&
+        (index == shortest || (layout.at(index - 2) == kLedEffectLastFrame && layout.at(index - 1) == 0))) {
+      return index + 1;
+    }
+  }
+  return std::nullopt;
+}
+
 bool isReference(const u16 word) { return (word & kButtonSequenceFlag) == kButtonSequenceFlag; }
 
 }  // namespace
@@ -127,46 +164,66 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
     layout.words[index] = littleEndianWord(record, index * kFlashWordSize);
   }
   layout.end = layout.pointer(kButtonProfileLastSectionWord);
-  if (layout.end + kButtonProfileEndWords > layout.words.size() || layout.at(headerWords) != 0 || layout.at(headerWords + 1) != 0) {
+  const bool external = usesExternalFlash(record);
+  if (layout.end + kButtonProfileEndWords > layout.words.size() ||
+      (!external && (layout.at(headerWords) != 0 || layout.at(headerWords + 1) != 0))) {
     return unchanged;
   }
 
   // WorkShop's layout: header, two zero words, sequences, the reference section, lighting, the
   // button tables, their directory, the wheel tables, their directory, the auxiliary table and
-  // directory, the record triples, and the end words that point to the triples.
+  // directory, five effects of the separate LEDs, and the end words that point to these effects.
+  const auto stored = storedButtonProfiles(record);
+  if (!stored) {
+    return unchanged;
+  }
+  const auto profiles = *stored;
+  const auto lightingWords = profiles * kLightingEntryWords;
   const auto references = layout.pointer(kFirstButtonTablePointerWord);
   const auto lighting = layout.pointer(kLightingSectionPointerWord);
   const auto buttonDirectory = layout.pointer(kButtonDirectoryWord);
   const auto wheelDirectory = layout.pointer(kWheelDirectoryWord);
   const auto auxiliaryDirectory = layout.pointer(kButtonAuxiliaryDirectoryWord);
-  if (lighting != references + kReferenceSectionWords || !layout.inside(references, kFirstButtonTableOffset) ||
-      !layout.inside(buttonDirectory, kButtonProfileLimit) || !layout.inside(wheelDirectory, kButtonProfileLimit) ||
-      !layout.inside(auxiliaryDirectory, kButtonProfileLimit)) {
+  if (lighting != references + kReferenceSectionWords || !layout.inside(references, kReferenceSectionWords + lightingWords) ||
+      !layout.inside(buttonDirectory, profiles) || !layout.inside(wheelDirectory, profiles) ||
+      !layout.inside(auxiliaryDirectory, profiles)) {
     return unchanged;
   }
   const auto auxiliary = layout.pointer(auxiliaryDirectory);
-  const auto triples = auxiliaryDirectory + kButtonProfileLimit;
-  if (auxiliary != wheelDirectory + kButtonProfileLimit || auxiliary > auxiliaryDirectory || triples > layout.end) {
+  const auto effects = auxiliaryDirectory + profiles;
+  if (auxiliary != wheelDirectory + profiles || auxiliary > auxiliaryDirectory || effects > layout.end) {
     return unchanged;
   }
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     if (layout.pointer(auxiliaryDirectory + slot) != auxiliary) {
       return unchanged;
     }
   }
-  // The end words point to three-word entries after the auxiliary directory. An earlier edit may
-  // have left other words between the entries and the end words.
-  usize triplesEnd = triples;
-  for (usize index = 0; index < kButtonProfileEndWords; index += 2) {
-    const auto target = layout.pointer(layout.end + index);
-    if (target < triples || target + kRecordTripleWords > layout.end || layout.at(layout.end + index + 1) != 0) {
+  // An earlier edit may have left other words between the effects and the end words.
+  std::optional<usize> effectsEnd;
+  if (external) {
+    // The table of the external sequences takes the place of the effects. Each entry has two words.
+    effectsEnd = effects + 2 * static_cast<usize>(layout.at(kExternalSequenceCountWord));
+    if (layout.pointer(kExternalSequenceTableWord) != effects || *effectsEnd > layout.end) {
       return unchanged;
     }
-    triplesEnd = std::max(triplesEnd, target + kRecordTripleWords);
+  } else {
+    usize lastEffect = effects;
+    for (usize index = 0; index < kButtonProfileEndWords; index += 2) {
+      const auto target = layout.pointer(layout.end + index);
+      if (target < effects || layout.at(layout.end + index + 1) != 0) {
+        return unchanged;
+      }
+      lastEffect = std::max(lastEffect, target);
+    }
+    effectsEnd = lastLedEffectEnd(layout, lastEffect);
+    if (!effectsEnd) {
+      return unchanged;
+    }
   }
 
   std::vector<usize> tables;
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     const auto table = layout.pointer(buttonDirectory + slot);
     if (!layout.inside(table, kButtonTableWords)) {
       return unchanged;
@@ -176,7 +233,7 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
     }
   }
   std::vector<usize> wheels;
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     const auto wheel = layout.pointer(wheelDirectory + slot);
     if (!layout.inside(wheel, kWheelTableWords)) {
       return unchanged;
@@ -241,14 +298,14 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
 
   const auto newReferences = copy(references, kReferenceSectionWords);
   relink(newReferences, kReferenceWords);
-  const auto newLighting = copy(lighting, kLightingOffWords.size());
+  const auto newLighting = copy(lighting, lightingWords);
   std::map<usize, usize> tableMoves;
   for (const auto table : tables) {
     tableMoves[table] = copy(table, kButtonTableWords);
     relink(tableMoves[table], kButtonTableWords);
   }
   const auto newButtonDirectory = out.size();
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     out.push_back(pointTo(layout.at(buttonDirectory + slot), tableMoves.at(layout.pointer(buttonDirectory + slot))));
   }
   std::map<usize, usize> wheelMoves;
@@ -257,18 +314,23 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
     relink(wheelMoves[wheel], kWheelTableWords);
   }
   const auto newWheelDirectory = out.size();
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     out.push_back(pointTo(layout.at(wheelDirectory + slot), wheelMoves.at(layout.pointer(wheelDirectory + slot))));
   }
   const auto newAuxiliary = copy(auxiliary, auxiliaryDirectory - auxiliary);
   const auto newAuxiliaryDirectory = out.size();
-  for (usize slot = 0; slot < kButtonProfileLimit; ++slot) {
+  for (usize slot = 0; slot < profiles; ++slot) {
     out.push_back(pointTo(layout.at(auxiliaryDirectory + slot), newAuxiliary));
   }
-  const auto newTriples = copy(triples, triplesEnd - triples);
+  const auto newEffects = copy(effects, *effectsEnd - effects);
   const auto newEnd = out.size();
-  for (usize index = 0; index < kButtonProfileEndWords; index += 2) {
-    out.push_back(pointTo(layout.at(layout.end + index), layout.pointer(layout.end + index) - triples + newTriples));
+  if (external) {
+    // The end words are addresses in the external flash.
+    copy(layout.end, kButtonProfileEndWords);
+    out[kExternalSequenceTableWord] = static_cast<u16>(newEffects);
+  }
+  for (usize index = 0; !external && index < kButtonProfileEndWords; index += 2) {
+    out.push_back(pointTo(layout.at(layout.end + index), layout.pointer(layout.end + index) - effects + newEffects));
     out.push_back(0);
   }
   if (out.size() > kMaxButtonProfileWords) {
@@ -289,6 +351,39 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
   }
   updateProfileChecksums(normalized);
   return normalized;
+}
+
+bool usesExternalFlash(const std::span<const std::byte> record) {
+  constexpr usize headerWords = kExternalSequenceCountWord + 1;
+  const auto words = record.size() / kFlashWordSize;
+  if (words < headerWords || littleEndianWord(record, kExternalSequenceCountWord * kFlashWordSize) == 0) {
+    return false;
+  }
+  const usize end = littleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize) & kButtonPointerMask;
+  if (end + kButtonProfileEndWords > words) {
+    return false;
+  }
+  for (usize index = 1; index < kButtonProfileEndWords; index += 2) {
+    if ((littleEndianWord(record, (end + index) * kFlashWordSize) & kExternalEffectFlag) == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool hasLedEffects(const std::span<const std::byte> record) {
+  if (record.size() < kButtonProfileHeaderSize) {
+    return false;
+  }
+  const auto words = record.size() / kFlashWordSize;
+  const usize end = littleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize) & kButtonPointerMask;
+  for (usize index = end; index < end + kButtonProfileEndWords && index < words; index += 2) {
+    const usize effect = littleEndianWord(record, index * kFlashWordSize) & kButtonPointerMask;
+    if (effect + 1 < words && (littleEndianWord(record, effect * kFlashWordSize) != 0 || littleEndianWord(record, (effect + 1) * kFlashWordSize) != 0)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 HidReport makeProfileMarkerReport(const u16 address, const u16 marker) {
@@ -319,10 +414,11 @@ std::vector<HidReport> makeProfileWriteReports(const u16 address, const std::spa
         kProfileWriteFlag};
     std::ranges::copy(record.subspan(index * kProfileWriteChunkSize, kProfileWriteChunkSize), chunk.begin() + kFlashHeaderSize);
   }
+  // The first marker makes the mouse use the record, so it is written last.
   for (usize index = 0; index < markerCount; ++index) {
     const auto offset = index * kFlashWordSize;
     storeLittleEndianWord(reports.front(), kFlashHeaderSize + offset, kDeferredProfileMarker);
-    reports[chunkCount + index] = makeProfileMarkerReport(static_cast<u16>(address + index), littleEndianWord(record, offset));
+    reports[reports.size() - 1 - index] = makeProfileMarkerReport(static_cast<u16>(address + index), littleEndianWord(record, offset));
   }
   return reports;
 }

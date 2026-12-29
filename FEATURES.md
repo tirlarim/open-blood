@@ -48,20 +48,34 @@ toward unchecked items.
     sensor's encoding. Verified unchanged on the A70.
   - [x] Use the report length that each mouse declares. The 26 families on
     the SN8F2288 and SN8F2253B use 72-byte feature reports and ignored the
-    64-byte ones, so they were not recognized. The factory firmware of the
-    23 SN8F2288 families, run in an SN8 emulator, now reads all settings and
-    saves CPI, report rate, calibration, and brightness across a restart.
+    64-byte ones, so they were not recognized. Their factory firmware, run in
+    an SN8 emulator, now reads all settings and saves CPI, report rate,
+    calibration, and brightness across a restart.
     The A70 still reads all settings on macOS. Not checked on a mouse with
     72-byte reports, nor on Windows and Linux.
-  - [ ] Open mice in Left Click Programming whose factory record does not
-    use the A70's format. The images of 27 families fail to decode, and the
-    apps then show no settings at all.
-  - [ ] Save buttons, Key Response, and the lighting effect from factory
-    settings on every family. This needs WorkShop's default button record,
-    which is known only for the A60 and A70.
+  - [x] Open mice in Left Click Programming whose factory record does not
+    use the A70's format. All 124 images in this mode now read. The V7M Plus
+    refers to click sequences outside its record, which show as unknown.
+  - [x] Save buttons, Key Response, and the lighting effect from factory
+    settings on 58 of the 62 families. The first edit writes WorkShop's
+    default button record, built from WorkShop's own data files. Records with
+    three profiles and with effects for up to 15 separate LEDs are supported,
+    and a record never reaches the firmware behind it.
+    See [the notes](docs/protocol/custom-records.md#the-button-record-of-the-other-families).
+  - [x] After a reset, give mice with separate LEDs WorkShop's default record,
+    since the saved record can have overwritten their factory LED effects. A
+    reset leaves the memory of a mouse that never had a custom record alone.
+  - [x] Edit the button record of the S90Pro, S93Pro, S95Pro, and P91Pro
+    (`02b0`, `02b4`, `02b8`, `04a4`) after WorkShop created it. WorkShop keeps
+    their key sequences and LED effects in an external flash chip.
+  - [ ] Create that record without WorkShop. This means writing the external
+    flash chip, and nobody could test it on such a mouse.
   - [x] Never take a loader for a mouse. Requests go only to the HID page of the
     family's chip. A loader that OpenBlood cannot recover shows as one, with a
     hint to Bloody WorkShop.
+  - [x] Run the factory firmware of all 62 families in an SN8 emulator, save
+    every setting in both modes, restart, and press the changed button. Only
+    the A70 was also checked as a mouse.
   - [ ] Decode the factory CPI presets of 12 families in the firmware of
     WorkShop `V2019.1230A`. Until then CPI, report rate, and calibration
     cannot be saved on them from factory settings.

@@ -119,6 +119,10 @@ private:
   [[nodiscard]] u8 readActiveBrightness() const;
   [[nodiscard]] u8 activeButtonTable() const;
   void applyButtonTable(const HidReport& report, u8 tableIndex) const;
+  void requireHostLightingColor(const DeviceProfile& profile) const;
+  // Returns a mouse on its factory record to profile 1. The factory record has one table for all
+  // profiles, but the mouse can still switch between them.
+  void selectFirstFactoryProfile(const FlashLayout& layout, const std::function<bool()>& cancelled) const;
   [[nodiscard]] HidReport readFlashWindow(u16 address) const;
   void setFlashReadAccess(bool enabled) const;
   void verifyFlashReadAccess(bool enabled) const;
@@ -135,6 +139,8 @@ private:
   void confirmRecordAddresses(const DeviceProfile& profile) const;
   void readFlash(const DeviceProfile& profile, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
   void readFlashRanges(const FlashLayout& flash, std::span<const FlashRange> ranges, const std::function<bool()>& cancelled) const;
+  // Makes the mouse use the lighting of a button record that was just saved over original.
+  void reloadLighting(std::span<const std::byte> original, std::span<const std::byte> updated) const;
   // Checks for the smooth-palette patch, then saves the updated button record and reloads the lighting.
   void saveSmoothPaletteRecord(
       const DeviceProfile& profile,

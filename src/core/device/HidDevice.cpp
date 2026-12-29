@@ -98,12 +98,29 @@ void HidDevice::applyButtonTable(const HidReport& report, const u8 tableIndex) c
   }
 }
 
+void HidDevice::selectFirstFactoryProfile(const FlashLayout& layout, const std::function<bool()>& cancelled) const {
+  if (activeButtonTable() == 0) {
+    return;
+  }
+  ButtonProfileHeader factory{};
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}}, cancelled);
+  auto report = makeKeyResponseApplyReport(factory);
+  report[kApplyButtonTableSelectOffset] = static_cast<std::byte>(kApplyButtonTableSelectFlag);
+  applyButtonTable(report, 0);
+}
+
 ClickProgramming HidDevice::readClickProgramming(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
   const auto& layout = requireMode(profile, FlashFormat::clickProgramming, "Click Programming");
   std::array<std::byte, kFactoryClickProfileWords * kFlashWordSize> factory{};
-  std::array<std::byte, kMaxButtonProfileWords * kFlashWordSize> custom{};
-  const std::array ranges{FlashRange{layout.buttons.factory, factory}, FlashRange{layout.buttons.custom, custom}};
-  readFlashRanges(layout, ranges, cancelled);
+  ButtonProfileHeader header{};
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.factory, factory}, FlashRange{layout.buttons.custom, header}}, cancelled);
+  const auto marker = littleEndianWord(header, 0);
+  if (marker != kFlashProfileMarker && (marker != 0 || littleEndianWord(header, kFlashWordSize) != kFlashProfileMarker)) {
+    return decodeClickProgramming(factory, header);
+  }
+  // A disabled record keeps its assignments, so it is read as well.
+  std::vector<std::byte> custom(buttonProfileSize(header, true));
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, custom}}, cancelled);
   return decodeClickProgramming(factory, custom);
 }
 
@@ -195,9 +212,10 @@ void HidDevice::selectButtonProfile(const DeviceProfile& profile, const u8 table
   ButtonProfileHeader header{};
   readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
   if (std::to_integer<u8>(header.front()) != kCustomButtonProfileMarker) {
-    if (tableIndex != 0 || activeButtonTable() != 0) {
+    if (tableIndex != 0) {
       throw DeviceError("Only button profile 1 is available with factory settings.");
     }
+    selectFirstFactoryProfile(layout, cancelled);
     return;
   }
   const auto record = readCustomButtonProfile(profile, header, cancelled);
@@ -416,21 +434,45 @@ void HidDevice::resetSettings(const DeviceProfile& profile, const std::function<
   confirmRecordAddresses(profile);
   std::array<std::byte, kFlashWordSize> cpiMarker{};
   std::array<std::byte, kFlashWordSize> buttonMarker{};
+  std::array<std::byte, kFlashWordSize> secondButtonMarker{};
   const std::array ranges{FlashRange{layout.cpi.custom, cpiMarker}, FlashRange{layout.buttons.custom, buttonMarker}};
+  readFlashRanges(layout, std::array{FlashRange{static_cast<u16>(layout.buttons.custom + 1), secondButtonMarker}}, cancelled);
   readFlashRanges(layout, ranges, cancelled);
+  const auto defaults = bundledDefaultButtonProfile(layout);
+  // Before the first save, the factory firmware has code at both addresses, which must stay as it is. A
+  // record starts with its marker, or with erased words if the save stopped.
+  const auto startsRecord = [](const std::span<const std::byte> word) {
+    return std::to_integer<u8>(word.front()) == kCustomButtonProfileMarker || littleEndianWord(word, 0) == kDeferredProfileMarker;
+  };
+  const bool recordWasSaved = startsRecord(buttonMarker) || littleEndianWord(secondButtonMarker, 0) == kFlashProfileMarker;
+  if (recordWasSaved && defaults.empty()) {
+    throw DeviceError("A reset would turn off the LEDs of the {}. Reset it in Bloody WorkShop.", profile.modelName);
+  }
   saveBrightness(profile, readActiveBrightness(), cancelled);
   checkCancellation(cancelled);
 
-  // Finish both marker writes and the restart once the reset has started.
-  for (const auto& range : ranges) {
-    if (littleEndianWord(range.bytes, 0) != 0) {
+  // On some mice with separate LEDs, the first custom button record overwrites the factory LED effects.
+  // The LEDs stay dark without a custom record then, so these mice get WorkShop's default record, as
+  // WorkShop writes after its own reset. An earlier reset clears only the first marker, so the second one
+  // still tells that a record was saved.
+  const bool restoreDefaults = recordWasSaved && hasLedEffects(defaults);
+  if (restoreDefaults) {
+    std::vector<std::byte> original(defaults.size());
+    readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, original}}, cancelled);
+    saveCustomButtonProfile(profile, original, defaults, cancelled);
+  }
+  const auto cleared = std::span{ranges}.first(restoreDefaults ? 1 : ranges.size());
+
+  // Finish the marker writes and the restart once the reset has started.
+  for (const auto& range : cleared) {
+    if (startsRecord(range.bytes)) {
       sendFeature(makeProfileMarkerReport(range.address, 0));
-      std::this_thread::sleep_for(kProfileFlashSettleTime);
+      connection_->settle(kProfileFlashSettleTime);
     }
   }
-  readFlash(profile, ranges, {});
-  if (littleEndianWord(cpiMarker, 0) != 0 || littleEndianWord(buttonMarker, 0) != 0) {
-    throw DeviceError("Could not confirm that both custom profile markers cleared.");
+  readFlash(profile, cleared, {});
+  if (std::ranges::any_of(cleared, startsRecord, &FlashRange::bytes)) {
+    throw DeviceError("Could not confirm that the custom profile markers cleared.");
   }
   restart();
 }
@@ -441,7 +483,7 @@ void HidDevice::restart() const {
 
 void HidDevice::requestBootloader() const {
   sendFeature(kEnterBootloaderReport);
-  std::this_thread::sleep_for(kEnterBootloaderSettleTime);
+  connection_->settle(kEnterBootloaderSettleTime);
 }
 
 std::optional<u16> HidDevice::verifyBootloader(const BootloaderProfile& profile) const {
@@ -514,7 +556,9 @@ HidDevice::EditableButtonProfile HidDevice::readEditableButtonProfile(
     const std::function<bool()>& cancelled) const {
   ButtonProfileHeader header{};
   readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
-  if (littleEndianWord(header, 0) == kFlashProfileMarker && littleEndianWord(header, kFlashWordSize) == kFlashProfileMarker) {
+  // The mouse uses the record as soon as its first marker is written. A save that stopped before the
+  // second marker leaves a complete record, so it is edited like any other.
+  if (littleEndianWord(header, 0) == kFlashProfileMarker) {
     auto record = readCustomButtonProfile(profile, header, cancelled);
     requireButtonProfileMode(record, layout.format);
     return {.original = record, .record = std::move(record)};
@@ -523,8 +567,13 @@ HidDevice::EditableButtonProfile HidDevice::readEditableButtonProfile(
   // edit applies to that record.
   const auto defaults = bundledDefaultButtonProfile(layout);
   if (defaults.empty()) {
-    throw DeviceError("The mouse uses its factory button profile, and OpenBlood has no default profile for {}.", programmingModeTitle(layout.format));
+    throw DeviceError(
+        "The {} uses its factory button profile. Connect it once with Bloody WorkShop running, which creates the profile that OpenBlood can edit.",
+        profile.modelName);
   }
+  // The default record can store fewer profiles than the factory record lets the mouse select, and the
+  // buttons would then read a table that does not exist.
+  selectFirstFactoryProfile(layout, cancelled);
   std::vector<std::byte> original(defaults.size());
   readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, original}}, cancelled);
   return {.original = std::move(original), .record = {defaults.begin(), defaults.end()}};
@@ -549,13 +598,18 @@ void HidDevice::saveCustomButtonProfile(
     const std::function<bool()>& cancelled) const {
   checkCancellation(cancelled);
   // Sequences that the edit no longer references leave the record, as in WorkShop's uploads.
-  const auto updated = normalizeButtonProfile(edited);
+  auto updated = normalizeButtonProfile(edited);
+  storeLittleEndianWord(updated, kFlashWordSize, kFlashProfileMarker);
   if (std::ranges::equal(original, updated)) {
     return;
   }
   confirmRecordAddresses(profile);
-  const auto address = flashLayout(profile).buttons.custom;
+  const auto& layout = flashLayout(profile);
+  const auto address = layout.buttons.custom;
   std::vector<std::byte> image(buttonProfileWriteSize(std::max(original.size(), updated.size())));
+  if (image.size() > buttonProfileCapacityWords(layout) * kFlashWordSize) {
+    throw DeviceError("The button profile does not fit into the memory of the {}.", profile.modelName);
+  }
   readFlash(profile, std::array{FlashRange{address, image}}, cancelled);
   if (!std::ranges::equal(original, std::span{image}.first(original.size()))) {
     throw DeviceError("The custom button profile changed before saving. Read the profile and retry.");
@@ -654,14 +708,29 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
   }
 }
 
+void HidDevice::reloadLighting(const std::span<const std::byte> original, const std::span<const std::byte> updated) const {
+  // A mouse that used its factory record still lets the profile button reach that record's last profile,
+  // which the new record may not have.
+  if (littleEndianWord(original, 0) != kFlashProfileMarker) {
+    sendFeature(makeKeyResponseApplyReport(updated.first<kButtonProfileHeaderSize>()));
+  }
+  sendFeature({kReportId, kReloadLightingEffect});
+}
+
 void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingEffect effect, const std::function<bool()>& cancelled)
     const {
   const auto& layout = flashLayout(profile);
   const auto [original, base] = readEditableButtonProfile(profile, layout, cancelled);
+  if (effect == LightingEffect::breathing && !decodeSavedLightingPalette(base) && hasFirmwarePatch(layout, kSmoothPalettePatch, cancelled)) {
+    throw DeviceError(
+        "With the {} firmware patch, Breathing fades through {} saved colors, but the button profile holds fewer.",
+        kSmoothPalettePatch,
+        kLightingPaletteSize);
+  }
   const auto updated = makeLightingEffectRecord(base, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    sendFeature({kReportId, kReloadLightingEffect});
+    reloadLighting(original, updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting effect is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
@@ -674,7 +743,7 @@ void HidDevice::saveLightingPalette(const DeviceProfile& profile, const Lighting
   const auto updated = makeLightingPaletteRecord(base, palette);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    sendFeature({kReportId, kReloadLightingEffect});
+    reloadLighting(original, updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting colors are saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
@@ -727,7 +796,7 @@ void HidDevice::saveSmoothPaletteRecord(
   const auto updated = update(base);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    sendFeature({kReportId, kReloadLightingEffect});
+    reloadLighting(original, updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
@@ -762,16 +831,23 @@ void HidDevice::saveLightingChannel(
 
 void HidDevice::applyLightingColor(const DeviceProfile& profile, const LightingColor color, const std::function<bool()>& cancelled)
     const {
-  // 07 04 has another meaning on other firmware, so send it only to a mouse with a verified layout.
-  static_cast<void>(flashLayout(profile));
+  requireHostLightingColor(profile);
   checkCancellation(cancelled);
   sendFeature(makeLightingColorSourceReport(true));
   // Neon Glare keeps its palette, so the host color uses Constant Light.
   sendFeature(makeLiveLightingReport(LightingEffect::constant, color));
 }
 
+void HidDevice::requireHostLightingColor(const DeviceProfile& profile) const {
+  // On the mice with separate LEDs, 07 04 also makes the firmware erase and rewrite a block of its memory.
+  const auto defaults = bundledDefaultButtonProfile(flashLayout(profile));
+  if (defaults.empty() || hasLedEffects(defaults)) {
+    throw DeviceError("The {} cannot show a color from the computer without writing its memory.", profile.modelName);
+  }
+}
+
 void HidDevice::resetLightingColor(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
-  static_cast<void>(flashLayout(profile));
+  requireHostLightingColor(profile);
   checkCancellation(cancelled);
   sendFeature(makeLightingColorSourceReport(false));
   sendFeature({kReportId, kReloadLightingEffect});
@@ -878,10 +954,10 @@ void HidDevice::writeProfile(const std::span<const HidReport> reports) const {
   std::exception_ptr failure;
   try {
     setProfileWriteMode(true);
-    std::this_thread::sleep_for(kProfileFlashSettleTime);
+    connection_->settle(kProfileFlashSettleTime);
     for (const auto& report : reports) {
       sendFeature(report);
-      std::this_thread::sleep_for(kProfileFlashSettleTime);
+      connection_->settle(kProfileFlashSettleTime);
     }
   } catch (...) {
     failure = std::current_exception();

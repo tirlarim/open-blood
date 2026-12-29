@@ -208,7 +208,7 @@ TEST(DeviceCatalog, TakesTheRecordAddressesOfAnotherFirmwareVersionFromTheMouse)
   movedSettings.settings = 0x3d00;
   EXPECT_FALSE(layoutForVersion(known, 0x0f, movedSettings));
   // The saved records start erase blocks between the factory records and the settings.
-  for (const u16 address : {0x0000, 0x2400, 0x2610, 0x3b00, 0x3e00}) {
+  for (const u16 address : {0x0000, 0x2400, 0x2610, 0x3a00, 0x3b00, 0x3e00}) {
     auto outside = reported;
     outside.buttons.custom = address;
     EXPECT_FALSE(layoutForVersion(known, 0x0f, outside)) << address;

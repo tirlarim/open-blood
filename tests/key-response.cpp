@@ -23,7 +23,8 @@ TEST(ProfileRecord, RoundsButtonWritesToCompleteEraseBlocks) {
   EXPECT_EQ(buttonProfileWriteSize(0x300 * kFlashWordSize), 0x300 * kFlashWordSize);
   EXPECT_EQ(buttonProfileWriteSize(0x360 * kFlashWordSize), 0x400 * kFlashWordSize);
   EXPECT_EQ(buttonProfileWriteSize(0x400 * kFlashWordSize), 0x400 * kFlashWordSize);
-  EXPECT_THROW(std::ignore = buttonProfileWriteSize(0x410 * kFlashWordSize), DeviceError);
+  EXPECT_EQ(buttonProfileWriteSize(0xe50 * kFlashWordSize), 0xf00 * kFlashWordSize);
+  EXPECT_THROW(std::ignore = buttonProfileWriteSize(0x1710 * kFlashWordSize), DeviceError);
   EXPECT_THROW(std::ignore = buttonProfileWriteSize(0x361 * kFlashWordSize), DeviceError);
   EXPECT_THROW(std::ignore = buttonProfileWriteSize(0), DeviceError);
 }
@@ -104,6 +105,7 @@ TEST(KeyResponse, RejectsUnrecognizedButtonProfilesAndDelays) {
   EXPECT_THROW(std::ignore = makeKeyResponseRecord(damaged, 7), DeviceError);
 }
 
+// The mouse uses the record as soon as the first marker is there, so that one comes last.
 TEST(KeyResponse, PublishesBothButtonMarkersAfterTheFullUpload) {
   const auto updated = makeKeyResponseRecord(kCustomRecord, 16);
   const auto reports = makeProfileWriteReports(kA70CustomButtonWord, updated, 2);
@@ -116,9 +118,9 @@ TEST(KeyResponse, PublishesBothButtonMarkersAfterTheFullUpload) {
   HidReport finish{
       std::byte{7}, std::byte{0x2f}, std::byte{1}, std::byte{0x26},
       std::byte{}, std::byte{}, std::byte{}, std::byte{}, std::byte{0xa4}, std::byte{0xa4}};
-  EXPECT_EQ(reports[40], finish);
-  finish[4] = std::byte{1};
   EXPECT_EQ(reports[41], finish);
+  finish[4] = std::byte{1};
+  EXPECT_EQ(reports[40], finish);
 }
 
 TEST(KeyResponse, AppliesDelayWithoutAButtonTableSwitch) {

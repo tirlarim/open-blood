@@ -14,6 +14,9 @@ auto neonGlareProfile() {
   std::array<std::byte, 1280> record{};
   storeLittleEndianWord(record, 0, 0xa4a4);
   storeLittleEndianWord(record, 2, 0xa4a4);
+  // Seven button table pointers and seven wheel tables lie between these directories.
+  storeLittleEndianWord(record, 7 * 2, 0xf9);
+  storeLittleEndianWord(record, 8 * 2, 0x10e);
   storeLittleEndianWord(record, 10 * 2, 0xbb);
   storeLittleEndianWord(record, 11 * 2, 0xa5);
   storeLittleEndianWord(record, 13 * 2, 0x26f);

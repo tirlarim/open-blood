@@ -147,7 +147,7 @@ void HidConnection::Close::operator()(hid_device_* device) const noexcept {
 
 HidConnection::HidConnection(const std::string_view path)
     : device_(openHidPath(path)), path_(path), featureReportSize_(readFeatureReportSize(device_.get())) {
-  HidTrace::global().note(fmt::format("Opened {} with {}-byte feature reports", path, featureReportSize_));
+  HidTrace::global().note(fmt::format("{}-byte feature reports, opened {}", featureReportSize_, path));
 }
 
 // Every report passes through here, so the HID trace records the traffic of all platforms.

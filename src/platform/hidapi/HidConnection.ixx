@@ -31,6 +31,8 @@ public:
   virtual void sendFeature(std::span<const std::byte> report) const = 0;
   [[nodiscard]] virtual usize readFeature(std::span<std::byte> report) const = 0;
   [[nodiscard]] virtual usize readInput(std::span<std::byte> report, std::chrono::milliseconds timeout) const = 0;
+  // Gives the mouse time to write its memory. A scripted device needs none.
+  virtual void settle(const std::chrono::milliseconds duration) const { std::this_thread::sleep_for(duration); }
 };
 
 class HidConnection final : public HidReportTransport {

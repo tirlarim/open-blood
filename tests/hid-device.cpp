@@ -121,7 +121,10 @@ public:
     } else if (opcode == kSaveSettings) {
       flash_[brightnessWord() * kFlashWordSize] = brightness_;
     } else if (opcode == kApplyButtonSettings) {
-      // The firmware reloads the saved button record. The active table stays 0.
+      // The firmware reloads the saved button record. Bit 7 of byte 9 selects a table.
+      if ((report[kApplyButtonTableSelectOffset] & std::byte{kApplyButtonTableSelectFlag}) != std::byte{}) {
+        liveTable = report[kApplyButtonTableSelectOffset] & kLiveButtonTableMask;
+      }
       applies.emplace_back();
       std::ranges::copy(report.first<kReportSize>(), applies.back().begin());
     } else if (opcode == kReloadLightingEffect) {
@@ -149,8 +152,11 @@ public:
     report[1] = kLiveStatusReport;
     report[kLiveReportRateOffset] = liveRate_;
     report[kLiveCpiPresetOffset] = livePreset_;
+    report[kLiveButtonTableOffset] = liveTable;
     return identity_.inputSize;
   }
+
+  void settle(std::chrono::milliseconds) const override {}
 
   [[nodiscard]] usize count(const std::byte opcode) const { return static_cast<usize>(std::ranges::count(opcodes, std::to_integer<u8>(opcode))); }
 
@@ -161,6 +167,7 @@ public:
   mutable std::vector<HidReport> lighting;
   mutable HidReport selection{};
   mutable bool restarted = false;
+  mutable std::byte liveTable{};
 
 private:
   void transfer(const std::span<const std::byte> report, const u16 address) const {
@@ -522,7 +529,7 @@ TEST(HidDevice, CreatesTheDefaultClickRecordOnTheFirstAssignment) {
 
   click.device->saveButtonAssignment(*click.profile, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, {});
   EXPECT_EQ(click.mouse->word(kA70CustomButtonWord), kFlashProfileMarker);
-  EXPECT_EQ(click.mouse->word(kA70CustomButtonWord + kButtonProfileModeWord), kCustomClickProfileMode);
+  EXPECT_EQ(click.mouse->word(kA70CustomButtonWord + kButtonProfileModeWord), kClickProfileMode);
   ASSERT_FALSE(click.mouse->applies.empty());
   // WorkShop's 07 0c 00 00 00 00 00 00 06 80 01 after each Left Click Programming upload.
   const auto& apply = click.mouse->applies.back();
@@ -652,7 +659,7 @@ std::optional<Session> familySession(const FirmwareImage& image) {
 // are known for the BC3332-A sensor, which the A70 uses; other sensors report unknown values.
 TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
   usize checked = 0;
-  // A write takes a few hundred milliseconds, so the edit runs once per sensor and factory table.
+  // The edit runs once per sensor and factory table.
   std::set<std::vector<u16>> editedTables;
   for (const auto& image : firmwareImages()) {
     auto session = familySession(image);
@@ -692,6 +699,288 @@ TEST(FirmwareFamilies, ReadsTheFactorySettingsOfEveryWiredImage) {
   }
   // All 252 images but the four of family 02dc, which WorkShop's family check does not accept.
   EXPECT_EQ(checked, 248u);
+}
+
+// OpenBlood rebuilds a button record in WorkShop's layout. Applied to WorkShop's default records, which
+// store three or seven profiles and effects of up to 15 separate LEDs, that changes nothing.
+TEST(FirmwareFamilies, RebuildsTheDefaultButtonRecordsUnchanged) {
+  std::set<std::string> records;
+  for (const auto& profile : bundledDeviceCatalog().profiles()) {
+    for (const auto& layout : profile.flashLayouts) {
+      if (!layout.defaultButtonProfile) {
+        continue;
+      }
+      records.insert(*layout.defaultButtonProfile);
+      SCOPED_TRACE(profile.id + " " + *layout.defaultButtonProfile);
+      const auto record = bundledDefaultButtonProfile(layout);
+      EXPECT_TRUE(std::ranges::equal(normalizeButtonProfile(record), record));
+      // The write erases whole blocks, which have to stay clear of the firmware's command table.
+      EXPECT_LE(buttonProfileWriteSize(record.size()), buttonProfileCapacityWords(layout) * kFlashWordSize);
+      EXPECT_TRUE(storedButtonProfiles(record) == 3u || storedButtonProfiles(record) == 7u);
+      EXPECT_NO_THROW(requireButtonProfileMode(record, layout.format));
+    }
+  }
+  EXPECT_EQ(records.size(), 16u);
+}
+
+// A mouse on its factory record gets WorkShop's default record with the first button edit.
+TEST(FirmwareFamilies, SavesButtonsFromFactorySettings) {
+  std::set<std::pair<std::string, u16>> saved;
+  for (const auto& image : firmwareImages()) {
+    auto session = familySession(image);
+    if (!session) {
+      continue;
+    }
+    SCOPED_TRACE(image.path.filename().string());
+    auto& [mouse, device, profile] = *session;
+    const auto& layout = *profile->findFlashLayout(image.usage & 0xfffc, image.usage, image.version);
+    const bool click = layout.format == FlashFormat::clickProgramming;
+    if (click) {
+      EXPECT_NO_THROW(static_cast<void>(device->readClickProgramming(*profile, {})));
+    }
+    if (!layout.defaultButtonProfile || !saved.emplace(*layout.defaultButtonProfile, layout.wordCount).second) {
+      continue;
+    }
+    ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, {}));
+    ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
+    ASSERT_NO_THROW(device->saveLightingEffect(*profile, LightingEffect::constant, {}));
+    const auto assignments = device->readButtonAssignments(*profile, 0, {});
+    EXPECT_TRUE(assignments.customProfile);
+    EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+    EXPECT_EQ(device->readSavedKeyResponse(*profile, {}).milliseconds, 7);
+    EXPECT_EQ(device->readLighting(*profile, {}).savedEffect, LightingEffect::constant);
+    if (click) {
+      ASSERT_NO_THROW(device->saveClickProgramming(*profile, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::tripleHit}, {}));
+      const auto programming = device->readClickProgramming(*profile, {});
+      ASSERT_TRUE(programming.custom);
+      EXPECT_EQ(programming.custom->assignments[0], ClickPreset::tripleHit);
+    }
+
+    // A reset disables the record. Mice with separate LEDs get WorkShop's default record instead, since
+    // the saved record can have overwritten the factory LED effects.
+    const bool ledEffects = hasLedEffects(bundledDefaultButtonProfile(layout));
+    EXPECT_EQ(ledEffects, layout.defaultButtonProfile->contains("leds") || layout.defaultButtonProfile->contains("s93r"));
+    ASSERT_NO_THROW(device->resetSettings(*profile, {}));
+    EXPECT_TRUE(mouse->restarted);
+    EXPECT_NE(mouse->word(layout.cpi.custom), kFlashProfileMarker);
+    EXPECT_EQ(mouse->word(layout.buttons.custom), ledEffects ? kFlashProfileMarker : 0u);
+    const auto reset = device->readButtonAssignments(*profile, 0, {});
+    EXPECT_EQ(reset.customProfile, ledEffects);
+    EXPECT_EQ(reset.inputs[std::to_underlying(ButtonInput::back)].action, "Mouse back");
+  }
+}
+
+std::optional<Session> familySession(const std::string_view name) {
+  const auto images = firmwareImages();
+  const auto image = std::ranges::find_if(images, [&](const FirmwareImage& each) { return each.path.filename().string().starts_with(name); });
+  return image == images.end() ? std::nullopt : familySession(*image);
+}
+
+// The factory record lets the mouse select seven profiles, and WorkShop's default record of this family
+// stores three. A profile that is still selected would make the buttons read past the directory.
+TEST(FirmwareFamilies, ReturnsToTheFirstProfileBeforeTheFirstSave) {
+  for (const auto* name : {"Fc_A3050_034_0", "Fc_A3050_034_3"}) {
+    for (const int edit : {0, 1, 2, 3}) {
+      SCOPED_TRACE(std::format("{} {}", name, edit));
+      auto session = familySession(name);
+      ASSERT_TRUE(session);
+      auto& [mouse, device, profile] = *session;
+      mouse->liveTable = std::byte{4};
+      // Without a selected profile above the new record's last one, the profile button could still reach it.
+      if (edit == 3) {
+        mouse->liveTable = std::byte{0};
+      }
+      if (edit == 0) {
+        ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
+      } else if (edit == 1 || edit == 3) {
+        ASSERT_NO_THROW(device->saveLightingEffect(*profile, LightingEffect::constant, {}));
+      } else {
+        ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, {}));
+        EXPECT_EQ(device->readButtonAssignments(*profile, 0, {}).inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+      }
+      EXPECT_EQ(mouse->liveTable, std::byte{0});
+      ASSERT_FALSE(mouse->applies.empty());
+      EXPECT_EQ(mouse->applies.back()[kApplyButtonTableLimitOffset], std::byte{2});
+    }
+  }
+}
+
+TEST(FirmwareFamilies, SelectsProfileOneOnFactorySettings) {
+  auto session = familySession("V_A3050_238_0");
+  ASSERT_TRUE(session);
+  auto& [mouse, device, profile] = *session;
+  mouse->liveTable = std::byte{1};
+  ASSERT_NO_THROW(device->selectButtonProfile(*profile, 0, {}));
+  EXPECT_EQ(mouse->liveTable, std::byte{0});
+  EXPECT_THROW(device->selectButtonProfile(*profile, 1, {}), DeviceError);
+}
+
+// A save that stopped before the second marker leaves a complete record that the mouse uses.
+TEST(FirmwareFamilies, KeepsTheAssignmentsOfASaveThatStoppedBetweenTheMarkers) {
+  auto session = familySession("V_A3050_238_0");
+  ASSERT_TRUE(session);
+  auto& [mouse, device, profile] = *session;
+  const u16 custom = profile->flashLayouts.front().buttons.custom;
+  device->saveButtonAssignment(*profile, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, {});
+  mouse->storeWord(static_cast<u16>(custom + 1), kDeferredProfileMarker);
+  EXPECT_EQ(device->readButtonAssignments(*profile, 0, {}).inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+  ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
+  EXPECT_EQ(device->readButtonAssignments(*profile, 0, {}).inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+  EXPECT_EQ(mouse->word(static_cast<u16>(custom + 1)), kFlashProfileMarker);
+}
+
+// OpenBlood 1.2.2 cleared only the first marker, also on mice whose record had overwritten the factory
+// LED effects.
+TEST(FirmwareFamilies, RestoresTheLedEffectsAfterAnEarlierReset) {
+  auto session = familySession("J95S_P3332S_4E0_0");
+  ASSERT_TRUE(session);
+  auto& [mouse, device, profile] = *session;
+  const u16 custom = profile->flashLayouts.front().buttons.custom;
+  ASSERT_NO_THROW(device->resetSettings(*profile, {}));
+  EXPECT_NE(mouse->word(custom), kFlashProfileMarker);  // Nothing was saved yet, so the factory effects are intact.
+  device->saveKeyResponse(*profile, 7, {});
+  mouse->storeWord(custom, 0);
+  ASSERT_NO_THROW(device->resetSettings(*profile, {}));
+  EXPECT_EQ(mouse->word(custom), kFlashProfileMarker);
+  EXPECT_EQ(device->readSavedKeyResponse(*profile, {}).milliseconds, 0);
+}
+
+// The factory firmware has code at the addresses of both records. On seven families with separate LEDs, the
+// factory effects follow it.
+TEST(FirmwareFamilies, ResetsAnUntouchedMouseWithoutAWrite) {
+  for (const auto& image : firmwareImages()) {
+    SCOPED_TRACE(image.path.filename().string());
+    auto session = familySession(image);
+    if (!session) {
+      continue;
+    }
+    auto& [mouse, device, profile] = *session;
+    const auto wordCount = static_cast<u16>(profile->flashLayouts.front().wordCount);
+    const auto contents = [&] { return std::views::iota(u16{0}, wordCount) | std::views::transform([&](const u16 address) { return mouse->word(address); }) | std::ranges::to<std::vector>(); };
+    const auto before = contents();
+    ASSERT_NO_THROW(device->resetSettings(*profile, {}));
+    EXPECT_TRUE(mouse->restarted);
+    EXPECT_EQ(contents(), before);
+  }
+}
+
+// A CPI edit alone leaves the factory LED effects intact, so the reset only removes the CPI record.
+TEST(FirmwareFamilies, ResetsOnlyTheCpiRecordWithoutAButtonRecord) {
+  for (const auto* name : {"S95ProRcir_P3389_2B8_0", "P91ProRcir_P3389_4A4_3", "SP80cir_P3389_4BC_0"}) {
+    SCOPED_TRACE(name);
+    auto session = familySession(name);
+    ASSERT_TRUE(session);
+    auto& [mouse, device, profile] = *session;
+    const auto& layout = profile->flashLayouts.front();
+    const auto code = mouse->word(layout.buttons.custom);
+    ASSERT_NO_THROW(device->saveCpiPreset(*profile, 0, CpiAxes{.x = 800, .y = 800}, {}));
+    ASSERT_EQ(mouse->word(layout.cpi.custom), kFlashProfileMarker);
+    ASSERT_NO_THROW(device->resetSettings(*profile, {}));
+    EXPECT_EQ(mouse->word(layout.cpi.custom), 0u);
+    EXPECT_EQ(mouse->word(layout.buttons.custom), code);
+  }
+}
+
+std::vector<std::byte> externalFlashRecord(const std::string_view mode) {
+  std::ifstream file(std::format("{}/external-flash-{}-record.bin", OPEN_BLOOD_EXTERNAL_FLASH_RECORDS, mode), std::ios::binary);
+  const std::vector<char> contents{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+  const auto bytes = std::as_bytes(std::span{contents});
+  return {bytes.begin(), bytes.end()};
+}
+
+// WorkShop keeps the key sequences and LED effects of the S95Pro in an external flash chip. OpenBlood
+// edits a record that WorkShop created and leaves the references to that chip alone.
+TEST(FirmwareFamilies, EditsAWorkShopRecordWithExternalFlash) {
+  for (const auto& [mode, image] : {std::pair{"key", "S95ProRcir_P3389_2B8_0"}, {"click", "S95ProRcir_P3389_2B8_3"}}) {
+    SCOPED_TRACE(mode);
+    const auto record = externalFlashRecord(mode);
+    ASSERT_TRUE(usesExternalFlash(record));
+    // Only the checksums differ, since WorkShop's cover the external flash as well.
+    const auto rebuilt = normalizeButtonProfile(record);
+    ASSERT_EQ(rebuilt.size(), record.size());
+    EXPECT_TRUE(std::ranges::equal(std::span{rebuilt}.subspan(kProfileDataWord * kFlashWordSize), std::span{record}.subspan(kProfileDataWord * kFlashWordSize)));
+    auto session = familySession(image);
+    ASSERT_TRUE(session);
+    auto& [mouse, device, profile] = *session;
+    const auto tab = ButtonAction{ButtonActionKind::keyboard, 0x2b};
+    // Without WorkShop's record there is nothing to edit.
+    EXPECT_THROW(device->saveButtonAssignment(*profile, ButtonInput::back, tab, {}), DeviceError);
+    EXPECT_TRUE(mouse->profileWrites.empty());
+
+    const u16 custom = profile->flashLayouts.front().buttons.custom;
+    for (usize index = 0; index < record.size() / kFlashWordSize; ++index) {
+      mouse->storeWord(static_cast<u16>(custom + index), littleEndianWord(record, index * kFlashWordSize));
+    }
+    EXPECT_NO_THROW(static_cast<void>(device->readLighting(*profile, {})));
+    ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::back, tab, {}));
+    ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::scrollUp, tab, {}));
+    ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
+    ASSERT_NO_THROW(device->saveLightingEffect(*profile, LightingEffect::constant, {}));
+    const auto assignments = device->readButtonAssignments(*profile, 0, {});
+    EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+    EXPECT_EQ(assignments.inputs[std::to_underlying(ButtonInput::scrollUp)].keyboardUsage, 0x2b);
+    EXPECT_EQ(device->readSavedKeyResponse(*profile, {}).milliseconds, 7);
+
+    // The table of external sequences and the five effect addresses are the ones that WorkShop wrote.
+    const auto word = [&](const usize index) { return mouse->word(static_cast<u16>(custom + index)); };
+    const auto original = [&](const usize index) { return littleEndianWord(record, index * kFlashWordSize); };
+    const usize count = original(kExternalSequenceCountWord);
+    ASSERT_EQ(word(kExternalSequenceCountWord), count);
+    for (usize index = 0; index < 2 * count; ++index) {
+      EXPECT_EQ(word(word(kExternalSequenceTableWord) + index), original(original(kExternalSequenceTableWord) + index));
+    }
+    for (usize index = 0; index < kButtonProfileEndWords; ++index) {
+      EXPECT_EQ(word(word(kButtonProfileLastSectionWord) + index), original(original(kButtonProfileLastSectionWord) + index));
+    }
+
+    // A reset would leave the LEDs dark, so it is refused before anything is written.
+    const auto writes = mouse->profileWrites.size();
+    EXPECT_THROW(device->resetSettings(*profile, {}), DeviceError);
+    EXPECT_EQ(mouse->profileWrites.size(), writes);
+    EXPECT_FALSE(mouse->restarted);
+  }
+}
+
+// 07 04 makes the firmware of the mice with separate LEDs rewrite a block of its memory.
+TEST(FirmwareFamilies, ShowsAHostColorOnlyWithoutAMemoryWrite) {
+  for (const auto& [name, allowed] : {std::pair{"A60cir_P3332A_4EC_0", true}, {"Acir2_P3332A_0B8_0", true}, {"J95S_P3332S_4E0_0", false}, {"S95ProRcir_P3389_2B8_0", false}}) {
+    SCOPED_TRACE(name);
+    auto session = familySession(name);
+    ASSERT_TRUE(session);
+    auto& [mouse, device, profile] = *session;
+    if (allowed) {
+      EXPECT_NO_THROW(device->applyLightingColor(*profile, LightingColor{.red = 255, .green = 0, .blue = 0}, {}));
+      EXPECT_NO_THROW(device->resetLightingColor(*profile, {}));
+    } else {
+      EXPECT_THROW(device->applyLightingColor(*profile, LightingColor{.red = 255, .green = 0, .blue = 0}, {}), DeviceError);
+      EXPECT_THROW(device->resetLightingColor(*profile, {}), DeviceError);
+      EXPECT_EQ(mouse->count(kSetLightingColorSource), 0u);
+    }
+  }
+}
+
+// The colors of a frame can look like the end of an LED effect.
+TEST(FirmwareFamilies, KeepsLedEffectsWhoseColorsLookLikeAnEnd) {
+  const auto* profile = bundledDeviceCatalog().resolve(0x09da, 0xff32, HidIdentity{0x04e0, 0x04e0, 0x0d});
+  ASSERT_NE(profile, nullptr);
+  const auto defaults = bundledDefaultButtonProfile(profile->flashLayouts.front());
+  std::vector<std::byte> record(defaults.begin(), defaults.end());
+  const usize end = littleEndianWord(record, kButtonProfileLastSectionWord * kFlashWordSize);
+  const usize last = littleEndianWord(record, (end + 8) * kFlashWordSize);
+  // 0001 0000, then a frame: 0003, its time, and the colors.
+  ASSERT_EQ(littleEndianWord(record, (last + 2) * kFlashWordSize), 0x0003);
+  for (usize index = 0; const u16 color : {0x0004, 0x0000, 0xa4a4}) {
+    storeLittleEndianWord(record, (last + 4 + index++) * kFlashWordSize, color);
+  }
+  updateProfileChecksums(record);
+  EXPECT_EQ(normalizeButtonProfile(record), record);
+  const auto edited = normalizeButtonProfile(makeButtonAssignmentRecord(record, 0, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, FlashFormat::keyProgramming));
+  const usize editedEnd = littleEndianWord(edited, kButtonProfileLastSectionWord * kFlashWordSize);
+  const usize editedLast = littleEndianWord(edited, (editedEnd + 8) * kFlashWordSize);
+  ASSERT_EQ(editedEnd - editedLast, end - last);
+  EXPECT_TRUE(std::ranges::equal(
+      std::span{edited}.subspan(editedLast * kFlashWordSize, (end - last) * kFlashWordSize),
+      std::span{record}.subspan(last * kFlashWordSize, (end - last) * kFlashWordSize)));
 }
 
 // Answers the loader's requests and records the upload.

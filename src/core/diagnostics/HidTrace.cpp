@@ -146,9 +146,11 @@ private:
   for (const auto byte : bytes.first(used)) {
     fmt::format_to(std::back_inserter(text), "{}{:02x}", text.empty() ? "" : " ", std::to_integer<u8>(byte));
   }
-  const usize zeros = std::max<usize>(record.detail, bytes.size()) - used;
-  if (zeros > 0) {
+  if (const auto zeros = bytes.size() - used; zeros > 0) {
     fmt::format_to(std::back_inserter(text), " (+{} zero bytes)", zeros);
+  }
+  if (record.detail > bytes.size()) {
+    fmt::format_to(std::back_inserter(text), " (+{} bytes not recorded)", record.detail - bytes.size());
   }
   return text;
 }

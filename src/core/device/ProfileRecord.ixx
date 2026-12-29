@@ -11,6 +11,13 @@ using ButtonProfileHeader = std::array<std::byte, kButtonProfileHeaderSize>;
 [[nodiscard]] usize buttonProfileSize(std::span<const std::byte, kButtonProfileHeaderSize> header, bool includeDisabled = false);
 [[nodiscard]] usize buttonProfileWriteSize(usize recordSize);
 void verifyCustomButtonProfile(std::span<const std::byte> record, bool includeDisabled = false);
+// The number of profiles that a custom record stores, enabled or not: seven, or three on some
+// families. WorkShop gives each its own directory entry, wheel table, and lighting entry.
+[[nodiscard]] std::optional<usize> storedButtonProfiles(std::span<const std::byte> record);
+// Whether WorkShop put the sequences and LED effects of a record into an external flash chip.
+[[nodiscard]] bool usesExternalFlash(std::span<const std::byte> record);
+// Whether a custom record holds effects for separate LEDs. Other mice have five empty entries.
+[[nodiscard]] bool hasLedEffects(std::span<const std::byte> record);
 [[nodiscard]] std::array<u16, 2> profileChecksums(std::span<const std::byte> record);
 void updateProfileChecksums(std::span<std::byte> record);
 [[nodiscard]] usize appendButtonProfileSection(std::vector<std::byte>& record, std::span<const std::byte> section);

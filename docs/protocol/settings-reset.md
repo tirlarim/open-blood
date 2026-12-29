@@ -21,9 +21,21 @@ loads the factory CPI record at `0x1966` or the factory button record at
 recreated enabled profiles with its own values.
 
 `bloody reset` keeps the current brightness, writing it to the settings
-record if it differs from the saved level. It clears and verifies both
-custom markers, sends `07 00`, and waits for a new USB registry entry at
-the same location with a working normal-mode HID interface.
+record if it differs from the saved level. It clears and verifies the
+custom markers that are set, sends `07 00`, and waits for a new USB
+registry entry at the same location with a working normal-mode HID
+interface.
+
+A mouse that never got a custom record holds firmware code at both
+addresses, for example `2d00` and `6092`. On families `02b0`, `02b4`,
+`02b8`, `02d4`, `04a4`, `04bc`, and `04cc` the factory LED effects follow
+that code. OpenBlood therefore clears a word only if its low byte is `a4`
+or if it is `ffff`, which an interrupted save leaves.
+
+Mice with separate LEDs get WorkShop's default button record instead of a
+cleared button marker, since their LEDs can stay dark without a custom
+record. See [the notes on their factory
+effects](custom-records.md#factory-effects-of-the-separate-leds).
 
 On the A70, macOS read `09da:5575` after the restart, the active CPI preset
 was factory preset 1, the button profile was factory, and brightness

@@ -243,9 +243,10 @@ the saved effect. Lights Off leaves the wheel lit at nonzero brightness.
 
 `lighting-color-set` shows a constant color given as `RRGGBB` until the
 mouse reconnects or `lighting-color-reset` restores the saved effect. It
-writes nothing to flash. On the A70 only the rear-center LED shows the exact
-color. The other body LEDs mix the same red, green, and blue channels
-differently; see [the LED map](protocol/lighting.md#lighting-engine-in-firmware-0x13).
+writes nothing to flash. OpenBlood refuses the command on mice with separate
+LEDs, since their firmware would write to its flash. On the A70 only the
+rear-center LED shows the exact color. The other body LEDs mix the same red,
+green, and blue channels differently; see [the LED map](protocol/lighting.md#lighting-engine-in-firmware-0x13).
 
 ## Choose the scroll wheel colors
 
@@ -472,9 +473,10 @@ See [Switch programming modes](a70-recovery.md#switch-programming-modes-from-nor
 
 In normal mode, `reset` disables the custom
 CPI and button profiles, keeps the current brightness, and restarts the
-mouse with factory profiles. The command confirms that the normal USB
-and HID interfaces return. Use `bloody backup PATH` to keep a copy of
-the flash before resetting.
+mouse with factory profiles. Mice with separate LEDs get WorkShop's
+default button record instead, so that their LEDs do not stay dark. The
+command confirms that the normal USB and HID interfaces return. Use
+`bloody backup PATH` to keep a copy of the flash before resetting.
 
 For an A70 that appears as `09da:d022`, follow the
 [bootloader recovery procedure](a70-recovery.md).

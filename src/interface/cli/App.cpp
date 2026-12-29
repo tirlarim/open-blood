@@ -61,7 +61,7 @@ i32 runCommand(const StatusCommand& /*unused*/) {
 
 i32 runCommand(const ResetCommand& /*unused*/) {
   withFlashInterrupts([] { resetSettings(isFlashInterrupted); });
-  fmt::println("Factory CPI and button profiles loaded. The mouse restarted in normal mode.");
+  fmt::println("The CPI and button settings are back to their defaults. The mouse restarted in normal mode.");
   return 0;
 }
 

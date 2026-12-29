@@ -23,8 +23,10 @@
 - Keep the settings in the mouse, so they work on any computer.
 - Use the native app for your system or the `bloody` command-line tool.
 
-Tested on the Bloody A70. Other wired mice that Bloody WorkShop 8 supports
-are recognized but not yet tested.
+Tested on the Bloody A70. The other wired mice that Bloody WorkShop 8 supports
+were checked only by running their firmware in an emulator. Mice with the
+S90Pro, S93Pro, S95Pro, or P91Pro firmware need Bloody WorkShop once before
+OpenBlood can change their buttons.
 
 ## Install
 

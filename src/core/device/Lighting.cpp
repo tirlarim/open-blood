@@ -3,19 +3,30 @@ module ob;
 namespace ob {
 namespace {
 
-std::optional<usize> lightingSectionOffset(const std::span<const std::byte> record) {
+struct LightingSection {
+  // The byte offset of the first entry, and the number of entries.
+  usize offset;
+  usize entries;
+};
+
+std::optional<LightingSection> lightingSection(const std::span<const std::byte> record) {
   if (record.size() < kButtonProfileHeaderSize) {
     return std::nullopt;
   }
-  // Factory records set the 0x4000 flag on these pointers.
-  const usize section = littleEndianWord(record, kLightingSectionPointerWord * kFlashWordSize) & kButtonPointerMask;
-  const usize firstTable =
-      (littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask) + kFirstButtonTableOffset;
-  if (section < kButtonProfileHeaderSize / kFlashWordSize || section + kLightingOffWords.size() != firstTable ||
-      firstTable >= record.size() / kFlashWordSize) {
+  const auto pointer = littleEndianWord(record, kLightingSectionPointerWord * kFlashWordSize);
+  const usize section = pointer & kButtonPointerMask;
+  const usize references = littleEndianWord(record, kFirstButtonTablePointerWord * kFlashWordSize) & kButtonPointerMask;
+  // Every factory record has seven entries. WorkShop writes one for each profile that it stores.
+  const auto entries = (pointer & kFactoryPointerFlag) != 0 ? std::optional{kLightingPaletteSize} : storedButtonProfiles(record);
+  if (!entries || section < kButtonProfileHeaderSize / kFlashWordSize || section != references + kReferenceSectionWords ||
+      section + *entries * kLightingEntryWords >= record.size() / kFlashWordSize) {
     return std::nullopt;
   }
-  return section * kFlashWordSize;
+  return LightingSection{.offset = section * kFlashWordSize, .entries = *entries};
+}
+
+usize effectByteOffset(const LightingSection& section, const usize entry) {
+  return section.offset + entry * kLightingEntryWords * kFlashWordSize + 1;
 }
 
 u16 effectBits(const LightingEffect effect) {
@@ -47,15 +58,15 @@ HidReport makeBrightnessWriteReport(const u8 level) {
 }
 
 std::optional<LightingEffect> decodeSavedLightingEffect(const std::span<const std::byte> record) {
-  const auto offset = lightingSectionOffset(record);
-  if (!offset) {
+  const auto section = lightingSection(record);
+  if (!section) {
     return std::nullopt;
   }
-  // WorkShop writes one effect into all 7 entries. The colors may differ from its palette, and the upper bits
+  // WorkShop writes one effect into all entries. The colors may differ from its palette, and the upper bits
   // may hold the smooth-palette wave and speed.
-  const auto value = record[*offset + 1];
-  for (usize entry = 1; entry < kLightingPaletteSize; ++entry) {
-    if (record[*offset + entry * 2 * kFlashWordSize + 1] != value) {
+  const auto value = record[effectByteOffset(*section, 0)];
+  for (usize entry = 1; entry < section->entries; ++entry) {
+    if (record[effectByteOffset(*section, entry)] != value) {
       return std::nullopt;
     }
   }
@@ -74,7 +85,7 @@ std::optional<u8> decodeSavedLightingSpeed(const std::span<const std::byte> reco
   if (!decodeSavedLightingEffect(record)) {
     return std::nullopt;
   }
-  return static_cast<u8>(std::to_integer<u8>(record[*lightingSectionOffset(record) + 1]) >> kLightingSpeedShift);
+  return static_cast<u8>(std::to_integer<u8>(record[effectByteOffset(*lightingSection(record), 0)]) >> kLightingSpeedShift);
 }
 
 std::optional<LightingWave> decodeSavedLightingWave(const std::span<const std::byte> record) {
@@ -82,19 +93,19 @@ std::optional<LightingWave> decodeSavedLightingWave(const std::span<const std::b
     return std::nullopt;
   }
   return static_cast<LightingWave>(
-      std::to_integer<u8>(record[*lightingSectionOffset(record) + 1]) >> kLightingWaveShift & kLightingWaveMask);
+      std::to_integer<u8>(record[effectByteOffset(*lightingSection(record), 0)]) >> kLightingWaveShift & kLightingWaveMask);
 }
 
 namespace {
 
 std::vector<std::byte>
 makeEffectByteRecord(const std::span<const std::byte> record, const LightingEffect effect, const LightingWave wave, const u8 speed) {
-  const auto offset = lightingSectionOffset(record);
+  const auto section = lightingSection(record);
   const auto bits =
       static_cast<u8>(speed << kLightingSpeedShift | std::to_underlying(wave) << kLightingWaveShift | effectBits(effect) >> 8u);
   std::vector<std::byte> updated(record.begin(), record.end());
-  for (usize entry = 0; entry < kLightingPaletteSize; ++entry) {
-    updated[*offset + entry * 2 * kFlashWordSize + 1] = static_cast<std::byte>(bits);
+  for (usize entry = 0; entry < section->entries; ++entry) {
+    updated[effectByteOffset(*section, entry)] = static_cast<std::byte>(bits);
   }
   updateProfileChecksums(updated);
   return updated;
@@ -109,10 +120,19 @@ LightingEffect recognizedEffect(const std::span<const std::byte> record) {
   return *effect;
 }
 
+LightingPalette recognizedPalette(const std::span<const std::byte> record) {
+  const auto palette = decodeSavedLightingPalette(record);
+  if (!palette) {
+    throw DeviceError("The current button profile does not hold the {} colors of a lighting palette.", kLightingPaletteSize);
+  }
+  return *palette;
+}
+
 }  // namespace
 
 std::vector<std::byte> makeLightingSpeedRecord(const std::span<const std::byte> record, const u8 speed) {
   const auto effect = recognizedEffect(record);
+  static_cast<void>(recognizedPalette(record));
   if (speed > kMaxLightingSpeed) {
     throw DeviceError("The Breathing speed must be between 0 and {}.", kMaxLightingSpeed);
   }
@@ -121,6 +141,8 @@ std::vector<std::byte> makeLightingSpeedRecord(const std::span<const std::byte> 
 
 std::vector<std::byte> makeLightingWaveRecord(const std::span<const std::byte> record, const LightingWave wave) {
   static_cast<void>(recognizedEffect(record));
+  // The patch that adds the waves fades through all colors of the palette.
+  static_cast<void>(recognizedPalette(record));
   if (std::to_underlying(wave) >= kLightingWaves.size()) {
     throw DeviceError("Unrecognized lighting wave code {}.", std::to_underlying(wave));
   }
@@ -129,7 +151,7 @@ std::vector<std::byte> makeLightingWaveRecord(const std::span<const std::byte> r
     return updated;
   }
   // The palette colors would read as channel settings, so channel mode starts with every channel off.
-  return makeLightingPaletteRecord(updated, encodeLightingChannels(*decodeSavedLightingPalette(updated), {}));
+  return makeLightingPaletteRecord(updated, encodeLightingChannels(recognizedPalette(updated), {}));
 }
 
 std::vector<std::byte> makeLightingAnimationRecord(const std::span<const std::byte> record, const LightingAnimation& animation) {
@@ -158,7 +180,7 @@ makeLightingChannelRecord(const std::span<const std::byte> record, const usize c
     throw DeviceError("Unrecognized lighting curve code {}.", std::to_underlying(*change.curve));
   }
   const auto base = makeLightingWaveRecord(record, LightingWave::channels);
-  const auto palette = *decodeSavedLightingPalette(base);
+  const auto palette = recognizedPalette(base);
   auto channels = decodeLightingChannels(palette);
   auto& target = channels[channel];
   target.speed = change.speed.value_or(target.speed);
@@ -236,13 +258,14 @@ std::string_view lightingWaveName(const LightingWave wave) {
 }
 
 std::optional<LightingPalette> decodeSavedLightingPalette(const std::span<const std::byte> record) {
-  const auto offset = lightingSectionOffset(record);
-  if (!offset || !decodeSavedLightingEffect(record)) {
+  const auto section = lightingSection(record);
+  // OpenBlood edits the seven colors that its animations use, so a record with fewer has no palette.
+  if (!section || section->entries != kLightingPaletteSize || !decodeSavedLightingEffect(record)) {
     return std::nullopt;
   }
   LightingPalette palette{};
   for (usize entry = 0; entry < palette.size(); ++entry) {
-    const auto first = *offset + entry * 2 * kFlashWordSize;
+    const auto first = section->offset + entry * kLightingEntryWords * kFlashWordSize;
     palette[entry] = {
         .red = std::to_integer<u8>(record[first]),
         .green = std::to_integer<u8>(record[first + 3]),
@@ -254,13 +277,13 @@ std::optional<LightingPalette> decodeSavedLightingPalette(const std::span<const 
 
 std::vector<std::byte> makeLightingPaletteRecord(const std::span<const std::byte> record, const LightingPalette& palette) {
   verifyCustomButtonProfile(record);
-  const auto offset = lightingSectionOffset(record);
-  if (!offset || !decodeSavedLightingEffect(record)) {
+  const auto section = lightingSection(record);
+  if (!section || section->entries != kLightingPaletteSize || !decodeSavedLightingEffect(record)) {
     throw DeviceError("The current button profile does not use a recognized lighting preset layout.");
   }
   std::vector<std::byte> updated(record.begin(), record.end());
   for (usize entry = 0; entry < palette.size(); ++entry) {
-    const auto first = *offset + entry * 2 * kFlashWordSize;
+    const auto first = section->offset + entry * kLightingEntryWords * kFlashWordSize;
     updated[first] = static_cast<std::byte>(palette[entry].red);
     updated[first + 2] = static_cast<std::byte>(palette[entry].blue);
     updated[first + 3] = static_cast<std::byte>(palette[entry].green);

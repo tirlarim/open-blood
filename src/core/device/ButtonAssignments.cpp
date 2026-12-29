@@ -20,6 +20,10 @@ u16 word(const std::span<const std::byte> record, const usize index) {
   return littleEndianWord(record, index * kFlashWordSize);
 }
 
+bool isFullKeyMode(const u16 mode) {
+  return (mode & ~kButtonProfileOptionFlags) == kFullKeyProfileMode;
+}
+
 bool isWheel(const ButtonInput input) {
   return input == ButtonInput::scrollUp || input == ButtonInput::scrollDown;
 }
@@ -61,15 +65,11 @@ std::optional<u8> storedButtonProfileCount(const std::span<const std::byte> reco
   const auto wheels = profileDirectory(record, kWheelDirectoryWord);
   const auto auxiliary = profileDirectory(record, kButtonAuxiliaryDirectoryWord);
   const auto footer = word(record, kButtonProfileLastSectionWord);
-  constexpr auto wordsPerProfile = 1 + kWheelTableWords;
-  if (buttons < kButtonProfileHeaderSize / kFlashWordSize || wheels <= buttons || (wheels - buttons) % wordsPerProfile != 0) {
+  const auto stored = storedButtonProfiles(record);
+  if (!stored || *stored < enabledCount || auxiliary < wheels + *stored || auxiliary + *stored > footer) {
     return std::nullopt;
   }
-  // WorkShop places the button pointers and the original two-word wheel tables before the wheel directory.
-  const auto slots = (wheels - buttons) / wordsPerProfile;
-  if (slots < enabledCount || slots > kButtonProfileLimit || auxiliary < wheels + slots || auxiliary + slots > footer) {
-    return std::nullopt;
-  }
+  const auto slots = *stored;
   for (usize index = 0; index < slots; ++index) {
     const auto button = profileDirectory(record, buttons + index);
     const auto wheel = profileDirectory(record, wheels + index);
@@ -590,7 +590,7 @@ ButtonActionWords encodeAction(std::vector<std::byte>& record, const ButtonInput
 
 ButtonProfileStatus decodeButtonProfileStatus(const std::span<const std::byte> record, const bool custom, const u8 activeIndex) {
   verifyButtonProfile(record, custom);
-  if (custom && word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+  if (custom && !isFullKeyMode(word(record, kButtonProfileModeWord))) {
     throw DeviceError("Reading profile availability requires a recognized Full Key Programming profile.");
   }
   const auto count = buttonProfileCount(record, custom);
@@ -606,7 +606,7 @@ ButtonProfileStatus decodeButtonProfileStatus(const std::span<const std::byte> r
 
 std::vector<std::byte> makeButtonProfileCountRecord(const std::span<const std::byte> record, const u8 enabledCount) {
   verifyCustomButtonProfile(record);
-  if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+  if (!isFullKeyMode(word(record, kButtonProfileModeWord))) {
     throw DeviceError("Setting profile availability requires a recognized Full Key Programming profile.");
   }
   const auto count = storedButtonProfileCount(record, buttonProfileCount(record, true));
@@ -661,7 +661,7 @@ ButtonAssignments decodeButtonAssignments(const std::span<const std::byte> recor
 
 std::optional<ButtonInput> decodeButtonProfileTrigger(const std::span<const std::byte> record, const bool custom) {
   verifyButtonProfile(record, custom);
-  if (custom && word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+  if (custom && !isFullKeyMode(word(record, kButtonProfileModeWord))) {
     throw DeviceError("Reading a mouse trigger requires a recognized Full Key Programming profile.");
   }
   const auto enabledCount = buttonProfileCount(record, custom);
@@ -706,7 +706,7 @@ std::vector<std::byte> makeButtonProfileTriggerRecord(const std::span<const std:
 
 HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> record, const u8 tableIndex) {
   verifyCustomButtonProfile(record);
-  if (word(record, kButtonProfileModeWord) != kFullKeyProfileMode) {
+  if (!isFullKeyMode(word(record, kButtonProfileModeWord))) {
     throw DeviceError("Selecting a button profile requires a recognized Full Key Programming profile.");
   }
   const auto count = buttonProfileCount(record, true);
@@ -722,8 +722,9 @@ HidReport makeButtonProfileSelectionReport(const std::span<const std::byte> reco
 
 void requireButtonProfileMode(const std::span<const std::byte> record, const FlashFormat format) {
   const auto mode = word(record, kButtonProfileModeWord);
-  const auto matches = format == FlashFormat::keyProgramming ? mode == kFullKeyProfileMode
-                                                             : (mode & ~kClickSwapButtonsFlag) == kCustomClickProfileMode;
+  const auto matches = format == FlashFormat::keyProgramming
+                           ? isFullKeyMode(mode)
+                           : (mode & ~(kButtonProfileOptionFlags | kClickSwapButtonsFlag)) == kClickProfileMode;
   if (!matches) {
     throw DeviceError("The custom button profile does not belong to {}.", programmingModeTitle(format));
   }

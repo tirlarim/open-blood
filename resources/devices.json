@@ -31,7 +31,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -46,7 +47,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -61,7 +63,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -76,7 +79,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -111,7 +115,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -126,7 +131,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -141,7 +147,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -156,7 +163,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -191,7 +199,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1c00"
+            "custom": "1c00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -206,7 +215,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1c00"
+            "custom": "1c00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -221,7 +231,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1c00"
+            "custom": "1c00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -236,7 +247,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1c00"
+            "custom": "1c00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -271,7 +283,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -286,7 +299,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -301,7 +315,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -316,7 +331,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -351,7 +367,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -366,7 +383,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -381,7 +399,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -396,7 +415,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -431,7 +451,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -446,7 +467,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -461,7 +483,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -476,7 +499,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -511,7 +535,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -526,7 +551,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -541,7 +567,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -556,7 +583,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -591,7 +619,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -606,7 +635,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -621,7 +651,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -636,7 +667,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -671,7 +703,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -686,7 +719,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -701,7 +735,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -716,7 +751,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -751,7 +787,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -766,7 +803,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -781,7 +819,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -796,7 +835,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -831,7 +871,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -846,7 +887,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -861,7 +903,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         },
         {
@@ -876,7 +919,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         }
       ]
@@ -911,7 +955,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -926,7 +971,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -941,7 +987,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -956,7 +1003,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -991,7 +1039,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1006,7 +1055,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1021,7 +1071,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         },
         {
@@ -1036,7 +1087,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         }
       ]
@@ -1071,7 +1123,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1086,7 +1139,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1101,7 +1155,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -1116,7 +1171,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -1151,7 +1207,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1166,7 +1223,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1181,7 +1239,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         },
         {
@@ -1196,7 +1255,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         }
       ]
@@ -1231,7 +1291,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1246,7 +1307,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1261,7 +1323,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         },
         {
@@ -1276,7 +1339,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/three-profiles-t-click-buttons.bin"
           }
         }
       ]
@@ -1311,7 +1375,8 @@
           },
           "buttons": {
             "factory": "1b76",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1326,7 +1391,8 @@
           },
           "buttons": {
             "factory": "1b76",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1341,7 +1407,8 @@
           },
           "buttons": {
             "factory": "1b76",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -1356,7 +1423,8 @@
           },
           "buttons": {
             "factory": "1b76",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -1391,7 +1459,8 @@
           },
           "buttons": {
             "factory": "1aec",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1406,7 +1475,8 @@
           },
           "buttons": {
             "factory": "1aec",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1421,7 +1491,8 @@
           },
           "buttons": {
             "factory": "1aec",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -1436,7 +1507,8 @@
           },
           "buttons": {
             "factory": "1aec",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -1471,7 +1543,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1486,7 +1559,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1501,7 +1575,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -1516,7 +1591,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -1551,7 +1627,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1566,7 +1643,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1581,7 +1659,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -1596,7 +1675,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -1631,7 +1711,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1646,7 +1727,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1661,7 +1743,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -1676,7 +1759,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1e00"
+            "custom": "1e00",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -1711,7 +1795,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1726,7 +1811,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1741,7 +1827,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -1756,7 +1843,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -1791,7 +1879,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1806,7 +1895,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1821,7 +1911,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -1836,7 +1927,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -1871,7 +1963,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1886,7 +1979,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -1901,7 +1995,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         },
         {
@@ -1916,7 +2011,8 @@
           },
           "buttons": {
             "factory": "1403",
-            "custom": "2300"
+            "custom": "2300",
+            "defaults": "profiles/t-click-buttons.bin"
           }
         }
       ]
@@ -1951,7 +2047,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1966,7 +2063,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -1981,7 +2079,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -1996,7 +2095,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -2031,7 +2131,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2046,7 +2147,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2061,7 +2163,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -2076,7 +2179,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -2111,7 +2215,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2126,7 +2231,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2141,7 +2247,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -2156,7 +2263,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -2191,7 +2299,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2206,7 +2315,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2221,7 +2331,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -2236,7 +2347,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -2271,7 +2383,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2286,7 +2399,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2301,7 +2415,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -2316,7 +2431,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -2351,7 +2467,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -2366,7 +2483,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -2381,7 +2499,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         },
         {
@@ -2396,7 +2515,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         }
       ]
@@ -2431,7 +2551,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2446,7 +2567,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2461,7 +2583,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -2476,7 +2599,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -2511,7 +2635,8 @@
           },
           "buttons": {
             "factory": "1f8e",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/s93r-key-buttons.bin"
           }
         },
         {
@@ -2526,7 +2651,8 @@
           },
           "buttons": {
             "factory": "1f8e",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/s93r-key-buttons.bin"
           }
         },
         {
@@ -2541,7 +2667,8 @@
           },
           "buttons": {
             "factory": "1f8e",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/s93r-click-buttons.bin"
           }
         },
         {
@@ -2556,7 +2683,8 @@
           },
           "buttons": {
             "factory": "1f8e",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/s93r-click-buttons.bin"
           }
         }
       ]
@@ -2591,7 +2719,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2606,7 +2735,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -2621,7 +2751,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -2636,7 +2767,8 @@
           },
           "buttons": {
             "factory": "146e",
-            "custom": "1b00"
+            "custom": "1b00",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -2671,7 +2803,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -2686,7 +2819,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -2701,7 +2835,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         },
         {
@@ -2716,7 +2851,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         }
       ]
@@ -2751,7 +2887,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2766,7 +2903,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -2781,7 +2919,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -2796,7 +2935,8 @@
           },
           "buttons": {
             "factory": "14db",
-            "custom": "1d00"
+            "custom": "1d00",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -3071,7 +3211,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2e00"
+            "custom": "2e00",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3086,7 +3227,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2e00"
+            "custom": "2e00",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3101,7 +3243,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2e00"
+            "custom": "2e00",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -3116,7 +3259,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2e00"
+            "custom": "2e00",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -3151,7 +3295,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3166,7 +3311,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3181,7 +3327,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -3196,7 +3343,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -3231,7 +3379,8 @@
           },
           "buttons": {
             "factory": "1ad0",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3246,7 +3395,8 @@
           },
           "buttons": {
             "factory": "1ad0",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3261,7 +3411,8 @@
           },
           "buttons": {
             "factory": "1ad0",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -3276,7 +3427,8 @@
           },
           "buttons": {
             "factory": "1ad0",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -3311,7 +3463,8 @@
           },
           "buttons": {
             "factory": "18b2",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/v7m-plus-key-buttons.bin"
           }
         },
         {
@@ -3326,7 +3479,8 @@
           },
           "buttons": {
             "factory": "18b2",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/v7m-plus-key-buttons.bin"
           }
         },
         {
@@ -3341,7 +3495,8 @@
           },
           "buttons": {
             "factory": "18b2",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/v7m-plus-click-buttons.bin"
           }
         },
         {
@@ -3356,7 +3511,8 @@
           },
           "buttons": {
             "factory": "18b2",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/v7m-plus-click-buttons.bin"
           }
         }
       ]
@@ -3391,7 +3547,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3406,7 +3563,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3421,7 +3579,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -3436,7 +3595,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -3471,7 +3631,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3486,7 +3647,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3501,7 +3663,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -3516,7 +3679,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -3551,7 +3715,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3566,7 +3731,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3581,7 +3747,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -3596,7 +3763,8 @@
           },
           "buttons": {
             "factory": "149d",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -3631,7 +3799,8 @@
           },
           "buttons": {
             "factory": "14da",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3646,7 +3815,8 @@
           },
           "buttons": {
             "factory": "14da",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3661,7 +3831,8 @@
           },
           "buttons": {
             "factory": "14da",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -3676,7 +3847,8 @@
           },
           "buttons": {
             "factory": "14da",
-            "custom": "2800"
+            "custom": "2800",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -3711,7 +3883,8 @@
           },
           "buttons": {
             "factory": "1f98",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3726,7 +3899,8 @@
           },
           "buttons": {
             "factory": "1f98",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -3741,7 +3915,8 @@
           },
           "buttons": {
             "factory": "1fa4",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -3756,7 +3931,8 @@
           },
           "buttons": {
             "factory": "1fa4",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -3871,7 +4047,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3886,7 +4063,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3901,7 +4079,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -3916,7 +4095,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -3951,7 +4131,8 @@
           },
           "buttons": {
             "factory": "2352",
-            "custom": "2900"
+            "custom": "2900",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3966,7 +4147,8 @@
           },
           "buttons": {
             "factory": "2352",
-            "custom": "2900"
+            "custom": "2900",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -3981,7 +4163,8 @@
           },
           "buttons": {
             "factory": "2321",
-            "custom": "2900"
+            "custom": "2900",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -3996,7 +4179,8 @@
           },
           "buttons": {
             "factory": "2321",
-            "custom": "2900"
+            "custom": "2900",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -4031,7 +4215,8 @@
           },
           "buttons": {
             "factory": "2824",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4046,7 +4231,8 @@
           },
           "buttons": {
             "factory": "2825",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4061,7 +4247,8 @@
           },
           "buttons": {
             "factory": "2824",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         },
         {
@@ -4076,7 +4263,8 @@
           },
           "buttons": {
             "factory": "2824",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         }
       ]
@@ -4111,7 +4299,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4126,7 +4315,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4141,7 +4331,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         },
         {
@@ -4156,7 +4347,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         }
       ]
@@ -4191,7 +4383,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4206,7 +4399,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4221,7 +4415,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -4236,7 +4431,8 @@
           },
           "buttons": {
             "factory": "1518",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -4271,7 +4467,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4286,7 +4483,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-key-buttons.bin"
           }
         },
         {
@@ -4301,7 +4499,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         },
         {
@@ -4316,7 +4515,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2d00"
+            "custom": "2d00",
+            "defaults": "profiles/eight-leds-click-buttons.bin"
           }
         }
       ]
@@ -4351,7 +4551,8 @@
           },
           "buttons": {
             "factory": "2041",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/two-leds-key-buttons.bin"
           }
         },
         {
@@ -4366,7 +4567,8 @@
           },
           "buttons": {
             "factory": "2041",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/two-leds-key-buttons.bin"
           }
         },
         {
@@ -4381,7 +4583,8 @@
           },
           "buttons": {
             "factory": "2041",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/two-leds-click-buttons.bin"
           }
         },
         {
@@ -4396,7 +4599,8 @@
           },
           "buttons": {
             "factory": "2041",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/two-leds-click-buttons.bin"
           }
         }
       ]
@@ -4431,7 +4635,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -4446,7 +4651,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -4461,7 +4667,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -4476,7 +4683,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -4511,7 +4719,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -4526,7 +4735,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-key-buttons.bin"
           }
         },
         {
@@ -4541,7 +4751,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         },
         {
@@ -4556,7 +4767,8 @@
           },
           "buttons": {
             "factory": "1564",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/fifteen-leds-click-buttons.bin"
           }
         }
       ]
@@ -4680,7 +4892,8 @@
           },
           "buttons": {
             "factory": "1944",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4695,7 +4908,8 @@
           },
           "buttons": {
             "factory": "1944",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4710,7 +4924,8 @@
           },
           "buttons": {
             "factory": "1930",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -4725,7 +4940,8 @@
           },
           "buttons": {
             "factory": "1930",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]
@@ -4760,7 +4976,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4775,7 +4992,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4790,7 +5008,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -4805,7 +5024,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -4840,7 +5060,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4855,7 +5076,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-key-buttons.bin"
           }
         },
         {
@@ -4870,7 +5092,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         },
         {
@@ -4885,7 +5108,8 @@
           },
           "buttons": {
             "factory": "173f",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/three-profiles-click-buttons.bin"
           }
         }
       ]
@@ -4920,7 +5144,8 @@
           },
           "buttons": {
             "factory": "187a",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4935,7 +5160,8 @@
           },
           "buttons": {
             "factory": "187a",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-key-buttons.bin"
           }
         },
         {
@@ -4950,7 +5176,8 @@
           },
           "buttons": {
             "factory": "187a",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         },
         {
@@ -4965,7 +5192,8 @@
           },
           "buttons": {
             "factory": "187a",
-            "custom": "2600"
+            "custom": "2600",
+            "defaults": "profiles/a70-click-buttons.bin"
           }
         }
       ]

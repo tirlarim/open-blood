@@ -62,9 +62,8 @@ DecodedSequence decodeSequence(std::span<const std::byte> sequence, const bool f
 
 DecodedAssignments decodeAssignments(const std::span<const std::byte> record, const bool factory) {
   constexpr auto headerWords = kButtonProfileHeaderSize / kFlashWordSize;
-  const auto expectedMode = factory ? kFactoryClickProfileMode : kCustomClickProfileMode;
-  const u16 modeMask = factory ? 0xffff : static_cast<u16>(~kClickSwapButtonsFlag);
-  if (record.size() < kButtonProfileHeaderSize || (wordAt(record, kButtonProfileModeWord) & modeMask) != expectedMode) {
+  constexpr auto modeMask = static_cast<u16>(~(kButtonProfileOptionFlags | kClickSwapButtonsFlag));
+  if (record.size() < kButtonProfileHeaderSize || (wordAt(record, kButtonProfileModeWord) & modeMask) != kClickProfileMode) {
     throw DeviceError("Unrecognized {} Click Programming profile.", factory ? "factory" : "custom");
   }
   const auto reference = wordAt(record, kFirstButtonTablePointerWord);
@@ -83,7 +82,8 @@ DecodedAssignments decodeAssignments(const std::span<const std::byte> record, co
       continue;
     }
     const usize offset = entry & kButtonPointerMask;
-    if ((entry & kButtonSequenceFlag) != kButtonSequenceFlag) {
+    // The factory record of the V7M Plus points past its end.
+    if ((entry & kButtonSequenceFlag) != kButtonSequenceFlag || (factory && offset >= size)) {
       decoded.presets[index] = ClickPreset::unknown;
     } else if (offset < headerWords || offset >= size || (offset >= directory && offset < directory + kClickModeCount)) {
       throw DeviceError("Invalid Click Programming sequence at word 0x{:04x}.", offset);
