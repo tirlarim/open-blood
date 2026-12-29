@@ -3,6 +3,18 @@ module ob;
 namespace ob {
 namespace {
 
+// The presets that repeat a click, in the order of their clicks from two on.
+constexpr std::array kRepeatedClickPresets{ClickPreset::doubleHit, ClickPreset::tripleHit, ClickPreset::fourCombos};
+// The part of the checksums that WorkShop's default sequences and LED effects in an external flash chip add:
+// on the S90Pro, S93Pro, and S95Pro, and on the P91Pro.
+constexpr std::array<std::array<u16, 2>, 2> kExternalClickDefaultChecksums{{{0xeb76, 0x9e9c}, {0xa925, 0xb91a}}};
+// The sequences there that stop key presses, by their address in the chip.
+constexpr std::array kExternalClickPresets{
+    std::pair{u32{0x7a}, ClickPreset::doubleHit},
+    std::pair{u32{0x87}, ClickPreset::tripleHit},
+    std::pair{u32{0x9c}, ClickPreset::fourCombos}};
+constexpr u32 kExternalTripleFireAddress = 0;
+
 u16 wordAt(const std::span<const std::byte> record, const usize index) {
   return littleEndianWord(record, index * kFlashWordSize);
 }
@@ -18,6 +30,31 @@ bool consumeWords(std::span<const std::byte>& sequence, const std::span<const u1
   }
   sequence = sequence.subspan(expected.size() * kFlashWordSize);
   return true;
+}
+
+bool isClickProfile(const std::span<const std::byte> record) {
+  constexpr auto modeMask = static_cast<u16>(~(kButtonProfileOptionFlags | kClickSwapButtonsFlag));
+  return record.size() >= kButtonProfileHeaderSize && (wordAt(record, kButtonProfileModeWord) & modeMask) == kClickProfileMode;
+}
+
+std::vector<u16> clickSequence(const ClickPreset preset, const std::span<const u16> gap = kCustomClickGap) {
+  if (preset == ClickPreset::rightClick) {
+    return {kClickRightSequence.begin(), kClickRightSequence.end()};
+  }
+  const auto choice = std::ranges::find(kRepeatedClickPresets, preset);
+  if (choice == kRepeatedClickPresets.end()) {
+    throw DeviceError("Unrecognized Click Programming preset.");
+  }
+  const auto clicks = static_cast<usize>(choice - kRepeatedClickPresets.begin()) + 2;
+  std::vector<u16> sequence;
+  for (usize index = 0; index < clicks; ++index) {
+    sequence.insert(sequence.end(), kCustomClickPress.begin(), kCustomClickPress.end());
+    if (index + 1 < clicks) {
+      sequence.insert(sequence.end(), gap.begin(), gap.end());
+    }
+  }
+  sequence.insert(sequence.end(), kCustomClickLastRelease.begin(), kCustomClickLastRelease.end());
+  return sequence;
 }
 
 struct DecodedSequence {
@@ -60,10 +97,37 @@ DecodedSequence decodeSequence(std::span<const std::byte> sequence, const bool f
   return {ClickPreset::unknown, false};
 }
 
+// WorkShop's checksums also cover the words in the external flash chip. What the record itself leaves of
+// them therefore tells whether the chip holds the sequences and LED effects of WorkShop's default.
+bool hasDefaultExternalSequences(const std::span<const std::byte> record) {
+  if (!usesExternalFlash(record)) {
+    return false;
+  }
+  const auto [sum, weighted] = profileChecksums(record);
+  const std::array rest{
+      static_cast<u16>(wordAt(record, kProfileChecksumWord) - sum), static_cast<u16>(wordAt(record, kProfileWeightedChecksumWord) - weighted)};
+  return std::ranges::contains(kExternalClickDefaultChecksums, rest);
+}
+
+std::optional<u32> externalSequenceAddress(const std::span<const std::byte> record, const u16 reference) {
+  const usize entry = reference & kExternalSequenceMask;
+  const auto index = wordAt(record, kExternalSequenceTableWord) + 2 * entry;
+  if ((reference & ~kExternalSequenceMask) != kExternalSequenceFlag || entry >= wordAt(record, kExternalSequenceCountWord) ||
+      index + 2 > record.size() / kFlashWordSize) {
+    return std::nullopt;
+  }
+  return static_cast<u32>(wordAt(record, index + 1)) << 16u | wordAt(record, index);
+}
+
+std::optional<ClickPreset> externalClickPreset(const std::span<const std::byte> record, const u16 reference) {
+  const auto address = externalSequenceAddress(record, reference);
+  const auto* entry = std::ranges::find(kExternalClickPresets, address, &std::pair<u32, ClickPreset>::first);
+  return entry == kExternalClickPresets.end() ? std::nullopt : std::optional{entry->second};
+}
+
 DecodedAssignments decodeAssignments(const std::span<const std::byte> record, const bool factory) {
   constexpr auto headerWords = kButtonProfileHeaderSize / kFlashWordSize;
-  constexpr auto modeMask = static_cast<u16>(~(kButtonProfileOptionFlags | kClickSwapButtonsFlag));
-  if (record.size() < kButtonProfileHeaderSize || (wordAt(record, kButtonProfileModeWord) & modeMask) != kClickProfileMode) {
+  if (!isClickProfile(record)) {
     throw DeviceError("Unrecognized {} Click Programming profile.", factory ? "factory" : "custom");
   }
   const auto reference = wordAt(record, kFirstButtonTablePointerWord);
@@ -82,6 +146,13 @@ DecodedAssignments decodeAssignments(const std::span<const std::byte> record, co
       continue;
     }
     const usize offset = entry & kButtonPointerMask;
+    if (!factory && hasDefaultExternalSequences(record)) {
+      if (const auto preset = externalClickPreset(record, entry)) {
+        decoded.presets[index] = *preset;
+        decoded.keyLocks[index] = true;
+        continue;
+      }
+    }
     // The factory record of the V7M Plus points past its end.
     if ((entry & kButtonSequenceFlag) != kButtonSequenceFlag || (factory && offset >= size)) {
       decoded.presets[index] = ClickPreset::unknown;
@@ -95,26 +166,6 @@ DecodedAssignments decodeAssignments(const std::span<const std::byte> record, co
     }
   }
   return decoded;
-}
-
-std::vector<u16> clickSequence(const ClickPreset preset) {
-  if (preset == ClickPreset::rightClick) {
-    return {kClickRightSequence.begin(), kClickRightSequence.end()};
-  }
-  const auto choice = std::ranges::find(kWritableClickPresets, preset);
-  if (choice == kWritableClickPresets.end()) {
-    throw DeviceError("Unrecognized Click Programming preset.");
-  }
-  const auto clicks = static_cast<usize>(choice - kWritableClickPresets.begin()) + 2;
-  std::vector<u16> sequence;
-  for (usize index = 0; index < clicks; ++index) {
-    sequence.insert(sequence.end(), kCustomClickPress.begin(), kCustomClickPress.end());
-    if (index + 1 < clicks) {
-      sequence.insert(sequence.end(), kCustomClickGap.begin(), kCustomClickGap.end());
-    }
-  }
-  sequence.insert(sequence.end(), kCustomClickLastRelease.begin(), kCustomClickLastRelease.end());
-  return sequence;
 }
 
 }  // namespace
@@ -146,6 +197,50 @@ ClickProgramming decodeClickProgramming(const std::span<const std::byte> factory
   return result;
 }
 
+std::vector<u16> withoutKeyLock(std::vector<u16> sequence) {
+  if (std::ranges::equal(sequence, kWorkShopTripleFireWords)) {
+    return {kTripleFireWords.begin(), kTripleFireWords.end()};
+  }
+  for (const auto preset : kRepeatedClickPresets) {
+    if (sequence == clickSequence(preset, kWorkShopClickGap)) {
+      return clickSequence(preset);
+    }
+  }
+  return sequence;
+}
+
+std::vector<std::byte> withoutExternalKeyLocks(const std::span<const std::byte> edited, const std::span<const std::byte> saved) {
+  std::vector<std::byte> updated(edited.begin(), edited.end());
+  if (!hasDefaultExternalSequences(saved)) {
+    return updated;
+  }
+  const usize size = edited.size() / kFlashWordSize;
+  const usize references = wordAt(edited, kFirstButtonTablePointerWord) & kButtonPointerMask;
+  const usize directory = wordAt(edited, kButtonDirectoryWord) & kButtonPointerMask;
+  // All profiles share one button table in Left Click Programming.
+  const usize table = directory < size ? wordAt(edited, directory) & kButtonPointerMask : size;
+  if (references + kReferenceWords > size || table + kButtonTableWords > size) {
+    return updated;
+  }
+  // Appending a sequence moves neither the references nor the button table.
+  const auto replace = [&](const usize start, const usize count) {
+    for (usize index = start; index < start + count; ++index) {
+      const auto word = wordAt(edited, index);
+      if (const auto preset = externalClickPreset(edited, word)) {
+        const auto reference = storeButtonProfileSequence(updated, clickSequence(*preset));
+        storeLittleEndianWord(updated, index * kFlashWordSize, reference);
+      } else if (externalSequenceAddress(edited, word) == kExternalTripleFireAddress) {
+        const auto reference = storeButtonProfileSequence(updated, kTripleFireWords);
+        storeLittleEndianWord(updated, index * kFlashWordSize, reference);
+      }
+    }
+  };
+  replace(references, kReferenceWords);
+  replace(table, kButtonTableWords);
+  updateProfileChecksums(updated);
+  return updated;
+}
+
 std::vector<std::byte> makeClickProgrammingRecord(const std::span<const std::byte> record, const ClickProgrammingChange& change) {
   verifyCustomButtonProfile(record);
   const auto original = decodeAssignments(record, false);
@@ -155,21 +250,12 @@ std::vector<std::byte> makeClickProgrammingRecord(const std::span<const std::byt
       throw DeviceError("Click Programming presets can be assigned to N or 3.");
     }
     const auto requested = clickSequence(assignment->preset);
-    // The requested preset, and any WorkShop preset that would stop key presses, get OpenBlood's sequence.
-    const auto directory = wordAt(record, kFirstButtonTablePointerWord);
-    bool changed = false;
-    for (usize index = 0; index < original.presets.size(); ++index) {
-      const bool selected = index == assignment->modeIndex;
-      if (!original.keyLocks[index] && (!selected || original.presets[index] == assignment->preset)) {
-        continue;
-      }
-      const auto reference = storeButtonProfileSequence(updated, selected ? requested : clickSequence(original.presets[index]));
-      storeLittleEndianWord(updated, (directory + 1 + index) * kFlashWordSize, reference);
-      changed = true;
-    }
-    if (!changed) {
+    if (original.presets[assignment->modeIndex] == assignment->preset && !original.keyLocks[assignment->modeIndex]) {
       return updated;
     }
+    const auto reference = storeButtonProfileSequence(updated, requested);
+    const auto directory = wordAt(record, kFirstButtonTablePointerWord);
+    storeLittleEndianWord(updated, (directory + 1 + assignment->modeIndex) * kFlashWordSize, reference);
   } else {
     const auto mode = wordAt(record, kButtonProfileModeWord);
     const auto flag = std::get<ClickSwapChange>(change).enabled ? kClickSwapButtonsFlag : u16{};

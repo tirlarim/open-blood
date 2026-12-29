@@ -185,7 +185,7 @@ i32 runCommand(const ClickProgrammingCommand& /*unused*/) {
           "  {}: {}{}",
           kProgrammableClickModes[index],
           clickPresetName(assignments[index]),
-          keyLocks[index] ? " (WorkShop sequence: stops keyboard assignments until restart; save it again to fix)" : "");
+          keyLocks[index] ? " (WorkShop sequence: stops keyboard assignments until restart; save a button, Key Response, or a lighting effect to replace it)" : "");
     }
   };
   fmt::println("1: Default click mode (fixed)");

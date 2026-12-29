@@ -437,9 +437,14 @@ swap setting.
 `four-combos`, and `right-click` for either `N` or `3`.
 WorkShop saves its click presets with a movement word. After one of them
 runs, the mouse ignores keyboard assignments until it restarts.
-OpenBlood writes the presets without that word. Saving any preset also
-rewrites a WorkShop preset on the other selector, and `click-programming`
-marks the WorkShop presets that still need to be saved again.
+OpenBlood writes the presets without that word. Every command that saves
+the button record, such as `button-set`, `key-response-set`, and
+`lighting-effect-set`, also replaces WorkShop's presets and its Triple Fire.
+`click-programming` marks the WorkShop presets that are still in the mouse. If
+keyboard assignments have already stopped, run `bloody restart` or reconnect
+the mouse once after the save. The S90Pro, S93Pro, S95Pro, and P91Pro keep these
+sequences in a separate chip. If `click-programming` shows an unrecognized
+assignment there, choose a preset for `N` and for `3`.
 Both write commands save the requested change to flash and apply it in the
 same USB session.
 
@@ -451,7 +456,8 @@ this mode. In this mode, `1`, `N`, and `3` select the click mode and
 available only in Full Key Programming.
 
 With factory settings, the first write creates the custom click record
-from WorkShop's default, as in Full Key Programming.
+from WorkShop's default, as in Full Key Programming, without the presets that
+stop keyboard assignments.
 
 ## Restart, bootloader, and settings reset
 

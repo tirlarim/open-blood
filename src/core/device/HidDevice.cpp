@@ -597,10 +597,13 @@ void HidDevice::saveCustomButtonProfile(
     const std::span<const std::byte> edited,
     const std::function<bool()>& cancelled) const {
   checkCancellation(cancelled);
-  // Sequences that the edit no longer references leave the record, as in WorkShop's uploads.
-  auto updated = normalizeButtonProfile(edited);
+  // Sequences that the edit no longer references leave the record, as in WorkShop's uploads. WorkShop's
+  // sequences that stop key presses leave it as well, also when the edit starts from the default record.
+  auto updated = normalizeButtonProfile(withoutExternalKeyLocks(edited, original), withoutKeyLock);
   storeLittleEndianWord(updated, kFlashWordSize, kFlashProfileMarker);
-  if (std::ranges::equal(original, updated)) {
+  // A reset compares as many words as the default record has, which can be more than the rebuilt record.
+  if (original.size() >= updated.size() && std::ranges::equal(original.first(updated.size()), updated) &&
+      std::ranges::all_of(original.subspan(updated.size()), [](const std::byte value) { return value == std::byte{0xff}; })) {
     return;
   }
   confirmRecordAddresses(profile);
@@ -708,12 +711,10 @@ void HidDevice::saveBrightness(const DeviceProfile& profile, const u8 level, con
   }
 }
 
-void HidDevice::reloadLighting(const std::span<const std::byte> original, const std::span<const std::byte> updated) const {
-  // A mouse that used its factory record still lets the profile button reach that record's last profile,
-  // which the new record may not have.
-  if (littleEndianWord(original, 0) != kFlashProfileMarker) {
-    sendFeature(makeKeyResponseApplyReport(updated.first<kButtonProfileHeaderSize>()));
-  }
+void HidDevice::reloadLighting(const std::span<const std::byte> record) const {
+  // WorkShop sends this report after every upload. Without it, a mouse that used its factory record still
+  // lets the profile button reach that record's last profile, which the new record may not have.
+  sendFeature(makeKeyResponseApplyReport(record.first<kButtonProfileHeaderSize>()));
   sendFeature({kReportId, kReloadLightingEffect});
 }
 
@@ -730,7 +731,7 @@ void HidDevice::saveLightingEffect(const DeviceProfile& profile, const LightingE
   const auto updated = makeLightingEffectRecord(base, effect);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    reloadLighting(original, updated);
+    reloadLighting(updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting effect is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
@@ -743,7 +744,7 @@ void HidDevice::saveLightingPalette(const DeviceProfile& profile, const Lighting
   const auto updated = makeLightingPaletteRecord(base, palette);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    reloadLighting(original, updated);
+    reloadLighting(updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting colors are saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }
@@ -796,7 +797,7 @@ void HidDevice::saveSmoothPaletteRecord(
   const auto updated = update(base);
   saveCustomButtonProfile(profile, original, updated, cancelled);
   try {
-    reloadLighting(original, updated);
+    reloadLighting(updated);
   } catch (const DeviceError& error) {
     throw DeviceError("The lighting is saved, but the live reload failed. Reconnect the mouse. {}", error.message());
   }

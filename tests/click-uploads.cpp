@@ -5,6 +5,8 @@ import std;
 import foundation;
 import ob;
 
+#include "key-locks.hpp"
+
 namespace ob {
 namespace {
 
@@ -93,17 +95,78 @@ TEST(ClickUploads, DropsSequencesThatNothingReferences) {
     EXPECT_EQ(after.inputs[index].action, before.inputs[index].action) << kButtonInputNames[index];
   }
 
-  // Returning to the double hit gives N and 3 OpenBlood's sequences, without WorkShop's movement words.
-  const auto back = normalizeButtonProfile(makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit}));
+  const auto back = normalizeButtonProfile(makeClickProgrammingRecord(compact, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit}), withoutKeyLock);
   EXPECT_NO_THROW(verifyCustomButtonProfile(back));
-  EXPECT_LT(wordAt(back, kLightingSectionPointerWord), wordAt(defaults, kLightingSectionPointerWord));
-  const usize directory = wordAt(back, kFirstButtonTablePointerWord) & kButtonPointerMask;
-  for (usize mode = 1; mode <= kProgrammableClickModes.size(); ++mode) {
-    for (usize index = wordAt(back, directory + mode) & kButtonPointerMask; wordAt(back, index) != kButtonSequenceEnd; ++index) {
-      EXPECT_NE(wordAt(back, index), 0x2609) << mode << " " << index;
+  EXPECT_EQ(makeClickProgrammingRecord(back, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::tripleHit}), back);
+}
+
+// Every WorkShop upload and default record of this mode has sequences that stop key presses: the click
+// presets, and Triple Fire on a button that OpenBlood does not list.
+TEST(ClickUploads, ReplacesTheSequencesThatStopKeyPresses) {
+  std::vector<std::vector<std::byte>> records;
+  for (const auto* step : {"n-four", "back-tab", "middle-forward", "swap", "key-response", "lighting"}) {
+    records.push_back(upload(step));
+  }
+  std::set<std::string> defaults;
+  for (const auto& profile : bundledDeviceCatalog().profiles()) {
+    for (const auto& layout : profile.flashLayouts) {
+      if (layout.defaultButtonProfile && defaults.insert(*layout.defaultButtonProfile).second) {
+        const auto record = bundled(*layout.defaultButtonProfile);
+        if (layout.format == kClick) {
+          records.push_back(record);
+        } else {
+          EXPECT_EQ(keyLockWords(record), 0u) << *layout.defaultButtonProfile;
+          EXPECT_EQ(normalizeButtonProfile(record, withoutKeyLock), record) << *layout.defaultButtonProfile;
+        }
+      }
     }
   }
-  EXPECT_EQ(makeClickProgrammingRecord(back, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::tripleHit}), back);
+  EXPECT_EQ(records.size(), 6u + 9u);
+  for (usize index = 0; index < records.size(); ++index) {
+    SCOPED_TRACE(index);
+    const auto& record = records[index];
+    EXPECT_GE(keyLockWords(record), 7u);
+    const auto rebuilt = normalizeButtonProfile(record, withoutKeyLock);
+    EXPECT_EQ(keyLockWords(rebuilt), 0u);
+    EXPECT_NO_THROW(verifyCustomButtonProfile(rebuilt));
+    EXPECT_EQ(normalizeButtonProfile(rebuilt, withoutKeyLock), rebuilt);
+    const auto before = decodeButtonAssignments(record, true, 0);
+    const auto after = decodeButtonAssignments(rebuilt, true, 0);
+    for (usize input = 0; input < before.inputs.size(); ++input) {
+      EXPECT_EQ(after.inputs[input].action, before.inputs[input].action) << kButtonInputNames[input];
+    }
+  }
+}
+
+// A long macro on a button does not keep the other sequences from being replaced.
+TEST(ClickUploads, ReplacesPresetsNextToALongMacro) {
+  auto record = bundled("profiles/a70-click-buttons.bin");
+  std::vector<u16> macro;
+  for (usize key = 0; key < 150; ++key) {
+    macro.append_range(std::array<u16, 4>{0x2104, 0x2810, 0x2004, 0x2810});
+  }
+  macro.push_back(kButtonSequenceEnd);
+  const auto reference = storeButtonProfileSequence(record, macro);
+  const usize table = wordAt(record, wordAt(record, kButtonDirectoryWord) & kButtonPointerMask) & kButtonPointerMask;
+  storeLittleEndianWord(record, (table + 6) * kFlashWordSize, reference);
+  updateProfileChecksums(record);
+  EXPECT_EQ(keyLockWords(record), 8u);
+  const auto rebuilt = normalizeButtonProfile(record, withoutKeyLock);
+  EXPECT_EQ(keyLockWords(rebuilt), 0u);
+  const usize start = wordAt(rebuilt, (wordAt(rebuilt, wordAt(rebuilt, kButtonDirectoryWord) & kButtonPointerMask) & kButtonPointerMask) + 6) & kButtonPointerMask;
+  for (usize index = 0; index < macro.size(); ++index) {
+    ASSERT_EQ(wordAt(rebuilt, start + index), macro[index]) << index;
+  }
+}
+
+// WorkShop's double hit is the end of its triple hit, so a reference can point into the triple hit.
+TEST(ClickUploads, ReplacesAPresetInsideAnotherPreset) {
+  auto record = bundled("profiles/a70-click-buttons.bin");
+  const usize references = wordAt(record, kFirstButtonTablePointerWord) & kButtonPointerMask;
+  const auto set = [&](const usize index, const u16 word) { storeLittleEndianWord(record, index * kFlashWordSize, word); };
+  set(references + 1, static_cast<u16>(wordAt(record, references + 2) + 8));
+  updateProfileChecksums(record);
+  EXPECT_EQ(normalizeButtonProfile(record, withoutKeyLock), normalizeButtonProfile(bundled("profiles/a70-click-buttons.bin"), withoutKeyLock));
 }
 
 TEST(ClickUploads, StoresSequencesInWorkShopOrder) {

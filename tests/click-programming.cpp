@@ -129,24 +129,35 @@ TEST(ClickProgramming, WritesPresetsWithoutAMovementWord) {
       sequenceWords(record, 1),
       (std::vector<u16>{
           0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}));
-  // The WorkShop double hit on N is rewritten in the same save.
-  EXPECT_EQ(sequenceWords(record, 0), (std::vector<u16>{0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}));
   const auto result = decodeClickProgramming(factoryProfile(), record);
   ASSERT_TRUE(result.custom);
   EXPECT_EQ(result.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
-  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{false, false}));
-  // Saving the same preset again leaves the record as it is.
-  EXPECT_TRUE(std::ranges::equal(makeClickProgrammingRecord(record, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit}), record));
+  // Saving the same preset again leaves OpenBlood's sequence as it is and replaces WorkShop's.
+  EXPECT_TRUE(std::ranges::equal(makeClickProgrammingRecord(record, ClickPresetChange{.modeIndex = 1, .preset = ClickPreset::tripleHit}), record));
+  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{true, false}));
+  const auto again = makeClickProgrammingRecord(record, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit});
+  EXPECT_EQ(decodeClickProgramming(factoryProfile(), again).custom->keyLocks, ClickKeyLocks{});
 }
 
-TEST(ClickProgramming, SavingAWorkShopPresetAgainRewritesIt) {
-  const auto original = customProfile(std::array<u16, 3>{0x2502, 0x2840, 0x262f});
-  const auto record = makeClickProgrammingRecord(original, ClickPresetChange{.modeIndex = 0, .preset = ClickPreset::doubleHit});
-  EXPECT_FALSE(std::ranges::equal(record, original));
-  const auto result = decodeClickProgramming(factoryProfile(), record);
-  ASSERT_TRUE(result.custom);
-  EXPECT_EQ(result.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::rightClick}));
-  EXPECT_EQ(result.custom->keyLocks, (ClickKeyLocks{false, false}));
+TEST(ClickProgramming, ReplacesTheWorkShopSequencesThatStopKeyPresses) {
+  using Words = std::vector<u16>;
+  EXPECT_EQ(
+      withoutKeyLock({0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2609, 0x4000, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}),
+      (Words{0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f}));
+  const Words tripleFire{0x2501, 0x2814, 0x2401, 0x2850, 0x408f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, 0x7f8f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, 0x262f};
+  Words unlocked{0x260c};
+  unlocked.append_range(tripleFire);
+  EXPECT_EQ(withoutKeyLock(tripleFire), unlocked);
+  // OpenBlood's sequences, the factory sequences, and unknown macros stay as they are.
+  for (const auto& words : {
+           unlocked,
+           Words{0x2501, 0x2608, 0x2814, 0x2401, 0x2608, 0x2850, 0x2501, 0x2608, 0x2814, 0x2401, 0x262f},
+           Words{0x2502, 0x2840, 0x262f},
+           Words{0x2501, 0x2819, 0x2401, 0x2855, 0x2501, 0x2819, 0x2401, 0x262f},
+           Words{0x2501, 0x4101, 0x2401, 0x262f},
+           Words{0x262f}}) {
+    EXPECT_EQ(withoutKeyLock(words), words);
+  }
 }
 
 TEST(ClickProgramming, SwapOnlyChangesTheFlagAndChecksums) {

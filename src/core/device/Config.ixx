@@ -140,6 +140,9 @@ inline constexpr u8 kLightingWaveShift = 2;
 inline constexpr u8 kLightingWaveMask = 0x07;
 inline constexpr u8 kLightingSpeedShift = 5;
 inline constexpr usize kFirstButtonTablePointerWord = 11;
+// The reference section starts with 16 references. In Left Click Programming, the first four belong to the
+// click modes 1, N, 3, and 4.
+inline constexpr usize kReferenceWords = 16;
 // The words from the reference section to the lighting section that follows it.
 inline constexpr usize kReferenceSectionWords = 22;
 // A lighting entry holds the effect and the color of one profile.
@@ -195,6 +198,11 @@ inline constexpr std::array<u16, 3> kCustomClickGap{0x2401, 0x2608, 0x2850};
 inline constexpr std::array<u16, 5> kWorkShopClickGap{0x2401, 0x2608, 0x2850, 0x2609, 0x4000};
 inline constexpr std::array<u16, 2> kCustomClickLastRelease{0x2401, 0x262f};
 inline constexpr std::array<u16, 3> kClickRightSequence{0x2502, 0x2840, 0x262f};
+// WorkShop's Triple Fire pulls the pointer down between the shots. Without 260c in front, the firmware
+// skips every later movement and key press after the first pull until it restarts.
+inline constexpr std::array<u16, 17> kWorkShopTripleFireWords{
+    0x2501, 0x2814, 0x2401, 0x2850, 0x408f, 0x2802, 0x2501, 0x2814, 0x2401,
+    0x2850, 0x7f8f, 0x2802, 0x2501, 0x2814, 0x2401, 0x2850, 0x262f};
 inline constexpr usize kButtonDirectoryWord = 7;
 inline constexpr usize kWheelDirectoryWord = 8;
 inline constexpr usize kButtonAuxiliaryDirectoryWord = 9;
@@ -203,6 +211,9 @@ inline constexpr usize kButtonProfileLimit = 7;
 // record then hold the address and the length of a table with the addresses of the sequences.
 inline constexpr usize kExternalSequenceTableWord = 14;
 inline constexpr usize kExternalSequenceCountWord = 15;
+// A reference to such a sequence holds its number in the table.
+inline constexpr u16 kExternalSequenceFlag = 0xb000;
+inline constexpr u16 kExternalSequenceMask = 0x0fff;
 inline constexpr u16 kExternalEffectFlag = 0x8000;
 inline constexpr usize kButtonTableWords = 48;
 inline constexpr usize kWheelTableWords = 2;
@@ -213,6 +224,11 @@ inline constexpr u16 kButtonNoAction = 0x262e;
 inline constexpr u16 kButtonSequenceEnd = 0x262f;
 // Lets the movement words of a sequence run without the firmware's movement lock, until 262d or 262f.
 inline constexpr u16 kSequenceMovementAllowed = 0x260c;
+inline constexpr auto kTripleFireWords = [] {
+  std::array<u16, kWorkShopTripleFireWords.size() + 1> words{kSequenceMovementAllowed};
+  std::ranges::copy(kWorkShopTripleFireWords, words.begin() + 1);
+  return words;
+}();
 inline constexpr u16 kWheelKeyDelay = 0x2810;
 inline constexpr u16 kMousePress = 0x2500;
 inline constexpr u16 kMouseRelease = 0x2400;

@@ -67,11 +67,11 @@ rebuilds the record in WorkShop's layout, as described in
 [Rebuilding the button record](#rebuilding-the-button-record).
 
 `bloody click-programming-swap` changes bit `0x0080` of header word 5
-and recomputes the checksums. Both commands preserve the other words
-in the affected erase blocks, verify the flash readback, then apply
-the profile with `07 0c`. The preset upload and the swap are supported
-on `ff32:04ef` firmware `0x13`. Without an enabled custom profile, the first
-change starts from WorkShop's default click record.
+and recomputes the checksums. Both commands write the rebuilt record,
+leave the words after it in the last erase block erased, verify the flash
+readback, then apply the profile with `07 0c`. The preset upload and the
+swap are supported on `ff32:04ef` firmware `0x13`. Without an enabled custom
+profile, the first change starts from WorkShop's default click record.
 
 On the A70, the CLI assigned M-Right key to `N` and four combos to
 `3`. With the swap off, the physical left button sent one right-click
@@ -147,10 +147,15 @@ OpenBlood uses the Full Key Programming commands for these settings in Left
 Click Programming. `button-set` edits the table that all seven profile
 entries share, in place, and applies it with `07 0c` and `80` in byte 9.
 It keeps `1`, `N`, and `3`, whose `2610`, `2611`, and `2612` words select
-the click mode. Starting from each captured upload, the CLI edits for Back,
+the click mode. Starting from each captured upload, the edits for Back,
 Middle, the swap, Key Response, and Breathing reproduce the next upload word
-for word. Without an enabled custom record, the first edit starts from
-WorkShop's default click record.
+for word. When OpenBlood saves the result, it also replaces the sequences
+that stop key presses, so the record in the mouse differs from the upload in
+these sequences and in the addresses after them. Without an enabled custom
+record, the first edit starts from WorkShop's default click record.
+
+The checks in the next paragraph were made before OpenBlood replaced these
+sequences.
 
 On the A70 in Left Click Programming, Back on Tab, Middle on Forward,
 Key Response 3 ms, and Breathing changed 14 words: the checksums,
@@ -228,18 +233,9 @@ WorkShop's double hit.
 
 OpenBlood writes the bundled double hit, triple hit, and four combos with
 the gap `2401 2608 2850`, without `2609 4000`. It keeps WorkShop's
-adjustable `2608` delay and does not use `260c`. Saving any preset to `N`
-or `3` also rewrites a WorkShop preset on the other selector. The default
-button record still holds WorkShop's double and triple hit. When the first
-save on factory settings changes another setting, such as the lighting effect
-or a key on Back, `N` and `3` therefore lock keyboard assignments until a
-preset is saved.
-`bloody click-programming` reads both encodings and marks the WorkShop
-presets that lock keyboard assignments. The swap change leaves the
-sequences as they are, so its edits still reproduce the WorkShop uploads.
-WorkShop's fourth reference, which no click mode selector uses, keeps its
-four combos. After the fix, Back on the A70 sent Tab after a double
-hit, a triple hit, and 33 rapid clicks with a held press in mode `3`.
+adjustable `2608` delay and does not use `260c`. With these presets, Back on
+the A70 sent Tab after a double hit, a triple hit, and 33 rapid clicks with a
+held press in mode `3`.
 
 Triple Fire moves the pointer by X +1 and Y +15 after the first shot and by
 X −1 and Y +15 after the second, so it pulls the pointer down between shots.
@@ -248,6 +244,55 @@ the first pull, and later ones applied none. OpenBlood writes Triple Fire
 with `260c` before WorkShop's sequence and reads both forms. On 2026-11-29
 on the A70, each of two Triple Fires sent both pulls, and Back sent Tab
 before, between, and after them.
+
+### Records that hold these sequences
+
+WorkShop's default click records and all its uploads hold the locking
+sequences: the double hit on `N`, the triple hit on `3`, the four combos on
+click mode `4`, and Triple Fire on word 12 of the button table. That word
+belongs to a button that OpenBlood does not list and that the A70 does not
+have. The firmware of 37 of the 62 families reads such a button. In the
+factory click records, all four are plain clicks without movement words. A
+save that only edits WorkShop's default record therefore brings the lock into
+a mouse that did not have it.
+
+OpenBlood replaces these sequences in one step that every save of the button
+record goes through: button assignments, Key Response, the lighting effect
+and colors, the click presets, the swap, and the default record that a reset
+writes. The step covers all references and button tables in both programming
+modes, so it also replaces Triple Fire that WorkShop put on another button.
+Other macros with movement words stay as they are, because their purpose is
+unknown. So does a record in a layout that OpenBlood does not rebuild.
+`bloody click-programming` marks WorkShop's presets on `N` and `3` that are
+still in the mouse.
+
+A lock that is already set lasts until the mouse restarts, also after such a
+save. Use `bloody restart` or reconnect the mouse once.
+
+On families `02b0`, `02b4`, `02b8`, and `04a4`, these sequences are in the
+external flash chip, which OpenBlood does not read. WorkShop's checksums also
+cover the words in the chip. If the part that the record does not explain is
+the one of WorkShop's default, `eb76 9e9c` or on the P91Pro `a925 b91a`, the
+chip holds the four sequences at `0000`, `007a`, `0087`, and `009c`.
+OpenBlood then stores its own ones inside the record. This works for the
+first save after WorkShop, since OpenBlood writes checksums of the record
+alone. With other contents in the chip, such as a combo of the user or changed
+LED effects, the references stay, and `click-programming` shows an
+unrecognized assignment. Choosing a preset for `N` and `3` replaces them.
+
+On 2026-12-29, the firmware of all 62 families ran in an SN8 emulator with
+the lock enabled at word `3ff3`. OpenBlood saved a lighting effect and Tab on
+Back, starting from factory settings or, with external flash, from WorkShop's
+record. Back still sent Tab after the double hit, the triple hit, the four
+combos, and Triple Fire, wherever the firmware has them. With the version
+before this change, Back sent nothing after the first double hit on each of
+the 21 families that were tried.
+
+On the A70, the first save of a lighting effect by that version left eight
+locking words in the record. Saving Key Response with the new version removed
+them and kept the presets, the effect, and the colors. The record also had none
+after a reset and a first save, with Tab on Back, after the swap, and with
+four combos on `N`. The buttons were not pressed in this check.
 
 ## Rebuilding the button record
 
@@ -267,11 +312,14 @@ those of the 16 references, and stores identical sequences once. After
 `N` and the fourth reference shared the four combos.
 
 Before each write, OpenBlood rebuilds the record in this order from what
-the references reach. Sequences that nothing references are dropped, along
-with words that earlier appends left between the entries and the end words.
-The words after the record stay erased, as after a WorkShop upload. A record
+the references reach. It replaces the [sequences that stop key
+presses](#records-that-hold-these-sequences). Sequences that nothing
+references are dropped, along with words that earlier appends left between
+the entries and the end words. The words after the record stay erased, as
+after a WorkShop upload. A record
 in another layout is written as edited. Rebuilding every captured WorkShop
-upload and both default records returns them unchanged, and rebuilding the
+upload and both default records returns them unchanged apart from these
+sequences, and rebuilding the
 default click record with four combos on `N` matches WorkShop's sequences
 and references word for word.
 
@@ -279,7 +327,8 @@ On the A70 in Left Click Programming, the record carried a right-click
 sequence and an old footer from an earlier edit. Saving `N` again rebuilt
 it, and the flash image matched the one WorkShop had left byte for byte.
 Setting `N` to right click shortened the record from 0x29d to 0x293 words,
-and returning to the double hit restored WorkShop's image again.
+and returning to the double hit restored WorkShop's image again. This was
+before OpenBlood replaced WorkShop's presets.
 
 ## COMBO and Oscar compatibility
 

@@ -73,8 +73,10 @@ within the section.
 
 `bloody lighting-effect-set` updates these seven bytes in the device's own
 custom profile, recalculates the two checksums, and verifies the entire
-written block. The remaining bytes, including bindings and macros, are
-preserved. Lights Off disables lighting on the body. Brightness level
+written block. Bindings and macros are preserved, except for WorkShop's
+[sequences that stop key
+presses](left-click-programming.md#records-that-hold-these-sequences), which
+every save replaces. Lights Off disables lighting on the body. Brightness level
 `0` disables the wheel lighting as well.
 
 On macOS, all four effects matched the saved readback. During the first
@@ -83,8 +85,9 @@ USB reconnect. Lights Off and brightness level 2 persisted after reconnect.
 Full flash comparisons found changes only in the seven effect bytes, both
 button profile checksums, and the brightness byte.
 
-The CLI sends the zero-padded 64-byte report `07 17` after verifying the
-flash write. The firmware handler at `0x12e0` loads the lighting settings
+After verifying the flash write, the CLI sends `07 0c` with the saved Key
+Response, as WorkShop does after every upload, and then the zero-padded
+64-byte report `07 17`. The firmware handler at `0x12e0` loads the lighting settings
 for the current button table into RAM. On macOS, Lights Off darkened the
 body immediately and left the wheel lit. Sending the same reload after
 saving Neon Glare System restored the body lighting immediately. The

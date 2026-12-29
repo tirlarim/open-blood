@@ -123,7 +123,7 @@ With the newest firmware:
   `00b4`, `00e0`, and `0298` go from three to seven. The firmware keeps the old
   limit until `07 0c` gives it the new one. On `0034` and `003c` the profile
   button otherwise reaches a fourth profile that has no table, and the buttons
-  stop working. OpenBlood sends `07 0c` after each first save.
+  stop working. OpenBlood sends `07 0c` after each save of the button record.
 
 ### Where the record has to end
 
@@ -151,10 +151,13 @@ words are addresses in the chip with `8000` in the second word. WorkShop's
 checksums also cover the words in the chip.
 
 The firmware accepts sequences inside the record next to the external ones.
-OpenBlood therefore edits a record that WorkShop created, leaves all references
-to the chip as they are, and does not write the chip. It creates no record on
-these mice: without matching contents in the chip, the light bar stays dark or
-the firmware can hang. For the same reason it refuses a reset there.
+OpenBlood therefore edits a record that WorkShop created and does not write the
+chip. It leaves the references to the chip as they are, except for the
+[sequences that stop key
+presses](left-click-programming.md#records-that-hold-these-sequences). It
+creates no record on these mice: without matching contents in the chip, the
+light bar stays dark or the firmware can hang. For the same reason it refuses
+a reset there.
 
 ### Live lighting color
 

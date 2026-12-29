@@ -34,7 +34,8 @@ or if it is `ffff`, which an interrupted save leaves.
 
 Mice with separate LEDs get WorkShop's default button record instead of a
 cleared button marker, since their LEDs can stay dark without a custom
-record. See [the notes on their factory
+record. OpenBlood writes it without the [sequences that stop key
+presses](left-click-programming.md#records-that-hold-these-sequences). See [the notes on their factory
 effects](custom-records.md#factory-effects-of-the-separate-leds).
 
 On the A70, macOS read `09da:5575` after the restart, the active CPI preset

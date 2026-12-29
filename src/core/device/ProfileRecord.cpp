@@ -108,10 +108,6 @@ u16 storeButtonProfileSequence(std::vector<std::byte>& record, const std::span<c
 
 namespace {
 
-// The section that word 11 points to starts with 16 references, of which the first three are the
-// Left Click Programming modes. Six words of settings and the lighting section follow.
-constexpr usize kReferenceWords = 16;
-constexpr usize kMaxSequenceWords = 0x200;
 // An effect of the separate LEDs has at least three words. It starts with 0000 and the number of a
 // built-in effect, or it lists frames and ends with 0004 0000. The marker a4a4 follows.
 constexpr usize kMinLedEffectWords = 3;
@@ -128,7 +124,7 @@ struct ProfileLayout {
 
 // Returns the sequence that starts at a reference, with its end word.
 std::optional<std::vector<u16>> readSequence(const ProfileLayout& layout, const usize start) {
-  for (usize index = start; index < layout.end && index < start + kMaxSequenceWords; ++index) {
+  for (usize index = start; index < layout.end; ++index) {
     if (layout.at(index) == kButtonSequenceEnd) {
       return std::vector<u16>(layout.words.begin() + static_cast<isize>(start), layout.words.begin() + static_cast<isize>(index + 1));
     }
@@ -153,7 +149,7 @@ bool isReference(const u16 word) { return (word & kButtonSequenceFlag) == kButto
 
 }  // namespace
 
-std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> record) {
+std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> record, const SequenceReplacement& replace) {
   std::vector<std::byte> unchanged(record.begin(), record.end());
   constexpr usize headerWords = kButtonProfileHeaderSize / kFlashWordSize;
   if (record.size() < kButtonProfileHeaderSize || record.size() % kFlashWordSize != 0) {
@@ -266,9 +262,12 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
     if (!isReference(word) || relocated.contains(word & kButtonPointerMask)) {
       continue;
     }
-    const auto sequence = readSequence(layout, word & kButtonPointerMask);
+    auto sequence = readSequence(layout, word & kButtonPointerMask);
     if (!sequence) {
       return unchanged;
+    }
+    if (replace) {
+      sequence = replace(std::move(*sequence));
     }
     const auto stored = std::ranges::find(sequences, *sequence, &std::pair<std::vector<u16>, u16>::first);
     if (stored != sequences.end()) {

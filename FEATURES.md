@@ -392,12 +392,19 @@ toward unchecked items.
     - [x] Write the double hit, triple hit, and four combos without
       WorkShop's `2609 4000` movement word. After one of WorkShop's
       presets runs, the firmware skips key presses until it restarts.
-      Saving a preset rewrites WorkShop presets on `N` and `3`, and
-      `bloody click-programming` marks them. Verified on the A70: Back on
-      Tab kept working after double and triple hits and rapid clicks.
-    - [ ] Write `N` and `3` this way as well when the first save on factory
-      settings changes another setting. The default button records of all
-      models hold WorkShop's double and triple hit.
+      `bloody click-programming` marks WorkShop's presets. Verified on the
+      A70: Back on Tab kept working after double and triple hits and rapid
+      clicks.
+    - [x] Replace WorkShop's presets and its Triple Fire in every save of the
+      button record and in the record that a reset writes, whichever setting
+      changes. WorkShop's default click records hold them on all models.
+      Verified in the emulator on all 62 families, and on the A70 by reading
+      the saved records.
+    - [ ] Replace these sequences on the S90Pro, S93Pro, S95Pro, and P91Pro
+      when their external flash holds other contents than WorkShop's defaults.
+    - [ ] Show in the apps that a mouse still holds WorkShop's presets. Until
+      a button or lighting setting is saved, they keep stopping keyboard
+      assignments.
     - [x] Write Triple Fire with `260c` before WorkShop's sequence, so both
       pointer pulls run and keyboard assignments keep working. Verified on
       the A70 with two Triple Fires and Back on Tab.
@@ -418,8 +425,9 @@ toward unchecked items.
     click record is in `resources/profiles/a70-click-buttons.bin`.
   - [x] Edit Right, Middle, Forward, Back, and scroll assignments, Key
     Response, and the lighting effect in this mode, and reset it. Each edit
-    reproduces the captured WorkShop upload word for word, and the first edit
-    creates the click record from WorkShop's default.
+    reproduces the captured WorkShop upload word for word, apart from the
+    sequences that stop key presses. The first edit creates the click record
+    from WorkShop's default.
   - [x] Verify the assignment, Key Response, lighting, and reset writes on
     the A70 in this mode. Reverting the edits and rebuilding the records
     after `reset` restored the flash image byte for byte.

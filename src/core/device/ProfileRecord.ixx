@@ -22,9 +22,12 @@ void verifyCustomButtonProfile(std::span<const std::byte> record, bool includeDi
 void updateProfileChecksums(std::span<std::byte> record);
 [[nodiscard]] usize appendButtonProfileSection(std::vector<std::byte>& record, std::span<const std::byte> section);
 [[nodiscard]] u16 storeButtonProfileSequence(std::vector<std::byte>& record, std::span<const u16> words);
+// Returns the words to store in place of a sequence.
+using SequenceReplacement = std::function<std::vector<u16>(std::vector<u16>)>;
 // Rebuilds a custom button record in WorkShop's layout. Sequences that nothing references are
-// dropped and identical sequences are stored once. A record in another layout is returned as is.
-[[nodiscard]] std::vector<std::byte> normalizeButtonProfile(std::span<const std::byte> record);
+// dropped, the others can be replaced, and identical sequences are stored once. A record in another
+// layout is returned as is.
+[[nodiscard]] std::vector<std::byte> normalizeButtonProfile(std::span<const std::byte> record, const SequenceReplacement& replace = {});
 [[nodiscard]] HidReport makeProfileMarkerReport(u16 address, u16 marker);
 [[nodiscard]] std::vector<HidReport> makeProfileWriteReports(u16 address, std::span<const std::byte> record, usize markerCount);
 
