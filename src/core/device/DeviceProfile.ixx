@@ -108,11 +108,22 @@ struct DeviceProfile {
   // The loader's collection carries the mouse's family and image variant in its usage. The USB ID and
   // the hardware value are the same for every family on this chip.
   [[nodiscard]] bool acceptsBootloader(const u16 page, const u16 usage) const {
-    return page >= kVendorUsagePageMinimum && (usage & ~kImageVariantMask) == firmwareFamily;
+    const auto* chip = this->chip();
+    return chip && page == chip->loaderPage && (usage & ~kImageVariantMask) == firmwareFamily;
   }
 
   [[nodiscard]] bool acceptsConfiguration(const u16 page, const u16 usage) const {
-    return page >= kVendorUsagePageMinimum && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
+    const auto* chip = this->chip();
+    return chip && page == chip->configurationPage && std::ranges::find(configurationUsages, usage) != configurationUsages.end();
+  }
+
+  // The images of a family are all for one chip.
+  [[nodiscard]] const Sn8Chip* chip() const {
+    if (flashLayouts.empty()) {
+      return nullptr;
+    }
+    const auto match = std::ranges::find(kSn8Chips, flashLayouts.front().wordCount, &Sn8Chip::wordCount);
+    return match == kSn8Chips.end() ? nullptr : &*match;
   }
 
   // The configuration usage identifies the programming mode in every firmware version.

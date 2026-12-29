@@ -78,15 +78,24 @@ assignment were saved and read back after a restart.
 Every mouse uses report ID `0x07`, but the length depends on its chip. The
 HID report descriptor of interface 2 declares it:
 
-| Chip | Flash | Families | Configuration page | Feature report | Input report |
-| --- | --- | --- | --- | --- | --- |
-| SN8F22E88B | 16K words | 36, with the A60, A70, and A90 | `ff32` | 64 bytes | 64 bytes |
-| SN8F2288 | 12K words | 23 | `ff31` | 72 bytes | 16 bytes |
-| SN8F2253B | 10K words | 3 | not read | 72 bytes | not read |
+| Chip | Flash | Families | Configuration page | Loader | Feature report | Input report |
+| --- | --- | --- | --- | --- | --- | --- |
+| SN8F22E88B | 16K words | 36, with the A60, A70, and A90 | `ff32` | `09da:d022`, page `ff22` | 64 bytes | 64 bytes |
+| SN8F2288 | 12K words | 23 | `ff31` | `09da:d021`, page `ff21` | 72 bytes | 16 bytes |
+| SN8F2253B | 10K words | 3 | `ff30` | `09da:d020`, page `ff20` | 72 bytes | not read |
 
 The lengths include the report ID. They come from the factory firmware: the
 first two rows from descriptors that it returned in an SN8 emulator, the
-last from the descriptor bytes in the images.
+last from the descriptor bytes in the images. The pages and the loader's
+product IDs are the same in all 1050 images of five WorkShop releases.
+
+**Never send a request of the normal mode to a loader.** The loaders of the
+10K-word and 12K-word chips share their report ID, length, and usages with the
+normal mode. They take `07 1f`, which asks a mouse for its identity, for a
+write command and store `0000` at word `0x0000`, the start of the memory.
+This was seen in the emulator with the loader code that the images contain.
+OpenBlood therefore talks to a mouse only on the page of its family's chip.
+It lists a loader `d020` or `d021`, but opens no connection to it.
 
 The 12K-word firmware ignores a feature report of 64 bytes. The commands and
 the offsets of all fields are the same as in the 64-byte report. OpenBlood

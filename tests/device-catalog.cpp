@@ -16,30 +16,32 @@ TEST(DeviceCatalog, ResolvesAMouseByHidUsageAndFirmwareFamily) {
   const auto& catalog = exampleCatalog();
   EXPECT_TRUE(catalog.hasVendor(0xfffe));
   EXPECT_FALSE(catalog.hasVendor(0xfffd));
-  EXPECT_TRUE(catalog.supportsUsage(0xfffe, 0xff00, 0x0002));
-  EXPECT_FALSE(catalog.supportsUsage(0xfffd, 0xff00, 0x0002));
-  // The usage counts only on a vendor-defined page.
-  EXPECT_FALSE(catalog.supportsUsage(0xfffe, 0x0001, 0x0002));
-  EXPECT_FALSE(catalog.supportsUsage(0xfffe, 0xff00, 0x0005));
+  EXPECT_TRUE(catalog.supportsUsage(0xfffe, 0xff32, 0x0002));
+  EXPECT_FALSE(catalog.supportsUsage(0xfffd, 0xff32, 0x0002));
+  // The usage counts only on the configuration page of the family's chip, never on a loader's page.
+  for (const u16 page : {0x0001, 0xff00, 0xff20, 0xff21, 0xff22, 0xff30, 0xff31}) {
+    EXPECT_FALSE(catalog.supportsUsage(0xfffe, page, 0x0002)) << page;
+  }
+  EXPECT_FALSE(catalog.supportsUsage(0xfffe, 0xff32, 0x0005));
 
-  const auto* first = catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0002, 0x0001, 0x13});
-  const auto* second = catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0002, 0x0003, 0x13});
+  const auto* first = catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0002, 0x0001, 0x13});
+  const auto* second = catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0002, 0x0003, 0x13});
   ASSERT_NE(first, nullptr);
   ASSERT_NE(second, nullptr);
   EXPECT_EQ(first->id, "example-one");
   EXPECT_EQ(second->id, "example-two");
-  EXPECT_EQ(catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0002, 0x0005, 0x13}), nullptr);
-  EXPECT_EQ(catalog.resolve(0xfffd, 0xff00, HidIdentity{0x0002, 0x0001, 0x13}), nullptr);
+  EXPECT_EQ(catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0002, 0x0005, 0x13}), nullptr);
+  EXPECT_EQ(catalog.resolve(0xfffd, 0xff32, HidIdentity{0x0002, 0x0001, 0x13}), nullptr);
 }
 
 TEST(DeviceCatalog, RejectsAmbiguousHidIdentity) {
   const auto& catalog = exampleCatalog();
-  EXPECT_THROW(static_cast<void>(catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0004, 0x0003, 0x13})), DeviceError);
+  EXPECT_THROW(static_cast<void>(catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0004, 0x0003, 0x13})), DeviceError);
 }
 
 TEST(DeviceCatalog, RequiresAUniqueBootloaderIdentityForRecovery) {
   const auto& catalog = exampleCatalog();
-  const auto* first = catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0002, 0x0001, 0x13});
+  const auto* first = catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0002, 0x0001, 0x13});
   ASSERT_NE(first, nullptr);
   EXPECT_TRUE(catalog.hasBootloaderUsb(0xfffe, 0x0003));
   EXPECT_FALSE(catalog.hasUniqueBootloader(*first));
@@ -48,8 +50,8 @@ TEST(DeviceCatalog, RequiresAUniqueBootloaderIdentityForRecovery) {
 TEST(DeviceCatalog, GrantsFlashAccessOnlyForADeclaredLayoutAndVersion) {
   const auto& catalog = exampleCatalog();
   constexpr HidIdentity laterFirmware{0x0002, 0x0001, 0x20};
-  const auto* first = catalog.resolve(0xfffe, 0xff00, laterFirmware);
-  const auto* second = catalog.resolve(0xfffe, 0xff00, HidIdentity{0x0002, 0x0003, 0x13});
+  const auto* first = catalog.resolve(0xfffe, 0xff32, laterFirmware);
+  const auto* second = catalog.resolve(0xfffe, 0xff32, HidIdentity{0x0002, 0x0003, 0x13});
   ASSERT_NE(first, nullptr);
   ASSERT_NE(second, nullptr);
   const auto* layout = first->findFlashLayout(FlashFormat::keyProgramming, 0x0001, 0x0002, 0x13);
@@ -111,6 +113,7 @@ TEST(DeviceCatalog, LoadsTheWorkShopFamiliesInTheProductionCatalog) {
   EXPECT_TRUE(profile->acceptsBootloader(0xff22, 0x04ed));
   EXPECT_FALSE(profile->acceptsBootloader(0xff22, 0x04fd));
   EXPECT_FALSE(profile->acceptsBootloader(0x0001, 0x04ed));
+  EXPECT_FALSE(profile->acceptsBootloader(0xff32, 0x04ed));
 
   // The A60 and A70 share their firmware, which comes in two variants of each mode. The tested A70
   // had usage 04ed and firmware 0x0f before its first update, and a published A60 has usage 04ee.
@@ -125,11 +128,11 @@ TEST(DeviceCatalog, LoadsTheWorkShopFamiliesInTheProductionCatalog) {
     EXPECT_FALSE(bundledDefaultButtonProfile(layout).empty());
   }
 
-  const auto* a90 = catalog.resolve(0x09da, 0xff01, HidIdentity{0x04fd, 0x04fc, 0x0c});
+  const auto* a90 = catalog.resolve(0x09da, 0xff32, HidIdentity{0x04fd, 0x04fc, 0x0c});
   ASSERT_NE(a90, nullptr);
   EXPECT_EQ(a90->modelName, "A90cir P3332A");
   EXPECT_EQ(catalog.resolve(0x09da, 0x0001, HidIdentity{0x04fd, 0x04fc, 0x0c}), nullptr);
-  const auto* small = catalog.resolve(0x09da, 0xff00, HidIdentity{0x0010, 0x0010, 0xf5});
+  const auto* small = catalog.resolve(0x09da, 0xff30, HidIdentity{0x0010, 0x0010, 0xf5});
   ASSERT_NE(small, nullptr);
   EXPECT_EQ(small->findFlashLayout(0x0010, 0x0010, 0xf5)->settings, 0x2700);
 
@@ -156,6 +159,27 @@ TEST(DeviceCatalog, LoadsTheWorkShopFamiliesInTheProductionCatalog) {
   const auto* otherKey = profile->findFlashLayout(FlashFormat::keyProgramming, 0x04ec, 0x04ed, 0x13);
   ASSERT_NE(otherKey, nullptr);
   EXPECT_FALSE(otherKey->recoveryImage);
+}
+
+// The loader of the 10K-word and 12K-word chips takes an identity request for a write to the first
+// word of the memory. No family may accept a loader's page, whatever its usage.
+TEST(DeviceCatalog, NeverTakesALoaderForAMouse) {
+  const auto& catalog = bundledDeviceCatalog();
+  for (const auto& profile : catalog.profiles()) {
+    SCOPED_TRACE(profile.id);
+    const auto* chip = profile.chip();
+    ASSERT_NE(chip, nullptr);
+    for (const auto& layout : profile.flashLayouts) {
+      EXPECT_EQ(layout.wordCount, chip->wordCount);
+      EXPECT_TRUE(catalog.supportsUsage(profile.vendorId, chip->configurationPage, layout.configurationUsage));
+      for (const auto& other : kSn8Chips) {
+        EXPECT_FALSE(catalog.supportsUsage(profile.vendorId, other.loaderPage, layout.configurationUsage));
+        EXPECT_EQ(profile.acceptsBootloader(other.loaderPage, layout.configurationUsage), other.loaderPage == chip->loaderPage);
+      }
+    }
+  }
+  EXPECT_FALSE(catalog.hasBootloaderUsb(0x09da, 0xd020));
+  EXPECT_FALSE(catalog.hasBootloaderUsb(0x09da, 0xd021));
 }
 
 TEST(DeviceCatalog, TakesTheRecordAddressesOfAnotherFirmwareVersionFromTheMouse) {

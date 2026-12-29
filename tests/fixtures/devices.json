@@ -28,6 +28,13 @@
       "sensor": {"workshop": 3327, "maxCpi": 12000},
       "maxReportRate": 2000,
       "configurationUsages": ["0002", "0004"],
+      "flashLayouts": [
+        {
+          "mode": "click", "usage": "0004", "version": "13", "wordCount": 16384, "settings": "3e00",
+          "cpi": {"factory": "1952", "custom": "2400"},
+          "buttons": {"factory": "1988", "custom": "2600"}
+        }
+      ],
       "bootloader": {"format": "sn8encode5", "productId": "0003", "hardware": "0102"}
     },
     {
@@ -38,7 +45,14 @@
       "firmwareFamily": "0003",
       "sensor": {"workshop": 3327, "maxCpi": 12000},
       "maxReportRate": 2000,
-      "configurationUsages": ["0004"]
+      "configurationUsages": ["0004"],
+      "flashLayouts": [
+        {
+          "mode": "click", "usage": "0004", "version": "13", "wordCount": 16384, "settings": "3e00",
+          "cpi": {"factory": "1952", "custom": "2400"},
+          "buttons": {"factory": "1988", "custom": "2600"}
+        }
+      ]
     }
   ]
 }

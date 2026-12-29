@@ -101,8 +101,21 @@ inline constexpr u16 kSettingsBrightnessWord = 4;
 // custom CPI, custom buttons, the settings block, factory CPI, another block, factory buttons.
 inline constexpr std::byte kReadRecordAddresses{0x05};
 inline constexpr usize kRecordAddressesOffset = 12;
-// Configuration collections are on a vendor-defined usage page.
-inline constexpr u16 kVendorUsagePageMinimum = 0xff00;
+// The usage page of the configuration collection names the chip: ff30, ff31, or ff32 for 10K, 12K,
+// or 16K words of memory. The loader of the same chip is on page ff20, ff21, or ff22 with product ID
+// d020, d021, or d022. All 1050 images of five WorkShop releases follow this. A loader must never get
+// a request of the normal mode: the one with 10K or 12K words takes 07 1f for a write to word 0x0000.
+struct Sn8Chip {
+  u16 wordCount;
+  u16 configurationPage;
+  u16 loaderPage;
+  u16 loaderProductId;
+};
+inline constexpr std::array<Sn8Chip, 3> kSn8Chips{{
+    {.wordCount = 0x2800, .configurationPage = 0xff30, .loaderPage = 0xff20, .loaderProductId = 0xd020},
+    {.wordCount = 0x3000, .configurationPage = 0xff31, .loaderPage = 0xff21, .loaderProductId = 0xd021},
+    {.wordCount = 0x4000, .configurationPage = 0xff32, .loaderPage = 0xff22, .loaderProductId = 0xd022},
+}};
 // A configuration usage is the firmware family plus one of four image variants.
 inline constexpr u16 kImageVariantMask = 0x0003;
 inline constexpr u16 kFlashProfileMarker = 0xa4a4;

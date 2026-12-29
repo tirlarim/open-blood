@@ -30,7 +30,12 @@ std::vector<DeviceStatus> catalogUsbDevices() {
   std::vector<DeviceStatus> statuses;
   for (auto& usb : enumerateUsbDevices()) {
     const bool inBootloader = catalog.hasBootloaderUsb(usb.vendorId, usb.productId);
-    if (!inBootloader && (!catalog.hasVendor(usb.vendorId) || !hasConfigurationCollection(catalog, usb.vendorId, usb.productId))) {
+    // A loader without recovery firmware is listed, but nothing is sent to it.
+    const bool unknownLoader = !inBootloader && catalog.hasVendor(usb.vendorId) &&
+                               std::ranges::contains(kSn8Chips, usb.productId, &Sn8Chip::loaderProductId) &&
+                               !hasConfigurationCollection(catalog, usb.vendorId, usb.productId);
+    if (!inBootloader && !unknownLoader &&
+        (!catalog.hasVendor(usb.vendorId) || !hasConfigurationCollection(catalog, usb.vendorId, usb.productId))) {
       continue;
     }
     statuses.push_back(
@@ -42,7 +47,9 @@ std::vector<DeviceStatus> catalogUsbDevices() {
             .usbProduct = std::move(usb.product),
             .state = inBootloader ? ConnectionState::bootloader : ConnectionState::detected,
             .identity = std::nullopt,
-            .detail = inBootloader ? "Bootloader USB ID detected." : "HID configuration interface unavailable.",
+            .detail = inBootloader    ? "Bootloader USB ID detected."
+                      : unknownLoader ? "The mouse is in its bootloader. OpenBlood has no recovery firmware for it, but Bloody WorkShop can restore it."
+                                      : "HID configuration interface unavailable.",
         });
   }
   return statuses;

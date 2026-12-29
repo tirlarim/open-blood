@@ -621,7 +621,12 @@ std::optional<Session> familySession(const FirmwareImage& image) {
   const std::vector<char> contents{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   auto flash = decodeSn8Image(std::as_bytes(std::span{contents}), image.path.filename().string());
   const u16 family = image.usage & 0xfffc;
-  const auto* profile = bundledDeviceCatalog().resolve(0x09da, 0xff00, HidIdentity{image.usage, family, image.version});
+  const auto* chip = std::ranges::find(kSn8Chips, flash.size() / kFlashWordSize, &Sn8Chip::wordCount);
+  if (chip == kSn8Chips.end()) {
+    ADD_FAILURE() << image.path.filename() << " has an unknown memory size";
+    return std::nullopt;
+  }
+  const auto* profile = bundledDeviceCatalog().resolve(0x09da, chip->configurationPage, HidIdentity{image.usage, family, image.version});
   if (!profile) {
     return std::nullopt;
   }
@@ -640,7 +645,7 @@ std::optional<Session> familySession(const FirmwareImage& image) {
       .featureSize = layout->wordCount == 0x4000 ? 64u : 72u,
       .inputSize = layout->wordCount == 0x4000 ? 64u : 16u,
   };
-  return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), 0xff00};
+  return std::optional<Session>{std::in_place, std::make_unique<VirtualMouse>(std::move(flash), identity), chip->configurationPage};
 }
 
 // Every wired family that WorkShop accepts reads its settings through the shared code. CPI values
