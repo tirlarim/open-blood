@@ -269,9 +269,9 @@ std::vector<std::byte> normalizeButtonProfile(const std::span<const std::byte> r
     if (replace) {
       sequence = replace(std::move(*sequence));
     }
-    const auto stored = std::ranges::find(sequences, *sequence, &std::pair<std::vector<u16>, u16>::first);
-    if (stored != sequences.end()) {
-      relocated[word & kButtonPointerMask] = stored->second;
+    const auto placed = std::ranges::find(sequences, *sequence, &std::pair<std::vector<u16>, u16>::first);
+    if (placed != sequences.end()) {
+      relocated[word & kButtonPointerMask] = placed->second;
       continue;
     }
     const auto start = static_cast<u16>(out.size());

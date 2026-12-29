@@ -967,7 +967,7 @@ TEST(HidDevice, RepeatsAButtonSaveThatFails) {
   EXPECT_GT(complete, 20u);
   // A complete record is not erased again, whichever later report is lost before the mouse is unplugged.
   for (usize report = complete; report < kReports; ++report) {
-    for (const usize later : {1, 2, 5, 12, 40}) {
+    for (const auto later : std::array<usize, 5>{1, 2, 5, 12, 40}) {
       const auto [message, marker] = repair([&](const usize index) { return index == report || index >= report + later; });
       EXPECT_EQ(marker, kFlashProfileMarker) << report << " " << later << " " << message;
     }
@@ -1298,7 +1298,7 @@ TEST(FirmwareFamilies, KeepsLedEffectsWhoseColorsLookLikeAnEnd) {
   const usize last = littleEndianWord(record, (end + 8) * kFlashWordSize);
   // 0001 0000, then a frame: 0003, its time, and the colors.
   ASSERT_EQ(littleEndianWord(record, (last + 2) * kFlashWordSize), 0x0003);
-  for (usize index = 0; const u16 color : {0x0004, 0x0000, 0xa4a4}) {
+  for (usize index = 0; const auto color : std::array<u16, 3>{0x0004, 0x0000, 0xa4a4}) {
     storeLittleEndianWord(record, (last + 4 + index++) * kFlashWordSize, color);
   }
   updateProfileChecksums(record);

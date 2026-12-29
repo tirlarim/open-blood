@@ -19,7 +19,7 @@ TEST(DeviceCatalog, ResolvesAMouseByHidUsageAndFirmwareFamily) {
   EXPECT_TRUE(catalog.supportsUsage(0xfffe, 0xff32, 0x0002));
   EXPECT_FALSE(catalog.supportsUsage(0xfffd, 0xff32, 0x0002));
   // The usage counts only on the configuration page of the family's chip, never on a loader's page.
-  for (const u16 page : {0x0001, 0xff00, 0xff20, 0xff21, 0xff22, 0xff30, 0xff31}) {
+  for (const auto page : std::array<u16, 7>{0x0001, 0xff00, 0xff20, 0xff21, 0xff22, 0xff30, 0xff31}) {
     EXPECT_FALSE(catalog.supportsUsage(0xfffe, page, 0x0002)) << page;
   }
   EXPECT_FALSE(catalog.supportsUsage(0xfffe, 0xff32, 0x0005));
@@ -208,13 +208,13 @@ TEST(DeviceCatalog, TakesTheRecordAddressesOfAnotherFirmwareVersionFromTheMouse)
   movedSettings.settings = 0x3d00;
   EXPECT_FALSE(layoutForVersion(known, 0x0f, movedSettings));
   // The saved records start erase blocks between the factory records and the settings.
-  for (const u16 address : {0x0000, 0x2400, 0x2610, 0x3a00, 0x3b00, 0x3e00}) {
+  for (const auto address : std::array<u16, 6>{0x0000, 0x2400, 0x2610, 0x3a00, 0x3b00, 0x3e00}) {
     auto outside = reported;
     outside.buttons.custom = address;
     EXPECT_FALSE(layoutForVersion(known, 0x0f, outside)) << address;
   }
   // A factory record lies between the start of the firmware and the saved records.
-  for (const u16 address : {0x0000, 0x0100, 0x23c1, 0x2600, 0xffff}) {
+  for (const auto address : std::array<u16, 5>{0x0000, 0x0100, 0x23c1, 0x2600, 0xffff}) {
     auto outside = reported;
     outside.cpi.factory = address;
     EXPECT_FALSE(layoutForVersion(known, 0x0f, outside)) << address;
