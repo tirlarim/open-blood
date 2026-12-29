@@ -45,7 +45,7 @@ std::vector<DeviceStatus> catalogUsbDevices() {
             .locationId = usb.locationId,
             .connectionId = usb.connectionId,
             .usbProduct = std::move(usb.product),
-            .state = inBootloader ? ConnectionState::bootloader : ConnectionState::detected,
+            .state = inBootloader || unknownLoader ? ConnectionState::bootloader : ConnectionState::detected,
             .identity = std::nullopt,
             .detail = inBootloader    ? "Bootloader USB ID detected."
                       : unknownLoader ? "The mouse is in its bootloader. OpenBlood has no recovery firmware for it, but Bloody WorkShop can restore it."

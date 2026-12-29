@@ -59,6 +59,9 @@ toward unchecked items.
   - [ ] Save buttons, Key Response, and the lighting effect from factory
     settings on every family. This needs WorkShop's default button record,
     which is known only for the A60 and A70.
+  - [x] Never take a loader for a mouse. Requests go only to the HID page of the
+    family's chip. A loader that OpenBlood cannot recover shows as one, with a
+    hint to Bloody WorkShop.
   - [ ] Decode the factory CPI presets of 12 families in the firmware of
     WorkShop `V2019.1230A`. Until then CPI, report rate, and calibration
     cannot be saved on them from factory settings.

@@ -439,7 +439,7 @@ struct DeviceWindow: View {
                 }
             }
         case let .unknownBootloader(device):
-            status("Mouse model not identified", "cpu", "Bootloader USB ID \(device.usbID) · No verified firmware match")
+            status("Mouse model not identified", "cpu", "Bootloader USB ID \(device.usbID) · No verified firmware match. Bloody WorkShop can restore the mouse.")
         case let .error(message):
             status("Unable to read mouse settings", "exclamationmark.triangle", message)
         }

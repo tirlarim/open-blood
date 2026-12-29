@@ -423,7 +423,7 @@ Screen DeviceController::readScreen() {
     }
     if (screen.images.isEmpty()) {
       screen.kind = Screen::Kind::unknownBootloader;
-      screen.detail = u"Bootloader USB ID %1:%2 · No verified firmware match"_s.arg(
+      screen.detail = u"Bootloader USB ID %1:%2 · No verified firmware match. Bloody WorkShop can restore the mouse."_s.arg(
           hex(screen.device[u"vendorId"].toInt(), 4), hex(screen.device[u"productId"].toInt(), 4));
     } else {
       screen.kind = Screen::Kind::recovery;

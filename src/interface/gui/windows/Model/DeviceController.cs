@@ -473,7 +473,7 @@ public sealed class DeviceController
             var images = modelId is null ? [] : FirmwareImages(modelId);
             return images.Count == 0
                 ? new Screen(ScreenKind.UnknownBootloader, device,
-                    $"Bootloader USB ID {device["vendorId"]?.GetValue<int>():X4}:{device["productId"]?.GetValue<int>():X4} · No verified firmware match")
+                    $"Bootloader USB ID {device["vendorId"]?.GetValue<int>():X4}:{device["productId"]?.GetValue<int>():X4} · No verified firmware match. Bloody WorkShop can restore the mouse.")
                 : new Screen(ScreenKind.Recovery, device, Images: images);
         }
         if (device["identity"] is not JsonObject identity || identity["mode"]?.GetValue<string>() is not { } mode)

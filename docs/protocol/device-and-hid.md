@@ -82,11 +82,10 @@ HID report descriptor of interface 2 declares it:
 | --- | --- | --- | --- | --- | --- | --- |
 | SN8F22E88B | 16K words | 36, with the A60, A70, and A90 | `ff32` | `09da:d022`, page `ff22` | 64 bytes | 64 bytes |
 | SN8F2288 | 12K words | 23 | `ff31` | `09da:d021`, page `ff21` | 72 bytes | 16 bytes |
-| SN8F2253B | 10K words | 3 | `ff30` | `09da:d020`, page `ff20` | 72 bytes | not read |
+| SN8F2253B | 10K words | 3 | `ff30` | `09da:d020`, page `ff20` | 72 bytes | 16 bytes |
 
-The lengths include the report ID. They come from the factory firmware: the
-first two rows from descriptors that it returned in an SN8 emulator, the
-last from the descriptor bytes in the images. The pages and the loader's
+The lengths include the report ID. They come from the descriptors that the
+factory firmware returned in an SN8 emulator. The pages and the loader's
 product IDs are the same in all 1050 images of five WorkShop releases.
 
 **Never send a request of the normal mode to a loader.** The loaders of the
@@ -95,7 +94,8 @@ normal mode. They take `07 1f`, which asks a mouse for its identity, for a
 write command and store `0000` at word `0x0000`, the start of the memory.
 This was seen in the emulator with the loader code that the images contain.
 OpenBlood therefore talks to a mouse only on the page of its family's chip.
-It lists a loader `d020` or `d021`, but opens no connection to it.
+It reports a loader `d020` or `d021` as a mouse in its bootloader, but opens
+no connection to it.
 
 The 12K-word firmware ignores a feature report of 64 bytes. The commands and
 the offsets of all fields are the same as in the 64-byte report. OpenBlood
@@ -106,7 +106,7 @@ differs. The 16K-word firmware repeats the requested address. The 12K-word
 firmware returns it advanced by the `0x20` words that it copied.
 
 In the emulator, the device code of OpenBlood read and saved the CPI presets,
-report rate, calibration, and brightness of all 23 families, and the firmware
+report rate, calibration, and brightness of all 26 families, and the firmware
 used the saved values after a restart. No such mouse was available for a test.
 
 ## Verified reads on macOS
