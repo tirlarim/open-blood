@@ -223,21 +223,28 @@ std::vector<std::byte> withoutExternalKeyLocks(const std::span<const std::byte> 
     return updated;
   }
   // Appending a sequence moves neither the references nor the button table.
+  bool replaced = false;
   const auto replace = [&](const usize start, const usize count) {
     for (usize index = start; index < start + count; ++index) {
       const auto word = wordAt(edited, index);
+      std::vector<u16> sequence;
       if (const auto preset = externalClickPreset(edited, word)) {
-        const auto reference = storeButtonProfileSequence(updated, clickSequence(*preset));
-        storeLittleEndianWord(updated, index * kFlashWordSize, reference);
+        sequence = clickSequence(*preset);
       } else if (externalSequenceAddress(edited, word) == kExternalTripleFireAddress) {
-        const auto reference = storeButtonProfileSequence(updated, kTripleFireWords);
-        storeLittleEndianWord(updated, index * kFlashWordSize, reference);
+        sequence.assign(kTripleFireWords.begin(), kTripleFireWords.end());
+      } else {
+        continue;
       }
+      const auto reference = storeButtonProfileSequence(updated, sequence);
+      storeLittleEndianWord(updated, index * kFlashWordSize, reference);
+      replaced = true;
     }
   };
   replace(references, kReferenceWords);
   replace(table, kButtonTableWords);
-  updateProfileChecksums(updated);
+  if (replaced) {
+    updateProfileChecksums(updated);
+  }
   return updated;
 }
 

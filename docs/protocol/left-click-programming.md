@@ -266,8 +266,23 @@ unknown. So does a record in a layout that OpenBlood does not rebuild.
 `bloody click-programming` marks WorkShop's presets on `N` and `3` that are
 still in the mouse.
 
-A lock that is already set lasts until the mouse restarts, also after such a
-save. Use `bloody restart` or reconnect the mouse once.
+A mouse that WorkShop or an earlier OpenBlood configured still holds these
+sequences. The macOS, Linux, and Windows apps therefore look for them each
+time they open a mouse, in both programming modes. If a save would replace any,
+they save the record as it is and restart the mouse. All other records stay
+untouched. WorkShop writes its own record again whenever it finds the mouse, so
+the repair lasts only while WorkShop is closed.
+
+The mouse uses its factory record until the last report of a save. OpenBlood
+therefore makes up to three attempts. It writes again only if the write failed
+or the record in the memory differs, not if a report of the check was lost. If
+the mouse is unplugged during the write, about 1.5 s on the A70, its buttons and
+lighting stay on factory settings until they are set again. On the A70, saves
+that lost one report at 10 different points all ended with the right record.
+
+A lock that is already set lasts until the mouse restarts, also after a save.
+The apps restart the mouse after their repair. After a save with the CLI, use
+`bloody restart` or reconnect the mouse once.
 
 On families `02b0`, `02b4`, `02b8`, and `04a4`, these sequences are in the
 external flash chip, which OpenBlood does not read. WorkShop's checksums also
@@ -278,7 +293,8 @@ OpenBlood then stores its own ones inside the record. This works for the
 first save after WorkShop, since OpenBlood writes checksums of the record
 alone. With other contents in the chip, such as a combo of the user or changed
 LED effects, the references stay, and `click-programming` shows an
-unrecognized assignment. Choosing a preset for `N` and `3` replaces them.
+unrecognized assignment. Choosing a preset for `N` and `3` replaces these two,
+and a button with Triple Fire has to be assigned again.
 
 On 2026-12-29, the firmware of all 62 families ran in an SN8 emulator with
 the lock enabled at word `3ff3`. OpenBlood saved a lighting effect and Tab on
@@ -293,6 +309,16 @@ locking words in the record. Saving Key Response with the new version removed
 them and kept the presets, the effect, and the colors. The record also had none
 after a reset and a first save, with Tab on Back, after the swap, and with
 four combos on `N`. The buttons were not pressed in this check.
+
+The repair by the apps was checked on the same day. In the emulator, a double
+hit had already set the lock on a mouse with WorkShop's sequences. After the
+repair and the restart, Back sent Tab again on all 62 families, the buttons and
+the effect were the same, and a second repair wrote nothing. The A70 got the
+record that WorkShop had uploaded in the capture, with Tab on Back and four
+combos on `N`. The macOS app replaced its seven locking words, restarted the
+mouse, and showed the same assignments. Opening it again, or on a record without
+these sequences, changed no word of the memory. Quitting the app during the
+repair ended it only after the record was complete.
 
 ## Rebuilding the button record
 

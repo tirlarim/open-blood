@@ -440,6 +440,7 @@ runs, the mouse ignores keyboard assignments until it restarts.
 OpenBlood writes the presets without that word. Every command that saves
 the button record, such as `button-set`, `key-response-set`, and
 `lighting-effect-set`, also replaces WorkShop's presets and its Triple Fire.
+The apps replace them on their own when they open the mouse.
 `click-programming` marks the WorkShop presets that are still in the mouse. If
 keyboard assignments have already stopped, run `bloody restart` or reconnect
 the mouse once after the save. The S90Pro, S93Pro, S95Pro, and P91Pro keep these

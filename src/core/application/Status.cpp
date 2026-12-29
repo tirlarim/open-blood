@@ -541,6 +541,28 @@ DeviceStatus restartDevice(const RestartAction action, const std::function<bool(
   return restartSelectedDevice(std::move(before), action, cancelled);
 }
 
+bool repairButtonProfile(const std::function<bool()>& cancelled) {
+  constexpr std::string_view description = "Repairing the button profile";
+  HidTrace::global().note(description);
+  const DeviceLock lock;
+  auto before = singleNormalDevice(description);
+  const auto* profile = [&]() -> const DeviceProfile* {
+    const auto match = requireConnectedDevice(before);
+    return match.device->replaceKeyLocks(*match.profile, cancelled) ? match.profile : nullptr;
+  }();
+  if (!profile) {
+    return false;
+  }
+  Logger::info("Replaced WorkShop's sequences that stop key presses in the button profile of the {}.", profile->modelName);
+  try {
+    // The profile is saved, so the restart follows even if the client has left.
+    static_cast<void>(restartSelectedDevice(std::move(before), RestartAction::restart, {}, profile));
+  } catch (const DeviceError& error) {
+    throw DeviceError("The saved button profile is repaired. Reconnect the mouse to finish. {}", error.message());
+  }
+  return true;
+}
+
 void recoverFirmware(const RecoveryImage& image, const std::function<bool()>& cancelled) {
   const auto& profile = image.device();
   if (!bundledDeviceCatalog().hasUniqueBootloader(profile)) {

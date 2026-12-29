@@ -270,6 +270,7 @@ inline constexpr std::byte kProfileWriteFlag{0x80};
 inline constexpr usize kProfileWriteChunkWords = 0x10;
 inline constexpr usize kProfileWriteChunkSize = kProfileWriteChunkWords * kFlashWordSize;
 inline constexpr auto kProfileFlashSettleTime = std::chrono::milliseconds{30};
+inline constexpr usize kProfileWriteAttempts = 3;
 inline constexpr usize kProfileChecksumWord = 2;
 inline constexpr usize kProfileWeightedChecksumWord = 3;
 inline constexpr usize kProfileDataWord = 4;

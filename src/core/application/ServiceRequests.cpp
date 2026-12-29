@@ -720,6 +720,9 @@ std::optional<Json> write(const std::string_view method, const Json& params, con
     cancelSensorCalibrationMeasurement();
     return Json::object();
   }
+  if (method == "buttons.repair") {
+    return Json{{"changed", repairButtonProfile(cancelled)}};
+  }
   if (method == "device.restart") {
     return deviceJson(restartDevice(RestartAction::restart, cancelled));
   }

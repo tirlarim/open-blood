@@ -56,6 +56,8 @@ struct Screen {
   QString detail;
   std::optional<DeviceReadback> readback;
   QList<FirmwareImage> images;
+  // Why the service could not repair the mouse before the reading.
+  QString repairError;
 };
 
 class DeviceController : public QObject {
@@ -130,10 +132,16 @@ private:
   void setOperation(Operation operation);
   void show(Screen screen);
   void showError(const ServiceError& error);
+  // Emits the errors of one operation together, because a message box replaces the one before it.
+  void report(QStringList messages);
   void finishWrite();
   [[nodiscard]] QString connectionId() const;
 
-  static Screen readScreen();
+  // WorkShop saves click presets and a Triple Fire that stop all key presses. Unless `repairs` is false,
+  // the service replaces them first and restarts the mouse, which gives it a new connection. The
+  // connection that is already open is not repaired: a restart would drop the edits made meanwhile.
+  static Screen readScreen(bool repairs = true, const QString& openConnection = {});
+  static Screen readScreenAfterFailedRepair(const ServiceFailure& failure);
   static QList<FirmwareImage> firmwareImages(const QString& modelId);
   static DeviceReadback readSettings(const QString& mode);
   static void verifyConnection(const QJsonObject& device);

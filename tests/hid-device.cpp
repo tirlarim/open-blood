@@ -69,6 +69,9 @@ public:
   void storeWord(const u16 address, const u16 value) { storeLittleEndianWord(flash_, address * kFlashWordSize, value); }
 
   void sendFeature(const std::span<const std::byte> report) const override {
+    if (beforeReport) {
+      beforeReport(report);
+    }
     // The firmware ignores a report of another length.
     ASSERT_EQ(report.size(), identity_.featureSize);
     ASSERT_EQ(report[0], kReportId);
@@ -162,6 +165,8 @@ public:
 
   [[nodiscard]] usize count(const std::byte opcode) const { return static_cast<usize>(std::ranges::count(opcodes, std::to_integer<u8>(opcode))); }
 
+  // Can throw a HidError, as for a report that does not reach the mouse.
+  std::function<void(std::span<const std::byte>)> beforeReport;
   mutable std::vector<u8> opcodes;
   mutable std::vector<u16> flashReads;
   mutable std::vector<u16> profileWrites;
@@ -856,6 +861,149 @@ TEST(FirmwareFamilies, NeverSavesASequenceThatStopsKeyPresses) {
   EXPECT_EQ(records.size(), 9u);
 }
 
+// The apps replace these sequences when they open a mouse. That must not touch any other record.
+TEST(FirmwareFamilies, RepairsOnlyRecordsThatStopKeyPresses) {
+  std::set<std::string> records;
+  for (const auto& image : firmwareImages()) {
+    auto session = familySession(image);
+    if (!session) {
+      continue;
+    }
+    auto& [mouse, device, profile] = *session;
+    const auto& layout = *profile->findFlashLayout(image.usage & 0xfffc, image.usage, image.version);
+    if (!layout.defaultButtonProfile || !records.insert(*layout.defaultButtonProfile).second) {
+      continue;
+    }
+    SCOPED_TRACE(image.path.filename().string());
+    const bool click = layout.format == FlashFormat::clickProgramming;
+    const auto defaults = bundledDefaultButtonProfile(layout);
+    EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+
+    // WorkShop's record with settings of the user.
+    auto workshop = makeButtonAssignmentRecord(defaults, 0, ButtonInput::back, {ButtonActionKind::keyboard, 0x2b}, layout.format);
+    workshop = makeKeyResponseRecord(makeLightingEffectRecord(workshop, LightingEffect::breathing), 7);
+    // A reset leaves a record in the memory that the mouse does not use.
+    auto disabled = workshop;
+    storeLittleEndianWord(disabled, 0, 0);
+    storeButtonRecord(*mouse, layout, disabled);
+    EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+    storeButtonRecord(*mouse, layout, workshop);
+    const auto before = device->readButtonAssignments(*profile, 0, {});
+    EXPECT_TRUE(mouse->profileWrites.empty());
+
+    EXPECT_EQ(device->replaceKeyLocks(*profile, {}), click);
+    EXPECT_EQ(mouse->profileWrites.empty(), !click);
+    const auto repaired = savedButtonRecord(*mouse, layout);
+    EXPECT_EQ(keyLockWords(repaired), 0u);
+    EXPECT_NO_THROW(verifyCustomButtonProfile(repaired));
+    const auto after = device->readButtonAssignments(*profile, 0, {});
+    for (usize input = 0; input < before.inputs.size(); ++input) {
+      EXPECT_EQ(after.inputs[input].action, before.inputs[input].action) << kButtonInputNames[input];
+    }
+    EXPECT_EQ(after.inputs[std::to_underlying(ButtonInput::back)].keyboardUsage, 0x2b);
+    EXPECT_EQ(device->readSavedKeyResponse(*profile, {}).milliseconds, 7);
+    EXPECT_EQ(device->readLighting(*profile, {}).savedEffect, LightingEffect::breathing);
+    if (click) {
+      EXPECT_EQ(device->readClickProgramming(*profile, {}).custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
+    }
+
+    // Opening the mouse again writes nothing.
+    const auto writes = mouse->profileWrites.size();
+    EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+    ASSERT_NO_THROW(device->saveKeyResponse(*profile, 3, {}));
+    const auto saved = mouse->profileWrites.size();
+    EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+    EXPECT_EQ(mouse->profileWrites.size(), saved);
+    EXPECT_GT(saved, writes);
+  }
+  EXPECT_EQ(records.size(), 16u);
+}
+
+// The mouse uses its factory record until the last report of a save. One lost report must not leave it there.
+TEST(HidDevice, RepeatsAButtonSaveThatFails) {
+  // Repairs WorkShop's record while the numbered reports, counted from the start of the write, get lost.
+  const auto repair = [](const std::function<bool(usize)>& lost) {
+    Session click(FlashFormat::clickProgramming);
+    const auto& layout = *std::ranges::find(click.profile->flashLayouts, FlashFormat::clickProgramming, &FlashLayout::format);
+    storeButtonRecord(*click.mouse, layout, bundledDefaultButtonProfile(layout));
+    usize report = 0;
+    bool writing = false;
+    click.mouse->beforeReport = [&](const std::span<const std::byte> bytes) {
+      writing = writing || (bytes[1] == kProfileWriteMode && bytes[kProfileWriteModeOffset] == std::byte{1});
+      if (writing && lost(report++)) {
+        throw HidError("The report did not reach the mouse.");
+      }
+    };
+    std::string message;
+    try {
+      EXPECT_TRUE(click.device->replaceKeyLocks(*click.profile, {}));
+      click.mouse->beforeReport = {};
+      EXPECT_EQ(keyLockWords(savedButtonRecord(*click.mouse, layout)), 0u);
+      EXPECT_EQ(click.device->readClickProgramming(*click.profile, {}).custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
+    } catch (const DeviceError& error) {
+      message = error.message();
+    }
+    return std::pair{message, click.mouse->word(kA70CustomButtonWord)};
+  };
+  // More reports than the write and its verification have together.
+  constexpr usize kReports = 200;
+  for (usize report = 0; report < kReports; ++report) {
+    const auto [message, marker] = repair([&](const usize index) { return index == report; });
+    EXPECT_EQ(marker, kFlashProfileMarker) << report;
+    EXPECT_EQ(message, "") << report;
+  }
+
+  // A mouse that is unplugged during the write is on its factory record. The first chunk erases the record.
+  usize complete = 2;
+  for (; complete < kReports; ++complete) {
+    const auto [message, marker] = repair([&](const usize index) { return index >= complete; });
+    if (marker == kFlashProfileMarker) {
+      break;
+    }
+    EXPECT_EQ(marker, kDeferredProfileMarker);
+    EXPECT_TRUE(message.starts_with("The button profile was not saved completely")) << message;
+  }
+  ASSERT_LT(complete, kReports);
+  EXPECT_GT(complete, 20u);
+  // A complete record is not erased again, whichever later report is lost before the mouse is unplugged.
+  for (usize report = complete; report < kReports; ++report) {
+    for (const usize later : {1, 2, 5, 12, 40}) {
+      const auto [message, marker] = repair([&](const usize index) { return index == report || index >= report + later; });
+      EXPECT_EQ(marker, kFlashProfileMarker) << report << " " << later << " " << message;
+    }
+  }
+}
+
+// A record with an invalid checksum or in an unknown layout is not repaired.
+TEST(HidDevice, LeavesUnreadableRecordsToTheUser) {
+  Session click(FlashFormat::clickProgramming);
+  const auto& layout = *std::ranges::find(click.profile->flashLayouts, FlashFormat::clickProgramming, &FlashLayout::format);
+  const auto defaults = bundledDefaultButtonProfile(layout);
+  std::vector<std::byte> record(defaults.begin(), defaults.end());
+  storeLittleEndianWord(record, kProfileChecksumWord * kFlashWordSize, 0);
+  storeButtonRecord(*click.mouse, layout, record);
+  EXPECT_THROW(static_cast<void>(click.device->replaceKeyLocks(*click.profile, {})), DeviceError);
+  storeLittleEndianWord(record, kButtonDirectoryWord * kFlashWordSize, 0x3ff0);
+  updateProfileChecksums(record);
+  storeButtonRecord(*click.mouse, layout, record);
+  EXPECT_FALSE(click.device->replaceKeyLocks(*click.profile, {}));
+  EXPECT_TRUE(click.mouse->profileWrites.empty());
+
+  // The mouse also uses a record whose save stopped between the markers.
+  std::ranges::copy(defaults, record.begin());
+  storeLittleEndianWord(record, kFlashWordSize, kDeferredProfileMarker);
+  Session stopped(FlashFormat::clickProgramming);
+  storeButtonRecord(*stopped.mouse, layout, record);
+  EXPECT_TRUE(stopped.device->replaceKeyLocks(*stopped.profile, {}));
+  EXPECT_EQ(keyLockWords(savedButtonRecord(*stopped.mouse, layout)), 0u);
+  EXPECT_EQ(stopped.mouse->word(kA70CustomButtonWord + 1), kFlashProfileMarker);
+
+  // A client that has left stops the repair before the first write.
+  storeButtonRecord(*click.mouse, layout, defaults);
+  EXPECT_THROW(static_cast<void>(click.device->replaceKeyLocks(*click.profile, [] { return true; })), DeviceError);
+  EXPECT_TRUE(click.mouse->profileWrites.empty());
+}
+
 std::optional<Session> familySession(const std::string_view name) {
   const auto images = firmwareImages();
   const auto image = std::ranges::find_if(images, [&](const FirmwareImage& each) { return each.path.filename().string().starts_with(name); });
@@ -877,13 +1025,20 @@ TEST(FirmwareFamilies, ReplacesWorkShopsTripleFireWithTheNextSave) {
     storeLittleEndianWord(record, (table + 4) * kFlashWordSize, reference);
     storeLittleEndianWord(record, (table + 5) * kFlashWordSize, kButtonNoAction);
     updateProfileChecksums(record);
-    storeButtonRecord(*mouse, layout, record);
     const auto middle = [&] { return device->readButtonAssignments(*profile, 0, {}).inputs[std::to_underlying(ButtonInput::middle)].action; };
-    ASSERT_EQ(middle(), "Triple Fire");
-    EXPECT_GE(keyLockWords(savedButtonRecord(*mouse, layout)), 2u);
-    ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
-    EXPECT_EQ(middle(), "Triple Fire");
-    EXPECT_EQ(keyLockWords(savedButtonRecord(*mouse, layout)), 0u);
+    for (const bool repair : {false, true}) {
+      storeButtonRecord(*mouse, layout, record);
+      ASSERT_EQ(middle(), "Triple Fire");
+      EXPECT_GE(keyLockWords(savedButtonRecord(*mouse, layout)), 2u);
+      if (repair) {
+        EXPECT_TRUE(device->replaceKeyLocks(*profile, {}));
+      } else {
+        ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
+      }
+      EXPECT_EQ(middle(), "Triple Fire");
+      EXPECT_EQ(keyLockWords(savedButtonRecord(*mouse, layout)), 0u);
+      EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+    }
   }
 }
 
@@ -1031,6 +1186,12 @@ TEST(FirmwareFamilies, EditsAWorkShopRecordWithExternalFlash) {
       EXPECT_EQ(clicks.custom->assignments, (ClickAssignments{ClickPreset::doubleHit, ClickPreset::tripleHit}));
       EXPECT_EQ(clicks.custom->keyLocks, (ClickKeyLocks{true, true}));
     }
+    auto opened = familySession(image);
+    storeButtonRecord(*opened->mouse, opened->profile->flashLayouts.front(), record);
+    EXPECT_EQ(opened->device->replaceKeyLocks(*opened->profile, {}), click);
+    EXPECT_EQ(opened->mouse->profileWrites.empty(), !click);
+    EXPECT_EQ(keyLockWords(savedButtonRecord(*opened->mouse, opened->profile->flashLayouts.front())), 0u);
+    EXPECT_FALSE(opened->device->replaceKeyLocks(*opened->profile, {}));
     ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::back, tab, {}));
     ASSERT_NO_THROW(device->saveButtonAssignment(*profile, ButtonInput::scrollUp, tab, {}));
     ASSERT_NO_THROW(device->saveKeyResponse(*profile, 7, {}));
@@ -1094,6 +1255,8 @@ TEST(FirmwareFamilies, LeavesUnknownSequencesInTheExternalFlashAlone) {
   storeButtonRecord(*mouse, layout, record);
   const auto presets = [&] { return device->readClickProgramming(*profile, {}).custom->assignments; };
   EXPECT_EQ(presets(), (ClickAssignments{ClickPreset::unknown, ClickPreset::unknown}));
+  EXPECT_FALSE(device->replaceKeyLocks(*profile, {}));
+  EXPECT_TRUE(mouse->profileWrites.empty());
   ASSERT_NO_THROW(device->saveLightingEffect(*profile, LightingEffect::constant, {}));
   EXPECT_EQ(presets(), (ClickAssignments{ClickPreset::unknown, ClickPreset::unknown}));
   const auto saved = savedButtonRecord(*mouse, layout);

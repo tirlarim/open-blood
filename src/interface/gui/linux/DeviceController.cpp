@@ -160,6 +160,14 @@ void DeviceController::show(Screen screen) {
   emit changed();
 }
 
+void DeviceController::report(QStringList messages) {
+  messages.removeAll(QString());
+  messages.removeDuplicates();
+  if (!messages.isEmpty()) {
+    emit errorOccurred(messages.join(u"\n\n"_s));
+  }
+}
+
 void DeviceController::showError(const ServiceError& error) {
   const auto kind = error.code == u"service-unavailable" ? Screen::Kind::serviceUnavailable : Screen::Kind::error;
   show(Screen{.kind = kind, .detail = error.message});
@@ -170,7 +178,7 @@ void DeviceController::refresh() {
     return;
   }
   setOperation(Operation::refresh);
-  inBackground(&DeviceController::readScreen).then(this, [this](const Outcome<Screen>& screen) {
+  inBackground([] { return readScreen(); }).then(this, [this](const Outcome<Screen>& screen) {
     operation_ = Operation::none;
     if (!screen && screen.error().code == u"device-busy") {
       // Another OpenBlood program holds the mouse; read again once it is done.
@@ -178,7 +186,16 @@ void DeviceController::refresh() {
       QTimer::singleShot(1000, this, &DeviceController::refresh);
       return;
     }
-    screen ? show(*screen) : showError(screen.error());
+    if (!screen) {
+      showError(screen.error());
+      return;
+    }
+    // Polling can find the same failure every two seconds.
+    const bool repeated = screen_.kind != Screen::Kind::connected && screen_.repairError == screen->repairError;
+    show(*screen);
+    if (!repeated) {
+      report({screen->repairError});
+    }
   });
 }
 
@@ -251,17 +268,15 @@ void DeviceController::apply() {
       result.writeError = failure.error();
     }
     try {
-      result.readback = readScreen();
+      result.readback = readScreen(true, id);
     } catch (const ServiceFailure& failure) {
       result.readback = std::unexpected(failure.error());
     }
     return result;
   }).then(this, [this, settings = settings_, id, mode = mode()](const Outcome<Result>& outcome) {
     const auto& result = *outcome;
-    if (result.writeError) {
-      emit errorOccurred(result.writeError->message);
-    }
     if (result.deviceBusy) {
+      report({result.writeError->message});
       // Nothing was written, so the edits stay available for another try.
       if (settings) {
         settings->finishApply(nullptr);
@@ -271,12 +286,13 @@ void DeviceController::apply() {
       return;
     }
 
+    report({result.writeError ? result.writeError->message : QString(),
+            result.readback ? result.readback->repairError : result.readback.error().message});
     std::optional<int> presetToInspect;
     if (!result.readback) {
       if (settings) {
         settings->finishApply(nullptr);
       }
-      emit errorOccurred(result.readback.error().message);
     } else if (const auto& readback = *result.readback;
                settings && settings == settings_ && readback.kind == Screen::Kind::connected && !id.isEmpty() &&
                readback.device[u"connectionId"].toString() == id && identityMode(readback.device) == mode) {
@@ -340,9 +356,7 @@ void DeviceController::installFirmware(const int index, const bool animations) {
     return std::pair{installError, screen};
   }).then(this, [this](const Outcome<std::pair<std::optional<ServiceError>, Outcome<Screen>>>& outcome) {
     const auto& [installError, screen] = *outcome;
-    if (installError) {
-      emit errorOccurred(installError->message);
-    }
+    report({installError ? installError->message : QString(), screen ? screen->repairError : QString()});
     screen ? show(*screen) : showError(screen.error());
     finishWrite();
   });
@@ -400,7 +414,7 @@ void DeviceController::finishWrite() {
   }
 }
 
-Screen DeviceController::readScreen() {
+Screen DeviceController::readScreen(const bool repairs, const QString& openConnection) {
   const auto devices = ServiceClient::request(u"devices.scan"_s)[u"devices"].toArray();
   if (devices.isEmpty()) {
     return {.kind = Screen::Kind::disconnected};
@@ -434,10 +448,36 @@ Screen DeviceController::readScreen() {
   if (!identity.isObject() || !identity[u"mode"].isString()) {
     throw ServiceFailure({u"unsupported-firmware"_s, u"This firmware does not have a verified settings layout."_s});
   }
+  if (repairs && (openConnection.isEmpty() || screen.device[u"connectionId"].toString() != openConnection)) {
+    try {
+      if (ServiceClient::request(u"buttons.repair"_s)[u"changed"].toBool()) {
+        return readScreen(false);
+      }
+    } catch (const ServiceFailure& failure) {
+      if (failure.error().code == u"device-busy") {
+        throw;
+      }
+      // After an update, the service of the previous version can still run for a minute.
+      if (failure.error().code != u"unknown-method") {
+        return readScreenAfterFailedRepair(failure);
+      }
+    }
+  }
   screen.kind = Screen::Kind::connected;
   screen.readback = readSettings(identity[u"mode"].toString());
   screen.images = firmwareImages(identity[u"modelId"].toString());
   return screen;
+}
+
+Screen DeviceController::readScreenAfterFailedRepair(const ServiceFailure& failure) {
+  try {
+    auto screen = readScreen(false);
+    screen.repairError = failure.error().message;
+    return screen;
+  } catch (const ServiceFailure&) {
+    // Without a screen to show, the first failure is the reason.
+    throw failure;
+  }
 }
 
 QList<FirmwareImage> DeviceController::firmwareImages(const QString& modelId) {

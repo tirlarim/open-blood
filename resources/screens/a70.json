@@ -636,6 +636,12 @@
         "input": "3"
       }
     },
+    "buttons.repair": {
+      "version": 1,
+      "result": {
+        "changed": false
+      }
+    },
     "buttons.catalog": {
       "version": 1,
       "result": {

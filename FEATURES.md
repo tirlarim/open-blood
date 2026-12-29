@@ -402,9 +402,14 @@ toward unchecked items.
       the saved records.
     - [ ] Replace these sequences on the S90Pro, S93Pro, S95Pro, and P91Pro
       when their external flash holds other contents than WorkShop's defaults.
-    - [ ] Show in the apps that a mouse still holds WorkShop's presets. Until
-      a button or lighting setting is saved, they keep stopping keyboard
-      assignments.
+    - [x] Replace these sequences when an app opens a mouse that WorkShop or
+      an earlier OpenBlood configured, and restart the mouse. Other records
+      stay untouched. Verified in the emulator on all 62 families with the
+      lock already set, and on the A70 with the macOS app and a captured
+      WorkShop record. The keys were not pressed on the A70.
+    - [x] Repeat a failed save of the button record, so one lost report does
+      not leave the mouse on its factory buttons. Verified on the A70 by
+      losing single reports on purpose.
     - [x] Write Triple Fire with `260c` before WorkShop's sequence, so both
       pointer pulls run and keyboard assignments keep working. Verified on
       the A70 with two Triple Fires and Back on Tab.

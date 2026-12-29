@@ -116,6 +116,9 @@ final class DeviceController {
 
     private let client: CoreClient
     private var operation: Operation?
+    private var isRepairing = false
+    // The errors of the running operation. An open alert keeps its text, so they are shown together at the end.
+    private var failures: [String] = []
     private var writeCompletion: CheckedContinuation<Void, Never>?
     private var presetAfterApply: Int?
     var screen = Screen.loading
@@ -131,7 +134,7 @@ final class DeviceController {
     }
 
     var isBusy: Bool { operation != nil }
-    var isWriting: Bool { operation == .apply || operation == .install }
+    var isWriting: Bool { operation == .apply || operation == .install || isRepairing }
     // The calibration sheet stays usable, so measuring does not block the window.
     var blocksWindow: Bool { isBusy && operation != .apply && operation != .calibrate }
     var canApply: Bool { !isBusy && hasEdits }
@@ -145,7 +148,7 @@ final class DeviceController {
     func refresh() async {
         guard canRefresh else { return }
         operation = .refresh
-        defer { operation = nil }
+        defer { finishWrite() }
         guard client.inputAccessGranted else {
             screen = .permission
             return
@@ -193,12 +196,12 @@ final class DeviceController {
             finishWrite()
             return
         } catch {
-            errorMessage = error.localizedDescription
+            report(error.localizedDescription)
         }
 
         var presetToInspect: Int?
         do {
-            let readback = try await readScreen()
+            let readback = try await readScreen(openConnection: device.connectionId)
             if case let .connected(current, identity, currentMode, confirmedSettings, images) = readback,
                let connectionId = device.connectionId, current.connectionId == connectionId, currentMode == mode {
                 presetToInspect = presetAfterApply ?? settings.presetSelectedDuringApply
@@ -210,7 +213,7 @@ final class DeviceController {
             }
         } catch {
             settings.finishApply(readback: nil)
-            errorMessage = error.localizedDescription
+            report(error.localizedDescription)
         }
         presetAfterApply = nil
         finishWrite()
@@ -263,13 +266,21 @@ final class DeviceController {
             if animations, let patch = image.animationPatch { params["patch"] = patch }
             try await send(.init(recover ? "firmware.recover" : "firmware.switch", params), to: device)
         } catch {
-            errorMessage = error.localizedDescription
+            report(error.localizedDescription)
         }
         await refreshScreen()
     }
 
+    private func report(_ failure: String) {
+        if !failures.contains(failure) { failures.append(failure) }
+    }
+
     private func finishWrite() {
         operation = nil
+        if !failures.isEmpty {
+            errorMessage = failures.joined(separator: "\n\n")
+            failures = []
+        }
         let completion = writeCompletion
         writeCompletion = nil
         completion?.resume()
@@ -298,7 +309,17 @@ final class DeviceController {
         }
     }
 
-    private func readScreen() async throws -> Screen {
+    // WorkShop saves click presets and a Triple Fire that stop all key presses. The service replaces
+    // them and restarts the mouse, which gives it a new connection.
+    private func repairButtons() async throws -> Bool {
+        isRepairing = true
+        defer { isRepairing = false }
+        let repair: CoreRepair = try await client.request(.init("buttons.repair"))
+        return repair.changed
+    }
+
+    // The connection that is already open is not repaired: a restart would drop the edits made meanwhile.
+    private func readScreen(repairs: Bool = true, openConnection: String? = nil) async throws -> Screen {
         let scan: CoreScan = try await client.request(.init("devices.scan"))
         guard let device = scan.devices.first else { return .disconnected }
         guard scan.devices.count == 1 else { return .multipleDevices }
@@ -314,6 +335,16 @@ final class DeviceController {
         case .ready:
             guard let identity = device.identity, let mode = identity.mode else {
                 throw CoreClientError.unsupportedFirmware
+            }
+            if repairs, openConnection == nil || device.connectionId != openConnection {
+                do {
+                    if try await repairButtons() { return try await readScreen(repairs: false) }
+                } catch let failure as CoreClient.ServiceError where failure.code != "device-busy" {
+                    // The mouse may have left. Without a screen to show, the first failure is the reason.
+                    guard let screen = try? await readScreen(repairs: false) else { throw failure }
+                    report(failure.message)
+                    return screen
+                }
             }
             let settings = try await readSettings(for: mode)
             return .connected(device, identity, mode, settings, try await firmwareImages(for: identity.modelId))

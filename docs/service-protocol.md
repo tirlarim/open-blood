@@ -76,6 +76,7 @@ return `{}` on success unless specified.
 | `buttons.trigger` | | Profile-switch `input` or `null` |
 | `buttons.setTrigger` | `input` | |
 | `buttons.assign` | `input`, `action` object | |
+| `buttons.repair` | | `changed`, after replacing [sequences that stop key presses](protocol/left-click-programming.md#records-that-hold-these-sequences) in the saved button record |
 | `buttons.catalog` | | `office` and `media` actions in menu order, each with `name` and `label`; `office` entries add `menu` (`shortcuts` or `mouse`) |
 | `click.get` | | `factory` mapping and optional `custom` object with `assignments`, `enabled`, `swapped` |
 | `click.assign` | `input` (`N` or `3`), `action` | |
@@ -162,6 +163,19 @@ click actions are `double-hit`, `triple-hit`, `four-combos`, and
 `right-click`. That mode has one button table, so `buttons.get` reads it
 without `preset`, and `buttons.presets`, `buttons.trigger`,
 `buttons.setTrigger`, and `buttons.selectPreset` are unavailable there.
+
+When a scan finds a ready mouse, send `buttons.repair` before reading its
+settings, as the apps do. WorkShop's click presets and its Triple Fire stop all
+key presses, and a mouse keeps them until its button record is saved again. The
+request replaces them, restarts the mouse, and returns `changed: true` once it is
+back. Scan again then, because the mouse has a new `connectionId`. The assignments
+and the lighting stay the same. With `changed: false`, nothing was written: the
+record has no such sequences, or OpenBlood
+[cannot replace them](protocol/left-click-programming.md#records-that-hold-these-sequences).
+After a device error, scan and read once more. Show the message of the repair also
+if the mouse is gone, since it can say that the user has to reconnect it. The apps
+skip the request when they read a mouse again after `device.apply` on the same
+connection, because a restart would drop the edits made meanwhile.
 
 Confirm the selected image and the factory settings reset before sending
 a firmware request. The service selects only bundled catalog images and

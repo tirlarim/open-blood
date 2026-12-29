@@ -43,6 +43,9 @@ struct DeviceStatus {
 std::vector<DeviceStatus> scanDevices();
 [[nodiscard]] std::optional<std::string> identifyRecoveryModel();
 void resetSettings(const std::function<bool()>& cancelled = {});
+// Replaces WorkShop's sequences that stop key presses in the saved button record and restarts the mouse.
+// Returns false and changes nothing if there are none to replace.
+[[nodiscard]] bool repairButtonProfile(const std::function<bool()>& cancelled = {});
 [[nodiscard]] DeviceStatus restartDevice(RestartAction action, const std::function<bool()>& cancelled = {});
 void recoverFirmware(const RecoveryImage& image, const std::function<bool()>& cancelled = {});
 [[nodiscard]] bool switchProgrammingMode(const RecoveryImage& image, const std::function<bool()>& cancelled = {});

@@ -45,6 +45,9 @@ public:
       const;
   [[nodiscard]] std::vector<std::byte> readFlashBackup(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void resetSettings(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
+  // Replaces the sequences in the saved button record that stop key presses. Returns whether there were
+  // any. The mouse then has to restart, which ends a lock that is already set.
+  [[nodiscard]] bool replaceKeyLocks(const DeviceProfile& profile, const std::function<bool()>& cancelled) const;
   void restart() const;
   void requestBootloader() const;
   // Checks the bootloader hardware and returns the first word of the mouse ID that the loader reports,

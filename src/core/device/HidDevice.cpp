@@ -16,6 +16,13 @@ void checkCancellation(const std::function<bool()>& cancelled) {
   }
 }
 
+// The form in which an edited button record is saved. Sequences that the edit no longer references leave
+// the record, as in WorkShop's uploads. WorkShop's sequences that stop key presses leave it as well, also
+// when the edit starts from the default record.
+std::vector<std::byte> savedButtonProfile(const std::span<const std::byte> edited, const std::span<const std::byte> original) {
+  return normalizeButtonProfile(withoutExternalKeyLocks(edited, original), withoutKeyLock);
+}
+
 }  // namespace
 
 HidDevice::HidDevice(HidConnection connection, const u16 usage)
@@ -597,9 +604,7 @@ void HidDevice::saveCustomButtonProfile(
     const std::span<const std::byte> edited,
     const std::function<bool()>& cancelled) const {
   checkCancellation(cancelled);
-  // Sequences that the edit no longer references leave the record, as in WorkShop's uploads. WorkShop's
-  // sequences that stop key presses leave it as well, also when the edit starts from the default record.
-  auto updated = normalizeButtonProfile(withoutExternalKeyLocks(edited, original), withoutKeyLock);
+  auto updated = savedButtonProfile(edited, original);
   storeLittleEndianWord(updated, kFlashWordSize, kFlashProfileMarker);
   // A reset compares as many words as the default record has, which can be more than the rebuilt record.
   if (original.size() >= updated.size() && std::ranges::equal(original.first(updated.size()), updated) &&
@@ -626,12 +631,62 @@ void HidDevice::saveCustomButtonProfile(
   const auto reports = makeProfileWriteReports(address, image, 2);
   std::vector<std::byte> readback(image.size());
   checkCancellation(cancelled);
-  // Complete the flash transaction and verify the result before allowing interruption again.
-  writeProfile(reports);
-  readFlash(profile, std::array{FlashRange{address, readback}}, {});
-  if (!std::ranges::equal(readback, image)) {
-    throw DeviceError("The saved button profile or the rest of its flash block did not match the requested update.");
+  // Complete the flash transaction and verify the result before allowing interruption again. The mouse
+  // uses its factory record until the first marker is written, so a failed save is repeated. The memory is
+  // read first then, because writing again would erase a record that is already complete.
+  const auto readBack = [&] {
+    readFlash(profile, std::array{FlashRange{address, readback}}, {});
+    return std::ranges::equal(readback, image);
+  };
+  bool written = false;
+  for (usize attempt = 1;; ++attempt) {
+    try {
+      if (attempt > 1) {
+        // The failed attempt can have left both open.
+        setProfileWriteMode(false);
+        setFlashReadAccess(false);
+        if (readBack()) {
+          return;
+        }
+      }
+      written = false;
+      writeProfile(reports);
+      written = true;
+      if (readBack()) {
+        return;
+      }
+      written = false;
+      throw DeviceError("The saved button profile or the rest of its flash block did not match the requested update.");
+    } catch (const DeviceError& error) {
+      if (attempt == kProfileWriteAttempts) {
+        throw DeviceError(
+            "{} Reconnect the mouse and check its settings. {}",
+            written ? "The button profile was written, but it could not be verified."
+                    : "The button profile was not saved completely, so the mouse can be back on its factory buttons and lighting.",
+            error.message());
+      }
+      Logger::warning("Saving the button profile failed at attempt {}: {}", attempt, error.message());
+    }
   }
+}
+
+bool HidDevice::replaceKeyLocks(const DeviceProfile& profile, const std::function<bool()>& cancelled) const {
+  const auto& layout = flashLayout(profile);
+  ButtonProfileHeader header{};
+  readFlashRanges(layout, std::array{FlashRange{layout.buttons.custom, header}}, cancelled);
+  // The factory records have no such sequences.
+  if (littleEndianWord(header, 0) != kFlashProfileMarker) {
+    return false;
+  }
+  const auto record = readCustomButtonProfile(profile, header, cancelled);
+  verifyCustomButtonProfile(record);
+  // A record without them stays as it is, also if a save would store it in another layout.
+  const auto updated = savedButtonProfile(record, record);
+  if (updated == normalizeButtonProfile(record) || updated == record) {
+    return false;
+  }
+  saveCustomButtonProfile(profile, record, record, cancelled);
+  return true;
 }
 
 void HidDevice::saveKeyResponse(const DeviceProfile& profile, const u8 milliseconds, const std::function<bool()>& cancelled) const {

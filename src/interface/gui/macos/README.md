@@ -124,6 +124,16 @@ Left Click Programming shows every setting. The button card has no
 profile selector. Button 1 sends a single click, N and 3 offer the click
 series, and a check box swaps the left and right buttons.
 
+WorkShop saves click series and a Triple Fire that
+[stop keyboard assignments](../../../../docs/protocol/left-click-programming.md#records-that-hold-these-sequences).
+When the app opens a mouse that still holds them, it replaces them and
+restarts the mouse, which takes a few seconds. Your assignments and lighting
+stay the same. Keep the mouse connected meanwhile, and quit Bloody WorkShop,
+which would write its own sequences again. The S90Pro, S93Pro, S95Pro, and
+P91Pro keep them in a separate chip. If you changed click combos or LED effects
+there in WorkShop, choose a click series for N and for 3 in the app instead,
+and assign a button with Triple Fire again.
+
 Firmware with the `wheel-color` patch, which the app installs when the
 image offers it, adds a **Wheel** row to the Lighting card: one color in
 Full Key Programming and one per click mode of 1, N, and 3 in Left Click

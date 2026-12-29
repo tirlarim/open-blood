@@ -116,6 +116,10 @@ enum CoreClientError: LocalizedError {
     }
 }
 
+struct CoreRepair: Decodable {
+    let changed: Bool
+}
+
 struct CoreScan: Decodable {
     let devices: [CoreDevice]
     let inputMonitoringGranted: Bool

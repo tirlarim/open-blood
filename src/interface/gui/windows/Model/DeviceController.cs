@@ -45,6 +45,8 @@ public sealed record FirmwareImage(string ModelId, string ModelName, string Mode
 public sealed record Screen(ScreenKind Kind, JsonObject? Device = null, string Detail = "", DeviceReadback? Readback = null, List<FirmwareImage>? Images = null)
 {
     public List<FirmwareImage> FirmwareImages => Images ?? [];
+    // Why the service could not repair the mouse before the reading.
+    public string? RepairError { get; init; }
 }
 
 // Reads the connected mouse through the service and writes the user's changes. Ported from
@@ -122,6 +124,8 @@ public sealed class DeviceController
         {
             Settings.Changed += OnSettingsChanged;
         }
+        // Polling can find the same failure every two seconds.
+        var repeated = Screen.Kind != ScreenKind.Connected && Screen.RepairError == screen.RepairError;
         Screen = screen;
         // A loader that has just appeared is not identified until its HID interface is ready.
         var waiting = screen.Kind is ScreenKind.Disconnected or ScreenKind.MultipleDevices or ScreenKind.Detected
@@ -135,6 +139,10 @@ public sealed class DeviceController
             _poll.Stop();
         }
         Changed?.Invoke();
+        if (screen.RepairError is { } error && !repeated)
+        {
+            ErrorOccurred?.Invoke(error);
+        }
     }
 
     private void OnSettingsChanged() => Changed?.Invoke();
@@ -165,7 +173,7 @@ public sealed class DeviceController
         SetOperation(Operation.Refresh);
         try
         {
-            var screen = await InBackground(ReadScreen);
+            var screen = await InBackground(() => ReadScreen());
             Operation = Operation.None;
             Show(screen);
         }
@@ -263,11 +271,12 @@ public sealed class DeviceController
             }
             try
             {
-                return (error, false, (Screen?)ReadScreen());
+                return (error, false, (Screen?)ReadScreen(openConnection: id));
             }
             catch (ServiceFailure failure)
             {
-                return (error ?? failure.Error, false, (Screen?)null);
+                var both = error is null || error.Message == failure.Error.Message ? failure.Error : error with { Message = $"{error.Message}\n\n{failure.Error.Message}" };
+                return (both, false, (Screen?)null);
             }
         });
         if (writeError is not null)
@@ -450,7 +459,10 @@ public sealed class DeviceController
     private static ServiceFailure Disconnected() =>
         new(new("disconnected", "The mouse connection changed. Refresh its settings and try again."));
 
-    private static Screen ReadScreen()
+    // WorkShop saves click presets and a Triple Fire that stop all key presses. Unless `repairs` is false,
+    // the service replaces them first and restarts the mouse, which gives it a new connection. The
+    // connection that is already open is not repaired: a restart would drop the edits made meanwhile.
+    private static Screen ReadScreen(bool repairs = true, string openConnection = "")
     {
         var devices = ServiceClient.Request("devices.scan")["devices"] as JsonArray ?? [];
         if (devices.Count == 0)
@@ -480,8 +492,35 @@ public sealed class DeviceController
         {
             throw new ServiceFailure(new("unsupported-firmware", "This firmware does not have a verified settings layout."));
         }
+        if (repairs && (openConnection.Length == 0 || device["connectionId"]?.GetValue<string>() != openConnection))
+        {
+            try
+            {
+                if (ServiceClient.Request("buttons.repair")["changed"]?.GetValue<bool>() == true)
+                {
+                    return ReadScreen(repairs: false);
+                }
+            }
+            catch (ServiceFailure failure) when (failure.Error.Code != "device-busy")
+            {
+                return ReadScreenAfterFailedRepair(failure);
+            }
+        }
         return new Screen(ScreenKind.Connected, device, Readback: ReadSettings(mode),
             Images: FirmwareImages(identity["modelId"]?.GetValue<string>() ?? ""));
+    }
+
+    private static Screen ReadScreenAfterFailedRepair(ServiceFailure failure)
+    {
+        try
+        {
+            return ReadScreen(repairs: false) with { RepairError = failure.Error.Message };
+        }
+        catch (ServiceFailure)
+        {
+            // Without a screen to show, the first failure is the reason.
+            throw failure;
+        }
     }
 
     private static List<FirmwareImage> FirmwareImages(string modelId)
